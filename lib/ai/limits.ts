@@ -7,7 +7,10 @@ import { runAsUser } from "@/lib/db/user-transaction";
 export const AI_LIMITS = {
   analysis: { hour: 200, day: 1000 }, // a whole wardrobe is photographed in one go
   rating: { hour: 20, day: 60 },
+  scan: { hour: 20, day: 60 },
   rerank: { hour: 60, day: 300 },
+  /** Not a provider call, but the same protection: our server asks a foreign page on behalf of the user. */
+  shop: { hour: 60, day: 200 },
   settings: { hour: 40, day: 200 },
 } as const;
 export type AiBucket = keyof typeof AI_LIMITS;

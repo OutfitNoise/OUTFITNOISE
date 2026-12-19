@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { mergeAnalysis } from "@/lib/ai/merge-analysis";
-import { itemAnalysisSchema, ratingResultSchema, rerankResultSchema } from "@/lib/ai/schemas";
+import { itemAnalysisSchema, outfitScanSchema, ratingResultSchema, rerankResultSchema, toCrop } from "@/lib/ai/schemas";
 import { acceptLooks, keepOwnItems } from "@/lib/ai/tasks";
 import { checkLook } from "@/lib/domain/rules";
-import { MOCK_ANALYSIS } from "@/tests/support/mock-provider";
+import { MOCK_ANALYSIS, MOCK_SCAN } from "@/tests/support/mock-provider";
 import { garment } from "@/tests/support/wardrobe";
 
 const UNKNOWN = { value: null, certainty: "unknown" };
@@ -135,5 +135,39 @@ describe("mergeAnalysis", () => {
 
   it("ignores the layer when the person filed the item elsewhere", () => {
     expect(mergeAnalysis({ category: "outerwear", provenance: {} }, analysis())).not.toHaveProperty("layer");
+  });
+});
+
+describe("outfitScanSchema", () => {
+  it("keeps a brand only when it was read, and a layer only for tops", () => {
+    const { garments } = outfitScanSchema.parse(MOCK_SCAN);
+    expect(garments.map((g) => g.brand.value)).toEqual([null, null, "Laufgut"]);
+    expect(garments[0].layer.value).toBe("mid");
+    expect(outfitScanSchema.parse({ garments: [{ ...MOCK_SCAN.garments[1], layer: { value: "base", certainty: "recognized" } }] }).garments[0].layer).toEqual(UNKNOWN);
+  });
+
+  it("accepts an answer without places and limits the number of garments", () => {
+    const { garments } = outfitScanSchema.parse({ garments: Array.from({ length: 30 }, () => ({ category: { value: "shoes", certainty: "recognized" } })) });
+    expect(garments).toHaveLength(8);
+    expect(garments[0].crop).toBeNull();
+  });
+});
+
+describe("toCrop", () => {
+  const inside = (c: ReturnType<typeof toCrop>) => c && c.x >= 0 && c.y >= 0 && c.x + c.width <= 1 + 1e-9 && c.y + c.height <= 1 + 1e-9;
+  it("reads thousandths and fractions alike", () => {
+    const crop = toCrop({ left: 200, top: 100, right: 800, bottom: 400 });
+    const same = toCrop({ left: 0.2, top: 0.1, right: 0.8, bottom: 0.4 });
+    for (const c of [crop!, same!]) expect([c.x, c.y, c.width, c.height].map((n) => Math.round(n * 100))).toEqual([18, 8, 64, 34]);
+  });
+  it("widens slivers and stays inside the photo", () => {
+    for (const box of [{ left: 0, top: 0, right: 1000, bottom: 1000 }, { left: 990, top: 985, right: 1000, bottom: 1000 }, { left: 0, top: 0, right: 5, bottom: 5 }]) {
+      const crop = toCrop(box);
+      expect(inside(crop)).toBe(true);
+      expect(Math.min(crop!.width, crop!.height)).toBeGreaterThanOrEqual(0.1);
+    }
+  });
+  it("gives up on pixels, swapped and negative edges", () => {
+    for (const box of [{ left: 10, top: 10, right: 1400, bottom: 900 }, { left: 500, top: 10, right: 100, bottom: 900 }, { left: -5, top: 10, right: 100, bottom: 900 }]) expect(toCrop(box)).toBeNull();
   });
 });

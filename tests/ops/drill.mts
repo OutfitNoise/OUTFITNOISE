@@ -56,6 +56,9 @@ const page = await (await browser.newContext({ viewport: { width: 390, height: 8
 page.setDefaultTimeout(15_000);
 try {
   for (const s of [one, two]) { s.prepare(); s.down(); }
+  // Keys that the rotation step of an earlier run left behind would open the photos in the wrong-key step.
+  for (const name of ["garderobe-drill-a", "garderobe-drill-b"]) rmSync(`.data/stack/${name}`, { recursive: true, force: true });
+  for (const s of [one, two]) s.prepare();
   one.up();
   let before: string[] = [];
   await step("account, photo and provider key are created", async () => {

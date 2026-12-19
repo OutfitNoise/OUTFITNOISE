@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ITEM_CATEGORIES } from "@/lib/domain/types";
+import { ITEM_CATEGORIES, MIN_CROP, type Crop } from "@/lib/domain/types";
 
 // Every schema accepts plain JSON types and cleans up in transforms, so its input side can be sent as a JSON schema.
 
@@ -44,28 +44,65 @@ const seasons = z
 
 const noneIsUnknown = <T>(found: Judged<T[]>): Judged<T[]> => (found.value?.length ? found : UNKNOWN);
 
-export const itemAnalysisSchema = z
-  .object({
-    // Required, so that an unrelated JSON object is not mistaken for "everything unknown".
-    category: judged(z.enum(ITEM_CATEGORIES)),
-    layer: attribute(z.enum(["base", "mid"])),
-    subcategory: attribute(text(60)),
-    color: attribute(color),
-    /** An empty list is an answer here: there are no further colours. */
-    secondaryColors: attribute(z.array(color).transform((list) => list.slice(0, 4))),
-    pattern: attribute(word(40)),
-    // Neither the fabric nor a membrane can be proven by a photo.
-    material: attribute(text(60), "estimated"),
-    warmth: attribute(scale(5)),
-    formality: attribute(scale(5)),
-    waterproof: attribute(z.boolean(), "estimated"),
-    length: attribute(z.enum(["short", "regular", "long"])),
-    seasons: attribute(seasons).transform(noneIsUnknown),
-    styleTags: attribute(words(6)).transform(noneIsUnknown),
-    detail: attribute(text(80)),
-  })
-  .transform((analysis) => ({ ...analysis, layer: analysis.category.value === "top" ? analysis.layer : UNKNOWN }));
+const attributes = {
+  // Required, so that an unrelated JSON object is not mistaken for "everything unknown".
+  category: judged(z.enum(ITEM_CATEGORIES)),
+  layer: attribute(z.enum(["base", "mid"])),
+  subcategory: attribute(text(60)),
+  color: attribute(color),
+  /** An empty list is an answer here: there are no further colours. */
+  secondaryColors: attribute(z.array(color).transform((list) => list.slice(0, 4))),
+  pattern: attribute(word(40)),
+  // Neither the fabric nor a membrane can be proven by a photo.
+  material: attribute(text(60), "estimated"),
+  warmth: attribute(scale(5)),
+  formality: attribute(scale(5)),
+  waterproof: attribute(z.boolean(), "estimated"),
+  length: attribute(z.enum(["short", "regular", "long"])),
+  seasons: attribute(seasons).transform(noneIsUnknown),
+  styleTags: attribute(words(6)).transform(noneIsUnknown),
+  detail: attribute(text(80)),
+};
+const onlyTopsHaveLayers = <T extends { category: Judged<string>; layer: Judged<"base" | "mid"> }>(analysis: T): T =>
+  analysis.category.value === "top" ? analysis : { ...analysis, layer: UNKNOWN };
+
+export const itemAnalysisSchema = z.object(attributes).transform(onlyTopsHaveLayers);
 export type ItemAnalysis = z.output<typeof itemAnalysisSchema>;
+
+const PADDING = 0.02;
+/** Edges in thousandths of the picture, as models are used to; plain fractions are understood too. Null when unusable. */
+export function toCrop(box: { left: number; top: number; right: number; bottom: number } | null): Crop | null {
+  if (!box) return null;
+  const edges = [box.left, box.top, box.right, box.bottom];
+  const highest = Math.max(...edges);
+  if (Math.min(...edges) < 0 || highest > 1000 || box.right <= box.left || box.bottom <= box.top) return null;
+  const unit = highest <= 1 ? 1 : 1000;
+  const side = (from: number, to: number) => {
+    const size = Math.min(1, Math.max(MIN_CROP, (to - from) / unit + 2 * PADDING));
+    const start = Math.min(1 - size, Math.max(0, (from + to) / unit / 2 - size / 2));
+    return [start, size];
+  };
+  const [[x, width], [y, height]] = [side(box.left, box.right), side(box.top, box.bottom)];
+  return { x, y, width, height };
+}
+
+const edge = z.number();
+export const MAX_SCANNED = 8;
+export const outfitScanSchema = z.object({
+  garments: z
+    .array(
+      z
+        .object({
+          ...attributes,
+          /** Read from a visible logo or label. A guess from the cut is no brand. */
+          brand: attribute(text(60)).transform((found): Judged<string> => (found.certainty === "recognized" ? found : UNKNOWN)),
+          box: z.object({ left: edge, top: edge, right: edge, bottom: edge }).nullable().default(null),
+        })
+        .transform(({ box, ...garment }) => ({ ...onlyTopsHaveLayers(garment), crop: toCrop(box) })),
+    )
+    .transform((list) => list.slice(0, MAX_SCANNED)),
+});
+export type ScannedGarment = z.output<typeof outfitScanSchema>["garments"][number];
 
 const criterion = z.object({
   /** null = "nicht beurteilbar" */

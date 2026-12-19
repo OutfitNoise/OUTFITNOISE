@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0002_app";
+export const EXPECTED_SCHEMA_VERSION = "0003_item_origin";

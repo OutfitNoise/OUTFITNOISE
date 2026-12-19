@@ -6,7 +6,7 @@ import { AiError } from "@/lib/ai/errors";
 
 const CONNECT_TIMEOUT_MS = 10_000;
 /** Backstop for calls without their own signal. */
-const TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = 110_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const FORWARDED_HEADERS = new Set(["accept", "authorization", "content-type", "user-agent"]);
 
@@ -66,35 +66,48 @@ async function readLimited(body: AsyncIterable<Uint8Array> | null, maxBytes: num
   return Buffer.concat(chunks);
 }
 
-/** The single way to talk to a provider. Every failure leaves as an AiError without details of the request. */
+/**
+ * The single way to talk to addresses that a user typed in. Redirects are refused unless `redirects` allows some; every
+ * hop then passes the same checks, and the key does not travel to another origin. Every failure leaves as an AiError without
+ * details of the request.
+ */
 export function createSafeFetch(
   policy: AddressPolicy = productionPolicy(),
-  { timeoutMs = TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES } = {},
+  { timeoutMs = TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES, redirects = 0 } = {},
 ): typeof globalThis.fetch {
   const dispatcher = new Agent({ connect: guardedConnector(policy) });
   return async (input, init = {}) => {
-    const url = new URL(input instanceof Request ? input.url : input);
+    let url = new URL(input instanceof Request ? input.url : input);
     assertScheme(url, policy);
     const given = new Headers(init.headers);
     const headers = Object.fromEntries([...given].filter(([name]) => FORWARDED_HEADERS.has(name)));
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     try {
-      const response = await undiciFetch(url, {
-        method: init.method,
-        body: init.body as UndiciRequestInit["body"],
-        headers,
-        signal,
-        redirect: "manual",
-        dispatcher,
-      });
-      if (response.status >= 300 && response.status < 400) {
+      const ask = () =>
+        undiciFetch(url, {
+          method: init.method,
+          body: init.body as UndiciRequestInit["body"],
+          headers,
+          signal,
+          redirect: "manual",
+          dispatcher,
+        });
+      let response = await ask();
+      for (let left = redirects; response.status >= 300 && response.status < 400; left--) {
         await response.body?.cancel();
-        throw new AiError("invalid_url");
+        const next = URL.parse(response.headers.get("location") ?? "", url);
+        if (left <= 0 || !next) throw new AiError("invalid_url");
+        assertScheme(next, policy);
+        if (next.origin !== url.origin) delete headers.authorization;
+        url = next;
+        response = await ask();
       }
       const body = await readLimited(response.body, maxBytes);
       const contentType = response.headers.get("content-type") ?? "application/octet-stream";
-      return new Response(body.length ? body : null, { status: response.status, headers: { "content-type": contentType } });
+      const answer = new Response(body.length ? body : null, { status: response.status, headers: { "content-type": contentType } });
+      // A constructed Response has no address of its own; relative links on the page need the final one.
+      return Object.defineProperty(answer, "url", { value: url.href });
     } catch (error) {
       if (error instanceof AiError) throw error;
       const cause = (error as Error).cause;

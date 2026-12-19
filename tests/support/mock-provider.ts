@@ -47,6 +47,19 @@ export const MOCK_ANALYSIS = {
   detail: known("Rundhals · gerippter Saum"),
 };
 
+const seen = (category: string, subcategory: string | null, name: string, hex: string, box: object | null, more: object = {}) => ({
+  ...MOCK_ANALYSIS, category: known(category), layer: known(null, "unknown"), subcategory: known(subcategory, subcategory ? "recognized" : "unknown"),
+  color: known({ name, hex }), detail: known(null, "unknown"), brand: known(null, "unknown"), box, ...more,
+});
+/** The places match `outfit.jpg` from the test pictures: pullover, trousers and shoes from top to bottom. */
+export const MOCK_SCAN = {
+  garments: [
+    seen("top", "Strickpullover", "offwhite", "#EEE8DA", { left: 200, top: 50, right: 800, bottom: 400 }, { layer: known("mid"), brand: known("Vermutlich Teuer", "estimated") }),
+    seen("pants", null, "dunkelblau", "#1F2C4C", { left: 300, top: 400, right: 700, bottom: 850 }),
+    seen("shoes", "Sneaker", "rot", "#B5302C", { left: 300, top: 880, right: 700, bottom: 950 }, { brand: known("Laufgut") }),
+  ],
+};
+
 /** The JSON object our prompts put into the user message. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function promptData(body: any): any {
@@ -87,6 +100,7 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     if (mode === "invented_ids") looks.unshift({ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." });
     return JSON.stringify({ looks });
   }
+  if (data.zerlegen) return JSON.stringify(MOCK_SCAN);
   if (data.aufgabe) return JSON.stringify(MOCK_ANALYSIS);
   return hasImage && mode !== "images_ignored" ? "Rot" : "bereit";
 }

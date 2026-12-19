@@ -112,12 +112,19 @@ Für Fotos gilt dasselbe mit `SERVICE_REALBASE64_32_MEDIAKEY` und `MEDIA_ENCRYPT
 
 Jede Person trägt unter Einstellungen einen OpenAI-kompatiblen Anbieter ein. Der Key wird an Person **und** Adresse gebunden verschlüsselt. Eine neue Adresse verwirft ihn. Für einen KI-Server im eigenen Netz gibt der Betreiber ihn mit `AI_ALLOWED_PRIVATE_HOSTS=host:port` frei, sonst sind nur öffentliche HTTPS-Adressen erlaubt. Beim Provider können Kosten entstehen.
 
+## Teile aus einem Outfit-Foto
+
+Schrank → Hinzufügen → „Alle Teile aus einem Outfit-Foto“. Braucht einen KI-Anbieter mit Bildmodell und kostet dort eine Anfrage pro Foto. Bei jedem Teil entscheidest du: neu, habe ich schon oder weglassen. Vorher wird nichts gespeichert, danach nur der Ausschnitt mit dem Teil.
+
+Mit einem Shop-Link holt Garderobe Name, Marke, Material, Preis in Euro und Bild von der Produktseite. Manche Shops sperren das; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Schrank, gib sie nicht weiter.
+
 ## Was dein Server verlassen kann
 
 | Empfänger | Was | Wann |
 | --- | --- | --- |
 | Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | nur mit gewähltem Ort |
-| Dein KI-Anbieter | Foto eines Teils, Bewertungsfoto, Beschreibung freier Teile und Anlass. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
+| Dein KI-Anbieter | Foto eines Teils, Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
+| Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst. Der Shop sieht die Adresse deines Servers, nicht dich | nur nach „Bild und Daten vom Shop holen“ |
 | Dein Mailserver | Adresse und Link | nur mit SMTP |
 
 ## Grenzen des Schutzes

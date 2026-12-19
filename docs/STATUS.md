@@ -48,8 +48,8 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 
 | Bereich | Ergebnis | Befehl |
 | --- | --- | --- |
-| Unit und Datenbank | 169 bestanden | `pnpm test`, `pnpm test:db` |
-| Abläufe im Browser gegen das fertige Image | 18 bestanden | `pnpm test:e2e` |
+| Unit und Datenbank | 188 bestanden | `pnpm test`, `pnpm test:db` |
+| Abläufe im Browser gegen das fertige Image | 20 bestanden | `pnpm test:e2e` |
 | Betriebsprobe | 9 Schritte bestanden | `pnpm test:ops` |
 
 ## Gefunden und behoben
@@ -58,6 +58,9 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 | --- | --- |
 | Auswahl mit 1.000 Teilen dauerte 1,2 s | Bewertungen werden gemerkt, gleiche Ergebnisse in 0,2 s |
 | Pullover ohne Hemd galt als unvollständig | Eigene Vorlage „Hose, Pullover, Schuhe“ |
+| Ein toter Shop-Link führte zur Kategorieseite, das Shop-Logo wäre Vorschaubild geworden | Nur Seiten, die sich als Produkt ausweisen |
+| Teile ohne Angaben galten beim Outfit-Foto nie als „schon vorhanden“ | Sie werden als mögliche Treffer gezeigt |
+| Geschlossenes Fenster verwarf das bezahlte Ergebnis eines Outfit-Fotos | Es wartet im Schrank, bis du speicherst oder verwirfst |
 | Nach „ist verliehen“ half nur Neuladen | Knopf „Ersatz ansehen“ |
 | Bei 200 % Schrift lief die Seite aus dem Bild | Zeilen brechen um |
 | Zu wenig Kontrast im Dunkelmodus | Hellerer Nebentext |
@@ -69,7 +72,8 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 - Echte Coolify-Instanz, besonders `exclude_from_hc`, und `arm64`
 - iPhone, Android, installierte App
 - Versand über einen echten SMTP-Server
-- Erkennungsqualität echter Fotos
+- Erkennungsqualität echter Fotos, auch wie genau die Ausschnitte bei Outfit-Fotos sitzen: bisher nur mit nachgebauter KI geprüft
+- Nicht jeder Shop gibt seine Produktseite heraus. Zwei echte Produktseiten wurden gelesen, eine Shop-Seite antwortete nicht
 - Freistellen über `BG_REMOVAL_URL`: nicht gebaut, laut Vorgabe optional
 - Bei 320 px Breite verdeckt das Tauschfeld einen Teil der Schuhe
 - Alte Fotos werden beim Schlüsselwechsel nicht umgeschlüsselt

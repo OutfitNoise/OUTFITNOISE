@@ -52,6 +52,7 @@ Braucht einen echten Anbieter und echte Fotos. Beides kostet Geld und übergibt 
 
 - 50 eigene Teile fotografieren und die Merkmale vorher von Hand festhalten.
 - Pro Merkmal zählen: richtig, falsch, als unbekannt markiert, Zahl der Korrekturen.
+- 10 Outfit-Fotos: gefundene, übersehene und erfundene Teile zählen, dazu Ausschnitte, die du nachstellen musst, und falsche Marken.
 - Eine falsche Angabe mit „erkannt“ wiegt doppelt so schwer wie „unbekannt“.
 
 ## G. Geräte

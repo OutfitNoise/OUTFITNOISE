@@ -9,6 +9,8 @@ export type Slot = (typeof SLOTS)[number];
 export type SecondaryColor = { name: string; hex: string };
 /** Visible part of the photo in fractions of its width and height. */
 export type Crop = { x: number; y: number; width: number; height: number };
+/** Smaller parts are too blurry to be a preview. */
+export const MIN_CROP = 0.1;
 
 export const ATTRIBUTES = [
   "subcategory", "color", "secondaryColors", "pattern", "material", "warmth", "formality", "waterproof", "length",

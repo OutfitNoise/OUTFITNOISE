@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { startMockWeather } from "../support/mock-weather";
 import { testStack } from "./global-setup";
@@ -292,6 +293,109 @@ test("a rating without storage leaves no photo behind", async () => {
   await a.getByRole("button", { name: "Senden und beurteilen" }).click();
   await expect(a.getByText(/Limit oder Guthaben ausgeschöpft/)).toBeVisible({ timeout: 30_000 });
   mock.setMode("ok");
+});
+
+test("an outfit photo becomes single garments, and nothing is stored before the person decides", async () => {
+  const count = () => Number(sql("SELECT count(*) FROM app.items"));
+  const before = count();
+  await a.goto("/schrank?neu=1");
+  await a.getByRole("button", { name: "Alle Teile aus einem Outfit-Foto" }).click();
+  await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
+  await expect(a.getByText("host.docker.internal:4010")).toBeVisible();
+  await a.getByRole("button", { name: "Senden und Teile finden" }).click();
+  await expect(a.getByRole("heading", { name: "3 Teile gefunden" })).toBeVisible({ timeout: 30_000 });
+  expect(count()).toBe(before);
+
+  await a.waitForTimeout(400);
+  await a.screenshot({ path: ".data/e2e/outfit-found.png" });
+
+  // Closing the sheet and visiting another page keeps the result, decisions included, without a second request.
+  const requests = mock.requests.length;
+  await a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel("Marke").fill("Strickwerk");
+  await a.getByRole("button", { name: "Schließen" }).click();
+  await a.getByRole("link", { name: "Outfits", exact: true }).click();
+  await expect(a).toHaveURL(/outfits/);
+  await a.getByRole("link", { name: "Schrank", exact: true }).click();
+  await a.getByRole("button", { name: "Outfit-Foto: noch 3 Teile offen" }).click();
+  await expect(a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel("Marke")).toHaveValue("Strickwerk");
+  expect(mock.requests.length).toBe(requests);
+
+  // Trousers and shoes in the wardrobe could be these, so the app asks instead of adding them twice.
+  const card = (name: string) => a.getByRole("group", { name, exact: true });
+  const save = a.getByRole("button", { name: /Teile? speichern$/ });
+  await expect(a.getByText("Entscheide noch bei 2 Teilen.")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await card("Strickpullover, offwhite").getByText("Habe ich schon", { exact: true }).click();
+  const trousers = a.getByRole("group", { name: "Hose, dunkelblau", exact: true });
+  await trousers.getByText("Neu", { exact: true }).click();
+  await trousers.getByLabel("Art").fill("Chino");
+  const chino = card("Chino, dunkelblau");
+  await card("Sneaker, rot").getByText("Neu", { exact: true }).click();
+  await chino.getByLabel("Marke").fill("Hosenhaus");
+
+  // The server itself refuses the inside of the network; the answer of a public shop is played back.
+  expect(await a.evaluate(async () => (await fetch("/api/shop", { method: "POST", body: JSON.stringify({ url: "https://host.docker.internal/x" }) })).status)).toBe(502);
+  const picture = (await sharp({ create: { width: 300, height: 400, channels: 3, background: "#1f2c4c" } }).webp().toBuffer()).toString("base64");
+  await a.route("**/api/shop", (route) => route.fulfill({ json: { name: "Chino Modell 7", brand: "Anders", material: "Baumwolle", priceCents: 5990, picture } }));
+  await chino.getByLabel("Link zum Shop").fill("shop.example/chino-7");
+  await chino.getByRole("button", { name: "Bild und Daten vom Shop holen" }).click();
+  await expect(chino.getByRole("radio", { name: "Shopbild" })).toBeChecked();
+  await expect(chino.getByLabel("Marke")).toHaveValue("Hosenhaus");
+  // A brand that was read from the garment is shown, not asked for.
+  await card("Sneaker, rot").getByText("Angaben und Bild ändern").click();
+  await expect(card("Sneaker, rot").getByLabel("Marke")).toHaveValue("Laufgut");
+
+  const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await a.screenshot({ path: ".data/e2e/outfit-scan.png" });
+  await a.setViewportSize({ width: 320, height: 740 });
+  expect(await a.getByRole("dialog").evaluate((d) => [...d.querySelectorAll("*")].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === "auto"))).toBe(false);
+  await a.screenshot({ path: ".data/e2e/outfit-scan-320.png" });
+  await a.setViewportSize({ width: 390, height: 844 });
+
+  // One request fails; only that garment is sent again.
+  let refused = false;
+  await a.route("**/api/items", (route) => (refused ? route.continue() : ((refused = true), route.abort())));
+  await save.click();
+  await expect(a.getByText("Keine Verbindung. Dieses Teil wurde nicht gespeichert.")).toBeVisible();
+  await expect(save).toHaveText("1 Teil speichern");
+  await save.click();
+  await expect(a.getByText("2 Teile liegen jetzt im Schrank.")).toBeVisible();
+  await a.unroute("**/api/items");
+  await a.unroute("**/api/shop");
+  expect(count()).toBe(before + 2);
+  expect(sql("SELECT name, brand, shop_url, price_cents, material, analysis_status FROM app.items WHERE brand = 'Hosenhaus'")).toBe("Chino Modell 7|Hosenhaus|https://shop.example/chino-7|5990|Baumwolle|done");
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await expect(a.getByRole("button", { name: /^Outfit-Foto/ })).toHaveCount(0);
+  await a.getByRole("button", { name: "Chino Modell 7" }).click();
+  await expect(a.getByRole("link", { name: /Im Shop ansehen/ })).toHaveAttribute("href", "https://shop.example/chino-7");
+  // Later tests rely on the wardrobe as it was.
+  for (const name of ["Chino Modell 7", "Sneaker, rot"]) {
+    await a.goto("/schrank");
+    await a.getByRole("button", { name }).click();
+    await a.getByRole("button", { name: "Löschen" }).click();
+    await a.getByRole("button", { name: "Endgültig löschen" }).click();
+    await expect(a.getByRole("button", { name })).toHaveCount(0);
+  }
+});
+
+test("an outfit photo that is still being read survives closing the sheet, and can be discarded", async () => {
+  await a.goto("/schrank?neu=outfit");
+  await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await a.route("**/api/outfit-scan", async (route) => { await held; await route.continue(); });
+  await a.getByRole("button", { name: "Senden und Teile finden" }).click();
+  await a.getByRole("button", { name: "Schließen" }).click();
+  await expect(a.getByRole("button", { name: "Outfit-Foto wird gelesen …" })).toBeVisible();
+  release();
+  await a.getByRole("button", { name: "Outfit-Foto: noch 3 Teile offen" }).click({ timeout: 30_000 });
+  await a.getByRole("button", { name: "Ergebnis verwerfen" }).click();
+  await a.getByRole("button", { name: "Verwerfen", exact: true }).click();
+  await expect(a.getByTestId("outfit-photo")).toBeAttached();
+  await a.getByRole("button", { name: "Schließen" }).click();
+  await expect(a.getByRole("button", { name: /^Outfit-Foto/ })).toHaveCount(0);
+  await a.unroute("**/api/outfit-scan");
 });
 
 test("a silent provider never delays the look", async () => {

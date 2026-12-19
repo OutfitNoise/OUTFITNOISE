@@ -11,19 +11,19 @@ const CERTAINTY = { confirmed: "bestätigt", recognized: "erkannt", estimated: "
 const SEASONS = [["frühling", "Frühling"], ["sommer", "Sommer"], ["herbst", "Herbst"], ["winter", "Winter"]] as const;
 type Values = {
   name: string; category: ItemCategory; layer: string; subcategory: string; colorName: string; colorHex: string; pattern: string; material: string;
-  warmth: string; formality: string; waterproof: string; length: string; seasons: string[]; styleTags: string; detail: string; price: string; neverWear: boolean;
+  warmth: string; formality: string; waterproof: string; length: string; seasons: string[]; styleTags: string; detail: string; brand: string; shopUrl: string; price: string; neverWear: boolean;
 };
 const toValues = (g: WardrobeItem): Values => ({
   name: g.name, category: g.category, layer: g.layer ?? "base", subcategory: g.subcategory ?? "", colorName: g.colorName ?? "", colorHex: g.colorHex ?? "",
   pattern: g.pattern ?? "", material: g.material ?? "", warmth: String(g.warmth ?? ""), formality: String(g.formality ?? ""),
   waterproof: g.waterproof === null ? "" : String(g.waterproof), length: g.length ?? "", seasons: g.seasons, styleTags: g.styleTags.join(", "),
-  detail: g.detail ?? "", price: g.priceCents === null ? "" : (g.priceCents / 100).toFixed(2).replace(".", ","), neverWear: g.neverWear,
+  detail: g.detail ?? "", brand: g.brand ?? "", shopUrl: g.shopUrl ?? "", price: g.priceCents === null ? "" : (g.priceCents / 100).toFixed(2).replace(".", ","), neverWear: g.neverWear,
 });
 const toEdit = (v: Values): ItemEdit => ({
   name: v.name, category: v.category, layer: v.category === "top" ? (v.layer as "base" | "mid") : null, subcategory: v.subcategory, colorName: v.colorName,
   colorHex: v.colorHex || null, pattern: v.pattern, material: v.material, warmth: v.warmth ? Number(v.warmth) : null, formality: v.formality ? Number(v.formality) : null,
   waterproof: v.waterproof === "" ? null : v.waterproof === "true", length: (v.length || null) as ItemEdit["length"], seasons: v.seasons as ItemEdit["seasons"],
-  styleTags: v.styleTags.split(",").map((t) => t.trim()).filter(Boolean), detail: v.detail,
+  styleTags: v.styleTags.split(",").map((t) => t.trim()).filter(Boolean), detail: v.detail, brand: v.brand, shopUrl: v.shopUrl,
   priceCents: v.price.trim() ? Math.round(Number(v.price.includes(",") ? v.price.replace(/\./g, "").replace(",", ".") : v.price) * 100) : null, neverWear: v.neverWear,
 });
 
@@ -81,6 +81,8 @@ export function ItemForm({ item, onSaved }: { item: WardrobeItem; onSaved: () =>
       </fieldset>
       <Field label="Woran erkennst du es?" hint="Hilft bei Teilen, die fast gleich aussehen."><Input maxLength={80} placeholder="Rundhals · gerippter Saum" {...register("detail")} /></Field>
       <Field label="Stil" hint="Mehrere mit Komma trennen."><Input {...register("styleTags")} /></Field>
+      <Field label="Marke"><Input maxLength={60} {...register("brand")} /></Field>
+      <Field label="Link zum Shop"><Input inputMode="url" autoCapitalize="none" maxLength={2000} {...register("shopUrl")} /></Field>
       <Field label="Kaufpreis in €" hint="Für die Kosten pro Tragen. Freiwillig."><Input inputMode="decimal" {...register("price")} /></Field>
       <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-accent" {...register("neverWear")} />Trage ich nie. Nicht mehr vorschlagen.</label>
       {formState.errors.root && <Message tone="error">{formState.errors.root.message}</Message>}

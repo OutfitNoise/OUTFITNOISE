@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { changePlanAction } from "@/app/actions/day";
@@ -43,7 +43,7 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
     });
   const active = item.analysisStatus === "queued" || item.analysisStatus === "running";
   const estimated = Object.values(item.provenance).some((c) => c !== "confirmed");
-  const facts = [item.material, item.pattern, item.waterproof === true ? "wasserfest" : null, item.seasons.join(", ")].filter(Boolean).join(" · ");
+  const facts = [item.brand, item.material, item.pattern, item.waterproof === true ? "wasserfest" : null, item.seasons.join(", ")].filter(Boolean).join(" · ");
   const cost = item.priceCents === null ? null : item.wearCount === 0 ? "Noch nie getragen, deshalb noch keine Kosten pro Tragen." : `${(item.priceCents / item.wearCount / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })} pro Tragen`;
   return (
     <article className="mx-auto max-w-xl px-5 pb-32 lg:pb-10">
@@ -56,6 +56,8 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
       )}
       <div className="mt-4 space-y-5">
         {(item.detail || facts) && <p>{item.detail}{item.detail && facts && <br />}<span className="text-muted">{facts}</span></p>}
+
+        {item.shopUrl && <a href={item.shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-accent underline underline-offset-4">Im Shop ansehen ({new URL(item.shopUrl).hostname.replace(/^www\./, "")})<ExternalLink aria-hidden className="size-4" /></a>}
 
         {active && <p role="status" className="text-muted">{item.analysisStatus === "queued" ? "Wartet auf die Analyse." : "In Analyse."} Du kannst schon alles selbst eintragen.</p>}
         {item.analysisStatus === "failed" && (

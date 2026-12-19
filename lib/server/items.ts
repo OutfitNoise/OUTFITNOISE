@@ -2,8 +2,11 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { enqueueAnalysis, type EnqueueResult } from "@/lib/ai/analysis-worker";
+import { mergeAnalysis } from "@/lib/ai/merge-analysis";
+import { itemAnalysisSchema } from "@/lib/ai/schemas";
 import { items, media } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
+import { shopUrl } from "@/lib/domain/shop-url";
 import { ATTRIBUTES, ITEM_CATEGORIES, type Attribute, type Provenance } from "@/lib/domain/types";
 import { processPhoto } from "@/lib/media/process";
 import { storePictures } from "@/lib/media/store";
@@ -12,6 +15,13 @@ import { getProfile } from "@/lib/server/profile";
 const optionalText = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i).transform((v) => v.toLowerCase());
 const scale = z.int().min(1).max(5).nullable();
+const price = z.int().min(0).max(100_000_00).nullable();
+const shopLink = z.string().trim().max(2000).nullable().transform((typed, context) => {
+  if (!typed) return null;
+  const url = shopUrl(typed);
+  if (!url) context.addIssue({ code: "custom", message: "shop_url" });
+  return url;
+});
 const tags = z.array(z.string().trim().min(1).max(30)).max(12);
 
 export const itemEditSchema = z.object({
@@ -30,10 +40,41 @@ export const itemEditSchema = z.object({
   seasons: z.array(z.enum(["frühling", "sommer", "herbst", "winter"])).max(4),
   styleTags: tags,
   detail: optionalText(80),
-  priceCents: z.int().min(0).max(100_000_00).nullable(),
+  brand: optionalText(60),
+  shopUrl: shopLink,
+  priceCents: price,
   neverWear: z.boolean(),
 });
 export type ItemEdit = z.infer<typeof itemEditSchema>;
+
+/** What a person decided about a garment found on an outfit photo, next to what the model said about it. */
+export const foundItemSchema = z.object({
+  analysis: itemAnalysisSchema,
+  name: z.string().trim().max(80),
+  layer: z.enum(["base", "mid"]).nullable(),
+  subcategory: optionalText(60),
+  material: optionalText(60),
+  brand: optionalText(60),
+  shopUrl: shopLink,
+  priceCents: price,
+});
+export type FoundItem = z.output<typeof foundItemSchema>;
+
+function foundColumns(category: (typeof ITEM_CATEGORIES)[number], found: FoundItem): Partial<typeof items.$inferInsert> {
+  const { analysis, name, brand, shopUrl, priceCents } = found;
+  const columns = mergeAnalysis({ category, provenance: {} }, analysis);
+  const provenance: Provenance = { ...columns.provenance };
+  const layer = category === "top" ? (found.layer ?? "base") : null;
+  for (const [attribute, value] of [["layer", layer], ["subcategory", found.subcategory], ["material", found.material]] as const) {
+    if (value === (columns[attribute] ?? null)) continue;
+    if (value === null) delete provenance[attribute];
+    else provenance[attribute] = "confirmed";
+  }
+  return {
+    ...columns, layer, subcategory: found.subcategory, material: found.material, provenance, name, brand, shopUrl, priceCents,
+    analysisStatus: "done",
+  };
+}
 
 const COLUMN_ATTRIBUTE: Partial<Record<keyof ItemEdit, Attribute>> = {
   layer: "layer", subcategory: "subcategory", colorName: "color", colorHex: "color", pattern: "pattern", material: "material",
@@ -76,9 +117,9 @@ export async function deleteItem(tx: Tx, itemId: string): Promise<void> {
 
 export type UploadResult = { itemId: string; analysis: EnqueueResult | "exists" };
 
-/** Repeating the same upload key returns the first result instead of a second garment. */
+/** Repeating the same upload key returns the first result instead of a second garment. `found` is already analysed. */
 export async function createItemFromPhoto(
-  userId: string, input: { uploadKey: string; category: (typeof ITEM_CATEGORIES)[number]; photo: Buffer },
+  userId: string, input: { uploadKey: string; category: (typeof ITEM_CATEGORIES)[number]; photo: Buffer; found?: FoundItem },
 ): Promise<UploadResult> {
   const existing = await runAsUser(userId, async (tx) => {
     await getProfile(tx, userId);
@@ -89,9 +130,9 @@ export async function createItemFromPhoto(
   try {
     return await storePictures(userId, pictures, async (tx) => {
       const [{ id }] = await tx.insert(items)
-        .values({ userId, uploadKey: input.uploadKey, category: input.category, layer: input.category === "top" ? "base" : null })
+        .values({ userId, uploadKey: input.uploadKey, category: input.category, layer: input.category === "top" ? "base" : null, ...(input.found && foundColumns(input.category, input.found)) })
         .returning({ id: items.id });
-      return { owner: { itemId: id }, result: { itemId: id, analysis: await enqueueAnalysis(tx, userId, id) } };
+      return { owner: { itemId: id }, result: { itemId: id, analysis: input.found ? "exists" : await enqueueAnalysis(tx, userId, id) } };
     });
   } catch (error) {
     const winner = await runAsUser(userId, (tx) => findUpload(tx, userId, input.uploadKey));

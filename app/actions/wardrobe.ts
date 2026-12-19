@@ -13,7 +13,7 @@ export async function loadWardrobeAction() {
 }
 export async function updateItemAction(itemId: string, edit: ItemEdit): Promise<{ ok: boolean; text?: string }> {
   const parsed = itemEditSchema.safeParse(edit);
-  if (!parsed.success) return { ok: false, text: "Eine Angabe passt nicht. Prüfe Preis, Farbe und Textlänge." };
+  if (!parsed.success) return { ok: false, text: "Eine Angabe passt nicht. Prüfe Preis, Farbe, Shop-Link und Textlänge." };
   const found = await withUserTransaction((tx) => updateItem(tx, id.parse(itemId), parsed.data));
   return found ? { ok: true } : { ok: false, text: "Dieses Teil gibt es nicht mehr." };
 }

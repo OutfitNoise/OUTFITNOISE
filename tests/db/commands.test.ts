@@ -1,8 +1,11 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { addressPolicy } from "@/lib/ai/address-policy";
 import { runOneJob, enqueueAnalysis } from "@/lib/ai/analysis-worker";
 import { loadProviderAccess, saveAiSettings } from "@/lib/ai/credentials";
 import { AI_LIMITS, consumeAiLimit } from "@/lib/ai/limits";
@@ -13,8 +16,10 @@ import { dailyExclusions, items, media, wearLog } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { processPhoto } from "@/lib/media/process";
 import { drainDeletedFiles, readVariant, storePictures } from "@/lib/media/store";
-import { createItemFromPhoto, deleteItem, itemEditSchema, setAvailability, updateItem } from "@/lib/server/items";
+import { createItemFromPhoto, deleteItem, foundItemSchema, itemEditSchema, setAvailability, updateItem } from "@/lib/server/items";
 import { swapPiece, undoSwap, undoWear, wearLook } from "@/lib/server/day-commands";
+import { lookUpShop } from "@/lib/shop/look-up";
+import { openPolicy } from "../unit/ai/open-policy";
 import { MOCK_ANALYSIS } from "../support/mock-provider";
 import { asAdmin, createTestItem, createTestUser } from "../support/users";
 
@@ -194,5 +199,80 @@ describe("AI key and analysis", () => {
     await runAsUser(user, (tx) => enqueueAnalysis(tx, user, id));
     await runOneJob({ loadItemPhoto, analyze: async () => { await runAsUser(user, (tx) => deleteItem(tx, id)); return analysis; } });
     expect(await read(user, id)).toBeUndefined();
+  });
+});
+
+describe("garments from an outfit photo", () => {
+  const read = async (user: string, id: string) => (await runAsUser(user, (tx) => tx.select().from(items).where(eq(items.id, id))))[0];
+  const decided = { analysis: MOCK_ANALYSIS, name: "", layer: "mid", subcategory: "Strickpullover", material: "Wolle", brand: "", shopUrl: "", priceCents: null };
+
+  it("stores the finding once, without a second analysis, and marks only corrections as confirmed", async () => {
+    const user = await createTestUser();
+    const found = foundItemSchema.parse({ ...decided, material: "Baumwolle", brand: "Laufgut", shopUrl: "shop.example/p/1#top", priceCents: 4995 });
+    const input = { uploadKey: crypto.randomUUID(), category: "top" as const, photo: await photo(), found };
+    const [first, second] = [await createItemFromPhoto(user, input), await createItemFromPhoto(user, input)];
+    expect(second.itemId).toBe(first.itemId);
+    const item = await read(user, first.itemId);
+    expect(item).toMatchObject({ brand: "Laufgut", shopUrl: "https://shop.example/p/1", priceCents: 4995, material: "Baumwolle", colorName: "dunkelgrün", layer: "mid", analysisStatus: "done" });
+    expect(item.provenance).toMatchObject({ material: "confirmed", subcategory: "recognized", color: "recognized", warmth: "estimated" });
+    await runAsUser(user, (tx) => updateItem(tx, item.id, itemEditSchema.parse({ ...item, brand: "", shopUrl: null })));
+    expect(await read(user, item.id)).toMatchObject({ brand: null, shopUrl: null });
+  });
+
+  it("forgets what the person emptied and follows a corrected category", async () => {
+    const user = await createTestUser();
+    const { itemId } = await createItemFromPhoto(user, { uploadKey: crypto.randomUUID(), category: "outerwear", photo: await photo(), found: foundItemSchema.parse({ ...decided, subcategory: "" }) });
+    const item = await read(user, itemId);
+    expect(item).toMatchObject({ category: "outerwear", layer: null, subcategory: null });
+    expect(item.provenance).not.toHaveProperty("subcategory");
+    expect(item.provenance).not.toHaveProperty("layer");
+  });
+
+  it("refuses links that are no shop page", () => {
+    for (const shopUrl of ["javascript:alert(1)", "data:text/html,x", "https://u:p@shop.example/", "https://shop.example:8443/", "http://localhost/"]) {
+      expect(foundItemSchema.safeParse({ ...decided, shopUrl }).success, shopUrl).toBe(false);
+      expect(itemEditSchema.shape.shopUrl.safeParse(shopUrl).success, shopUrl).toBe(false);
+    }
+  });
+});
+
+describe("shop pages", () => {
+  const pages: Record<string, { status?: number; type?: string; body?: string | Buffer; to?: string }> = {};
+  let port = 0;
+  const server = createServer((request, response) => {
+    const page = pages[request.url!] ?? { status: 404 };
+    response.writeHead(page.status ?? 200, { "content-type": page.type ?? "text/html", ...(page.to && { location: page.to }) });
+    response.end(page.body);
+  });
+  beforeAll(async () => {
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    port = (server.address() as AddressInfo).port;
+    // Pictures are only loaded over https, which this plain server cannot offer; the page facts are what counts here.
+    pages["/p"] = { body: '<meta property="og:type" content="product"><meta property="og:title" content="Strickpullover"><meta property="og:image" content="/p.jpg">' };
+    pages["/old"] = { status: 301, to: "/p" };
+    pages["/loop"] = { status: 302, to: "/loop" };
+    pages["/inside"] = { status: 302, to: "http://169.254.169.254/latest/meta-data" };
+    pages["/closed"] = { status: 403, body: "no" };
+    pages["/blank"] = { body: "<h1>Nur Text</h1>" };
+  });
+  afterAll(() => new Promise((done) => server.close(done)));
+  const ask = async (path: string, policy = openPolicy) => lookUpShop(await createTestUser(), `http://127.0.0.1:${port}${path}`, policy);
+
+  it("follows a moved page and reports each failure in its own words", async () => {
+    expect(await ask("/old")).toMatchObject({ name: "Strickpullover", picture: null });
+    await expect(ask("/closed")).rejects.toMatchObject({ code: "blocked" });
+    await expect(ask("/gone")).rejects.toMatchObject({ code: "missing" });
+    await expect(ask("/blank")).rejects.toMatchObject({ code: "empty" });
+    await expect(ask("/loop")).rejects.toMatchObject({ code: "unreachable" });
+  });
+
+  it("never reaches the inside of the network, not directly and not through a redirect", async () => {
+    const { permits } = addressPolicy([]);
+    const onlyThisServer = { ...openPolicy, permits: (address: string, released: boolean) => address === "127.0.0.1" || permits(address, released) };
+    await expect(ask("/inside", onlyThisServer)).rejects.toMatchObject({ code: "unreachable" });
+    const user = await createTestUser();
+    for (const url of ["https://127.0.0.1/", "https://10.0.0.5/", "https://[::1]/", "https://169.254.169.254/", "http://example.com/"]) {
+      await expect(lookUpShop(user, url), url).rejects.toMatchObject({ code: "unreachable" });
+    }
   });
 });

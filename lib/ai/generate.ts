@@ -18,6 +18,7 @@ export type ModelRequest = {
   /** JPEG, already reduced by prepareImage. */
   image?: Buffer;
   timeoutMs?: number;
+  maxOutputTokens?: number;
 };
 
 function firstMessage({ prompt, image }: ModelRequest): ModelMessage {
@@ -33,7 +34,7 @@ function firstMessage({ prompt, image }: ModelRequest): ModelMessage {
 const settings = (request: ModelRequest) => ({
   model: request.client.model(request.kind),
   maxRetries: 0,
-  maxOutputTokens: MAX_OUTPUT_TOKENS,
+  maxOutputTokens: request.maxOutputTokens ?? MAX_OUTPUT_TOKENS,
   abortSignal: AbortSignal.timeout(request.timeoutMs ?? TIMEOUT_MS[request.kind]),
 });
 

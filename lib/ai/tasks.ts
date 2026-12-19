@@ -5,11 +5,12 @@ import { generatePlain, generateStructured } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, imageProbe, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste,
+  analysisPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  itemAnalysisSchema, ratingResultSchema, rerankResultSchema, type ItemAnalysis, type RatingResult, type RerankResult,
+  itemAnalysisSchema, outfitScanSchema, ratingResultSchema, rerankResultSchema, type ItemAnalysis, type RatingResult,
+  type RerankResult, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { slotOf, type Look } from "@/lib/domain/types";
@@ -26,6 +27,20 @@ export async function analyzeItemPhoto(userId: string, photo: Buffer): Promise<I
   const image = await prepareImage(photo);
   await consumeAiLimit(userId, "analysis");
   return generateStructured({ client, kind: "vision", prompt: analysisPrompt(), image, schema: itemAnalysisSchema });
+}
+
+/** Every garment on one photo with its place and attributes. The photo stays in memory. */
+export async function scanOutfit(userId: string, photo: Buffer): Promise<ScannedGarment[]> {
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  const image = await prepareImage(photo);
+  await consumeAiLimit(userId, "scan");
+  const { garments } = await generateStructured({
+    client, kind: "vision", prompt: outfitScanPrompt(), image, schema: outfitScanSchema,
+    // Up to eight full descriptions in one answer.
+    timeoutMs: 100_000, maxOutputTokens: 10_000,
+  });
+  return garments;
 }
 
 /** `options` are own, available garments; the photo stays in memory. */

@@ -37,11 +37,7 @@ function compact(g: AiGarment) {
   return Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== null));
 }
 
-export function analysisPrompt(): Prompt {
-  return {
-    instructions: `Du beschreibst genau ein Kleidungsstück auf einem Foto für einen Kleiderschrank-Katalog. Bei mehreren Teilen zählt das, was im Mittelpunkt steht.
-
-Gib zu jedem Merkmal "value" und "certainty" an:
+const ATTRIBUTE_RULES = `Gib zu jedem Merkmal "value" und "certainty" an:
 - "recognized": auf dem Foto eindeutig zu sehen.
 - "estimated": begründete Schätzung.
 - "unknown": nicht erkennbar. Dann ist value null. Rate nicht. Unbekannt ist besser als falsch.
@@ -58,10 +54,36 @@ Merkmale:
 - length: short, regular oder long, gemessen an der üblichen Länge dieser Art. Ohne sinnvolle Länge "unknown".
 - seasons: passende Jahreszeiten aus frühling, sommer, herbst, winter.
 - styleTags: bis zu sechs kurze Stilwörter in Kleinbuchstaben.
-- detail: was dieses Teil von einem ähnlichen unterscheidet, höchstens 80 Zeichen, etwa "Rundhals · gerippter Saum".
+- detail: was dieses Teil von einem ähnlichen unterscheidet, höchstens 80 Zeichen, etwa "Rundhals · gerippter Saum".`;
+
+export function analysisPrompt(): Prompt {
+  return {
+    instructions: `Du beschreibst genau ein Kleidungsstück auf einem Foto für einen Kleiderschrank-Katalog. Bei mehreren Teilen zählt das, was im Mittelpunkt steht.
+
+${ATTRIBUTE_RULES}
 
 Beschreibe nur das Kleidungsstück, niemals eine Person. ${DATA_RULE} Schreibe auf Deutsch.`,
     data: asData({ aufgabe: "Beschreibe das Kleidungsstück auf dem Foto." }),
+  };
+}
+
+export function outfitScanPrompt(): Prompt {
+  return {
+    instructions: `Du zerlegst das Foto eines getragenen oder ausgelegten Outfits in einzelne Einträge für einen Kleiderschrank-Katalog.
+
+garments enthält jedes Kleidungsstück genau einmal, von oben nach unten, höchstens acht.
+- Ein Paar Schuhe ist ein Eintrag. Schichten übereinander, etwa Jacke und Pullover, sind getrennte Einträge.
+- Nimm nur Teile auf, die du wirklich siehst. Schließe nicht aus dem Outfit auf verdeckte Teile.
+- Accessoires nur, wenn sie deutlich zu sehen sind, etwa Schal, Mütze, Gürtel, Tasche. Keine Möbel, keine Gegenstände im Hintergrund.
+- Bei mehreren Personen zählt nur die im Vordergrund. Ohne Kleidung auf dem Foto bleibt garments leer.
+
+box umschließt das Teil möglichst eng: left, top, right und bottom als ganze Zahlen von 0 bis 1000, gemessen ab der linken oberen Ecke des ganzen Fotos. Kannst du die Stelle nicht angeben, ist box null.
+brand: nur "recognized" und nur, wenn ein Logo oder Schriftzug auf dem Teil lesbar ist. Sonst "unknown". Schließe nie aus Schnitt oder Stil auf eine Marke.
+
+${ATTRIBUTE_RULES}
+
+Beschreibe nur Kleidungsstücke, niemals eine Person. ${DATA_RULE} Schreibe auf Deutsch.`,
+    data: asData({ zerlegen: "Finde alle Kleidungsstücke auf dem Foto." }),
   };
 }
 

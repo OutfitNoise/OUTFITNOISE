@@ -123,6 +123,8 @@ export const items = app.table("items", {
   styleTags: text("style_tags").array().notNull().default([]),
   detail: text(),
   provenance: jsonb().$type<Provenance>().notNull().default({}),
+  brand: text(),
+  shopUrl: text("shop_url"),
   crop: jsonb().$type<Crop>(),
   availability: text().$type<Availability>().notNull().default("available"),
   neverWear: boolean("never_wear").notNull().default(false),

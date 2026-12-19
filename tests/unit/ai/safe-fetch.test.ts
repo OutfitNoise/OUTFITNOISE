@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addressPolicy } from "@/lib/ai/address-policy";
 import { createSafeFetch } from "@/lib/ai/safe-fetch";
@@ -75,6 +77,21 @@ describe("request and response", () => {
     mock.setMode("redirect");
     await expect(createSafeFetch(openPolicy)(`${mock.baseUrl}/models`)).rejects.toMatchObject({ code: "invalid_url" });
     expect(mock.requests.map((request) => request.path)).toEqual(["/v1/models"]);
+  });
+
+  it("checks every allowed redirect like a first call and keeps the key at home", async () => {
+    const home = createServer((request, response) => {
+      response.writeHead(302, { location: request.url === "/inside" ? "http://169.254.169.254/latest" : `${mock.baseUrl}/models` }).end();
+    });
+    await new Promise<void>((done) => home.listen(0, "127.0.0.1", done));
+    const origin = `http://127.0.0.1:${(home.address() as AddressInfo).port}`;
+    const policy = { ...openPolicy, permits: (address: string) => address === "127.0.0.1" };
+    const safeFetch = createSafeFetch(policy, { redirects: 2 });
+    const response = await safeFetch(`${origin}/`, { headers: { authorization: "Bearer k" } });
+    expect(response.url).toBe(`${mock.baseUrl}/models`);
+    expect(mock.requests[0].headers.authorization).toBeUndefined();
+    await expect(safeFetch(`${origin}/inside`)).rejects.toMatchObject({ code: "blocked_address" });
+    home.close();
   });
 
   it("stops reading an oversized body", async () => {

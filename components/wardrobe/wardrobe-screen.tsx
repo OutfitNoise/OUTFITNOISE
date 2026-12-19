@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import { Plus, Search, Shirt, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -9,6 +9,8 @@ import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES } from "@/lib/domain/labels";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { ItemDetail } from "./item-detail";
+import { discardDraft, isPending, openPieces, useOutfitDraft } from "./outfit-draft";
+import { OutfitScan } from "./outfit-scan";
 import { Upload } from "./upload";
 
 const wideQuery = "(min-width: 64rem)";
@@ -38,7 +40,7 @@ const Tile = memo(function Tile({ item, selected, onOpen }: { item: WardrobeItem
   );
 });
 
-export function WardrobeScreen({ items, hasAi }: { items: WardrobeItem[]; hasAi: boolean }) {
+export function WardrobeScreen({ owner, items, receiver }: { owner: string; items: WardrobeItem[]; /** Host of the AI provider that looks at photos. */ receiver: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const wide = useWide();
@@ -49,7 +51,9 @@ export function WardrobeScreen({ items, hasAi }: { items: WardrobeItem[]; hasAi:
   const search = useDeferredValue(query);
   const openId = get("teil");
   const open = items.find((g) => g.id === openId);
-  const adding = params.has("neu");
+  const adding = get("neu");
+  const outfit = useOutfitDraft(owner);
+  const waiting = openPieces(outfit);
 
   const href = useCallback((change: Record<string, string>) => {
     const next = new URLSearchParams(window.location.search);
@@ -93,7 +97,7 @@ export function WardrobeScreen({ items, hasAi }: { items: WardrobeItem[]; hasAi:
       if (formality && String(g.formality) !== formality) return false;
       if (place && g.availability !== place) return false;
       if (words.length === 0) return true;
-      const text = [garmentLabel(g), g.subcategory, g.colorName, g.material, g.pattern, g.detail, ...g.styleTags].join(" ").toLocaleLowerCase("de");
+      const text = [garmentLabel(g), g.subcategory, g.colorName, g.material, g.pattern, g.detail, g.brand, ...g.styleTags].join(" ").toLocaleLowerCase("de");
       return words.every((w) => text.includes(w));
     });
   }, [items, search, category, color, season, formality, place]);
@@ -108,6 +112,11 @@ export function WardrobeScreen({ items, hasAi }: { items: WardrobeItem[]; hasAi:
           <h1>Schrank</h1>
           <Button look="plain" className="-mr-4" onClick={() => filter({ neu: "1" })}><Plus aria-hidden className="size-5" />Hinzufügen</Button>
         </div>
+        {receiver && isPending(outfit) && (
+          <Button className="mt-2 w-full" busy={outfit.busy !== null} onClick={() => filter({ neu: "outfit" })}>
+            {outfit.busy === "scan" ? "Outfit-Foto wird gelesen …" : `Outfit-Foto: noch ${waiting === 1 ? "1 Teil" : `${waiting} Teile`} offen`}
+          </Button>
+        )}
         <div className="mt-2 flex gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Schrank durchsuchen</span>
@@ -134,7 +143,7 @@ export function WardrobeScreen({ items, hasAi }: { items: WardrobeItem[]; hasAi:
 
       <aside aria-labelledby={open ? "teil-titel" : undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) close(); }}
         className={cn("bg-paper lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto lg:border-l lg:border-line lg:pt-4", open ? "fixed inset-0 z-40 overflow-y-auto overscroll-contain lg:z-auto" : "hidden")}>
-        {open ? <ItemDetail key={open.id} item={open} hasAi={hasAi} onClose={close} /> : <p className="hidden px-8 pt-24 text-center text-muted lg:block">Wähle ein Teil aus.</p>}
+        {open ? <ItemDetail key={open.id} item={open} hasAi={!!receiver} onClose={close} /> : <p className="hidden px-8 pt-24 text-center text-muted lg:block">Wähle ein Teil aus.</p>}
       </aside>
 
       <Sheet open={filters} onOpenChange={setFilters} title="Filter" footer={<div className="flex flex-wrap gap-3"><Button size="tall" onClick={reset}>Zurücksetzen</Button><Button look="primary" size="tall" className="grow" onClick={() => setFilters(false)}>{shown.length === 1 ? "1 Teil zeigen" : `${shown.length} Teile zeigen`}</Button></div>}>
@@ -145,9 +154,19 @@ export function WardrobeScreen({ items, hasAi }: { items: WardrobeItem[]; hasAi:
           <Choice legend="Wo ist es?" options={PLACES} value={place} onChange={(v) => filter({ wo: v })} />
         </div>
       </Sheet>
-      <Sheet open={adding} onOpenChange={(o) => !o && filter({ neu: "" })} title="Teile hinzufügen" description="Ein Foto und die Kategorie genügen.">
+      <Sheet open={!!adding && adding !== "outfit"} onOpenChange={(o) => !o && filter({ neu: "" })} title="Teile hinzufügen" description="Ein Foto und die Kategorie genügen.">
         <Upload onDone={() => filter({ neu: "" })} />
+        <div className="mt-5 border-t border-line pt-4">
+          {receiver
+            ? <Button look="plain" className="-ml-4" onClick={() => filter({ neu: "outfit" })}><Shirt aria-hidden className="size-5" />Alle Teile aus einem Outfit-Foto</Button>
+            : <p className="text-small text-muted">Mit einem <Link href="/einstellungen#ki" className="text-accent underline underline-offset-4">eigenen KI-Anbieter</Link> liest Garderobe auch alle Teile aus einem Outfit-Foto.</p>}
+        </div>
       </Sheet>
+      {receiver && (
+        <Sheet open={adding === "outfit"} onOpenChange={(o) => { if (o) return; if (outfit.pieces && !isPending(outfit)) discardDraft(); filter({ neu: "" }); }} title="Teile aus einem Outfit-Foto" description="Gespeichert wird erst, was du bestätigst.">
+          <OutfitScan owner={owner} receiver={receiver} items={items} onDone={() => filter({ neu: "" })} />
+        </Sheet>
+      )}
     </div>
   );
 }

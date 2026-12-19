@@ -4,20 +4,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, buttonStyle, Choice, Message, Select } from "@/components/ui";
 import { CATEGORIES } from "@/lib/domain/labels";
-import type { ItemCategory } from "@/lib/domain/types";
+import type { Crop, ItemCategory } from "@/lib/domain/types";
 
 type Row = { key: string; file: File; url: string; category: ItemCategory | null; state: "choose" | "sending" | "done" | "failed"; error?: string };
 const MAX_EDGE = 1600;
 
-/** Upright, at most 1600 px and without metadata, before anything leaves the device. */
-export async function shrinkPhoto(file: File): Promise<Blob> {
+/** Upright, at most 1600 px, only the chosen part and without metadata, before anything leaves the device. */
+export async function shrinkPhoto(file: Blob, part: Crop = { x: 0, y: 0, width: 1, height: 1 }): Promise<Blob> {
   const picture = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
   if (!picture) throw new Error("Dieses Bild kann dein Browser nicht lesen. Nimm ein Foto als JPEG, PNG oder WebP.");
-  const scale = Math.min(1, MAX_EDGE / Math.max(picture.width, picture.height));
+  const [width, height] = [picture.width * part.width, picture.height * part.height];
+  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(picture.width * scale);
-  canvas.height = Math.round(picture.height * scale);
-  canvas.getContext("2d")!.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext("2d")!.drawImage(picture, picture.width * part.x, picture.height * part.y, width, height, 0, 0, canvas.width, canvas.height);
   picture.close();
   const encode = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.85));
   const webp = await encode("image/webp");
