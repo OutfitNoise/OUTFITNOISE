@@ -15,6 +15,8 @@ Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das P
 5. Unter den Umgebungsvariablen `SERVICE_PASSWORD_64_SETUP` ansehen, die Domain öffnen und damit das erste Konto anlegen. Der Code gilt einmal.
 6. **Jetzt gleich** `SERVICE_REALBASE64_32_AIKEY` und `SERVICE_REALBASE64_32_MEDIAKEY` in deinen Passwortmanager kopieren. Ohne sie sind Fotos und API-Keys auch mit Backup verloren.
 
+Stimmen Links in Einladungen oder Passwort-Mails nicht, prüfe `BETTER_AUTH_URL` in der laufenden App. Dort muss genau die Adresse aus dem Browser stehen, ohne `:3000`, zum Beispiel `https://kleider.example.org`. Coolify leitet den Wert aus der Domain ab; trag ihn in der Compose-Datei notfalls fest ein.
+
 `exclude_from_hc: true` beim Job `migrate` stammt aus der mitgelieferten Vorlage. In der Coolify-Dokumentation haben wir die Option nicht gefunden. Zeigt Coolify den Dienst trotz laufender App als ungesund, ist das der erste Verdächtige. Auf einer echten Coolify-Instanz ist diese Datei noch nicht geprüft.
 
 ## Image bauen
