@@ -6,7 +6,7 @@ Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das P
 
 ## Auf Coolify starten
 
-> `compose.coolify.yaml` ist eine **Vorlage**. Es gibt noch kein veröffentlichtes Image. Baue zuerst eines und lege es in eine Registry, die dein Coolify erreicht (siehe [Image bauen](#image-bauen)).
+> `compose.coolify.yaml` ist eine **Vorlage**. Baue zuerst ein Image und lege es in eine Registry, die dein Coolify erreicht (siehe [Image bauen](#image-bauen)).
 
 1. **Services → Docker Compose Empty** wählen und den Inhalt von `compose.coolify.yaml` einfügen.
 2. `GARDEROBE_IMAGE` auf dein Image mit Version oder Digest setzen.
@@ -18,6 +18,15 @@ Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das P
 `exclude_from_hc: true` beim Job `migrate` stammt aus der mitgelieferten Vorlage. In der Coolify-Dokumentation haben wir die Option nicht gefunden. Zeigt Coolify den Dienst trotz laufender App als ungesund, ist das der erste Verdächtige. Auf einer echten Coolify-Instanz ist diese Datei noch nicht geprüft.
 
 ## Image bauen
+
+**Automatisch mit GitHub Actions:** Jeder Push auf `master` baut das Image neu und legt es in die Registry von GitHub (`.github/workflows/image.yml`). Es ist so privat wie das Repository. Für Coolify:
+
+1. `GARDEROBE_IMAGE` auf `ghcr.io/<konto>/<repository>:sha-<commit>` setzen, alles kleingeschrieben. Für eine feste Version einen Git-Tag wie `v0.1.0` pushen, dann gibt es auch `:0.1.0`.
+2. Auf dem Server einmal `docker login ghcr.io` ausführen, mit einem GitHub-Token, das nur `read:packages` darf. Sonst darf Coolify das private Image nicht laden.
+
+`:latest` zeigt immer auf den neuesten Stand. Nimm für den Betrieb lieber eine feste Version, damit ein Neustart nichts unbemerkt ändert.
+
+**Von Hand:**
 
 ```sh
 docker build -t garderobe:0.1.0 .
