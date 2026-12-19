@@ -1,0 +1,62 @@
+import type { DayWeather } from "@/lib/domain/weather";
+
+export const OCCASIONS = {
+  casual: { label: "Freizeit", formality: 2 },
+  work: { label: "Arbeit", formality: 3 },
+  client: { label: "Kundentermin", formality: 4 },
+  culture: { label: "Ausstellung", formality: 3 },
+  dinner: { label: "Essen gehen", formality: 3.5 },
+  celebration: { label: "Feier", formality: 4.5 },
+  sport: { label: "Draußen aktiv", formality: 1 },
+} as const;
+export type OccasionId = keyof typeof OCCASIONS;
+export const isOccasion = (value: string): value is OccasionId => value in OCCASIONS;
+
+export type Commute = "bike" | "walk" | "transit" | "car";
+
+/** Everything about the day that influences the choice. Built once, then passed around unchanged. */
+export type DayNeeds = {
+  occasion: OccasionId;
+  eveningOccasion: OccasionId | null;
+  /** Formality the whole look should serve. With an evening plan it sits between both. */
+  formality: number;
+  commute: Commute;
+  weather: DayWeather | null;
+  /** A complete look needs an outer layer today. */
+  needsOuter: boolean;
+  wet: boolean;
+  /** Wished total insulation with and without the outer layer, on the scale of garmentWarmth sums. */
+  warmthOutside: number | null;
+  warmthInside: number | null;
+};
+
+/** Rough clothing demand: 24° wants a T-shirt and trousers (≈3), 0° wants about 11 points. */
+export const warmthFor = (feels: number) => Math.min(12, Math.max(2, 3 + (24 - feels) / 3));
+
+export function planDay(input: {
+  occasion: OccasionId;
+  eveningOccasion?: OccasionId | null;
+  commute: Commute;
+  weather: DayWeather | null;
+  /** Learned: negative means "I get warm easily". */
+  warmthOffset?: number;
+}): DayNeeds {
+  const { weather } = input;
+  const day = OCCASIONS[input.occasion].formality;
+  const evening = input.eveningOccasion ? OCCASIONS[input.eveningOccasion].formality : day;
+  const offset = input.warmthOffset ?? 0;
+  const coldest = weather ? Math.min(...weather.map((p) => p.feels)) : null;
+  const wet = weather?.some((p) => p.rain) ?? false;
+  return {
+    occasion: input.occasion,
+    eveningOccasion: input.eveningOccasion ?? null,
+    formality: day * 0.6 + evening * 0.4,
+    commute: input.commute,
+    weather,
+    needsOuter: coldest !== null && (coldest < 13 || (wet && input.commute !== "car")),
+    wet,
+    warmthOutside: coldest === null ? null : warmthFor(coldest) + offset,
+    // Indoors counts as about 20°, or the midday temperature when it is warmer than that.
+    warmthInside: weather ? warmthFor(Math.max(20, weather[1].feels)) + offset : null,
+  };
+}

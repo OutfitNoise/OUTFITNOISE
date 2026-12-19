@@ -1,0 +1,105 @@
+import "server-only";
+import { isIP, type LookupFunction } from "node:net";
+import { Agent, buildConnector, fetch as undiciFetch, type RequestInit as UndiciRequestInit } from "undici";
+import { productionPolicy, type AddressPolicy } from "@/lib/ai/address-policy";
+import { AiError } from "@/lib/ai/errors";
+
+const CONNECT_TIMEOUT_MS = 10_000;
+/** Backstop for calls without their own signal. */
+const TIMEOUT_MS = 60_000;
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const FORWARDED_HEADERS = new Set(["accept", "authorization", "content-type", "user-agent"]);
+
+const bareHost = (hostname: string) => hostname.replace(/^\[|\]$/g, "");
+const portOf = (url: { protocol: string; port: string }) => Number(url.port) || (url.protocol === "https:" ? 443 : 80);
+
+function assertScheme(url: URL, policy: AddressPolicy): void {
+  if (url.protocol === "https:") return;
+  if (url.protocol === "http:" && policy.isReleased(bareHost(url.hostname), portOf(url))) return;
+  throw new AiError("invalid_url");
+}
+
+/** Returns the one normalised spelling of a provider address, which is also what a stored key is bound to. */
+export function assertProviderUrl(baseUrl: string, policy: AddressPolicy = productionPolicy()): string {
+  const url = URL.parse(baseUrl.trim());
+  if (!url || baseUrl.length > 500 || url.username || url.password || url.search || url.hash) {
+    throw new AiError("invalid_url");
+  }
+  // URL parsing already lower-cases the host and turns 2130706433 or 0x7f.1 into 127.0.0.1.
+  url.hostname = url.hostname.replace(/\.$/, "");
+  assertScheme(url, policy);
+  const host = bareHost(url.hostname);
+  if (isIP(host) && !policy.permits(host, policy.isReleased(host, portOf(url)))) throw new AiError("blocked_address");
+  return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, "")}`;
+}
+
+/** The check happens on the addresses handed to the socket, so a second DNS answer cannot slip in between. */
+function guardedConnector(policy: AddressPolicy): buildConnector.connector {
+  return (options, callback) => {
+    const host = bareHost(options.hostname);
+    const released = policy.isReleased(host, portOf(options));
+    // net.connect never calls `lookup` for an IP literal.
+    if (isIP(host) && !policy.permits(host, released)) return callback(new AiError("blocked_address"), null);
+    const lookup: LookupFunction = (name, { all }, done) => {
+      policy.resolve(name).then(
+        (found) => {
+          const permitted = found.filter(({ address }) => policy.permits(address, released));
+          if (!permitted.length) done(new AiError("blocked_address"), []);
+          else if (all) done(null, permitted);
+          else done(null, permitted[0].address, permitted[0].family);
+        },
+        (error: NodeJS.ErrnoException) => done(error, []),
+      );
+    };
+    buildConnector({ lookup, timeout: CONNECT_TIMEOUT_MS, allowH2: false })(options, callback);
+  };
+}
+
+async function readLimited(body: AsyncIterable<Uint8Array> | null, maxBytes: number): Promise<Buffer<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of body ?? []) {
+    size += chunk.byteLength; // after decompression
+    if (size > maxBytes) throw new AiError("provider_error");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** The single way to talk to a provider. Every failure leaves as an AiError without details of the request. */
+export function createSafeFetch(
+  policy: AddressPolicy = productionPolicy(),
+  { timeoutMs = TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES } = {},
+): typeof globalThis.fetch {
+  const dispatcher = new Agent({ connect: guardedConnector(policy) });
+  return async (input, init = {}) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    assertScheme(url, policy);
+    const given = new Headers(init.headers);
+    const headers = Object.fromEntries([...given].filter(([name]) => FORWARDED_HEADERS.has(name)));
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    try {
+      const response = await undiciFetch(url, {
+        method: init.method,
+        body: init.body as UndiciRequestInit["body"],
+        headers,
+        signal,
+        redirect: "manual",
+        dispatcher,
+      });
+      if (response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
+        throw new AiError("invalid_url");
+      }
+      const body = await readLimited(response.body, maxBytes);
+      const contentType = response.headers.get("content-type") ?? "application/octet-stream";
+      return new Response(body.length ? body : null, { status: response.status, headers: { "content-type": contentType } });
+    } catch (error) {
+      if (error instanceof AiError) throw error;
+      const cause = (error as Error).cause;
+      if (cause instanceof AiError) throw cause;
+      throw new AiError(signal.aborted ? "timeout" : "unreachable");
+    }
+  };
+}

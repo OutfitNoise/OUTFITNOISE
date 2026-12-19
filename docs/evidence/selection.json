@@ -1,0 +1,74 @@
+{
+  "data": "synthetic",
+  "swappedProfiles": {
+    "days": 100,
+    "bothPossible": 100,
+    "contrastLoverGotMoreContrast": 100,
+    "sameFavourite": 0,
+    "meanContrast": {
+      "contrasts": 0.57,
+      "toneInTone": 0.04
+    }
+  },
+  "days": 100,
+  "200 garments": {
+    "rules": {
+      "accepted": 84,
+      "swaps": 0.71,
+      "warmthGap": 0.22,
+      "diversity": 4.82,
+      "garmentsUsed": 37,
+      "msP50": 73.62,
+      "msP95": 128.29
+    },
+    "personal": {
+      "accepted": 100,
+      "swaps": 0,
+      "warmthGap": 0.14,
+      "diversity": 5,
+      "garmentsUsed": 30,
+      "msP50": 70.72,
+      "msP95": 152.63
+    }
+  },
+  "1000 garments": {
+    "rules": {
+      "accepted": 99,
+      "swaps": 0.05,
+      "warmthGap": 0.08,
+      "diversity": 5,
+      "garmentsUsed": 58,
+      "msP50": 218.95,
+      "msP95": 361.93
+    },
+    "personal": {
+      "accepted": 100,
+      "swaps": 0,
+      "warmthGap": 0.07,
+      "diversity": 5,
+      "garmentsUsed": 71,
+      "msP50": 258.81,
+      "msP95": 393.15
+    }
+  },
+  "20 garments": {
+    "rules": {
+      "accepted": 14,
+      "swaps": 4.25,
+      "warmthGap": 0.13,
+      "diversity": 4.35,
+      "garmentsUsed": 16,
+      "msP50": 3.11,
+      "msP95": 8.07
+    },
+    "personal": {
+      "accepted": 100,
+      "swaps": 0,
+      "warmthGap": 0.14,
+      "diversity": 3.71,
+      "garmentsUsed": 15,
+      "msP50": 3.49,
+      "msP95": 18.81
+    }
+  }
+}

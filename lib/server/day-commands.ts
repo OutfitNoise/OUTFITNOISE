@@ -1,0 +1,200 @@
+import "server-only";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import {
+  dailyExclusions, dayPlans, itemPairs, learnedPreferences, outfitFeedback, outfitItems, outfits, wearLog,
+} from "@/lib/db/schema";
+import type { Tx } from "@/lib/db/user-transaction";
+import type { OccasionId } from "@/lib/domain/day";
+import { FEEDBACK_REASONS, type FeedbackReason } from "@/lib/domain/feedback";
+import { blockOf } from "@/lib/domain/rules";
+import { repair } from "@/lib/domain/search";
+import { lookKey, type Look } from "@/lib/domain/types";
+import type { ManualWeather } from "@/lib/domain/weather";
+import { loadDayContext, type DayChoice, type DayContext } from "@/lib/server/day-context";
+import { lookView, objection, toLook, type LookView } from "@/lib/server/day-view";
+
+export type Failure = { ok: false; text: string };
+const no = (text: string): Failure => ({ ok: false, text });
+const GONE = "Ein Teil dieses Looks gibt es nicht mehr. Lade die Seite neu.";
+
+type PlanChange = Partial<{
+  occasion: OccasionId; eveningOccasion: OccasionId | null; note: string; pinnedItemId: string | null;
+  manualWeather: ManualWeather | null; currentLook: string[] | null;
+}>;
+
+/** A new occasion, pin or weather is a new question, so the previous choice of look no longer binds. */
+export async function changePlan(tx: Tx, userId: string, choice: DayChoice, change: PlanChange): Promise<void> {
+  const { day, plan } = await loadDayContext(tx, userId, choice);
+  const keepsLook = "currentLook" in change;
+  const set = { ...change, ...(keepsLook ? {} : { currentLook: null }), updatedAt: new Date() };
+  await tx.insert(dayPlans).values({ userId, day, occasion: plan.occasion, ...set })
+    .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
+}
+
+async function rememberLook(tx: Tx, userId: string, context: DayContext, look: Look): Promise<void> {
+  const currentLook = look.map((w) => w.itemId);
+  await tx.insert(dayPlans).values({ userId, day: context.day, occasion: context.plan.occasion, currentLook })
+    .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set: { currentLook, updatedAt: new Date() } });
+}
+
+export type SwapRequest = {
+  choice: DayChoice; itemIds: string[]; outId: string;
+  /** Undefined = the best replacement. */
+  preferredId?: string;
+  /** "Heute nicht" also keeps the garment out of today's suggestions. */
+  notToday: boolean;
+  /** The person saw the preview and agreed to more than one change. */
+  acceptMore: boolean;
+};
+export type SwapResult = { ok: true; look: LookView } | Failure;
+
+export async function swapPiece(tx: Tx, userId: string, request: SwapRequest): Promise<SwapResult> {
+  const context = await loadDayContext(tx, userId, request.choice);
+  const look = toLook(context, request.itemIds);
+  if (!look || !look.some((w) => w.itemId === request.outId)) return no(GONE);
+  const { excludedToday } = context.search.restrictions;
+  const result = repair(context.search, look, request.outId, request.preferredId);
+  if (result.kind === "none") return no("Dafür gibt es gerade keinen passenden Ersatz. Deine Auswahl bleibt, wie sie ist.");
+  if (result.kind === "preview" && !request.acceptMore) return no("Dafür müsste noch ein weiteres Teil wechseln. Sieh dir die Vorschau an.");
+  if (request.notToday) {
+    await tx.insert(dailyExclusions).values({ userId, day: context.day, itemId: request.outId }).onConflictDoNothing();
+    context.search.restrictions.excludedToday = new Set([...excludedToday, request.outId]);
+  }
+  await rememberLook(tx, userId, context, result.look);
+  return { ok: true, look: lookView(context, result.look, "current") };
+}
+
+/** Restores the look and the preference for today together, or explains why the old garment is out of reach. */
+export async function undoSwap(
+  tx: Tx, userId: string, request: { choice: DayChoice; itemIds: string[]; releaseId: string | null },
+): Promise<SwapResult> {
+  const context = await loadDayContext(tx, userId, request.choice);
+  const look = toLook(context, request.itemIds);
+  if (!look) return no(GONE);
+  if (request.releaseId) {
+    const excluded = new Set(context.search.restrictions.excludedToday);
+    excluded.delete(request.releaseId);
+    context.search.restrictions.excludedToday = excluded;
+  }
+  const reason = objection(context, look);
+  if (reason) return no(`${reason} Deine aktuelle Auswahl bleibt.`);
+  if (request.releaseId) {
+    await tx.delete(dailyExclusions)
+      .where(and(eq(dailyExclusions.userId, userId), eq(dailyExclusions.day, context.day), eq(dailyExclusions.itemId, request.releaseId)));
+  }
+  await rememberLook(tx, userId, context, look);
+  return { ok: true, look: lookView(context, look, "current") };
+}
+
+/** One row per combination, however often it is saved, worn or rated. */
+async function ensureOutfit(tx: Tx, userId: string, look: Look, values: { source: "suggestion" | "manual"; title?: string; saved?: boolean }) {
+  const comboKey = lookKey(look);
+  await tx.insert(outfits).values({ userId, comboKey, source: values.source, title: values.title, saved: values.saved ?? false })
+    .onConflictDoUpdate({
+      target: [outfits.userId, outfits.comboKey],
+      set: {
+        ...(values.title ? { title: values.title } : {}),
+        saved: values.saved === undefined ? sql`${outfits.saved}` : values.saved,
+      },
+    });
+  const [{ id }] = await tx.select({ id: outfits.id }).from(outfits).where(eq(outfits.comboKey, comboKey));
+  await tx.insert(outfitItems).values(look.map((w) => ({ userId, outfitId: id, ...w }))).onConflictDoNothing();
+  return id;
+}
+
+const lockItems = (tx: Tx, ids: string[]) =>
+  tx.execute(sql`SELECT id FROM app.items WHERE ${inArray(sql`id`, ids)} ORDER BY id FOR SHARE`);
+
+export type WearResult = { ok: true; wearId: string; lookKey: string } | Failure;
+
+/** Locks the garments first, so a jacket lent on another device a moment ago cannot slip through. */
+export async function wearLook(tx: Tx, userId: string, request: { choice: DayChoice; itemIds: string[] }): Promise<WearResult> {
+  if (request.itemIds.length > 0) await lockItems(tx, request.itemIds);
+  const context = await loadDayContext(tx, userId, request.choice);
+  const look = toLook(context, request.itemIds);
+  if (!look) return no(GONE);
+  const reason = objection(context, look);
+  if (reason) return no(`${reason} Es wurde nichts eingetragen.`);
+  const outfitId = await ensureOutfit(tx, userId, look, { source: "suggestion" });
+  await tx.insert(wearLog).values({ userId, outfitId, wornOn: context.day, occasion: context.plan.occasion }).onConflictDoNothing();
+  const [{ id }] = await tx.select({ id: wearLog.id }).from(wearLog)
+    .where(and(eq(wearLog.outfitId, outfitId), eq(wearLog.wornOn, context.day)));
+  await rememberLook(tx, userId, context, look);
+  return { ok: true, wearId: id, lookKey: lookKey(look) };
+}
+
+export async function undoWear(tx: Tx, wearId: string): Promise<void> {
+  await tx.delete(wearLog).where(eq(wearLog.id, wearId));
+}
+
+/** Saving needs a complete own combination; garments in the laundry are fine. */
+export async function saveOutfit(
+  tx: Tx, userId: string, request: { itemIds: string[]; title: string; source: "suggestion" | "manual" },
+): Promise<{ ok: true; outfitId: string } | Failure> {
+  const context = await loadDayContext(tx, userId, "today");
+  const look = toLook(context, request.itemIds);
+  if (!look) return no(GONE);
+  const everythingFree = { ...context, byId: new Map([...context.byId].map(([id, g]) => [id, { ...g, availability: "available" as const, neverWear: false }])) };
+  everythingFree.search = { ...context.search, restrictions: { ...context.search.restrictions, excludedToday: new Set(), neverTerms: [] } };
+  const reason = objection(everythingFree, look);
+  if (reason) return no(reason);
+  return { ok: true, outfitId: await ensureOutfit(tx, userId, look, { source: request.source, title: request.title.trim() || undefined, saved: true }) };
+}
+
+export async function unsaveOutfit(tx: Tx, outfitId: string): Promise<void> {
+  await tx.update(outfits).set({ saved: false }).where(eq(outfits.id, outfitId));
+}
+
+async function learn(tx: Tx, userId: string, key: string, delta: number): Promise<void> {
+  await tx.insert(learnedPreferences).values({ userId, key, weight: delta }).onConflictDoUpdate({
+    target: [learnedPreferences.userId, learnedPreferences.key],
+    set: {
+      weight: sql`greatest(-1, least(1, ${learnedPreferences.weight} + ${delta}::real))`,
+      evidence: sql`${learnedPreferences.evidence} + 1`, updatedAt: new Date(),
+    },
+  });
+}
+
+export async function giveFeedback(
+  tx: Tx, userId: string, request: { itemIds: string[]; verdict: -1 | 1; reasons: FeedbackReason[] },
+): Promise<{ ok: true } | Failure> {
+  const context = await loadDayContext(tx, userId, "today");
+  const look = toLook(context, request.itemIds);
+  if (!look) return no(GONE);
+  const reasons = [...new Set(request.reasons)].filter((r) => FEEDBACK_REASONS[r].verdict === request.verdict);
+  const outfitId = await ensureOutfit(tx, userId, look, { source: "suggestion" });
+  const [before] = await tx.select().from(outfitFeedback).where(eq(outfitFeedback.outfitId, outfitId)).for("update");
+  const set = { verdict: request.verdict, reasons, updatedAt: new Date() };
+  await tx.insert(outfitFeedback).values({ userId, outfitId, ...set })
+    .onConflictDoUpdate({ target: [outfitFeedback.userId, outfitFeedback.outfitId], set });
+  // Only reasons that are new for this look teach something; a second click changes nothing.
+  for (const reason of reasons.filter((r) => !before?.reasons.includes(r))) {
+    const { learn: lesson } = FEEDBACK_REASONS[reason];
+    if (lesson === "colors") {
+      const colors = new Set(look.map((w) => context.byId.get(w.itemId)!.colorName?.toLocaleLowerCase("de")).filter((c): c is string => !!c));
+      for (const color of colors) await learn(tx, userId, `color:${color}`, 0.2);
+    } else for (const [key, delta] of Object.entries(lesson)) await learn(tx, userId, key, delta);
+  }
+  return { ok: true };
+}
+
+/** The answer to "Passt die Jacke über den Pullover?". A "no" is a hard rule from now on. */
+export async function answerFit(tx: Tx, userId: string, request: { innerId: string; outerId: string; fits: boolean }): Promise<void> {
+  const relation = request.fits ? "fits_over" : "not_over";
+  await tx.insert(itemPairs).values({ userId, itemA: request.innerId, itemB: request.outerId, relation })
+    .onConflictDoUpdate({ target: [itemPairs.userId, itemPairs.itemA, itemPairs.itemB], set: { relation, updatedAt: new Date() } });
+}
+
+/** "Ist wieder da" / "Heute doch erlauben" from the conflict screen. */
+export async function releaseItem(tx: Tx, userId: string, request: { choice: DayChoice; itemId: string }): Promise<void> {
+  const context = await loadDayContext(tx, userId, request.choice);
+  const g = context.byId.get(request.itemId);
+  if (!g) return;
+  await tx.delete(dailyExclusions)
+    .where(and(eq(dailyExclusions.userId, userId), eq(dailyExclusions.day, context.day), eq(dailyExclusions.itemId, g.id)));
+  const block = blockOf(g, context.search.restrictions);
+  if (block === "lent" || block === "laundry") {
+    await tx.execute(sql`UPDATE app.items SET availability = 'available', updated_at = now() WHERE id = ${g.id}`);
+  }
+}
+

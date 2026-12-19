@@ -1,0 +1,201 @@
+/**
+ * A controllable OpenAI-compatible provider.
+ *
+ * In vitest: `const mock = await startMockProvider(); mock.setMode("429")`.
+ * Standalone: `MOCK_PORT=4010 MOCK_HOST=192.168.1.20 npx tsx tests/support/mock-provider.ts`, then
+ * `POST /__mode {"mode":"slow"}`, `GET /__requests` and `DELETE /__requests`.
+ * The app never talks to loopback, so a browser test binds a private address and releases it in AI_ALLOWED_PRIVATE_HOSTS.
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { setTimeout as sleep } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+
+export const MOCK_MODES = [
+  "ok", "slow", "401", "404", "429", "500", "invalid_json", "invalid_once", "invented_ids", "images_unsupported",
+  "images_ignored", "no_json_schema", "redirect", "huge",
+] as const;
+export type MockMode = (typeof MOCK_MODES)[number];
+
+export type MockRequest = {
+  method: string;
+  path: string;
+  headers: IncomingMessage["headers"];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  body: any;
+  hasImage: boolean;
+  responseFormat: string | null;
+};
+
+export const INVENTED_ID = "00000000-0000-4000-8000-00000000dead";
+
+const known = <T>(value: T, certainty = "recognized") => ({ value, certainty });
+export const MOCK_ANALYSIS = {
+  category: known("top"),
+  layer: known("mid"),
+  subcategory: known("Strickpullover"),
+  color: known({ name: "Dunkelgrün", hex: "#1F4D3A" }),
+  secondaryColors: known([]),
+  pattern: known("uni"),
+  material: known("Wolle"),
+  warmth: known(4, "estimated"),
+  formality: known(3, "estimated"),
+  waterproof: known(null, "unknown"),
+  length: known("regular"),
+  seasons: known(["herbst", "winter"], "estimated"),
+  styleTags: known(["klassisch"], "estimated"),
+  detail: known("Rundhals · gerippter Saum"),
+};
+
+/** The JSON object our prompts put into the user message. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function promptData(body: any): any {
+  for (const message of body.messages ?? []) {
+    if (message.role !== "user") continue;
+    const text = typeof message.content === "string" ? message.content : message.content.find((p: { type: string }) => p.type === "text")?.text;
+    try {
+      return JSON.parse(text);
+    } catch {
+      // not a structured task
+    }
+  }
+  return {};
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
+  const data = promptData(body);
+  if (Array.isArray(data.optionen)) {
+    const id = mode === "invented_ids" ? INVENTED_ID : (data.optionen[0]?.id ?? null);
+    const criterion = { score: 7, note: "Stimmig." };
+    return JSON.stringify({
+      overall: 7,
+      criteria: { fit: { score: null, note: "Die Schuhe sind nicht im Bild." }, color: criterion, occasion: criterion, coherence: criterion },
+      strengths: ["Ruhige Farben"],
+      changes: [{ text: "Tausche den Mantel gegen die kurze Jacke.", outItemId: null, inItemId: id }],
+    });
+  }
+  if (Array.isArray(data.looks)) {
+    const looks = data.looks.slice(0, 3).map((itemIds: string[]) => ({ itemIds, title: "Ruhig und klar", reason: "Die Farben passen zusammen." }));
+    // One idea of its own: the first look with another shirt and other shoes.
+    const spare = (old: { category: string; layer: string | null }) => data.teile.find((t: { id: string; category: string; layer: string | null }) => t.category === old.category && t.layer === old.layer && !data.looks.flat().includes(t.id))?.id;
+    const own = data.looks[0]?.map((id: string) => {
+      const old = data.teile.find((t: { id: string }) => t.id === id);
+      return old && ["top", "shoes"].includes(old.category) ? (spare(old) ?? id) : id;
+    });
+    if (mode === "ok" && data.looks.length === 3 && own.join() !== data.looks[0].join()) looks[2] = { itemIds: own, title: "Neu gemischt", reason: "Ruhige Farben mit einem helleren Hemd." };
+    if (mode === "invented_ids") looks.unshift({ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." });
+    return JSON.stringify({ looks });
+  }
+  if (data.aufgabe) return JSON.stringify(MOCK_ANALYSIS);
+  return hasImage && mode !== "images_ignored" ? "Rot" : "bereit";
+}
+
+export async function startMockProvider(options: { port?: number; host?: string; mode?: MockMode; slowMs?: number } = {}) {
+  const { port = 0, host = "127.0.0.1", slowMs = 30_000 } = options;
+  let mode: MockMode = options.mode ?? "ok";
+  let requests: MockRequest[] = [];
+  let completions = 0;
+  const closing = new AbortController();
+
+  const json = (response: ServerResponse, status: number, value: unknown) => {
+    response.writeHead(status, { "content-type": "application/json" });
+    response.end(JSON.stringify(value));
+  };
+  const refuse = (response: ServerResponse, status: number, message: string) => json(response, status, { error: { message } });
+
+  const handle = async (request: IncomingMessage, response: ServerResponse) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const raw = Buffer.concat(chunks).toString("utf8");
+    const body = raw ? JSON.parse(raw) : null;
+    const path = request.url ?? "/";
+
+    if (path === "/__mode") {
+      if (!MOCK_MODES.includes(body?.mode)) return refuse(response, 400, "unknown mode");
+      mode = body.mode;
+      completions = 0;
+      return json(response, 200, { mode });
+    }
+    if (path === "/__requests") {
+      if (request.method === "DELETE") requests = [];
+      return json(response, 200, { count: requests.length, requests });
+    }
+
+    const hasImage = raw.includes('"image_url"');
+    const responseFormat: string | null = body?.response_format?.type ?? null;
+    requests.push({ method: request.method ?? "", path, headers: request.headers, body, hasImage, responseFormat });
+
+    if (mode === "slow") await sleep(slowMs, undefined, { signal: closing.signal });
+    // Echoes request details like careless real servers do; none of this may surface in our errors.
+    if (mode === "401") return refuse(response, 401, `Incorrect API key provided: ${request.headers.authorization}`);
+    if (mode === "404") return refuse(response, 404, `The model \`${body?.model}\` does not exist`);
+    if (mode === "429") return refuse(response, 429, "Rate limit reached");
+    if (mode === "500") return refuse(response, 500, `Internal error while processing ${raw.slice(0, 500)}`);
+    if (mode === "redirect") {
+      response.writeHead(307, { location: `http://${host}:${(server.address() as AddressInfo).port}/elsewhere` });
+      return response.end();
+    }
+    if (mode === "huge") {
+      response.writeHead(200, { "content-type": "application/json" });
+      for (let i = 0; i < 80 && !response.destroyed; i++) {
+        response.write("x".repeat(64 * 1024));
+        await sleep(1);
+      }
+      return response.end();
+    }
+
+    if (path.endsWith("/models")) return json(response, 200, { object: "list", data: [{ id: "mock-vision" }, { id: "mock-text" }] });
+    if (!path.endsWith("/chat/completions")) return refuse(response, 404, "Not found");
+    if (mode === "images_unsupported" && hasImage) return refuse(response, 400, "This model does not support image input.");
+    if (mode === "no_json_schema" && responseFormat) return refuse(response, 400, "response_format is not supported by this model");
+
+    completions++;
+    const broken = mode === "invalid_json" || (mode === "invalid_once" && completions === 1);
+    const content = broken ? "Gern! Hier ist das Ergebnis: {kaputt" : answerFor(body, hasImage, mode);
+    return json(response, 200, {
+      id: "mock",
+      object: "chat.completion",
+      created: 0,
+      model: body.model,
+      choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    });
+  };
+
+  const server = createServer((request, response) => {
+    handle(request, response).catch(() => response.destroy());
+  });
+  await new Promise<void>((resolve) => server.listen(port, host, resolve));
+  const { port: boundPort } = server.address() as AddressInfo;
+
+  return {
+    port: boundPort,
+    baseUrl: `http://${host}:${boundPort}/v1`,
+    get requests() {
+      return requests;
+    },
+    setMode(next: MockMode) {
+      mode = next;
+      requests = [];
+      completions = 0;
+    },
+    async close() {
+      closing.abort();
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+export type MockProvider = Awaited<ReturnType<typeof startMockProvider>>;
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { MOCK_PORT, MOCK_HOST, MOCK_MODE, MOCK_SLOW_MS } = process.env;
+  const mock = await startMockProvider({
+    port: Number(MOCK_PORT ?? 4010),
+    host: MOCK_HOST ?? "127.0.0.1",
+    mode: MOCK_MODES.find((candidate) => candidate === MOCK_MODE),
+    slowMs: MOCK_SLOW_MS ? Number(MOCK_SLOW_MS) : undefined,
+  });
+  console.log(`mock provider on ${mock.baseUrl}`);
+}

@@ -1,0 +1,198 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { runOneJob, enqueueAnalysis } from "@/lib/ai/analysis-worker";
+import { loadProviderAccess, saveAiSettings } from "@/lib/ai/credentials";
+import { AI_LIMITS, consumeAiLimit } from "@/lib/ai/limits";
+import { itemAnalysisSchema } from "@/lib/ai/schemas";
+import { hashToken, newToken, registerAccount, setupIsOpen } from "@/lib/auth/register";
+import { authPool } from "@/lib/db/pools";
+import { dailyExclusions, items, media, wearLog } from "@/lib/db/schema";
+import { runAsUser } from "@/lib/db/user-transaction";
+import { processPhoto } from "@/lib/media/process";
+import { drainDeletedFiles, readVariant, storePictures } from "@/lib/media/store";
+import { createItemFromPhoto, deleteItem, itemEditSchema, setAvailability, updateItem } from "@/lib/server/items";
+import { swapPiece, undoSwap, undoWear, wearLook } from "@/lib/server/day-commands";
+import { MOCK_ANALYSIS } from "../support/mock-provider";
+import { asAdmin, createTestItem, createTestUser } from "../support/users";
+
+const photo = (color = "#336644") => sharp({ create: { width: 300, height: 400, channels: 3, background: color } }).jpeg().toBuffer();
+const account = (email: string) => ({ name: "T", email, password: "correct horse battery" });
+
+describe("registration", () => {
+  it("lets the setup code open exactly one account, also when ten arrive together", async () => {
+    expect((await registerAccount({ ...account("x@t.test"), admission: { kind: "setup", code: "wrong" } })).ok).toBe(false);
+    const all = await Promise.all(Array.from({ length: 10 }, (_, i) => registerAccount({ ...account(`s${i}@t.test`), admission: { kind: "setup", code: process.env.SETUP_TOKEN! } })));
+    expect(all.filter((r) => r.ok)).toHaveLength(1);
+    expect(await setupIsOpen()).toBe(false);
+  });
+
+  it("keeps an invitation usable when the account could not be created", async () => {
+    const { rows: [host] } = await authPool().query(`SELECT id, email FROM auth."user" WHERE role = 'operator'`);
+    const token = newToken();
+    await authPool().query(`INSERT INTO auth.invitation (token_hash, created_by, expires_at) VALUES ($1, $2, now() + interval '1 day')`, [hashToken(token), host.id]);
+    const admission = { kind: "invitation" as const, token };
+    expect(await registerAccount({ ...account(host.email), admission })).toEqual({ ok: false, error: "email_taken" });
+    const both = await Promise.all(["i1@t.test", "i2@t.test"].map((e) => registerAccount({ ...account(e), admission })));
+    expect(both.filter((r) => r.ok)).toHaveLength(1);
+  });
+});
+
+async function wardrobe() {
+  const user = await createTestUser();
+  const add = (category: "top" | "pants" | "shoes") => createTestItem(user, { category, layer: category === "top" ? "base" : null });
+  const [top, pants, shoes, otherShoes] = [await add("top"), await add("pants"), await add("shoes"), await add("shoes")];
+  return { user, top, pants, shoes, otherShoes, look: [top, pants, shoes] };
+}
+
+describe("the day", () => {
+  it("counts a look once, however often and from wherever it is confirmed", async () => {
+    const { user, look } = await wardrobe();
+    const answers = await Promise.all(Array.from({ length: 8 }, () => runAsUser(user, (tx) => wearLook(tx, user, { choice: "today", itemIds: look }))));
+    expect(new Set(answers.map((r) => r.ok && r.wearId)).size).toBe(1);
+    expect(await runAsUser(user, (tx) => tx.select().from(wearLog))).toHaveLength(1);
+    await runAsUser(user, (tx) => undoWear(tx, (answers[0] as { wearId: string }).wearId));
+    expect(await runAsUser(user, (tx) => tx.select().from(wearLog))).toHaveLength(0);
+  });
+
+  it("never records a garment that another device lends at the same moment", async () => {
+    for (let round = 0; round < 25; round++) {
+      const { user, look, shoes } = await wardrobe();
+      const [worn] = await Promise.all([
+        runAsUser(user, (tx) => wearLook(tx, user, { choice: "today", itemIds: look })),
+        runAsUser(user, (tx) => setAvailability(tx, shoes, "lent")),
+      ]);
+      // Whatever came first: an entry exists exactly when the person was told so, and a later try is refused.
+      expect(await runAsUser(user, (tx) => tx.select().from(wearLog))).toHaveLength(worn.ok ? 1 : 0);
+      expect(await runAsUser(user, (tx) => wearLook(tx, user, { choice: "today", itemIds: look }))).toMatchObject({ ok: false });
+    }
+  });
+
+  it("restores look and preference together, or neither", async () => {
+    const { user, look, shoes, otherShoes } = await wardrobe();
+    const swap = await runAsUser(user, (tx) => swapPiece(tx, user, { choice: "today", itemIds: look, outId: shoes, notToday: true, acceptMore: false }));
+    expect(swap.ok && swap.look.pieces.map((p) => p.id)).toContain(otherShoes);
+    const excluded = () => runAsUser(user, (tx) => tx.select().from(dailyExclusions));
+    await runAsUser(user, (tx) => setAvailability(tx, shoes, "laundry"));
+    expect(await runAsUser(user, (tx) => undoSwap(tx, user, { choice: "today", itemIds: look, releaseId: shoes }))).toMatchObject({ ok: false });
+    expect(await excluded()).toHaveLength(1);
+    await runAsUser(user, (tx) => setAvailability(tx, shoes, "available"));
+    expect((await runAsUser(user, (tx) => undoSwap(tx, user, { choice: "today", itemIds: look, releaseId: shoes }))).ok).toBe(true);
+    expect(await excluded()).toHaveLength(0);
+  });
+
+  it("refuses looks with garments of another person", async () => {
+    const [a, b] = [await wardrobe(), await wardrobe()];
+    const result = await runAsUser(a.user, (tx) => wearLook(tx, a.user, { choice: "today", itemIds: [a.top, a.pants, b.shoes] }));
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe("photos on disk", () => {
+  const files = async () => (await readdir(process.env.MEDIA_ROOT!)).sort();
+
+  it("are unreadable on disk, private, and detect every change", async () => {
+    const [a, b] = [await createTestUser(), await createTestUser()];
+    const item = await createTestItem(a);
+    const before = await files();
+    await storePictures(a, await processPhoto(await photo()), async () => ({ owner: { itemId: item }, result: null }));
+    const [{ id }] = await runAsUser(a, (tx) => tx.select({ id: media.id }).from(media));
+    expect((await readVariant(a, id, "card"))?.data.subarray(8, 12).toString()).toBe("WEBP");
+    expect(await readVariant(b, id, "card")).toBeNull();
+    const added = (await files()).filter((f) => !before.includes(f));
+    expect(added).toHaveLength(3);
+    for (const name of added) {
+      const file = path.join(process.env.MEDIA_ROOT!, name);
+      const content = await readFile(file);
+      expect(content.includes("WEBP")).toBe(false);
+      content[content.length - 1] ^= 1;
+      await writeFile(file, content);
+    }
+    await expect(readVariant(a, id, "card")).rejects.toThrow();
+  });
+
+  it("leave nothing behind when the database refuses, and disappear with the garment", async () => {
+    const user = await createTestUser();
+    const before = await files();
+    await expect(storePictures(user, await processPhoto(await photo()), async () => { throw new Error("no"); })).rejects.toThrow("no");
+    expect(await files()).toEqual(before);
+    const input = { uploadKey: crypto.randomUUID(), category: "top" as const, photo: await photo() };
+    const [first, again] = [await createItemFromPhoto(user, input), await createItemFromPhoto(user, input)];
+    expect(again.itemId).toBe(first.itemId);
+    expect((await files()).length).toBe(before.length + 3);
+    await runAsUser(user, (tx) => deleteItem(tx, first.itemId));
+    await drainDeletedFiles();
+    expect(await files()).toEqual(before);
+  });
+});
+
+describe("AI key and analysis", () => {
+  const settings = { baseUrl: "https://ai.example.test/v1", visionModel: "v", textModel: "t", rerankEnabled: false };
+
+  it("binds the key to person and address, and drops it when the address changes", async () => {
+    const [a, b] = [await createTestUser(), await createTestUser()];
+    for (const user of [a, b]) await runAsUser(user, (tx) => saveAiSettings(tx, user, { ...settings, apiKey: `sk-of-${user}` }));
+    expect((await runAsUser(a, (tx) => loadProviderAccess(tx, a)))?.apiKey).toBe(`sk-of-${a}`);
+    const stored = await asAdmin((c) => c.query("SELECT * FROM app.ai_credentials WHERE user_id = $1", [a]));
+    expect(JSON.stringify(stored.rows) + stored.rows[0].ciphertext.toString("latin1")).not.toContain(`sk-of-${a}`);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Somebody with table access copies A's row onto B, or points A's settings at another server.
+    await asAdmin((c) => c.query(`UPDATE app.ai_credentials b SET ciphertext = a.ciphertext, iv = a.iv, auth_tag = a.auth_tag FROM app.ai_credentials a WHERE a.user_id = $1 AND b.user_id = $2`, [a, b]));
+    await expect(runAsUser(b, (tx) => loadProviderAccess(tx, b))).rejects.toMatchObject({ code: "unauthorized" });
+    quiet.mockRestore();
+    const moved = await runAsUser(a, (tx) => saveAiSettings(tx, a, { ...settings, baseUrl: "https://other.example.test/v1" }));
+    expect(moved).toMatchObject({ hasKey: false, keyLast4: null });
+    expect((await runAsUser(a, (tx) => loadProviderAccess(tx, a)))?.apiKey).toBeNull();
+  });
+
+  it("lets exactly the allowed number of parallel actions through", async () => {
+    const user = await createTestUser();
+    const results = await Promise.allSettled(Array.from({ length: 50 }, () => consumeAiLimit(user, "rating")));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(AI_LIMITS.rating.hour);
+  });
+
+  const analysis = itemAnalysisSchema.parse(MOCK_ANALYSIS);
+  const read = async (user: string, id: string) => (await runAsUser(user, (tx) => tx.select().from(items).where(eq(items.id, id))))[0];
+
+  it("keeps a correction made while the analysis was still running", async () => {
+    const user = await createTestUser();
+    const id = await createTestItem(user);
+    await runAsUser(user, (tx) => saveAiSettings(tx, user, settings));
+    expect(await runAsUser(user, (tx) => enqueueAnalysis(tx, user, id))).toBe("queued");
+    await runOneJob({
+      loadItemPhoto: async () => Buffer.from("x"),
+      analyze: async () => {
+        const current = await read(user, id);
+        await runAsUser(user, (tx) => updateItem(tx, id, itemEditSchema.parse({ ...current, name: "", colorName: "Bordeaux", colorHex: "#5a1020" })));
+        return analysis;
+      },
+    });
+    const item = await read(user, id);
+    expect(item).toMatchObject({ colorName: "Bordeaux", colorHex: "#5a1020", material: "Wolle", analysisStatus: "done" });
+  });
+
+  it("throws away the late answer of a worker that lost its lease or its garment", async () => {
+    const user = await createTestUser();
+    const id = await createTestItem(user);
+    await runAsUser(user, (tx) => saveAiSettings(tx, user, settings));
+    await runAsUser(user, (tx) => enqueueAnalysis(tx, user, id));
+    const loadItemPhoto = async () => Buffer.from("x");
+    let calls = 0;
+    await runOneJob({
+      loadItemPhoto,
+      analyze: async () => {
+        await asAdmin((c) => c.query("UPDATE app.analysis_jobs SET lease_until = now() - interval '1 second' WHERE item_id = $1", [id]));
+        await runOneJob({ loadItemPhoto, analyze: async () => { calls++; return { ...analysis, material: { value: "Baumwolle", certainty: "recognized" } }; } });
+        return analysis;
+      },
+    });
+    expect(calls).toBe(1);
+    expect((await read(user, id)).material).toBe("Baumwolle");
+
+    await runAsUser(user, (tx) => enqueueAnalysis(tx, user, id));
+    await runOneJob({ loadItemPhoto, analyze: async () => { await runAsUser(user, (tx) => deleteItem(tx, id)); return analysis; } });
+    expect(await read(user, id)).toBeUndefined();
+  });
+});

@@ -1,0 +1,384 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { startMockProvider, type MockProvider } from "../support/mock-provider";
+import { startMockWeather } from "../support/mock-weather";
+import { testStack } from "./global-setup";
+
+test.describe.configure({ mode: "serial" });
+
+const A = { name: "Person A", email: "a@garderobe.test", password: "correct horse battery" };
+const B = { name: "Person B", email: "b@garderobe.test", password: "staple battery horse" };
+const file = (name: string) => `.data/e2e/${name}.jpg`;
+let a: Page, b: Page, mock: MockProvider, weather: Awaited<ReturnType<typeof startMockWeather>>;
+let photoOfA = "";
+const phone = async (browser: Browser) => (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: "de-DE", timezoneId: "Europe/Berlin" })).newPage();
+/** Rows of a query as the setup account, for what the interface must not be able to show. */
+const sql = (query: string) => testStack().compose("exec", "-T", "postgresql", "sh", "-c", `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "${query}"`).trim();
+
+test.beforeAll(async ({ browser }) => {
+  mock = await startMockProvider({ port: 4010, host: "0.0.0.0" });
+  weather = await startMockWeather(4011);
+  [a, b] = [await phone(browser), await phone(browser)];
+});
+test.afterAll(async () => { await Promise.all([mock?.close(), weather?.close()]); });
+
+async function signIn(page: Page, who: typeof A) {
+  await page.goto("/anmelden");
+  await page.getByLabel("E-Mail").fill(who.email);
+  await page.getByLabel("Passwort", { exact: true }).fill(who.password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+}
+async function account(page: Page, who: typeof A) {
+  await page.getByLabel("Wie sollen wir dich nennen?").fill(who.name);
+  await page.getByLabel("E-Mail").fill(who.email);
+  await page.getByLabel(/^Passwort/).fill(who.password);
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+}
+
+test("the setup code opens the first account exactly once", async ({ browser }) => {
+  await a.goto("/");
+  await expect(a).toHaveURL(/einrichten/);
+  await a.getByLabel("Einrichtungscode").fill("guess");
+  await account(a, A);
+  await expect(a.getByText("Dieser Einrichtungscode stimmt nicht")).toBeVisible();
+  await a.getByLabel("Einrichtungscode").fill(testStack().env().SERVICE_PASSWORD_64_SETUP);
+  await account(a, A);
+  await expect(a.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
+  const other = await phone(browser);
+  await other.goto("/einrichten");
+  await expect(other).toHaveURL(/anmelden/);
+  const direct = await other.request.post("/api/auth/sign-up/email", { data: { name: "x", email: "x@garderobe.test", password: "0123456789abc" }, headers: { origin: testStack().url } });
+  expect(direct.ok()).toBe(false);
+  await other.context().close();
+});
+
+test("three photos without AI become the first look", async () => {
+  const add = async (name: string, category: string) => {
+    await a.getByTestId("photos").setInputFiles(file(name));
+    await a.locator("label").filter({ hasText: new RegExp(`^${category}$`) }).first().click();
+  };
+  await add("pullover-offwhite", "Oberteil");
+  await expect(a.getByText("Für einen vollständigen Look fehlt heute: Hose und Schuhe.")).toBeVisible();
+  await a.getByRole("link", { name: "Teil hinzufügen" }).click();
+  await add("hose-dunkelblau", "Hose");
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await a.getByRole("button", { name: "Hinzufügen" }).click();
+  await add("schuhe-schwarz", "Schuhe");
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await a.getByRole("link", { name: "Heute" }).click();
+  await expect(a.getByRole("list", { name: "Dein Look" }).getByRole("listitem")).toHaveCount(3);
+  // One possible look means one look, without empty places for others.
+  await expect(a.getByRole("group", { name: "Vorschläge" })).toHaveCount(0);
+});
+
+test("a batch with failures repeats only the failed photos", async () => {
+  await a.goto("/schrank?neu=1");
+  await a.getByTestId("photos").setInputFiles([file("schuhe-3"), file("kaputt"), file("schuhe-4")]);
+  await a.getByLabel("Alle offenen Fotos einordnen").selectOption("shoes");
+  await expect(a.getByText("Schuhe gespeichert")).toHaveCount(2);
+  await expect(a.getByText("Dieses Bild kann dein Browser nicht lesen")).toBeVisible();
+  await expect(a.getByRole("button", { name: "Nochmal", exact: true })).toHaveCount(1);
+  await a.getByRole("button", { name: "Nochmal", exact: true }).click();
+  await expect(a.getByText("Dieses Bild kann dein Browser nicht lesen")).toBeVisible();
+  expect(sql("SELECT count(*) FROM app.items")).toBe("5");
+});
+
+test("weather comes from the chosen place and survives an outage with its age", async () => {
+  await a.goto("/einstellungen");
+  await a.getByLabel("Ort suchen").fill("Berlin");
+  await a.getByRole("button", { name: "Suchen" }).click();
+  await a.getByRole("button", { name: "Berlin, Berlin, Deutschland" }).click();
+  await a.getByRole("button", { name: "Speichern" }).first().click();
+  await expect(a.getByText("Gespeichert.", { exact: true })).toBeVisible();
+  await a.goto("/");
+  await expect(a.getByText("6° und Regen · mittags 19°")).toBeVisible();
+  // Cold rain and no jacket: say so, and leave the decision to the person.
+  await expect(a.getByText("Für einen vollständigen Look fehlt heute: Jacke.")).toBeVisible();
+  await a.getByRole("button", { name: "Look ohne Jacke zeigen" }).click();
+  await expect(a.getByRole("list", { name: "Dein Look" }).getByRole("listitem")).toHaveCount(3);
+  await a.goto("/schrank?neu=1");
+  await a.getByTestId("photos").setInputFiles(file("jacke"));
+  await a.locator("label").filter({ hasText: /^Jacke/ }).first().click();
+  await expect.poll(() => sql("SELECT count(*) FROM app.items WHERE category = 'outerwear'")).toBe("1");
+  await a.goto("/");
+  await expect(a.getByRole("list", { name: "Dein Look" }).getByRole("listitem")).toHaveCount(4);
+  weather.state.down = true;
+  await a.reload();
+  await expect(a.getByText("6° und Regen · mittags 19°")).toBeVisible();
+  await a.getByRole("button", { name: "Warum?" }).click();
+  await expect(a.getByText(/Open-Meteo für Berlin, Stand/)).toBeVisible();
+  await a.getByRole("button", { name: "Schließen" }).click();
+  weather.state.down = false;
+});
+
+const boxes = (page: Page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>("[data-piece]:not([data-piece='shoes-0'])"), ...[...document.querySelectorAll<HTMLElement>("button")].filter((e) => /Heute getragen/.test(e.textContent!))].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.piece ?? "main", [r.x, r.y, r.width, r.height]]; })));
+
+test("shoes change in three inputs, nothing else moves, and wearing counts once", async () => {
+  await a.goto("/");
+  await expect(a.locator("[data-ready]")).toBeVisible();
+  const before = await boxes(a);
+  const shoes = a.locator("[data-piece='shoes-0'] button");
+  const photo = shoes.locator("img");
+  const old = await photo.getAttribute("src");
+  await shoes.click();
+  await a.getByRole("button", { name: "Heute nicht" }).click();
+  await expect(photo).not.toHaveAttribute("src", old!);
+  await expect(shoes).toBeFocused();
+  await a.waitForLoadState("networkidle");
+  const after = await boxes(a);
+  for (const [name, box] of Object.entries(before)) for (const [i, v] of box.entries()) expect(Math.abs(v - after[name][i]), name).toBeLessThanOrEqual(1);
+  await a.getByRole("button", { name: "Heute getragen" }).click();
+  await expect(a.getByText("Für heute eingetragen")).toBeVisible();
+  expect(sql("SELECT count(*) FROM app.wear_log")).toBe("1");
+  expect(sql("SELECT count(*) FROM app.daily_exclusions")).toBe("1");
+  expect(sql("SELECT count(*) FROM app.learned_preferences")).toBe("0");
+  await a.reload();
+  await expect(a.getByText("Für heute eingetragen")).toBeVisible();
+  await a.getByRole("button", { name: "Korrigieren" }).click();
+  await expect(a.getByRole("button", { name: "Heute getragen" })).toBeVisible();
+  expect(sql("SELECT count(*) FROM app.wear_log")).toBe("0");
+  // The rejection of the day still holds. Undo is only offered for the latest swap.
+  await expect(photo).not.toHaveAttribute("src", old!);
+});
+
+test("undo brings back garment and daily preference; ten quick changes end with the last one", async () => {
+  const shoes = a.locator("[data-piece='shoes-0'] button");
+  const photo = shoes.locator("img");
+  const old = await photo.getAttribute("src");
+  await shoes.click();
+  await a.getByRole("button", { name: "Heute nicht" }).click();
+  await a.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(photo).toHaveAttribute("src", old!);
+  await a.waitForLoadState("networkidle");
+  expect(sql("SELECT count(*) FROM app.daily_exclusions")).toBe("1");
+  for (let i = 0; i < 10; i++) {
+    await shoes.click();
+    const option = a.getByRole("dialog").getByRole("listitem").getByRole("button").first();
+    await option.waitFor();
+    await option.click();
+  }
+  const shown = await photo.getAttribute("src");
+  await a.waitForLoadState("networkidle");
+  await a.waitForTimeout(500);
+  expect(await photo.getAttribute("src")).toBe(shown);
+  await a.reload();
+  expect(await photo.getAttribute("src")).toBe(shown);
+});
+
+test("shoes lent on another device never slip through", async ({ browser }) => {
+  const second = await phone(browser);
+  await signIn(second, A);
+  await a.goto("/");
+  const shoes = a.locator("[data-piece='shoes-0'] img");
+  const media = (await shoes.getAttribute("src"))!.match(/media\/([^?]+)/)![1];
+  const item = sql(`SELECT item_id FROM app.media WHERE id = '${media}'`);
+  await second.goto(`/schrank?teil=${item}`);
+  await second.getByText("Verliehen", { exact: true }).click();
+  await second.waitForLoadState("networkidle");
+  await a.getByRole("button", { name: "Heute getragen" }).click();
+  await expect(a.getByText(/verliehen\. Es wurde nichts eingetragen\./)).toBeVisible();
+  expect(sql("SELECT count(*) FROM app.wear_log")).toBe("0");
+  await a.getByRole("button", { name: "Ersatz ansehen" }).click();
+  await expect(a.getByText(/verliehen\. Jetzt:/)).toBeVisible();
+  await second.getByText("Verfügbar", { exact: true }).click();
+  await second.waitForLoadState("networkidle");
+  await second.context().close();
+});
+
+test("a lost connection keeps the draft and saves on request", async () => {
+  await a.goto("/");
+  await a.context().setOffline(true);
+  await a.getByRole("button", { name: "Heute getragen" }).click();
+  await expect(a.getByText(/Dein Look bleibt hier stehen/)).toBeVisible();
+  await expect(a.getByText("Für heute eingetragen")).toHaveCount(0);
+  await a.context().setOffline(false);
+  await a.getByRole("button", { name: "Nochmal speichern" }).click();
+  await expect(a.getByText("Für heute eingetragen")).toBeVisible();
+  expect(sql("SELECT count(*) FROM app.wear_log")).toBe("1");
+});
+
+test("search, filter, position and focus survive opening a garment", async () => {
+  await a.goto("/schrank");
+  await a.getByRole("group", { name: "Kategorie" }).getByRole("button", { name: "Schuhe" }).click();
+  await expect(a.locator("[data-item]")).toHaveCount(3);
+  const tile = a.locator("[data-item]").last();
+  const id = await tile.getAttribute("data-item");
+  await tile.click();
+  await expect(a.getByRole("button", { name: "Zurück zum Schrank" })).toBeFocused();
+  await a.goBack();
+  await expect(a.locator(`[data-item='${id}']`)).toBeFocused();
+  await expect(a.locator("[data-item]")).toHaveCount(3);
+});
+
+test("an invited account sees nothing of the first, and copied photo links are worthless", async ({ browser }) => {
+  await a.goto("/einstellungen");
+  await a.getByLabel("Für wen?").fill("B");
+  await a.getByRole("button", { name: "Link erstellen" }).click();
+  const link = await a.getByLabel(/Nur jetzt sichtbar/).inputValue();
+  await b.goto(link);
+  await account(b, B);
+  await expect(b.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
+  photoOfA = `/api/media/${sql("SELECT id FROM app.media LIMIT 1")}`;
+  expect((await a.request.get(`${photoOfA}?variant=full`)).status()).toBe(200);
+  const unknown = await b.request.get("/api/media/00000000-0000-4000-8000-000000000000");
+  const anonymous = await phone(browser);
+  for (const variant of ["full", "card", "thumb"]) {
+    for (const client of [b, anonymous]) {
+      const answer = await client.request.get(`${photoOfA}?variant=${variant}`);
+      expect(answer.status()).toBe(404);
+      expect((await answer.body()).length).toBe(0);
+      expect(Object.keys(answer.headers()).sort()).toEqual(Object.keys(unknown.headers()).sort());
+    }
+  }
+  await anonymous.goto(link);
+  await account(anonymous, { ...B, email: "c@garderobe.test" });
+  await expect(anonymous.getByText(/abgelaufen oder wurde schon benutzt/)).toBeVisible();
+  await anonymous.context().close();
+  const forged = await b.request.post("/api/items", { headers: { origin: "https://evil.example" }, multipart: { uploadKey: crypto.randomUUID(), category: "top" } });
+  expect(forged.status()).toBe(403);
+});
+
+test("own AI provider: key stays hidden, analysis respects manual edits, a new address drops the key", async () => {
+  await a.goto("/einstellungen");
+  await a.getByLabel("Base-URL").fill("http://host.docker.internal:4010/v1");
+  await a.getByLabel(/^API-Key/).fill("sk-test-0123456789-ABCD");
+  await a.getByLabel("Modell für Bilder").fill("mock-vision");
+  await a.getByLabel(/^Modell für Text/).fill("mock-text");
+  await a.getByRole("button", { name: "Verbindung testen" }).click();
+  await expect(a.getByText("Text: funktioniert.")).toBeVisible();
+  await expect(a.getByText("Bild: funktioniert.")).toBeVisible();
+  await a.reload();
+  await expect(a.getByText(/Gesetzt, endet auf ABCD/)).toBeVisible();
+  expect(await a.content()).not.toContain("sk-test-0123456789");
+  expect(mock.requests.every((r) => !r.headers.cookie)).toBe(true);
+
+  await a.goto("/schrank");
+  await a.locator("[data-item]").last().click();
+  await a.getByRole("button", { name: "Foto analysieren" }).click();
+  await expect(a.getByText("Rundhals · gerippter Saum")).toBeVisible({ timeout: 30_000 });
+
+  mock.setMode("invalid_json");
+  await a.getByRole("button", { name: "Erneut analysieren" }).click();
+  await expect(a.getByText("Dein Foto ist gespeichert.", { exact: false })).toBeVisible({ timeout: 60_000 });
+
+  mock.setMode("ok");
+  await a.goto("/einstellungen");
+  await a.getByLabel("Base-URL").fill("http://host.docker.internal:4010/other");
+  await expect(a.getByText("Der bisherige Key gehört zur alten Adresse", { exact: false })).toBeVisible();
+  await a.getByRole("button", { name: "Modelle laden" }).click();
+  await expect(a.getByText(/Modelle geladen/)).toBeVisible();
+  expect(mock.requests.filter((r) => r.path.startsWith("/other")).length).toBeGreaterThan(0);
+  expect(mock.requests.filter((r) => r.path.startsWith("/other")).every((r) => !r.headers.authorization)).toBe(true);
+  expect(sql("SELECT count(*) FROM app.ai_credentials")).toBe("0");
+});
+
+test("a rating without storage leaves no photo behind", async () => {
+  const count = () => testStack().compose("exec", "-T", "garderobe", "sh", "-c", "find /data/media -type f | wc -l").trim();
+  const [files, rows] = [count(), sql("SELECT count(*) FROM app.media")];
+  await a.goto("/outfits/kritik");
+  await a.locator("input[type=file]").setInputFiles(file("pullover-offwhite"));
+  await expect(a.getByText("host.docker.internal:4010")).toBeVisible();
+  await a.getByText("Ausstellung", { exact: true }).click();
+  await a.getByRole("button", { name: "Senden und beurteilen" }).click();
+  await expect(a.getByText("Tausche den Mantel gegen die kurze Jacke.")).toBeVisible({ timeout: 30_000 });
+  await expect(a.getByText("nicht beurteilbar")).toBeVisible();
+  expect(count()).toBe(files);
+  expect(sql("SELECT count(*) FROM app.media")).toBe(rows);
+  expect(sql("SELECT count(*) FROM app.outfit_ratings WHERE photo_stored")).toBe("0");
+  mock.setMode("429");
+  await a.locator("input[type=file]").setInputFiles(file("pullover-offwhite"));
+  await a.getByText("Ausstellung", { exact: true }).click();
+  await a.getByRole("button", { name: "Senden und beurteilen" }).click();
+  await expect(a.getByText(/Limit oder Guthaben ausgeschöpft/)).toBeVisible({ timeout: 30_000 });
+  mock.setMode("ok");
+});
+
+test("a silent provider never delays the look", async () => {
+  mock.setMode("slow");
+  const started = Date.now();
+  await a.goto("/");
+  await expect(a.getByRole("list", { name: "Dein Look" })).toBeVisible();
+  expect(Date.now() - started).toBeLessThan(3_000);
+  mock.setMode("ok");
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`no accessibility violations (${scheme})`, async () => {
+    await a.emulateMedia({ colorScheme: scheme });
+    const check = async (name: string) => {
+      await a.waitForTimeout(350);
+      const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+    };
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/einstellungen"]) {
+      await a.goto(path);
+      await check(path);
+    }
+    await a.goto("/");
+    await a.locator("[data-piece='shoes-0'] button").click();
+    await check("swap tray");
+    await a.getByRole("button", { name: "Schließen" }).click();
+    await a.getByRole("button", { name: "Warum?" }).click();
+    await check("reasons");
+    await a.goto("/schrank");
+    await a.locator("[data-item]").first().click();
+    await a.getByRole("button", { name: "Angaben ändern" }).click();
+    await check("edit");
+  });
+}
+
+test("no sideways scrolling and no small touch targets at 320 px or with 200 % text", async () => {
+  await a.emulateMedia({ colorScheme: "light" });
+  for (const [width, font] of [[320, "100%"], [360, "100%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
+    await a.setViewportSize({ width, height: 740 });
+    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/einstellungen"]) {
+      await a.goto(path);
+      await a.addStyleTag({ content: `html{font-size:${font}}` }).catch(() => {});
+      await a.evaluate((f) => { document.documentElement.style.fontSize = f; }, font);
+      const wide = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(wide, `${path} at ${width} / ${font}`).toBeLessThanOrEqual(0);
+    }
+    if (font === "100%") {
+      await a.goto("/");
+      const small = await a.evaluate(() => [...document.querySelectorAll<HTMLElement>("main button, nav a, main a")].filter((e) => e.offsetParent && !e.closest("p")).map((e) => [e.textContent!.trim() || e.ariaLabel, e.getBoundingClientRect()] as const).filter(([, r]) => r.width > 1 && (r.width < 44 || r.height < 44)).map(([t, r]) => `${t} ${r.width}x${r.height}`));
+      expect(small, `touch targets at ${width}`).toEqual([]);
+    }
+  }
+  await a.setViewportSize({ width: 390, height: 844 });
+});
+
+test("signing out closes everything, also for the next person on this device", async () => {
+  await a.goto("/einstellungen");
+  await a.getByRole("button", { name: "Abmelden", exact: true }).click();
+  await expect(a).toHaveURL(/anmelden/);
+  expect((await a.request.get(`${photoOfA}?variant=card`)).status()).toBe(404);
+  await signIn(a, B);
+  await expect(a.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
+  const cached = await a.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat());
+  expect(cached.length).toBeGreaterThan(0);
+  expect(cached.filter((p) => !p.startsWith("/_next/static/") && !p.startsWith("/icons/") && !["/offline.html", "/manifest.webmanifest"].includes(p))).toEqual([]);
+  await a.context().setOffline(true);
+  await a.goto("/schrank").catch(() => {});
+  await expect(a.getByRole("heading", { name: "Keine Verbindung" })).toBeVisible();
+  await a.context().setOffline(false);
+});
+
+test("deleting the account removes rows and files", async () => {
+  await signIn(b, A).catch(() => {});
+  const c = b;
+  await c.context().clearCookies();
+  await signIn(c, A);
+  await c.goto("/einstellungen");
+  await c.getByRole("button", { name: "Konto löschen" }).click();
+  await c.getByLabel("Zur Bestätigung dein Passwort").fill("wrong password");
+  await c.getByRole("button", { name: "Konto endgültig löschen" }).click();
+  await expect(c.getByText(/Es wurde nichts gelöscht/)).toBeVisible();
+  await c.getByLabel("Zur Bestätigung dein Passwort").fill(A.password);
+  await c.getByRole("button", { name: "Konto endgültig löschen" }).click();
+  await expect(c).toHaveURL(/anmelden/);
+  expect(sql("SELECT count(*) FROM app.items")).toBe("0");
+  expect(testStack().compose("exec", "-T", "garderobe", "sh", "-c", "find /data/media -type f | wc -l").trim()).toBe("0");
+  // Person B is the only one left and can invite from now on.
+  expect(sql("SELECT role FROM auth.user".replace("auth.user", 'auth.\\"user\\"'))).toBe("operator");
+});

@@ -1,0 +1,9 @@
+packages:
+  - "."
+allowBuilds:
+  sharp: true
+  esbuild: true
+  esbuild-wasm: false
+  unrs-resolver: true
+saveExact: true
+minimumReleaseAgeStrict: true

@@ -1,0 +1,132 @@
+# Garderobe
+
+Dein Kleiderschrank als private Web-App: eigene Teile fotografieren, morgens ein fertiges Outfit sehen, ein Teil tauschen, losgehen. Läuft auf deinem eigenen Server, für dich und Menschen, die du einlädst. KI ist freiwillig, die Auswahl funktioniert ohne sie.
+
+## Auf Coolify starten
+
+> `compose.coolify.yaml` ist eine **Vorlage**. Es gibt noch kein veröffentlichtes Image. Baue zuerst eines und lege es in eine Registry, die dein Coolify erreicht (siehe [Image bauen](#image-bauen)).
+
+1. **Services → Docker Compose Empty** wählen und den Inhalt von `compose.coolify.yaml` einfügen.
+2. `GARDEROBE_IMAGE` auf dein Image mit Version oder Digest setzen.
+3. Nur dem Dienst `garderobe` eine HTTPS-Domain geben. Die Datenbank bekommt keinen Port.
+4. **Deploy**. Der Job `migrate` richtet Rollen und Tabellen ein und beendet sich. Danach wird `garderobe` grün.
+5. Unter den Umgebungsvariablen `SERVICE_PASSWORD_64_SETUP` ansehen, die Domain öffnen und damit das erste Konto anlegen. Der Code gilt einmal.
+6. **Jetzt gleich** `SERVICE_REALBASE64_32_AIKEY` und `SERVICE_REALBASE64_32_MEDIAKEY` in deinen Passwortmanager kopieren. Ohne sie sind Fotos und API-Keys auch mit Backup verloren.
+
+`exclude_from_hc: true` beim Job `migrate` stammt aus der mitgelieferten Vorlage. In der Coolify-Dokumentation haben wir die Option nicht gefunden. Zeigt Coolify den Dienst trotz laufender App als ungesund, ist das der erste Verdächtige. Auf einer echten Coolify-Instanz ist diese Datei noch nicht geprüft.
+
+## Image bauen
+
+```sh
+docker build -t garderobe:0.1.0 .
+docker image inspect garderobe:0.1.0 --format '{{.Id}}'
+```
+
+Es braucht keine Build-Argumente und enthält keine Secrets. In eine Registry kommt es so (veröffentlicht das Image, also bewusst ausführen):
+
+```sh
+docker tag garderobe:0.1.0 registry.example.org/garderobe:0.1.0
+docker login registry.example.org
+docker push registry.example.org/garderobe:0.1.0
+```
+
+Server mit anderer Architektur: `docker buildx build --platform linux/amd64,linux/arm64 -t … --push .` Geprüft ist bisher nur `linux/amd64`.
+
+## Lokal entwickeln
+
+Braucht Node 24 oder neuer, pnpm 11 und Docker.
+
+```sh
+pnpm install
+pnpm dev:env      # .env.local mit zufälligen Testschlüsseln
+pnpm dev:db       # PostgreSQL, nur auf diesem Rechner erreichbar
+pnpm migrate
+pnpm seed         # 60 synthetische Teile, Passwort in .data/demo/login.txt
+pnpm dev          # http://localhost:3200
+```
+
+| Befehl | Prüft |
+| --- | --- |
+| `pnpm lint`, `pnpm typecheck` | Stil und Typen |
+| `pnpm test` | Regeln, Auswahl gegen vollständige Aufzählung (2 × 10.000 Fälle), KI-Schicht, SSRF |
+| `pnpm test:db` | RLS, Registrierung, Tragen, Fotos, Schlüssel gegen echtes PostgreSQL in einem Wegwerf-Container |
+| `pnpm test:e2e` | 18 Abläufe im Browser gegen das fertige Image und die Coolify-Datei |
+| `pnpm test:ops` | Containertausch, Migration, Backup, Wiederherstellung, falsche Schlüssel |
+| `pnpm test:perf` | Tempo mit 1.000 Teilen. Vorher `pnpm seed --items 1000 --email perf@garderobe.test` |
+| `pnpm test:compare` | Auswahlverfahren im Vergleich |
+| `pnpm demo` | derselbe Morgen zweimal, Bilder in `docs/evidence` |
+| `node ops/stack.mjs up` | Coolify-Datei lokal auf http://localhost:3300, mit `down` wieder weg |
+
+Die Tests ab `test:e2e` brauchen das gebaute Image `garderobe:0.1.0`.
+
+## Menschen einladen
+
+Einstellungen → Einladungen → **Link erstellen**. Der Link gilt sieben Tage, einmal, und ist nur direkt nach dem Erstellen sichtbar. Eine offene Registrierung gibt es nicht. Eingeladene sehen nichts von dir.
+
+## E-Mail und vergessene Passwörter
+
+Mit `SMTP_URL` (`smtps://nutzer:passwort@mail.example.org:465`) und `MAIL_FROM` schickt die App einen Link zum Zurücksetzen. Ohne SMTP setzt du das Passwort auf dem Server:
+
+```sh
+docker exec -it <web-container> node /app/scripts/reset-password.mjs person@example.org
+```
+
+Die Eingabe bleibt unsichtbar, alle Geräte der Person werden abgemeldet.
+
+## Sichern und wiederherstellen
+
+Auf dem Docker-Host. Die App steht für die Kopie kurz still.
+
+```sh
+ops/backup.sh <web-container> <postgres-container> /sicherung/2026-12-19
+```
+
+Das ergibt `database.dump`, `media.tar` und Prüfsummen. Kopiere den Ordner **auf einen anderen Host**: Volumes überstehen ein Redeploy, aber nicht den Verlust des Servers. Die beiden Schlüssel und ihre Versionsnummern liegen absichtlich nicht im Backup. Bewahre sie getrennt auf.
+
+Wiederherstellen auf einem neuen Server:
+
+1. Neuen Dienst anlegen und `SERVICE_REALBASE64_32_AIKEY`, `SERVICE_REALBASE64_32_MEDIAKEY` sowie die Versionsvariablen auf die **alten Werte** setzen. Datenbankpasswörter dürfen neu sein.
+2. Einmal starten, bis `garderobe` gesund ist.
+3. `ops/restore.sh <web-container> <postgres-container> /sicherung/2026-12-19`
+4. Anmelden und ein Foto öffnen.
+
+Mit einem falschen Fotoschlüssel läuft die App, zeigt aber keine Bilder. Sie erzeugt nie still einen neuen Schlüssel und ändert keine Datei. Trage den richtigen ein und starte neu.
+
+## Aktualisieren und zurück
+
+1. Sichern.
+2. `GARDEROBE_IMAGE` auf die neue Version setzen, **Redeploy**. `migrate` läuft vor der App, jede Migration in einer eigenen Transaktion. Scheitert eine, beendet sich der Job mit Fehler und die Datenbank bleibt auf dem letzten guten Stand.
+3. Zurück: alte Version eintragen und neu deployen. Hat die neue Version das Schema geändert, stelle zusätzlich das Backup von Schritt 1 wieder her.
+
+Eine angewendete Migration wird nie nachträglich bearbeitet (Prüfsumme). Neue Änderungen bekommen die nächste Nummer in `db/migrations`.
+
+## Schlüssel wechseln
+
+1. Alten Wert notieren, zum Beispiel Version 1.
+2. Neuen Wert erzeugen (`openssl rand -base64 32`) und bei `SERVICE_REALBASE64_32_AIKEY` eintragen, dazu `ENCRYPTION_KEY_VERSION=2` und `ENCRYPTION_KEY_PREVIOUS=1:<alter Wert>`.
+3. Redeploy. API-Keys werden beim nächsten Benutzen umgeschlüsselt.
+
+Für Fotos gilt dasselbe mit `SERVICE_REALBASE64_32_MEDIAKEY` und `MEDIA_ENCRYPTION_KEY_*`. Alte Fotos werden **nicht** umgeschlüsselt: Lass den alten Fotoschlüssel eingetragen, solange es alte Fotos gibt. Es kann immer nur ein vorheriger Schlüssel aktiv sein.
+
+## Eigene KI
+
+Jede Person trägt unter Einstellungen einen OpenAI-kompatiblen Anbieter ein. Der Key wird an Person **und** Adresse gebunden verschlüsselt. Eine neue Adresse verwirft ihn. Für einen KI-Server im eigenen Netz gibt der Betreiber ihn mit `AI_ALLOWED_PRIVATE_HOSTS=host:port` frei, sonst sind nur öffentliche HTTPS-Adressen erlaubt. Beim Provider können Kosten entstehen.
+
+## Was dein Server verlassen kann
+
+| Empfänger | Was | Wann |
+| --- | --- | --- |
+| Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | nur mit gewähltem Ort |
+| Dein KI-Anbieter | Foto eines Teils, Bewertungsfoto, Beschreibung freier Teile und Anlass. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
+| Dein Mailserver | Adresse und Link | nur mit SMTP |
+
+## Grenzen des Schutzes
+
+- **RLS** fängt ab, wenn eine Abfrage den Besitzer vergisst. Den Nutzerkontext setzt aber der Webserver. Wer ihn vollständig übernimmt, kann auch den Kontext setzen.
+- **Verschlüsselte Fotos und Keys** schützen kopierte Volumes und Backups. Sie schützen nicht vor jemandem mit Zugriff auf den laufenden Server, denn dort liegen die Schlüssel.
+- **Als Betreiber** siehst du in der App keine fremden Schränke. Technisch hast du den Server.
+
+## Nachweise
+
+- [docs/STATUS.md](docs/STATUS.md): was erreicht, verfehlt oder ungeprüft ist, mit Beleg
+- [docs/TESTPLAN.md](docs/TESTPLAN.md): fertige Skripte für Tests mit Menschen und Geräten

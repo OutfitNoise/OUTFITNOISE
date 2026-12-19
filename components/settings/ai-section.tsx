@@ -1,0 +1,90 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { deleteAiAction, listModelsAction, saveAiAction, testAiAction } from "@/app/actions/settings";
+import { Button, Field, Input, Message, Select, Toggle } from "@/components/ui";
+import { AI_ERROR_MESSAGES, type AiErrorCode } from "@/lib/ai/errors";
+import type { PublicAiSettings } from "@/lib/ai/credentials";
+import type { ProviderOffer } from "@/lib/ai/client";
+
+const PRESETS = [
+  ["OpenAI", "https://api.openai.com/v1"], ["OpenRouter", "https://openrouter.ai/api/v1"], ["Groq", "https://api.groq.com/openai/v1"],
+  ["Mistral", "https://api.mistral.ai/v1"], ["Ollama", "http://ollama:11434/v1"], ["LM Studio", "http://lmstudio:1234/v1"],
+] as const;
+const OFFLINE = { ok: false as const, text: "Keine Verbindung zum Server." };
+type Note = { tone: "ok" | "error"; text: string };
+
+export function AiSection({ settings, offer }: { settings: PublicAiSettings | null; offer: ProviderOffer | null }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", rerankEnabled: settings?.rerankEnabled ?? false });
+  const [apiKey, setApiKey] = useState("");
+  const [models, setModels] = useState<string[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [busy, setBusy] = useState<"save" | "models" | "test" | null>(null);
+  const keyStays = !!settings?.hasKey && settings.baseUrl === draft.baseUrl;
+  const preset = offer && draft.baseUrl === offer.baseUrl ? "offer" : (PRESETS.find(([, url]) => url === draft.baseUrl)?.[1] ?? "own");
+
+  async function save(): Promise<boolean> {
+    const result = await saveAiAction({ ...draft, ...(apiKey ? { apiKey } : {}) }).catch(() => OFFLINE);
+    if (!result.ok) { setNotes([{ tone: "error", text: result.text }]); return false; }
+    setApiKey("");
+    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, rerankEnabled: result.value.rerankEnabled });
+    router.refresh();
+    return true;
+  }
+  const run = async (what: "save" | "models" | "test", work?: () => Promise<Note[]>) => {
+    setBusy(what);
+    setNotes([]);
+    // Both checks work on what is stored, so the fields are saved first. The key never comes back to the browser.
+    if (await save()) setNotes(work ? await work() : [{ tone: "ok", text: "Gespeichert." }]);
+    setBusy(null);
+  };
+  const loadModels = async (): Promise<Note[]> => {
+    const result = await listModelsAction().catch(() => OFFLINE);
+    if (!result.ok) return [{ tone: "error", text: result.text }];
+    setModels(result.value);
+    return [{ tone: "ok", text: `${result.value.length} Modelle geladen. Wähle eines oder schreib den Namen selbst.` }];
+  };
+  const test = async (): Promise<Note[]> => {
+    const result = await testAiAction().catch(() => OFFLINE);
+    if (!result.ok) return [{ tone: "error", text: result.text }];
+    return (["text", "vision"] as const).map((kind) => {
+      const code = result.value[kind];
+      const name = kind === "text" ? "Text" : "Bild";
+      return code === "ok" ? { tone: "ok", text: `${name}: funktioniert.` } : { tone: "error", text: `${name}: ${AI_ERROR_MESSAGES[code as AiErrorCode]}` };
+    });
+  };
+  return (
+    <section id="ki" aria-labelledby="ki-titel" className="space-y-5">
+      <div>
+        <h2 id="ki-titel">KI-Anbieter</h2>
+        <p className="mt-1 text-small text-muted">Freiwillig. Damit liest Garderobe Farbe und Art aus Fotos und beurteilt Outfit-Fotos. Vorschläge, Tausch und Schrank funktionieren ohne.</p>
+      </div>
+      <Field label="Anbieter">
+        <Select value={preset} onChange={(e) => {
+          if (e.target.value === "offer" && offer) setDraft({ ...draft, ...offer });
+          else setDraft({ ...draft, baseUrl: e.target.value === "own" ? "" : e.target.value });
+        }}>
+          {offer && <option value="offer">Vom Betreiber bereitgestellt</option>}
+          {PRESETS.map(([name, url]) => <option key={url} value={url}>{name}</option>)}
+          <option value="own">Eigene Adresse</option>
+        </Select>
+      </Field>
+      <Field label="Base-URL"><Input type="url" inputMode="url" autoComplete="off" value={draft.baseUrl} placeholder="https://…/v1" onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })} /></Field>
+      <Field label="API-Key" hint={keyStays ? `Gesetzt${settings.keyLast4 ? `, endet auf ${settings.keyLast4}` : ""}. Leer lassen, um ihn zu behalten.` : settings?.hasKey ? "Der bisherige Key gehört zur alten Adresse und wird gelöscht. Trage einen neuen ein." : "Wird verschlüsselt gespeichert und nie wieder angezeigt."}>
+        <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+      </Field>
+      <datalist id="modelle">{models.map((m) => <option key={m} value={m} />)}</datalist>
+      <Field label="Modell für Bilder"><Input list="modelle" autoComplete="off" value={draft.visionModel} onChange={(e) => setDraft({ ...draft, visionModel: e.target.value })} /></Field>
+      <Field label="Modell für Text" hint="Darf dasselbe sein."><Input list="modelle" autoComplete="off" value={draft.textModel} onChange={(e) => setDraft({ ...draft, textModel: e.target.value })} /></Field>
+      <Toggle label="Zusätzliche Outfit-Ideen" hint="Schickt Merkmale passender Teile, deinen Stil und den Anlass an den Anbieter. Keine Fotos, keinen Ort. Die Idee kommt dazu und ersetzt keinen Vorschlag." checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
+      <div className="flex flex-wrap gap-3">
+        <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save")}>Speichern</Button>
+        <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "models"} onClick={() => run("models", loadModels)}>Modelle laden</Button>
+        <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>Verbindung testen</Button>
+        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", rerankEnabled: false }); setNotes([{ tone: "ok", text: "Anbieter und Key sind gelöscht." }]); router.refresh(); }}>Entfernen</Button>}
+      </div>
+      <div aria-live="polite">{notes.map((n) => <Message key={n.text} tone={n.tone}>{n.text}</Message>)}</div>
+    </section>
+  );
+}

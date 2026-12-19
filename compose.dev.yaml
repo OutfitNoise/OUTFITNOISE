@@ -1,0 +1,19 @@
+# Local development only: PostgreSQL bound to loopback. Values come from .env.local (pnpm dev:env).
+name: garderobe-dev
+services:
+  postgresql:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: garderobe
+      POSTGRES_USER: "${DB_ADMIN_USER:?run pnpm dev:env first}"
+      POSTGRES_PASSWORD: "${DB_ADMIN_PASSWORD:?run pnpm dev:env first}"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    ports: ["127.0.0.1:${DB_PORT:-54329}:5432"]
+    volumes: ["dev-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  dev-db:

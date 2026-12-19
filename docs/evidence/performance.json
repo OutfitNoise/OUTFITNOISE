@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-19T07:59:32.072Z",
+  "hardware": "Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz, Docker Desktop on Windows_NT",
+  "garments": 1000,
+  "goalMs": 1500,
+  "collageAndAlternatives": {
+    "n": 100,
+    "p50": 573,
+    "p95": 673,
+    "max": 1036,
+    "withinGoal": 100,
+    "failed": 0,
+    "differentFirstLooks": 67
+  },
+  "swapReaction": {
+    "n": 100,
+    "p50": 23,
+    "p95": 40,
+    "max": 48,
+    "within100": 100
+  },
+  "coldStart": {
+    "n": 5,
+    "p50": 1373,
+    "p95": 1674,
+    "max": 1674
+  }
+}

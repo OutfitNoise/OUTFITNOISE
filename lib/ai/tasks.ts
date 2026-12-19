@@ -1,0 +1,139 @@
+import "server-only";
+import { getUserAiClient, type AiClient, type ModelKind } from "@/lib/ai/client";
+import { AiError, type AiErrorCode } from "@/lib/ai/errors";
+import { generatePlain, generateStructured } from "@/lib/ai/generate";
+import { prepareImage, probeImage } from "@/lib/ai/image";
+import { consumeAiLimit } from "@/lib/ai/limits";
+import {
+  analysisPrompt, imageProbe, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste,
+} from "@/lib/ai/prompts";
+import { codeForResponse } from "@/lib/ai/provider-errors";
+import {
+  itemAnalysisSchema, ratingResultSchema, rerankResultSchema, type ItemAnalysis, type RatingResult, type RerankResult,
+} from "@/lib/ai/schemas";
+import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
+import { slotOf, type Look } from "@/lib/domain/types";
+
+// Order in every task: settings (free), picture (free), limit (committed), provider call.
+
+/** Upper bounds for what one prompt may contain, whatever the caller passes. */
+const MAX_GARMENTS = 80;
+const MAX_LOOKS = 24;
+
+export async function analyzeItemPhoto(userId: string, photo: Buffer): Promise<ItemAnalysis> {
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  const image = await prepareImage(photo);
+  await consumeAiLimit(userId, "analysis");
+  return generateStructured({ client, kind: "vision", prompt: analysisPrompt(), image, schema: itemAnalysisSchema });
+}
+
+/** `options` are own, available garments; the photo stays in memory. */
+export async function rateOutfit(
+  userId: string,
+  input: { image: Buffer; occasion: string; options: AiGarment[] },
+): Promise<RatingResult> {
+  const options = input.options.slice(0, MAX_GARMENTS);
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  const image = await prepareImage(input.image);
+  await consumeAiLimit(userId, "rating");
+  const prompt = ratingPrompt({ occasion: input.occasion, options });
+  const result = await generateStructured({ client, kind: "vision", prompt, image, schema: ratingResultSchema });
+  return keepOwnItems(result, new Set(options.map((option) => option.id)));
+}
+
+/**
+ * A swap towards a garment nobody owns is worthless and goes. When only the replaced garment is unknown, the advice
+ * still stands and merely loses the reference.
+ */
+export function keepOwnItems(result: RatingResult, own: ReadonlySet<string>): RatingResult {
+  const changes = result.changes
+    .filter(({ inItemId, outItemId }) => inItemId === null || (own.has(inItemId) && inItemId !== outItemId))
+    .map((change) => ({ ...change, outItemId: change.outItemId && own.has(change.outItemId) ? change.outItemId : null }));
+  return { ...result, changes };
+}
+
+export type RankedLook = { look: Look; title: string; reason: string };
+
+/** `check` is checkLook with the caller's current context; an empty list means allowed. */
+export async function rerank(
+  userId: string,
+  input: {
+    candidates: { garments: AiGarment[]; looks: Look[] };
+    taste: AiTaste;
+    occasion: string;
+    check: (look: Look) => Violation[];
+  },
+): Promise<RankedLook[]> {
+  const garments = input.candidates.garments.slice(0, MAX_GARMENTS);
+  const looks = input.candidates.looks.slice(0, MAX_LOOKS);
+  const client = await getUserAiClient(userId);
+  client.model("text");
+  await consumeAiLimit(userId, "rerank");
+  const prompt = rerankPrompt({ occasion: input.occasion, taste: input.taste, garments, looks });
+  const result = await generateStructured({ client, kind: "text", prompt, schema: rerankResultSchema });
+  return acceptLooks(result, garments, input.check);
+}
+
+/** Only looks made of known garments that pass the rules and differ enough from those already accepted. */
+export function acceptLooks(result: RerankResult, garments: AiGarment[], check: (look: Look) => Violation[]): RankedLook[] {
+  const byId = new Map(garments.map((garment) => [garment.id, garment]));
+  const accepted: RankedLook[] = [];
+  for (const { itemIds, title, reason } of result.looks) {
+    if (!itemIds.every((id) => byId.has(id))) continue;
+    const look = itemIds.map((itemId) => ({ slot: slotOf(byId.get(itemId)!), itemId }));
+    if (check(look).length || accepted.some((other) => lookDistance(other.look, look) < MIN_DISTANCE)) continue;
+    accepted.push({ look, title, reason });
+  }
+  return accepted;
+}
+
+export async function listModels(userId: string): Promise<string[]> {
+  const client = await getUserAiClient(userId);
+  await consumeAiLimit(userId, "settings");
+  const response = await client.get("/models");
+  if (!response.ok) throw new AiError(codeForResponse(response.status, await response.text(), false));
+  const body = (await response.json().catch(() => null)) as { data?: unknown } | null;
+  const list = Array.isArray(body) ? body : body?.data;
+  if (!Array.isArray(list)) throw new AiError("invalid_output");
+  const ids = list
+    .map((model) => (model as { id?: unknown } | null)?.id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 200);
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b)).slice(0, 1_000);
+}
+
+export type ConnectionTest = Record<ModelKind, "ok" | AiErrorCode>;
+
+/** Two independent answers: a pure text model stays usable for text. */
+export async function testConnection(userId: string): Promise<ConnectionTest> {
+  const client = await getUserAiClient(userId);
+  await consumeAiLimit(userId, "settings");
+  const [text, vision] = await Promise.all([probe(() => askForText(client)), probe(() => askForColor(client))]);
+  return { text, vision };
+}
+
+async function probe(ask: () => Promise<void>): Promise<"ok" | AiErrorCode> {
+  try {
+    await ask();
+    return "ok";
+  } catch (error) {
+    if (error instanceof AiError) return error.code;
+    throw error;
+  }
+}
+
+const PROBE_TIMEOUT_MS = 20_000;
+
+async function askForText(client: AiClient): Promise<void> {
+  const answer = await generatePlain({ client, kind: "text", prompt: textProbe, timeoutMs: PROBE_TIMEOUT_MS });
+  if (!answer) throw new AiError("invalid_output");
+}
+
+/** Some servers drop the picture without an error, so the answer itself has to prove that it was seen. */
+async function askForColor(client: AiClient): Promise<void> {
+  const image = await probeImage();
+  const answer = await generatePlain({ client, kind: "vision", prompt: imageProbe, image, timeoutMs: PROBE_TIMEOUT_MS });
+  if (!answer) throw new AiError("invalid_output");
+  if (!/rot|red/i.test(answer)) throw new AiError("images_unsupported");
+}
