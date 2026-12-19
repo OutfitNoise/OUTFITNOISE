@@ -57,8 +57,8 @@ export function ItemForm({ item, onSaved }: { item: WardrobeItem; onSaved: () =>
         <legend className="mb-1 text-small font-medium">Farbe</legend>
         <div className="-m-1 flex flex-wrap">
           {COLORS.map(([name, hex]) => (
-            <button key={name} type="button" aria-label={name} title={name} aria-pressed={colorName === name} onClick={() => { setValue("colorName", name, { shouldDirty: true }); setValue("colorHex", hex, { shouldDirty: true }); }} className="grid size-11 place-items-center rounded-full">
-              <span className={cn("size-8 rounded-full ring-1 ring-inset ring-control", colorName === name && "outline-3 outline-offset-2 outline-accent")} style={{ background: hex }} />
+            <button key={name} type="button" aria-label={name} title={name} aria-pressed={colorName === name} onClick={() => { setValue("colorName", name, { shouldDirty: true }); setValue("colorHex", hex, { shouldDirty: true }); }} className="grid size-11 place-items-center">
+              <span className={cn("size-8 ring-1 ring-inset ring-control", colorName === name && "outline-3 outline-offset-2 outline-primary")} style={{ background: hex }} />
             </button>
           ))}
         </div>
@@ -76,7 +76,7 @@ export function ItemForm({ item, onSaved }: { item: WardrobeItem; onSaved: () =>
       <fieldset>
         <legend className="text-small font-medium">Jahreszeiten</legend>
         <div className="grid grid-cols-2">
-          {SEASONS.map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3"><input type="checkbox" value={value} className="size-5 accent-accent" {...register("seasons")} />{label}</label>)}
+          {SEASONS.map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3"><input type="checkbox" value={value} className="size-5 accent-primary" {...register("seasons")} />{label}</label>)}
         </div>
       </fieldset>
       <Field label="Woran erkennst du es?" hint="Hilft bei Teilen, die fast gleich aussehen."><Input maxLength={80} placeholder="Rundhals · gerippter Saum" {...register("detail")} /></Field>
@@ -84,7 +84,7 @@ export function ItemForm({ item, onSaved }: { item: WardrobeItem; onSaved: () =>
       <Field label="Marke"><Input maxLength={60} {...register("brand")} /></Field>
       <Field label="Link zum Shop"><Input inputMode="url" autoCapitalize="none" maxLength={2000} {...register("shopUrl")} /></Field>
       <Field label="Kaufpreis in €" hint="Für die Kosten pro Tragen. Freiwillig."><Input inputMode="decimal" {...register("price")} /></Field>
-      <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-accent" {...register("neverWear")} />Trage ich nie. Nicht mehr vorschlagen.</label>
+      <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-primary" {...register("neverWear")} />Trage ich nie. Nicht mehr vorschlagen.</label>
       {formState.errors.root && <Message tone="error">{formState.errors.root.message}</Message>}
       <Button type="submit" look="primary" size="tall" busy={formState.isSubmitting} className="w-full">Speichern</Button>
     </form>

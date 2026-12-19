@@ -21,7 +21,7 @@ export function CropSliders({ crop, onChange }: { crop: Crop; onChange: (crop: C
     <div className="grid grid-cols-2 gap-x-5 gap-y-2">
       {EDGES.map(([edge, name]) => (
         <label key={edge} className="block text-small">{name} abschneiden
-          <input type="range" min={0} max={90} value={Math.round(cut[edge] * 100)} aria-valuetext={`${Math.round(cut[edge] * 100)} Prozent`} onChange={(e) => move(edge, Number(e.target.value) / 100)} className="block h-11 w-full accent-accent" />
+          <input type="range" min={0} max={90} value={Math.round(cut[edge] * 100)} aria-valuetext={`${Math.round(cut[edge] * 100)} Prozent`} onChange={(e) => move(edge, Number(e.target.value) / 100)} className="block h-11 w-full accent-primary" />
         </label>
       ))}
     </div>
@@ -34,7 +34,7 @@ export function CropEditor({ item, label, onDone }: { item: WardrobeItem; label:
   const save = (value: Crop | null) => setCropAction(item.id, value).then(onDone, () => setError(true));
   return (
     <div>
-      <div className="h-72 rounded-2xl bg-surface p-3"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: false, aspect: item.aspect, colorHex: item.colorHex, label, crop }} large eager /></div>
+      <div className="h-72 bg-tile p-3"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: false, aspect: item.aspect, colorHex: item.colorHex, label, crop }} large eager /></div>
       <div className="mt-3"><CropSliders crop={crop} onChange={setCrop} /></div>
       {error && <Message tone="error">Nicht gespeichert. Versuch es noch einmal.</Message>}
       <div className="mt-2 flex gap-3">

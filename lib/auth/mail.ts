@@ -9,7 +9,7 @@ export async function sendPasswordResetMail(to: string, url: string): Promise<vo
     await createTransport(smtpUrl).sendMail({
       from: mailFrom,
       to,
-      subject: "Neues Passwort für Garderobe",
+      subject: "Neues Passwort für OUTFITNOISE",
       text: `Über diesen Link vergibst du ein neues Passwort. Er gilt 30 Minuten und nur einmal.\n\n${url}\n\nDu hast das nicht angefordert? Dann brauchst du nichts zu tun.`,
     });
   } catch {

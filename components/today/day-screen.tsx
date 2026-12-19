@@ -1,5 +1,5 @@
 "use client";
-import { Check, ChevronDown, Settings } from "lucide-react";
+import { Check, ChevronDown, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { aiIdeaAction, changePlanAction, loadDayAction, releaseItemAction, swapAction, undoSwapAction, undoWearAction, wearAction } from "@/app/actions/day";
@@ -8,7 +8,7 @@ import { PiecePicker } from "@/components/today/piece-picker";
 import { PlanSheet, type PlanDraft } from "@/components/today/plan-sheet";
 import { SwapTray, type SwapIntent } from "@/components/today/swap-tray";
 import { WhySheet } from "@/components/today/why-sheet";
-import { Button, buttonStyle, cn } from "@/components/ui";
+import { Button, buttonStyle, cn, Message } from "@/components/ui";
 import { OCCASIONS } from "@/lib/domain/day";
 import type { DayView, LookView, PieceView } from "@/lib/server/day-view";
 
@@ -20,10 +20,10 @@ type Worn = { id: string; lookKey: string };
 const ROLE: Record<LookView["role"], string> = { idea: "Idee der KI", favorite: "Vertraut", surprise: "Mal anders", practical: "Praktisch", current: "Deine Wahl" };
 const PART: Record<string, string> = { midday: "Mittags", evening: "Abends" };
 const OFFLINE = "Keine Verbindung zum Server.";
-const inline = "relative text-accent underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-2.5";
+const inline = "relative link after:absolute after:-inset-x-2 after:-inset-y-2.5";
 const keyOf = (pieces: PieceView[]) => pieces.map((p) => p.id).sort().join("+");
 
-export function DayScreen({ day, initial }: { day: Day; initial: DayView }) {
+export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; name: string }) {
   const [view, setView] = useState(initial);
   const [looks, setLooks] = useState(initial.looks);
   const [index, setIndex] = useState(0);
@@ -145,32 +145,30 @@ export function DayScreen({ day, initial }: { day: Day; initial: DayView }) {
 
   const other: Day = day === "today" ? "tomorrow" : "today";
   const otherLink = (
-    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center text-title font-semibold tracking-tight text-muted opacity-75 hover:opacity-100">{other === "today" ? "Heute" : "Morgen"}</Link>
+    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center font-display text-title uppercase text-muted hover:text-ink">{other === "today" ? "Heute" : "Morgen"}</Link>
   );
 
   return (
-    <div data-ready={ready || undefined} className="mx-auto w-full max-w-6xl px-5 pb-40 pt-[max(0.5rem,env(safe-area-inset-top))] lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10 lg:pb-10 lg:pt-8">
+    <div data-ready={ready || undefined} className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10 lg:px-10 lg:pt-10">
       <header className="lg:col-span-2">
-        <div className="flex items-start justify-between">
-          <div className="flex flex-wrap items-baseline gap-x-4">
-            {day === "tomorrow" && otherLink}
-            <h1>{day === "today" ? "Heute" : "Morgen"}</h1>
-            {day === "today" && otherLink}
-          </div>
-          <Link href="/einstellungen" aria-label="Einstellungen" className="-mr-3 grid size-11 shrink-0 place-items-center lg:hidden"><Settings aria-hidden className="size-5.5" /></Link>
+        <p className="meta truncate text-muted">{new Date(`${view.day}T12:00:00Z`).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })} · Hallo {name}</p>
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          {day === "tomorrow" && otherLink}
+          <h1>{day === "today" ? "Heute" : "Morgen"}</h1>
+          {day === "today" && otherLink}
         </div>
         {view.weatherLine
-          ? <p className="text-muted">{view.weatherLine}</p>
-          : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left text-accent underline underline-offset-4">Wie wird das Wetter?</button>}
+          ? <p className="text-secondary">{view.weatherLine}</p>
+          : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">Wie wird das Wetter?</button>}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <button type="button" onClick={() => setSheet("plan")} aria-label={`Anlass: ${OCCASIONS[view.occasion].label}${view.eveningOccasion ? `, abends ${OCCASIONS[view.eveningOccasion].label}` : ""}. Ändern`} className="-ml-1 min-h-11 rounded-control px-1 text-left leading-5 active:opacity-60">
-            <span className="flex items-center gap-1 font-medium">{OCCASIONS[view.occasion].label}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
+          <button type="button" onClick={() => setSheet("plan")} aria-label={`Anlass: ${OCCASIONS[view.occasion].label}${view.eveningOccasion ? `, abends ${OCCASIONS[view.eveningOccasion].label}` : ""}. Ändern`} className="-ml-1 min-h-11 px-1 text-left leading-5 active:opacity-60">
+            <span className="flex items-center gap-1 font-condensed text-action font-semibold">{OCCASIONS[view.occasion].label}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
             {view.eveningOccasion && <span className="block text-small text-muted">dann {OCCASIONS[view.eveningOccasion].label}</span>}
           </button>
           {look && offPart && (
-            <div role="group" aria-label="Tageszeit" className="flex rounded-full bg-surface p-0.5">
+            <div role="group" aria-label="Tageszeit" className="flex border border-control">
               {[false, true].map((off) => (
-                <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 rounded-full px-[12px] text-small transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-raised font-medium shadow-sm")}>{off ? PART[offPart] : "Morgens"}</button>
+                <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 px-[12px] font-condensed text-action font-semibold transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-ink text-background")}>{off ? PART[offPart] : "Morgens"}</button>
               ))}
             </div>
           )}
@@ -179,7 +177,7 @@ export function DayScreen({ day, initial }: { day: Day; initial: DayView }) {
 
       {!look ? (
         <section className="mt-10 max-w-md lg:col-span-2">
-          <h2 className="text-title leading-tight">Heute fehlt etwas</h2>
+          <h2>Heute fehlt etwas</h2>
           <p className="mt-3">{view.conflict?.text}</p>
           {view.conflict?.fix && (view.conflict.fix.kind === "add"
             ? <Link href="/schrank?neu=1" className={buttonStyle({ look: "primary", size: "tall", className: "mt-6" })}>{view.conflict.fix.button}</Link>
@@ -193,12 +191,12 @@ export function DayScreen({ day, initial }: { day: Day; initial: DayView }) {
                 });
               }}>{view.conflict.fix.button}</Button>
             ))}
-          {notice && <p role="alert" className="mt-4 text-small text-error">{notice.text}</p>}
+          {notice && <Message tone="error" className="mt-4">{notice.text}</Message>}
         </section>
       ) : (
         <>
           <Collage
-            className="mt-2 h-[clamp(15rem,calc(100svh-27.25rem),40rem)] lg:mt-4 lg:h-[min(44rem,calc(100dvh-14rem))]"
+            className="mt-2 h-[clamp(15rem,calc(100svh-33rem),40rem)] lg:mt-4 lg:h-[min(44rem,calc(100dvh-14rem))]"
             pieces={look.pieces} outerOff={outerOff} pinnedId={view.pinned?.id ?? null} selectedId={picked} onSwipe={go}
             onPick={(p) => { trigger.current = pieceKey(p, look.pieces); setPicked(p.id); }}
           />
@@ -207,7 +205,7 @@ export function DayScreen({ day, initial }: { day: Day; initial: DayView }) {
               <p className="contents">
                 {!notice && <>{outerOff && offPart ? "Jacke ablegen, der Rest bleibt an." : (look.notes.hint ?? "Alles davon ist frei und passt zusammen.")} </>}
                 <span role="status" aria-live="polite" className={cn(notice?.error && "text-error")}>
-                  {notice && <>{notice.text} </>}
+                  {notice && <>{notice.error && <TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />}{notice.text} </>}
                 </span>
                 {notice?.undo && <><button type="button" onClick={() => undo(notice.undo!)} className={cn(inline, "mr-3 font-medium")}>Rückgängig</button>{" "}</>}
                 {notice?.replace && <button type="button" onClick={() => void reload(() => loadDayAction(day))} className={cn(inline, "font-medium")}>Ersatz ansehen</button>}
@@ -220,19 +218,19 @@ export function DayScreen({ day, initial }: { day: Day; initial: DayView }) {
               <div role="group" aria-label="Vorschläge" className={cn("mt-3 grid gap-3", looks.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
                 {looks.map((l, i) => (
                   <button key={i} type="button" aria-pressed={i === index} onClick={() => go(i - index)} className="min-w-0 text-center text-small active:opacity-60">
-                    <span className={cn("block rounded-xl bg-surface p-1.5", i === index && "ring-3 ring-accent")}><MiniCollage pieces={l.pieces} className="mx-auto h-16 w-15 lg:h-28 lg:w-26" /></span>
-                    <span className={cn("mt-1 block", i === index ? "font-medium" : "text-muted")}>{ROLE[l.role]}</span>
+                    <span className={cn("block bg-tile p-1.5", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className="mx-auto h-16 w-15 max-w-full lg:h-28 lg:w-26" /></span>
+                    <span className={cn("mt-1 block", i === index ? "text-ink" : "text-muted")}>{ROLE[l.role]}</span>
                   </button>
                 ))}
               </div>
             )}
             {view.limit && <p className="mt-3 text-small text-muted">{view.limit}</p>}
 
-            <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 bg-paper px-5 py-2 flat:static flat:px-0 lg:static lg:mt-6 lg:px-0">
-              <div className="mx-auto flex max-w-xl flex-wrap gap-x-3 gap-y-2">
+            <div className="fixed inset-x-0 bottom-[calc(var(--dock)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-background px-4 py-2 flat:border-t-0 md:px-6 lg:border-t-0 flat:static flat:px-0 lg:static lg:mt-6 lg:px-0">
+              <div className="mx-auto flex max-w-xl flex-wrap gap-2 min-[22rem]:gap-x-3">
                 {isWorn || settled === look.key ? (
                   <>
-                    <p role="status" className="flex min-h-13 grow items-center gap-2 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{isWorn ? "Für heute eingetragen" : "Für morgen gemerkt"}</p>
+                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{isWorn ? "Für heute eingetragen" : "Für morgen gemerkt"}</p>
                     {isWorn && <Button size="tall" busy={saving === "wear"} onClick={unwear}>Korrigieren</Button>}
                   </>
                 ) : (

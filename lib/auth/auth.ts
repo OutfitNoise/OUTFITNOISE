@@ -9,7 +9,7 @@ function create() {
   const { baseUrl, authSecret, smtpUrl } = env();
   const secure = baseUrl.startsWith("https://");
   return betterAuth({
-    appName: "Garderobe",
+    appName: "OUTFITNOISE",
     baseURL: baseUrl,
     secret: authSecret,
     trustedOrigins: [baseUrl],

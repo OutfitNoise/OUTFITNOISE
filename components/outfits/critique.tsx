@@ -21,10 +21,10 @@ function Result({ rating }: { rating: RatingView }) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-small text-muted">{first ? "Die eine Änderung, die am meisten bringt" : "Nichts ändern"}</h3>
+        <h3>{first ? "Die eine Änderung, die am meisten bringt" : "Nichts ändern"}</h3>
         <p className="mt-1">{first?.text ?? "Hier gibt es keine Änderung, die es deutlich besser macht."}</p>
         {into && (
-          <div className="mt-3 rounded-2xl bg-surface p-4">
+          <div className="mt-3 bg-tile p-4 text-on-tile">
             <div className="flex items-center justify-center gap-4">
               {out && <><span className="h-32 w-28 opacity-60"><GarmentPicture piece={out} eager /></span><ArrowRight aria-label="wird ersetzt durch" className="size-6" /></>}
               <span className="h-40 w-36"><GarmentPicture piece={into} eager /></span>
@@ -34,17 +34,17 @@ function Result({ rating }: { rating: RatingView }) {
           </div>
         )}
       </div>
-      {result.strengths.length > 0 && <div><h3 className="font-medium">Das funktioniert</h3><ul className="list-disc pl-5">{result.strengths.map((s) => <li key={s}>{s}</li>)}</ul></div>}
-      {more.length > 0 && <div><h3 className="font-medium">Danach</h3><ul className="list-disc pl-5">{more.map((c) => <li key={c.text}>{c.text}</li>)}</ul></div>}
+      {result.strengths.length > 0 && <div><h3>Das funktioniert</h3><ul className="list-disc pl-5">{result.strengths.map((s) => <li key={s}>{s}</li>)}</ul></div>}
+      {more.length > 0 && <div><h3>Danach</h3><ul className="list-disc pl-5">{more.map((c) => <li key={c.text}>{c.text}</li>)}</ul></div>}
       <dl className="space-y-3">
         {CRITERIA.map(([key, label]) => (
           <div key={key}>
-            <div className="flex flex-wrap justify-between gap-x-4"><dt>{label}</dt><dd>{result.criteria[key].score === null ? "nicht beurteilbar" : `${result.criteria[key].score} von 10`}</dd></div>
+            <div className="flex flex-wrap justify-between gap-x-4"><dt>{label}</dt><dd className="font-mono text-small">{result.criteria[key].score === null ? "nicht beurteilbar" : `${result.criteria[key].score} von 10`}</dd></div>
             <p className="text-small text-muted">{result.criteria[key].note}</p>
           </div>
         ))}
       </dl>
-      {result.overall !== null && <p className="font-medium">Insgesamt {result.overall} von 10</p>}
+      {result.overall !== null && <p className="font-condensed text-heading font-bold uppercase">Insgesamt {result.overall} von 10</p>}
     </div>
   );
 }
@@ -96,8 +96,8 @@ export function Critique({ receiver, keepPhoto, ratings }: { receiver: string; k
   return (
     <div className="mt-5 space-y-8">
       <div className="space-y-5">
-        {photo && <img src={photo.url} alt="Dein Outfit-Foto" className="mx-auto max-h-96 rounded-2xl" />}
-        <label className={buttonStyle({ look: photo ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent" })}>
+        {photo && <img src={photo.url} alt="Dein Outfit-Foto" className="mx-auto max-h-96" />}
+        <label className={buttonStyle({ look: photo ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
           <Camera aria-hidden className="size-5" />{photo ? "Anderes Foto" : "Foto vom ganzen Outfit"}
           <input type="file" accept="image/*" onChange={pick} className="sr-only" />
         </label>
@@ -105,7 +105,7 @@ export function Critique({ receiver, keepPhoto, ratings }: { receiver: string; k
           <>
             <Choice legend="Wofür ziehst du das an?" options={occasions} value={occasion} onChange={setOccasion} />
             <p className="text-small text-muted">
-              Das Foto und eine Liste freier Teile gehen an <strong className="font-medium text-ink">{receiver}</strong>. Was dort damit passiert, regelt dieser Anbieter. {keepPhoto ? "Garderobe bewahrt das Foto verschlüsselt auf." : "Garderobe speichert das Foto nicht, nur die Beurteilung."} <Link href="/einstellungen#stil" className="text-accent underline underline-offset-4">Ändern</Link>
+              Das Foto und eine Liste freier Teile gehen an <strong className="font-medium text-ink">{receiver}</strong>. Was dort damit passiert, regelt dieser Anbieter. {keepPhoto ? "OUTFITNOISE bewahrt das Foto verschlüsselt auf." : "OUTFITNOISE speichert das Foto nicht, nur die Beurteilung."} <Link href="/einstellungen#stil" className="link">Ändern</Link>
             </p>
             <Button look="primary" size="tall" className="w-full" disabled={!occasion} busy={state === "sending"} onClick={send}>{state === "sending" ? "Wird beurteilt …" : "Senden und beurteilen"}</Button>
           </>

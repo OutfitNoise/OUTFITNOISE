@@ -58,7 +58,7 @@ export function AiSection({ settings, offer }: { settings: PublicAiSettings | nu
     <section id="ki" aria-labelledby="ki-titel" className="space-y-5">
       <div>
         <h2 id="ki-titel">KI-Anbieter</h2>
-        <p className="mt-1 text-small text-muted">Freiwillig. Damit liest Garderobe Farbe und Art aus Fotos und beurteilt Outfit-Fotos. Vorschläge, Tausch und Schrank funktionieren ohne.</p>
+        <p className="mt-1 text-small text-muted">Freiwillig. Damit liest OUTFITNOISE Farbe und Art aus Fotos und beurteilt Outfit-Fotos. Vorschläge, Tausch und Closet funktionieren ohne.</p>
       </div>
       <Field label="Anbieter">
         <Select value={preset} onChange={(e) => {

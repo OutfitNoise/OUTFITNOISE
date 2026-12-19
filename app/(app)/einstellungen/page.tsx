@@ -30,7 +30,7 @@ export default async function SettingsPage() {
     ai: await readAiSettings(tx, user.id),
   }));
   return (
-    <div className="mx-auto max-w-xl space-y-14 px-5 pb-28 pt-[max(0.5rem,env(safe-area-inset-top))] lg:pt-8">
+    <div className="page max-w-2xl space-y-14">
       <h1>Einstellungen</h1>
       <ProfileSection profile={profile} />
       <LearnedSection learned={learned} />

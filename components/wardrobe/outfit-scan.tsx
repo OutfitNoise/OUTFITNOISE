@@ -19,7 +19,7 @@ import { shrinkPhoto } from "./upload";
 const VERDICTS = [{ value: "new", label: "Neu" }, { value: "owned", label: "Habe ich schon" }, { value: "skip", label: "Weglassen" }] as const;
 const SOURCE: Record<Source, string> = { photo: "Dein Foto", shop: "Shopbild", own: "Eigenes Bild" };
 const euro = (cents: number) => (cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
-const fileButton = "cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
+const fileButton = "cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
 
 async function post<T>(url: string, body: BodyInit, offline: string): Promise<T> {
   const response = await fetch(url, { method: "POST", body }).catch(() => { throw new Error(offline); });
@@ -126,18 +126,18 @@ export function OutfitScan({ owner, receiver, items, onDone }: { owner: string; 
   if (!pieces) {
     return (
       <div className="space-y-5">
-        {photo && <img src={photo.url} alt="Dein Outfit-Foto" className="mx-auto max-h-80 rounded-2xl" />}
+        {photo && <img src={photo.url} alt="Dein Outfit-Foto" className="mx-auto max-h-80" />}
         <label className={buttonStyle({ look: photo ? "quiet" : "primary", size: "tall", className: `relative w-full ${fileButton}` })}>
           <Camera aria-hidden className="size-5" />{photo ? "Anderes Foto" : "Foto vom ganzen Outfit"}
           <input type="file" accept="image/*" onChange={pick} disabled={!!busy} className="sr-only" data-testid="outfit-photo" />
         </label>
         {photo && (
           <>
-            <p className="text-small text-muted">Das Foto geht an <strong className="font-medium text-ink">{receiver}</strong>. Was dort damit passiert, regelt dieser Anbieter. Garderobe speichert nur die Ausschnitte der Teile, die du übernimmst.</p>
+            <p className="text-small text-muted">Das Foto geht an <strong className="font-medium text-ink">{receiver}</strong>. Was dort damit passiert, regelt dieser Anbieter. OUTFITNOISE speichert nur die Ausschnitte der Teile, die du übernimmst.</p>
             <Button look="primary" size="tall" className="w-full" busy={busy === "scan"} disabled={!!busy} onClick={scan}>{busy === "scan" ? "Teile werden gesucht …" : "Senden und Teile finden"}</Button>
           </>
         )}
-        <div aria-live="polite">{busy === "scan" && <p className="text-small text-muted">Das dauert je nach Anbieter bis zu zwei Minuten. Du kannst das Fenster schließen, das Ergebnis wartet im Schrank.</p>}{error && <Message tone="error">{error}</Message>}</div>
+        <div aria-live="polite">{busy === "scan" && <p className="text-small text-muted">Das dauert je nach Anbieter bis zu zwei Minuten. Du kannst das Fenster schließen, das Ergebnis wartet im Closet.</p>}{error && <Message tone="error">{error}</Message>}</div>
       </div>
     );
   }
@@ -150,7 +150,7 @@ export function OutfitScan({ owner, receiver, items, onDone }: { owner: string; 
     : unsaved.some((p) => p.link.trim() && !shopUrl(p.link)) ? "Ein Shop-Link ist nicht lesbar. Kopiere ihn aus der Adresszeile." : "";
   return (
     <div>
-      <h3 ref={heading} tabIndex={-1} className="font-medium outline-none">{pieces.length === 1 ? "Ein Teil gefunden" : `${pieces.length} Teile gefunden`}</h3>
+      <h3 ref={heading} tabIndex={-1} className="outline-none">{pieces.length === 1 ? "Ein Teil gefunden" : `${pieces.length} Teile gefunden`}</h3>
       <ul className="divide-y divide-line">
         {pieces.map((p) => <PieceCard key={p.key} piece={p} photo={photo!} locked={busy === "save"} change={(c) => patch(p.key, c)} onShop={() => void askShop(p)} onPicture={(e) => void ownPicture(p, e)} />)}
       </ul>
@@ -171,7 +171,7 @@ export function OutfitScan({ owner, receiver, items, onDone }: { owner: string; 
           </>
         ) : (
           <>
-            <Message tone="ok">{fresh.length === 0 ? "Nichts zu speichern." : fresh.length === 1 ? "1 Teil liegt jetzt im Schrank." : `${fresh.length} Teile liegen jetzt im Schrank.`}</Message>
+            <Message tone="ok">{fresh.length === 0 ? "Nichts zu speichern." : fresh.length === 1 ? "1 Teil liegt jetzt im Closet." : `${fresh.length} Teile liegen jetzt im Closet.`}</Message>
             <Button look="primary" size="tall" className="w-full" onClick={() => { discardDraft(); onDone(); }}>Fertig</Button>
           </>
         )}
@@ -204,7 +204,7 @@ function PieceCard({ piece, photo, locked, change, onShop, onPicture }: {
       <fieldset disabled={locked} className="min-w-0">
         <legend className="sr-only">{label}</legend>
         <div className="flex gap-4">
-          <span className="h-36 w-28 shrink-0 rounded-xl bg-surface p-1.5"><GarmentPicture piece={{ mediaId: null, src: picture.url, cutout: false, aspect: picture.aspect, crop: piece.source === "photo" ? piece.crop : null, colorHex: null, label }} eager /></span>
+          <span className="h-36 w-28 shrink-0 bg-tile p-1.5"><GarmentPicture piece={{ mediaId: null, src: picture.url, cutout: false, aspect: picture.aspect, crop: piece.source === "photo" ? piece.crop : null, colorHex: null, label }} eager /></span>
           <div className="min-w-0 flex-1 space-y-2">
             <p className="font-medium hyphens-auto break-words">{label}</p>
             {piece.saving === "done" ? <p className="flex items-center gap-2 text-ok"><Check aria-hidden className="size-5" />Gespeichert</p>
@@ -215,11 +215,11 @@ function PieceCard({ piece, photo, locked, change, onShop, onPicture }: {
         </div>
         {piece.saving !== "done" && piece.matches.length > 0 && piece.verdict !== "skip" && (
           <div className="mt-3">
-            <p className="text-small">Ist es eines davon aus deinem Schrank?</p>
+            <p className="text-small">Ist es eines davon aus deinem Closet?</p>
             <ul className="mt-1 flex gap-3">
               {piece.matches.map((g) => (
                 <li key={g.id} className="w-20 text-small">
-                  <span className="block h-20 rounded-tile bg-surface p-1"><GarmentPicture piece={{ mediaId: g.mediaId, cutout: g.hasCutout, aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, label: "" }} eager /></span>
+                  <span className="block h-20 bg-tile p-1"><GarmentPicture piece={{ mediaId: g.mediaId, cutout: g.hasCutout, aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, label: "" }} eager /></span>
                   <span className="line-clamp-2 hyphens-auto break-words">{garmentLabel(g)}</span>
                 </li>
               ))}

@@ -1,0 +1,43 @@
+"use client";
+import { AudioLines, CalendarPlus, Layers, ScanLine } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { ActionRow } from "@/components/action-row";
+import { Sheet } from "@/components/ui";
+import { Upload } from "@/components/wardrobe/upload";
+
+const here = (neu: string | null) => {
+  const next = new URLSearchParams(window.location.search);
+  if (neu) next.set("neu", neu); else next.delete("neu");
+  return `${window.location.pathname}${next.size ? `?${next}` : ""}`;
+};
+let pushed = false;
+/** The sheet lives in the address, so the back gesture of the phone closes it. */
+export function openAddSheet() {
+  if (new URLSearchParams(window.location.search).get("neu") === "1") return;
+  pushed = true;
+  window.history.pushState(null, "", here("1"));
+}
+function close() {
+  if (pushed) window.history.back(); else window.history.replaceState(null, "", here(null));
+  pushed = false;
+}
+
+export function AddSheet({ canRead }: { /** An AI provider that understands pictures is set up. */ canRead: boolean }) {
+  const open = useSearchParams().get("neu") === "1";
+  useEffect(() => { if (!open) pushed = false; }, [open]);
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && close()} title="Neu" description="Für ein Teil genügen ein Foto und die Kategorie.">
+      <Upload onDone={close} />
+      <div className="mt-5 border-t border-line">
+        {canRead
+          ? <ActionRow replace href="/schrank?neu=outfit" Icon={ScanLine} title="Alle Teile aus einem Outfit-Foto" text="Ein Foto, mehrere neue Einträge" />
+          : <p className="border-b border-line py-4 text-small text-muted">Mit einem <Link href="/einstellungen#ki" replace className="link">eigenen KI-Anbieter</Link> liest OUTFITNOISE auch alle Teile aus einem Outfit-Foto.</p>}
+        <ActionRow replace href="/outfits/neu" Icon={Layers} title="Outfit zusammenstellen" text="Aus deinen eigenen Teilen" />
+        <ActionRow replace href="/outfits/kritik" Icon={AudioLines} title="Outfit beurteilen" text="Noise AI schaut auf dein Foto" />
+        <ActionRow replace href="/?tag=morgen" Icon={CalendarPlus} title="Look für morgen" text="Heute Abend schon festlegen" />
+      </div>
+    </Sheet>
+  );
+}

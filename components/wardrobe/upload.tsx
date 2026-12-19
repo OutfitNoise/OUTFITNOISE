@@ -68,11 +68,11 @@ export function Upload({ onDone, doneLabel = "Fertig" }: { onDone: () => void; d
   const failed = rows.filter((r) => r.state === "failed");
   const picker = (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className={buttonStyle({ look: rows.length ? "quiet" : "primary", size: "tall", className: "relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent" })}>
+      <label className={buttonStyle({ look: rows.length ? "quiet" : "primary", size: "tall", className: "relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
         <Camera aria-hidden className="size-5" />Foto aufnehmen
         <input type="file" accept="image/*" capture="environment" onChange={add} className="sr-only" />
       </label>
-      <label className={buttonStyle({ look: "quiet", size: "tall", className: "relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent" })}>
+      <label className={buttonStyle({ look: "quiet", size: "tall", className: "relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
         <Images aria-hidden className="size-5" />Fotos auswählen
         <input type="file" accept="image/*" multiple onChange={add} className="sr-only" data-testid="photos" />
       </label>
@@ -83,7 +83,7 @@ export function Upload({ onDone, doneLabel = "Fertig" }: { onDone: () => void; d
     <div className="space-y-5">
       {rows.length === 1 && open.length === 1 ? (
         <div className="space-y-4">
-          <img src={open[0].url} alt="Dein Foto" className="mx-auto max-h-72 rounded-xl" />
+          <img src={open[0].url} alt="Dein Foto" className="mx-auto max-h-72" />
           <Choice legend="Was ist das?" options={CATEGORIES} value={null} onChange={(c) => void start(open[0], c)} />
         </div>
       ) : (
@@ -97,7 +97,7 @@ export function Upload({ onDone, doneLabel = "Fertig" }: { onDone: () => void; d
           <ul className="space-y-3">
             {rows.map((r, i) => (
               <li key={r.key} className="flex items-center gap-3">
-                <img src={r.url} alt="" className="h-16 w-14 shrink-0 rounded-tile object-cover" />
+                <img src={r.url} alt="" className="h-16 w-14 shrink-0 object-cover" />
                 <div className="min-w-0 flex-1" aria-live="polite">
                   {r.state === "choose" && (
                     <Select aria-label={`Foto ${i + 1} einordnen`} value="" onChange={(e) => void start(r, e.target.value as ItemCategory)}>

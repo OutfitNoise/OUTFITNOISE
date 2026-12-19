@@ -5,7 +5,7 @@ import { requirePageUser } from "@/lib/auth/session";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { loadWardrobe } from "@/lib/server/wardrobe";
 
-export const metadata: Metadata = { title: "Schrank" };
+export const metadata: Metadata = { title: "Closet" };
 export default async function Wardrobe() {
   const { id } = await requirePageUser();
   const { items, ai } = await runAsUser(id, async (tx) => ({ items: await loadWardrobe(tx), ai: await readAiSettings(tx, id) }));

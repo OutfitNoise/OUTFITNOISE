@@ -38,7 +38,7 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
   const swiped = useRef(false);
   return (
     <div
-      className={cn("touch-pan-y rounded-2xl bg-surface p-3", className)}
+      data-tile className={cn("touch-pan-y bg-tile p-3", className)}
       onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false; }}
       onPointerUp={(e) => {
         const from = start.current;
@@ -64,31 +64,31 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
               <button
                 type="button" onClick={(e) => onPick(piece, e.currentTarget)} aria-haspopup="dialog" aria-expanded={selectedId === piece.id}
                 aria-label={`${piece.label}${piece.detail ? `, ${piece.detail}` : ""}${piece.id === pinnedId ? ", gesetzt" : ""}${aside ? ", mittags ablegen" : ""}. Tauschen`}
-                className={cn("block h-full w-full rounded-lg transition-opacity duration-150 active:opacity-70", selectedId === piece.id && "outline-3 outline-offset-2 outline-accent")}
+                className={cn("block h-full w-full transition-opacity duration-150 active:opacity-70", selectedId === piece.id && "outline-3 outline-offset-2 outline-on-tile")}
               >
                 <span key={piece.id} className="block h-full w-full motion-safe:animate-appear"><GarmentPicture piece={piece} align={box.align} eager /></span>
               </button>
               {piece.id === pinnedId && (
-                <span aria-hidden className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 rounded-full bg-raised px-2 py-1 text-small text-ink"><Pin className="size-3.5" />Gesetzt</span>
+                <span aria-hidden className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 meta bg-raised px-2 py-1 text-ink"><Pin className="size-3.5" />Gesetzt</span>
               )}
             </li>
           );
         })}
-        {outerOff && <li aria-hidden className="pointer-events-none absolute left-[24%] top-[6%] z-10 text-small font-medium motion-safe:animate-appear">Ablegen</li>}
+        {outerOff && <li aria-hidden className="pointer-events-none absolute left-[24%] top-[6%] z-10 bg-on-tile px-1.5 meta text-ink motion-safe:animate-appear">Ablegen</li>}
       </ul>
     </div>
   );
 }
 
 /** The same arrangement as a small picture. */
-export function MiniCollage({ pieces, className }: { pieces: PieceView[]; className?: string }) {
+export function MiniCollage({ pieces, className, eager = true }: { pieces: PieceView[]; className?: string; eager?: boolean }) {
   return (
     <span aria-hidden className={cn("relative block", className)}>
       {pieces.map((piece) => {
         const box = boxOf(piece, pieces);
         return (
           <span key={pieceKey(piece, pieces)} className="absolute" style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%`, zIndex: box.z }}>
-            <GarmentPicture piece={piece} align={box.align} eager />
+            <GarmentPicture piece={piece} align={box.align} eager={eager} />
           </span>
         );
       })}

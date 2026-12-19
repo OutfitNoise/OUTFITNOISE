@@ -19,7 +19,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <Field label="E-Mail"><Input name="email" type="email" autoComplete="username" required /></Field>
         <Field label="Passwort"><Input name="password" type="password" autoComplete="current-password" required /></Field>
       </AuthForm>
-      <Link href="/passwort" className="mt-4 inline-flex min-h-11 items-center self-start text-small text-accent underline underline-offset-4">Passwort vergessen?</Link>
+      <Link href="/passwort" className="mt-4 inline-flex min-h-11 items-center self-start text-small link">Passwort vergessen?</Link>
     </>
   );
 }

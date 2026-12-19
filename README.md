@@ -1,6 +1,8 @@
-# Garderobe
+# OUTFITNOISE
 
 Dein Kleiderschrank als private Web-App: eigene Teile fotografieren, morgens ein fertiges Outfit sehen, ein Teil tauschen, losgehen. Läuft auf deinem eigenen Server, für dich und Menschen, die du einlädst. KI ist freiwillig, die Auswahl funktioniert ohne sie.
+
+Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das Projekt weiter `garderobe` (Image, Datenbank, Umgebungsvariablen), damit bestehende Installationen weiterlaufen.
 
 ## Auf Coolify starten
 
@@ -22,7 +24,7 @@ docker build -t garderobe:0.1.0 .
 docker image inspect garderobe:0.1.0 --format '{{.Id}}'
 ```
 
-Es braucht keine Build-Argumente und enthält keine Secrets. In eine Registry kommt es so (veröffentlicht das Image, also bewusst ausführen):
+Es braucht keine Build-Argumente und enthält keine Secrets. Beim Bauen lädt Next.js die fünf Schriften einmal von Google Fonts; ohne Internet bricht der Build ab. Die fertige App liefert sie selbst aus. In eine Registry kommt es so (veröffentlicht das Image, also bewusst ausführen):
 
 ```sh
 docker tag garderobe:0.1.0 registry.example.org/garderobe:0.1.0
@@ -114,9 +116,9 @@ Jede Person trägt unter Einstellungen einen OpenAI-kompatiblen Anbieter ein. De
 
 ## Teile aus einem Outfit-Foto
 
-Schrank → Hinzufügen → „Alle Teile aus einem Outfit-Foto“. Braucht einen KI-Anbieter mit Bildmodell und kostet dort eine Anfrage pro Foto. Bei jedem Teil entscheidest du: neu, habe ich schon oder weglassen. Vorher wird nichts gespeichert, danach nur der Ausschnitt mit dem Teil.
+Closet → Hinzufügen → „Alle Teile aus einem Outfit-Foto“. Braucht einen KI-Anbieter mit Bildmodell und kostet dort eine Anfrage pro Foto. Bei jedem Teil entscheidest du: neu, habe ich schon oder weglassen. Vorher wird nichts gespeichert, danach nur der Ausschnitt mit dem Teil.
 
-Mit einem Shop-Link holt Garderobe Name, Marke, Material, Preis in Euro und Bild von der Produktseite. Manche Shops sperren das; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Schrank, gib sie nicht weiter.
+Mit einem Shop-Link holt OUTFITNOISE Name, Marke, Material, Preis in Euro und Bild von der Produktseite. Manche Shops sperren das; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Closet, gib sie nicht weiter.
 
 ## Was dein Server verlassen kann
 

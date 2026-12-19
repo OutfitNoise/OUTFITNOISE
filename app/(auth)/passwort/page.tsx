@@ -17,7 +17,7 @@ export default function ForgotPassword() {
       ) : (
         <p className="mt-3 text-muted">Diese Installation verschickt keine E-Mails. Wer sie betreibt, kann dein Passwort auf dem Server zurücksetzen.</p>
       )}
-      <Link href="/anmelden" className="mt-4 inline-flex min-h-11 items-center self-start text-small text-accent underline underline-offset-4">Zurück zur Anmeldung</Link>
+      <Link href="/anmelden" className="mt-4 inline-flex min-h-11 items-center self-start text-small link">Zurück zur Anmeldung</Link>
     </>
   );
 }

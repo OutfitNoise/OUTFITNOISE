@@ -1,13 +1,15 @@
 "use client";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { changePlanAction } from "@/app/actions/day";
 import { analyzeItemAction, confirmItemAction, deleteItemAction, setAvailabilityAction, wearHistoryAction } from "@/app/actions/wardrobe";
 import { GarmentPicture } from "@/components/garment-picture";
-import { Button, Choice, IconButton, Message } from "@/components/ui";
+import { Button, buttonStyle, Choice, IconButton, Message } from "@/components/ui";
 import { ANALYSIS_ERROR_MESSAGES, type AnalysisErrorCode } from "@/lib/ai/errors";
 import { garmentLabel } from "@/lib/domain/explain";
+import { CATEGORY_LABEL } from "@/lib/domain/labels";
 import type { Availability } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { CropEditor } from "./crop-editor";
@@ -43,21 +45,24 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
     });
   const active = item.analysisStatus === "queued" || item.analysisStatus === "running";
   const estimated = Object.values(item.provenance).some((c) => c !== "confirmed");
-  const facts = [item.brand, item.material, item.pattern, item.waterproof === true ? "wasserfest" : null, item.seasons.join(", ")].filter(Boolean).join(" · ");
+  const facts = [
+    ["Art", item.subcategory ?? CATEGORY_LABEL[item.category]], ["Farbe", item.colorName], ["Material", item.material], ["Muster", item.pattern],
+    ["Jahreszeit", item.seasons.join(", ")], ["Regen", item.waterproof === null ? null : item.waterproof ? "wasserfest" : "nicht wasserfest"],
+  ].filter((f): f is [string, string] => !!f[1]);
   const cost = item.priceCents === null ? null : item.wearCount === 0 ? "Noch nie getragen, deshalb noch keine Kosten pro Tragen." : `${(item.priceCents / item.wearCount / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })} pro Tragen`;
   return (
-    <article className="mx-auto max-w-xl px-5 pb-32 lg:pb-10">
-      <header className="sticky top-0 z-10 -mx-5 flex items-center gap-1 bg-paper px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
-        <IconButton label="Zurück zum Schrank" onClick={onClose} autoFocus><ArrowLeft aria-hidden className="size-6" /></IconButton>
-        <h2 id="teil-titel" className="min-w-0 truncate">{label}</h2>
+    <article className="mx-auto max-w-xl px-4 pb-32 lg:pb-10">
+      <header className="sticky top-0 z-10 -mx-4 flex items-center gap-1 border-b border-line bg-background px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
+        <IconButton label="Zurück zum Closet" onClick={onClose} autoFocus><ArrowLeft aria-hidden className="size-6" /></IconButton>
+        <h2 id="teil-titel" className="min-w-0 truncate text-sub">{label}</h2>
       </header>
       {mode === "crop" ? <CropEditor item={item} label={label} onDone={() => { setMode("view"); router.refresh(); }} /> : (
-        <div className="h-[min(26rem,52svh)] rounded-2xl bg-surface p-4"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label }} large eager /></div>
+        <div className="h-[min(26rem,52svh)] bg-tile p-4"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label }} large eager /></div>
       )}
       <div className="mt-4 space-y-5">
-        {(item.detail || facts) && <p>{item.detail}{item.detail && facts && <br />}<span className="text-muted">{facts}</span></p>}
+        {(item.brand || item.detail) && <div>{item.brand && <p className="meta text-muted">{item.brand}</p>}{item.detail && <p>{item.detail}</p>}</div>}
 
-        {item.shopUrl && <a href={item.shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-accent underline underline-offset-4">Im Shop ansehen ({new URL(item.shopUrl).hostname.replace(/^www\./, "")})<ExternalLink aria-hidden className="size-4" /></a>}
+        {item.shopUrl && <a href={item.shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 link">Im Shop ansehen ({new URL(item.shopUrl).hostname.replace(/^www\./, "")})<ExternalLink aria-hidden className="size-4" /></a>}
 
         {active && <p role="status" className="text-muted">{item.analysisStatus === "queued" ? "Wartet auf die Analyse." : "In Analyse."} Du kannst schon alles selbst eintragen.</p>}
         {item.analysisStatus === "failed" && (
@@ -69,6 +74,7 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
         {mode === "view" && (
           <div className="flex flex-wrap gap-3">
             <Button look="primary" onClick={() => start(async () => { try { await changePlanAction("today", { pinnedItemId: item.id }); router.push("/"); } catch { setNote({ tone: "error", text: "Das hat nicht geklappt. Prüfe deine Verbindung." }); } })} busy={busy}>Heute damit</Button>
+            <Link href={`/outfits/neu?teile=${item.id}`} className={buttonStyle()}>Look damit bauen</Link>
             {item.analysisStatus === "failed" && !item.colorName && <Button onClick={() => setMode("edit")}>Farbe wählen</Button>}
             {hasAi && !active && <Button onClick={() => attempt(() => analyzeItemAction(item.id))}>{item.analysisStatus === "none" ? "Foto analysieren" : "Erneut analysieren"}</Button>}
             {estimated && !active && <Button onClick={() => attempt(() => confirmItemAction(item.id), "Alle Angaben bestätigt.")}>Angaben stimmen</Button>}
@@ -78,9 +84,12 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
 
         {mode === "edit" ? <ItemForm item={item} onSaved={() => { setMode("view"); setNote({ tone: "ok", text: "Gespeichert." }); router.refresh(); }} /> : (
           <>
+            <dl className="border-t border-line">
+              {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{name}</dt><dd className="text-right text-small">{value}</dd></div>)}
+            </dl>
             <Choice<Availability> legend="Wo ist es gerade?" options={AVAILABILITY} value={availability} onChange={(v) => { setLocal(v); attempt(() => setAvailabilityAction(item.id, v)); }} />
             <section>
-              <h3 className="font-medium">Getragen</h3>
+              <h3>Getragen</h3>
               {history === null ? <p className="text-muted">Wird geladen …</p> : history.length === 0 ? <p className="text-muted">Noch kein Eintrag.</p> : (
                 <details><summary className="min-h-11 py-2.5">{history.length === 1 ? "Einmal" : `An ${history.length} Tagen`}, zuletzt am {day(history[0])}</summary><ul className="text-muted">{history.map((d) => <li key={d}>{day(d)}</li>)}</ul></details>
               )}

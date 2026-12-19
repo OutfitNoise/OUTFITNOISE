@@ -206,7 +206,7 @@ test("search, filter, position and focus survive opening a garment", async () =>
   const tile = a.locator("[data-item]").last();
   const id = await tile.getAttribute("data-item");
   await tile.click();
-  await expect(a.getByRole("button", { name: "Zurück zum Schrank" })).toBeFocused();
+  await expect(a.getByRole("button", { name: "Zurück zum Closet" })).toBeFocused();
   await a.goBack();
   await expect(a.locator(`[data-item='${id}']`)).toBeFocused();
   await expect(a.locator("[data-item]")).toHaveCount(3);
@@ -299,7 +299,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   const count = () => Number(sql("SELECT count(*) FROM app.items"));
   const before = count();
   await a.goto("/schrank?neu=1");
-  await a.getByRole("button", { name: "Alle Teile aus einem Outfit-Foto" }).click();
+  await a.getByRole("link", { name: /Alle Teile aus einem Outfit-Foto/ }).click();
   await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
   await expect(a.getByText("host.docker.internal:4010")).toBeVisible();
   await a.getByRole("button", { name: "Senden und Teile finden" }).click();
@@ -315,7 +315,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await a.getByRole("button", { name: "Schließen" }).click();
   await a.getByRole("link", { name: "Outfits", exact: true }).click();
   await expect(a).toHaveURL(/outfits/);
-  await a.getByRole("link", { name: "Schrank", exact: true }).click();
+  await a.getByRole("link", { name: "Closet", exact: true }).click();
   await a.getByRole("button", { name: "Outfit-Foto: noch 3 Teile offen" }).click();
   await expect(a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel("Marke")).toHaveValue("Strickwerk");
   expect(mock.requests.length).toBe(requests);
@@ -360,7 +360,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await expect(a.getByText("Keine Verbindung. Dieses Teil wurde nicht gespeichert.")).toBeVisible();
   await expect(save).toHaveText("1 Teil speichern");
   await save.click();
-  await expect(a.getByText("2 Teile liegen jetzt im Schrank.")).toBeVisible();
+  await expect(a.getByText("2 Teile liegen jetzt im Closet.")).toBeVisible();
   await a.unroute("**/api/items");
   await a.unroute("**/api/shop");
   expect(count()).toBe(before + 2);
@@ -407,6 +407,113 @@ test("a silent provider never delays the look", async () => {
   mock.setMode("ok");
 });
 
+test("the five parts of the app, the quick action and the way back", async () => {
+  const nav = a.getByRole("navigation", { name: "Hauptbereiche" });
+  await a.goto("/");
+  for (const [label, path] of [["Closet", "/schrank"], ["Outfits", "/outfits"], ["Noise AI", "/noise"], ["Heute", "/"]] as const) {
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(a).toHaveURL((u) => u.pathname === path);
+    await expect(nav.locator("[aria-current=page]:visible")).toHaveText(label);
+  }
+  // The critique belongs to Noise AI, although its address starts with /outfits.
+  await a.goto("/noise");
+  await a.screenshot({ path: ".data/e2e/noise.png" });
+  await a.goto("/outfits/kritik");
+  await a.locator("details").first().locator("summary").click();
+  await a.screenshot({ path: ".data/e2e/critique.png", fullPage: true });
+  await expect(nav.locator("[aria-current=page]:visible")).toHaveText("Noise AI");
+
+  // Opens on top of any page; the back gesture closes it and leaves the page as it was.
+  await a.goto("/outfits");
+  const sheet = a.getByRole("dialog", { name: "Neu" });
+  await nav.getByRole("button", { name: "Neu" }).click();
+  await expect(sheet).toBeVisible();
+  await a.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(a).toHaveURL(/\/outfits$/);
+  await nav.getByRole("button", { name: "Neu" }).click();
+  await sheet.getByRole("button", { name: "Schließen" }).click();
+  await expect(a).toHaveURL(/\/outfits$/);
+  await nav.getByRole("button", { name: "Neu" }).click();
+  await sheet.getByRole("link", { name: /Outfit zusammenstellen/ }).click();
+  await expect(a).toHaveURL(/\/outfits\/neu$/);
+  await expect(sheet).toBeHidden();
+  await a.goBack();
+  await expect(a).toHaveURL(/\/outfits$/);
+  await expect(sheet).toBeHidden();
+});
+
+test("the header shows the whole logo, or only the mark where the bar is too narrow", async () => {
+  const home = a.getByRole("banner").getByRole("link", { name: "OUTFITNOISE, zur Startseite", exact: true });
+  for (const [width, whole] of [[195, false], [320, true], [390, true], [430, true]] as const) {
+    await a.setViewportSize({ width, height: 700 });
+    await a.goto("/noise");
+    await expect(home).toHaveCount(1);
+    await expect(home.locator(".brand-logo:visible")).toHaveCount(1);
+    await expect(home.locator(".brand-logo__word:visible")).toHaveCount(whole ? 1 : 0);
+    const [logo, search] = [(await home.locator(".brand-logo:visible").boundingBox())!, (await a.getByRole("link", { name: "Closet durchsuchen" }).boundingBox())!];
+    expect(logo.x + logo.width + 8, `logo and controls at ${width}`).toBeLessThanOrEqual(search.x);
+  }
+  await a.setViewportSize({ width: 390, height: 844 });
+});
+
+test("every tab keeps its place and the closet sorts", async () => {
+  const nav = a.getByRole("navigation", { name: "Hauptbereiche" });
+  await a.setViewportSize({ width: 390, height: 480 });
+  await a.goto("/schrank");
+  await a.evaluate(() => window.scrollTo(0, 260));
+  await nav.getByRole("link", { name: "Outfits", exact: true }).click();
+  await expect(a).toHaveURL(/\/outfits$/);
+  await expect.poll(() => a.evaluate(() => window.scrollY)).toBe(0);
+  await nav.getByRole("link", { name: "Closet", exact: true }).click();
+  await expect(a).toHaveURL(/\/schrank$/);
+  await expect.poll(() => a.evaluate(() => window.scrollY)).toBe(260);
+  await nav.getByRole("link", { name: "Closet", exact: true }).click();
+  await expect.poll(() => a.evaluate(() => window.scrollY)).toBe(0);
+  await a.setViewportSize({ width: 390, height: 844 });
+
+  await a.goto("/schrank?sortiert=oft");
+  const counts = (await a.locator("[data-item]").allTextContents()).map((t) => Number(/(\d+)× getragen/.exec(t)?.[1] ?? 0));
+  expect(Math.max(...counts)).toBeGreaterThan(0);
+  expect(counts).toEqual([...counts].sort((x, y) => y - x));
+});
+
+test("leaving an unfinished outfit asks first", async () => {
+  await a.goto("/outfits/neu");
+  await a.getByRole("group", { name: "Was möchtest du wählen?" }).getByRole("button", { name: "Schuhe" }).click();
+  await a.locator("main li button").first().click();
+  const asked = a.waitForEvent("dialog");
+  const leaving = a.reload().catch(() => {});
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.accept();
+  await leaving;
+});
+
+test("nothing is cut off or covered on any screen size", async () => {
+  for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
+    await a.setViewportSize({ width, height });
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen"]) {
+      await a.goto(path);
+      await expect(a.locator("h1")).toBeVisible();
+      const at = `${path} at ${width}x${height}`;
+      expect(await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);
+      if (path.includes("?")) continue;
+      // At the very end of the page the last control must stand clear of everything that is fixed at the bottom.
+      const covered = await a.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        const last = [...document.querySelectorAll<HTMLElement>("main a, main button, main summary")].filter((e) => e.offsetParent && !e.closest(".fixed")).at(-1);
+        if (!last) return null;
+        const r = last.getBoundingClientRect();
+        const bars = [...document.querySelectorAll<HTMLElement>("nav, main .fixed")].filter((e) => getComputedStyle(e).position === "fixed").map((e) => e.getBoundingClientRect()).filter((b) => b.left < r.right && b.right > r.left);
+        return bars.some((b) => b.top < r.bottom && b.bottom > r.top) ? last.textContent : null;
+      });
+      expect(covered, at).toBeNull();
+    }
+  }
+  await a.setViewportSize({ width: 390, height: 844 });
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`no accessibility violations (${scheme})`, async () => {
     await a.emulateMedia({ colorScheme: scheme });
@@ -415,7 +522,7 @@ for (const scheme of ["light", "dark"] as const) {
       const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     };
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/einstellungen"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen"]) {
       await a.goto(path);
       await check(path);
     }
@@ -436,7 +543,7 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
   await a.emulateMedia({ colorScheme: "light" });
   for (const [width, font] of [[320, "100%"], [360, "100%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
     await a.setViewportSize({ width, height: 740 });
-    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/einstellungen"]) {
+    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen"]) {
       await a.goto(path);
       await a.addStyleTag({ content: `html{font-size:${font}}` }).catch(() => {});
       await a.evaluate((f) => { document.documentElement.style.fontSize = f; }, font);
@@ -445,7 +552,7 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
     }
     if (font === "100%") {
       await a.goto("/");
-      const small = await a.evaluate(() => [...document.querySelectorAll<HTMLElement>("main button, nav a, main a")].filter((e) => e.offsetParent && !e.closest("p")).map((e) => [e.textContent!.trim() || e.ariaLabel, e.getBoundingClientRect()] as const).filter(([, r]) => r.width > 1 && (r.width < 44 || r.height < 44)).map(([t, r]) => `${t} ${r.width}x${r.height}`));
+      const small = await a.evaluate(() => [...document.querySelectorAll<HTMLElement>("main button, nav a, nav button, header a, main a")].filter((e) => e.offsetParent && !e.closest("p")).map((e) => [e.textContent!.trim() || e.ariaLabel, e.getBoundingClientRect()] as const).filter(([, r]) => r.width > 1 && (r.width < 44 || r.height < 44)).map(([t, r]) => `${t} ${r.width}x${r.height}`));
       expect(small, `touch targets at ${width}`).toEqual([]);
     }
   }

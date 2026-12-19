@@ -1,28 +1,28 @@
 {
-  "date": "2026-12-19T07:59:32.072Z",
+  "date": "2026-12-19T15:53:21.397Z",
   "hardware": "Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz, Docker Desktop on Windows_NT",
   "garments": 1000,
   "goalMs": 1500,
   "collageAndAlternatives": {
     "n": 100,
-    "p50": 573,
-    "p95": 673,
-    "max": 1036,
+    "p50": 770,
+    "p95": 980,
+    "max": 1176,
     "withinGoal": 100,
     "failed": 0,
     "differentFirstLooks": 67
   },
   "swapReaction": {
     "n": 100,
-    "p50": 23,
-    "p95": 40,
+    "p50": 26,
+    "p95": 39,
     "max": 48,
     "within100": 100
   },
   "coldStart": {
     "n": 5,
-    "p50": 1373,
-    "p95": 1674,
-    "max": 1674
+    "p50": 1826,
+    "p95": 3191,
+    "max": 3191
   }
 }

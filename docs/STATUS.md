@@ -6,14 +6,14 @@ Stand 19.12.2026, Image `garderobe:0.1.0`, nur lokal gebaut. Jede Zeile ist **er
 
 | Ziel | Stand | Beleg |
 | --- | --- | --- |
-| 1.000 Teile: Collage und beide Alternativen in 95 von 100 Läufen unter 1,5 s | **erreicht**, simuliert | 100 von 100, p50 573 ms, p95 673 ms, 0 Fehler, 67 verschiedene erste Looks. [Messwerte](evidence/performance.json), Bedingungen in `tests/perf/run.mts` |
-| Kaltstart, getrennt | gemessen, kein Ziel | 5 Läufe: p50 1,4 s, höchstens 1,7 s |
-| Lokale Reaktion unter 100 ms in 95 von 100 Fällen | **erreicht** für den Schuhtausch, andere Tipps ungemessen | 100 von 100, p95 40 ms |
+| 1.000 Teile: Collage und beide Alternativen in 95 von 100 Läufen unter 1,5 s | **erreicht**, simuliert | 100 von 100, p50 770 ms, p95 980 ms, 0 Fehler, 67 verschiedene erste Looks. Vor der neuen Gestaltung waren es 573 und 673 ms; Heute lädt jetzt auch die letzten Teile und Looks. [Messwerte](evidence/performance.json), Bedingungen in `tests/perf/run.mts` |
+| Kaltstart, getrennt | gemessen, kein Ziel | 5 Läufe: p50 1,8 s, höchstens 3,2 s |
+| Lokale Reaktion unter 100 ms in 95 von 100 Fällen | **erreicht** für den Schuhtausch, andere Tipps ungemessen | 100 von 100, p95 39 ms |
 | Tausch bis „Heute getragen“ in höchstens vier Eingaben ohne Tastatur | **erreicht** | drei Tipps, `tests/e2e` |
 | Beim Tausch bewegt sich sonst nichts | **erreicht** | höchstens 1 px Abweichung erlaubt, `tests/e2e` |
 | 10.000 reproduzierbare Fälle ohne fremdes, gesperrtes, doppeltes Teil, keine leere Antwort bei lösbaren Fällen | **erreicht** | 2 × 10.000 Fälle gegen vollständige Aufzählung, `tests/unit/engine-vs-oracle.test.ts` |
 | Empfehlung folgt dem getauschten Stilprofil | **erreicht**, synthetisch | 100 von 100 Tagen, nie derselbe Favorit. [Messwerte](evidence/selection.json) |
-| WCAG 2.2 AA | automatisch **ohne Befund**, insgesamt **noch ungeprüft** | axe hell und dunkel auf 8 Seiten und 3 Zuständen. VoiceOver, TalkBack und volle Tastaturprüfung fehlen |
+| WCAG 2.2 AA | automatisch **ohne Befund**, insgesamt **noch ungeprüft** | axe auf 9 Seiten und 3 Zuständen; die App ist nur noch dunkel. VoiceOver, TalkBack und volle Tastaturprüfung fehlen |
 | 9 von 10 schaffen es in 20 Sekunden | **noch ungeprüft** | [Testplan B](TESTPLAN.md) |
 | 19 von 20 finden den Schuhwechsel | **noch ungeprüft** | Testplan C |
 | 18 von 20 erkennen ihre Teile aus einem Meter | **noch ungeprüft** | Testplan D |
@@ -49,7 +49,7 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 | Bereich | Ergebnis | Befehl |
 | --- | --- | --- |
 | Unit und Datenbank | 188 bestanden | `pnpm test`, `pnpm test:db` |
-| Abläufe im Browser gegen das fertige Image | 20 bestanden | `pnpm test:e2e` |
+| Abläufe im Browser gegen das fertige Image | 25 bestanden, darunter 9 Seiten in 10 Bildschirmgrößen | `pnpm test:e2e` |
 | Betriebsprobe | 9 Schritte bestanden | `pnpm test:ops` |
 
 ## Gefunden und behoben
@@ -60,7 +60,9 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 | Pullover ohne Hemd galt als unvollständig | Eigene Vorlage „Hose, Pullover, Schuhe“ |
 | Ein toter Shop-Link führte zur Kategorieseite, das Shop-Logo wäre Vorschaubild geworden | Nur Seiten, die sich als Produkt ausweisen |
 | Teile ohne Angaben galten beim Outfit-Foto nie als „schon vorhanden“ | Sie werden als mögliche Treffer gezeigt |
-| Geschlossenes Fenster verwarf das bezahlte Ergebnis eines Outfit-Fotos | Es wartet im Schrank, bis du speicherst oder verwirfst |
+| Geschlossenes Fenster verwarf das bezahlte Ergebnis eines Outfit-Fotos | Es wartet im Closet, bis du speicherst oder verwirfst |
+| Bei 320 px verdeckte „Für heute eingetragen“ in zwei Zeilen das Seitenende | Text bricht um, Knopf bleibt daneben |
+| Navigation und Kopfzeile liefen bei 200 % Schrift aus dem Bild | Beschriftung wächst nur bis zur Breite ihres Feldes |
 | Nach „ist verliehen“ half nur Neuladen | Knopf „Ersatz ansehen“ |
 | Bei 200 % Schrift lief die Seite aus dem Bild | Zeilen brechen um |
 | Zu wenig Kontrast im Dunkelmodus | Hellerer Nebentext |
@@ -69,6 +71,7 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 
 ## Offen
 
+- `querformat.png` und `konzepte.jpg` zeigen noch die alte Gestaltung
 - Echte Coolify-Instanz, besonders `exclude_from_hc`, und `arm64`
 - iPhone, Android, installierte App
 - Versand über einen echten SMTP-Server

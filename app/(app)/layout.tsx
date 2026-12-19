@@ -1,14 +1,21 @@
 import type { ReactNode } from "react";
+import { AddSheet } from "@/components/add-sheet";
 import { Nav } from "@/components/nav";
+import { TopBar } from "@/components/top-bar";
+import { readAiSettings } from "@/lib/ai/credentials";
 import { requirePageUser } from "@/lib/auth/session";
+import { runAsUser } from "@/lib/db/user-transaction";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  await requirePageUser();
+  const user = await requirePageUser();
+  const ai = await runAsUser(user.id, (tx) => readAiSettings(tx, user.id));
   return (
     <>
       <a href="#inhalt" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-raised focus:p-3">Zum Inhalt</a>
-      <main id="inhalt" className="min-h-dvh lg:pl-52">{children}</main>
-      <Nav />
+      <TopBar />
+      <main id="inhalt" className="lg:min-h-dvh lg:pl-60">{children}</main>
+      <Nav userName={user.name} />
+      <AddSheet canRead={!!ai?.visionModel} />
     </>
   );
 }

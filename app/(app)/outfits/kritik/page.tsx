@@ -29,13 +29,13 @@ export default async function CritiquePage() {
     return { ratings, ai: await readAiSettings(tx, id), profile: await getProfile(tx, id) };
   });
   return (
-    <div className="mx-auto max-w-xl px-5 pb-28 pt-[max(0.5rem,env(safe-area-inset-top))] lg:pt-8">
-      <PageHeader title="Outfit-Foto beurteilen" back="/outfits" backLabel="Outfits" />
+    <div className="page max-w-2xl">
+      <PageHeader title="Outfit-Foto beurteilen" back="/noise" backLabel="Noise AI" />
       {data.ai?.visionModel
         ? <Critique receiver={new URL(data.ai.baseUrl).host} keepPhoto={data.profile.storeRatingPhotos} ratings={data.ratings} />
         : (
           <div className="mt-6">
-            <p>Dafür braucht Garderobe einen KI-Anbieter, der Bilder versteht. Du wählst ihn selbst und gibst deinen eigenen Zugang an.</p>
+            <p>Dafür braucht OUTFITNOISE einen KI-Anbieter, der Bilder versteht. Du wählst ihn selbst und gibst deinen eigenen Zugang an.</p>
             <Link href="/einstellungen#ki" className={buttonStyle({ look: "primary", size: "tall", className: "mt-5" })}>KI-Anbieter einrichten</Link>
           </div>
         )}

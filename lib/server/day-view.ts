@@ -82,7 +82,7 @@ function swapView(context: DayContext, look: Look, itemId: string): SwapView {
     const text =
       result.reason === "pinned" ? `${garmentLabel(current)} ist dein festes Teil. Löse es oben, wenn du es tauschen willst.`
       : !result.proven ? "Die Suche hat zu lange gedauert. Versuch es noch einmal."
-      : result.reason === "nothing_free" ? `${nothingElse} ist heute frei. Schau im Schrank nach Teilen in der Wäsche.`
+      : result.reason === "nothing_free" ? `${nothingElse} ist heute frei. Schau im Closet nach Teilen in der Wäsche.`
       : `${nothingFitting} passt zu den übrigen Teilen.`;
     return { kind: "none", text };
   }
@@ -193,7 +193,7 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { waive
       ? !result.proven ? "Mehr Looks waren in der kurzen Suchzeit nicht zu finden."
         : result.scarceSlots.length > 0
           ? `Mehr ${looks.length === 1 ? "Looks" : "verschiedene Looks"} gibt es heute nicht. ${result.scarceSlots.length > 1 ? "Je nur" : "Nur"} ein Teil ist frei: ${result.scarceSlots.map((s) => SLOT_LABEL[s]).join(", ")}.`
-          : "Mehr deutlich verschiedene Looks gibt dein Schrank heute nicht her."
+          : "Mehr deutlich verschiedene Looks gibt dein Closet heute nicht her."
       : null;
   const [worn] = await tx.select({ id: wearLog.id, lookKey: outfits.comboKey }).from(wearLog)
     .innerJoin(outfits, eq(outfits.id, wearLog.outfitId)).where(eq(wearLog.wornOn, context.day)).orderBy(desc(wearLog.createdAt)).limit(1);

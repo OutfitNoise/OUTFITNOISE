@@ -14,7 +14,7 @@ export const AI_ERROR_MESSAGES = {
   unreachable: "Der Anbieter ist nicht erreichbar. Prüfe die Base-URL und ob der Dienst läuft.",
   invalid_output: "Die Antwort des Modells war nicht verwertbar. Versuch es erneut oder wähle ein anderes Modell.",
   provider_error: "Der Anbieter hat die Anfrage mit einem Fehler beendet. Versuch es später erneut.",
-  limit_reached: "Das Limit für KI-Anfragen in Garderobe ist erreicht. Nach Ablauf der Stunde oder des Tages geht es weiter.",
+  limit_reached: "Das Limit für KI-Anfragen in OUTFITNOISE ist erreicht. Nach Ablauf der Stunde oder des Tages geht es weiter.",
 } as const;
 
 export type AiErrorCode = keyof typeof AI_ERROR_MESSAGES;

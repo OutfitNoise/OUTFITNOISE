@@ -66,8 +66,8 @@ for (let i = 0; i < RUNS; i++) {
   await page.locator("[data-item]").first().waitFor();
   await page.waitForTimeout(400);
   newDay();
-  await page.evaluate(() => document.querySelector("nav a[href='/']")!.addEventListener("click", () => { (window as unknown as { tapped: number }).tapped = performance.now(); }, { capture: true, once: true }));
-  await page.locator("nav a[href='/']").first().click();
+  await page.evaluate(() => document.querySelector("nav li a[href='/']")!.addEventListener("click", () => { (window as unknown as { tapped: number }).tapped = performance.now(); }, { capture: true, once: true }));
+  await page.locator("nav li a[href='/']").first().click();
   try {
     await finished();
     times.push(await page.evaluate(() => performance.now() - (window as unknown as { tapped: number }).tapped));

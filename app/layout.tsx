@@ -1,26 +1,32 @@
 import type { Metadata, Viewport } from "next";
+import { Anton, Barlow_Condensed, Exo_2, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { RegisterServiceWorker } from "@/components/register-sw";
 import "./globals.css";
 
+// Downloaded at build time and served from this host, so no visitor ever contacts Google.
+const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton" });
+const barlow = Barlow_Condensed({ weight: ["600", "700"], subsets: ["latin"], variable: "--font-barlow" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
+// Only for the name in the logo.
+const exo = Exo_2({ weight: "900", style: "italic", subsets: ["latin"], variable: "--font-exo-2" });
+
 // Every page carries a fresh CSP nonce and may depend on the session, so nothing is prerendered.
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: { default: "Garderobe", template: "%s · Garderobe" },
-  description: "Dein Kleiderschrank und was du heute daraus anziehst.",
+  title: { default: "OUTFITNOISE", template: "%s · OUTFITNOISE" },
+  description: "Dein Closet und was du heute daraus anziehst.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Garderobe", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "OUTFITNOISE", statusBarStyle: "black-translucent" },
+  icons: { icon: [{ url: "/icons/icon-32.png", sizes: "32x32" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = {
-  width: "device-width", initialScale: 1, viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f3ef" }, { media: "(prefers-color-scheme: dark)", color: "#121417" }],
-};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0b0b0b", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="de">
+    <html lang="de" className={`${anton.variable} ${barlow.variable} ${inter.variable} ${jetbrains.variable} ${exo.variable}`}>
       <body>
         {children}
         <RegisterServiceWorker />

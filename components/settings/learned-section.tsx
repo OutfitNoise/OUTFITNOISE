@@ -19,7 +19,7 @@ export function LearnedSection({ learned }: { learned: Learned[] }) {
   const change = (key: string, what: "mute" | "unmute" | "delete") => start(async () => { await setPreferenceAction(key, what).catch(() => {}); router.refresh(); });
   return (
     <section aria-labelledby="gelernt">
-      <h2 id="gelernt">Was Garderobe über dich gelernt hat</h2>
+      <h2 id="gelernt">Was OUTFITNOISE über dich gelernt hat</h2>
       {learned.length === 0 ? <p className="mt-2 text-muted">Noch nichts. Gelernt wird nur, wenn du bei einem Look einen Grund angibst. „Heute nicht“ zählt nur für den Tag.</p> : (
         <ul className="mt-2 divide-y divide-line">
           {learned.map((l) => (

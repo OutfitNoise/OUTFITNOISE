@@ -15,3 +15,31 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Frontend & Design System
+
+Read DESIGN.md before implementing or modifying any frontend component,
+page, layout, navigation or interaction.
+
+Follow the defined design tokens, typography, responsive behavior,
+component patterns and accessibility requirements.
+
+Maintain visual consistency across all existing and new features.
+
+Read LOGO.md before changing the logo, header, sidebar, authentication pages
+or app icons. Use the BrandLogo component described there and check available
+space, contrast and accessible link names.
+
+Validate UI changes with Playwright MCP on mobile and desktop whenever
+available. Inspect rendered screenshots and fix visual regressions
+before completing the task.
+
+## Branding
+
+Always read LOGO.md before creating or modifying logos,
+brand elements, headers, sidebars, authentication pages,
+splash screens or app icons.
+
+Follow the defined proportions, colors, typography and
+responsive behavior. Reuse existing SVG assets and the
+central BrandLogo component.

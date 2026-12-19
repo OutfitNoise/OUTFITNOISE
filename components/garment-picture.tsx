@@ -16,18 +16,18 @@ export function GarmentPicture({ piece, align = "center", eager, large, classNam
   const frame: CSSProperties = { aspectRatio: ratio, width: `min(100cqw, ${ratio * 100}cqh)` };
   return (
     <span className={cn("@container-size flex h-full w-full justify-center", { center: "items-center", top: "items-start", bottom: "items-end" }[align], className)}>
-      <span className={cn("relative block shrink-0 overflow-hidden", piece.cutout ? "" : "rounded-tile bg-paper")} style={frame}>
+      <span className={"relative block shrink-0 overflow-hidden"} style={frame}>
         {piece.mediaId || piece.src ? (
           <img
             src={piece.src ?? `/api/media/${piece.mediaId}?variant=${piece.cutout ? "cutout" : large ? "full" : "card"}`}
             alt="" draggable={false} decoding="async" loading={eager ? "eager" : "lazy"}
-            className={cn("absolute max-w-none select-none", piece.cutout && "drop-shadow-sm")}
+            className={"absolute max-w-none select-none"}
             style={crop
               ? { width: `${100 / crop.width}%`, height: `${100 / crop.height}%`, left: `${(-crop.x / crop.width) * 100}%`, top: `${(-crop.y / crop.height) * 100}%` }
               : { inset: 0, width: "100%", height: "100%" }}
           />
         ) : (
-          <span className="grid h-full w-full place-items-center p-1 text-center text-small text-muted" style={{ borderBottom: `0.5rem solid ${piece.colorHex ?? "var(--control)"}` }}>Kein Foto</span>
+          <span className="grid h-full w-full place-items-center p-1 text-center text-small text-on-tile" style={{ borderBottom: `0.5rem solid ${piece.colorHex ?? "var(--border-interactive)"}` }}>Kein Foto</span>
         )}
       </span>
     </span>

@@ -19,7 +19,7 @@ function Invitations({ invitations }: { invitations: InvitationView[] }) {
   return (
     <section className="space-y-4">
       <h2>Einladungen</h2>
-      <p className="text-small text-muted">Jede eingeladene Person bekommt einen eigenen Schrank. Du siehst davon nichts.</p>
+      <p className="text-small text-muted">Jede eingeladene Person bekommt einen eigenen Closet. Du siehst davon nichts.</p>
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void createInvitationAction(note).then((r) => { setUrl(r.url); setNote(""); setState(""); router.refresh(); }, () => setState("failed")); }}>
         <div className="min-w-40 flex-1"><Field label="Für wen?"><Input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} /></Field></div>
         <Button type="submit">Link erstellen</Button>
@@ -69,7 +69,7 @@ export function AccountSection({ email, invitations }: { email: string; invitati
         </div>
         {deleting ? (
           <form className="space-y-4 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); void deleteAccountAction(password).then((r) => (r.ok ? leave() : setNote({ tone: "error", text: r.text! })), () => setNote({ tone: "error", text: "Keine Verbindung. Es wurde nichts gelöscht." })); }}>
-            <p>Konto, Schrank, Fotos und KI-Zugang werden sofort gelöscht. In Sicherungen des Servers bleiben sie, bis diese ablaufen.</p>
+            <p>Konto, Closet, Fotos und KI-Zugang werden sofort gelöscht. In Sicherungen des Servers bleiben sie, bis diese ablaufen.</p>
             <Field label="Zur Bestätigung dein Passwort"><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
             <div className="flex flex-wrap gap-3"><Button onClick={() => setDeleting(false)}>Behalten</Button><Button type="submit" look="danger">Konto endgültig löschen</Button></div>
           </form>

@@ -1,32 +1,89 @@
 "use client";
-import { CalendarCheck, Layers, Settings, Shirt } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cn } from "@/components/ui";
+import { AudioLines, CalendarCheck, ChartNoAxesColumn, Layers, Plus, Settings, Shirt, type LucideIcon } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, type MouseEvent } from "react";
+import { openAddSheet } from "@/components/add-sheet";
+import { BrandLogo } from "@/components/brand-logo";
+import { buttonStyle, cn } from "@/components/ui";
 
-const ENTRIES = [
+const TABS = [
   { href: "/", label: "Heute", Icon: CalendarCheck },
-  { href: "/schrank", label: "Schrank", Icon: Shirt },
+  { href: "/schrank", label: "Closet", Icon: Shirt },
   { href: "/outfits", label: "Outfits", Icon: Layers },
+  { href: "/noise", label: "Noise AI", Icon: AudioLines },
 ];
+const tabOf = (path: string) => (path === "/outfits/kritik" ? "/noise" : path === "/" ? "/" : (TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href ?? null));
 
-export function Nav() {
+/** The marker answers the tap at once, also while the server still prepares the page. */
+function Marker({ on }: { on: boolean }) {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden className={cn("absolute inset-x-0 top-0 h-0.5 lg:inset-y-0 lg:left-0 lg:right-auto lg:h-auto lg:w-0.75", on ? "bg-primary" : pending ? "bg-control" : "bg-transparent")} />;
+}
+
+export function Nav({ userName }: { userName: string }) {
   const path = usePathname();
-  const on = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const adding = useSearchParams().get("neu") === "1";
+  const current = tabOf(path);
+  // Every tab keeps its place. Back and forward stay with the browser.
+  const places = useRef(new Map<string, number>());
+  const restore = useRef<number | null>(null);
+  useEffect(() => {
+    if (restore.current !== null) window.scrollTo(0, restore.current);
+    restore.current = null;
+  }, [path]);
+
+  function visit(event: MouseEvent, href: string) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (path === href) {
+      if (href === "/" && window.location.search) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (current === path) places.current.set(path, window.scrollY);
+    restore.current = current === href ? 0 : (places.current.get(href) ?? 0);
+  }
+  // Five parts share the width of the phone, so very large text stops growing here before it overlaps.
+  const tab = ({ href, label, Icon }: (typeof TABS)[number]) => (
+    <li key={href} className="min-w-0 flex-1 lg:flex-none">
+      <Link
+        href={href} scroll={false} onClick={(e) => visit(e, href)} aria-current={current === href ? "page" : undefined}
+        className={cn("relative flex h-18 flex-col items-center justify-center gap-1 text-[length:min(0.75rem,3.9vw)] leading-4 font-medium transition-colors hover:text-ink active:bg-active lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:font-condensed lg:text-action lg:font-semibold lg:uppercase lg:hover:bg-hover", current === href ? "text-ink" : "text-muted")}
+      >
+        <Marker on={current === href} />
+        <Icon aria-hidden className="size-6 lg:size-5" strokeWidth={current === href ? 2.25 : 1.75} />
+        <span className="whitespace-nowrap">{label}</span>
+      </Link>
+    </li>
+  );
+  const side = (href: string, label: string, Icon: LucideIcon) => (
+    <Link href={href} aria-current={path === href ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-3 px-5 text-small hover:bg-hover hover:text-ink", path === href ? "text-ink" : "text-muted")}>
+      <Marker on={path === href} /><Icon aria-hidden className="size-5" strokeWidth={1.75} />{label}
+    </Link>
+  );
   return (
-    <nav aria-label="Hauptbereiche" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper pb-safe lg:inset-y-0 lg:right-auto lg:w-52 lg:border-r lg:border-t-0 lg:px-3 lg:pt-8">
-      <ul className="mx-auto flex max-w-xl lg:flex-col lg:gap-1">
-        {ENTRIES.map(({ href, label, Icon }) => (
-          <li key={href} className="flex-1">
-            <Link href={href} aria-current={on(href) ? "page" : undefined} className={cn("flex min-h-15 flex-col items-center justify-center gap-0.5 rounded-control text-small active:opacity-60 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3", on(href) ? "font-semibold text-ink" : "text-muted")}>
-              <Icon aria-hidden className="size-5.5" strokeWidth={on(href) ? 2.25 : 1.75} />{label}
-            </Link>
-          </li>
-        ))}
-        <li className="hidden lg:block">
-          <Link href="/einstellungen" aria-current={on("/einstellungen") ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-control px-3 text-small", on("/einstellungen") ? "font-semibold" : "text-muted")}><Settings aria-hidden className="size-5.5" strokeWidth={1.75} />Einstellungen</Link>
+    <nav data-shell aria-label="Hauptbereiche" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-safe lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0">
+      <Link href="/" aria-label="OUTFITNOISE, zur Startseite" className="mx-5 mb-5 mt-7 hidden min-h-12 items-center lg:flex"><BrandLogo decorative variant="horizontal" className="text-[length:24px]" /></Link>
+      <ul className="mx-auto flex max-w-xl items-center lg:mx-0 lg:max-w-none lg:flex-col lg:items-stretch">
+        {tab(TABS[0])}
+        {tab(TABS[1])}
+        <li className="flex flex-1 justify-center lg:order-first lg:mb-4 lg:px-5">
+          <button type="button" aria-haspopup="dialog" aria-expanded={adding} onClick={openAddSheet}
+            className={cn(buttonStyle({ look: "primary" }), "size-[min(3.5rem,17.5vw)] flex-col gap-0 p-0 font-sans text-[length:min(0.75rem,3.9vw)] leading-4 font-semibold normal-case lg:h-12 lg:w-full lg:flex-row lg:gap-2 lg:font-condensed lg:text-action lg:font-bold lg:uppercase")}>
+            <Plus aria-hidden className="size-6 lg:size-5" strokeWidth={2.5} />Neu
+          </button>
         </li>
+        {tab(TABS[2])}
+        {tab(TABS[3])}
       </ul>
+      <div className="hidden lg:mt-8 lg:block">
+        <p className="meta px-5 pb-2 text-muted">Einblicke</p>
+        {side("/schrank/statistik", "Statistik", ChartNoAxesColumn)}
+        <p className="meta px-5 pb-2 pt-6 text-muted">System</p>
+        {side("/einstellungen", "Einstellungen", Settings)}
+      </div>
+      <p className="mt-auto hidden truncate border-t border-line px-5 py-4 text-small text-muted lg:block">{userName}</p>
     </nav>
   );
 }

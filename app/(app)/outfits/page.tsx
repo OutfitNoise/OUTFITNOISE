@@ -22,9 +22,10 @@ export default async function Outfits() {
     });
   });
   return (
-    <div className="mx-auto max-w-5xl px-5 pb-28 pt-[max(0.5rem,env(safe-area-inset-top))] lg:pt-8">
+    <div className="page max-w-7xl">
       <h1>Outfits</h1>
-      <div className="mt-3 grid gap-3 sm:flex">
+      <p className="meta mt-1 text-muted">{cards.length === 1 ? "1 Look" : `${cards.length} Looks`}</p>
+      <div className="mt-5 grid gap-3 sm:flex">
         <Link href="/outfits/neu" className={buttonStyle({ look: "primary", size: "tall" })}>Selbst zusammenstellen</Link>
         <Link href="/outfits/kritik" className={buttonStyle({ size: "tall" })}>Outfit-Foto beurteilen</Link>
       </div>

@@ -6,7 +6,7 @@ export default function Invitation() {
   return (
     <>
       <h1>Du bist eingeladen</h1>
-      <p className="mt-3 text-muted">Leg dein eigenes Konto an. Deinen Schrank siehst nur du. Auch wer dich eingeladen hat, sieht ihn nicht.</p>
+      <p className="mt-3 text-muted">Leg dein eigenes Konto an. Deinen Closet siehst nur du. Auch wer dich eingeladen hat, sieht ihn nicht.</p>
       <JoinForm />
     </>
   );

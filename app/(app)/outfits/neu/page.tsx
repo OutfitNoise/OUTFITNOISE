@@ -12,7 +12,7 @@ export default async function NewOutfit({ searchParams }: { searchParams: Promis
   const garments = (await runAsUser(id, loadWardrobe)).map((g) => pieceView(g));
   const start = ((await searchParams).teile ?? "").split(",");
   return (
-    <div className="mx-auto max-w-5xl px-5 pb-28 pt-[max(0.5rem,env(safe-area-inset-top))] lg:pt-8">
+    <div className="page max-w-6xl">
       <PageHeader title="Selbst zusammenstellen" back="/outfits" backLabel="Outfits" />
       <Builder garments={garments} start={garments.filter((g) => start.includes(g.id)).map((g) => g.id)} />
     </div>

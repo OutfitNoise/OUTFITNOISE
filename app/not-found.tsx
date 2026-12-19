@@ -1,5 +1,12 @@
 import Link from "next/link";
+import { buttonStyle } from "@/components/style";
 
 export default function NotFound() {
-  return <main className="mx-auto max-w-md px-5 py-20"><h1>Diese Seite gibt es nicht</h1><Link href="/" className="mt-4 inline-flex min-h-11 items-center text-accent underline underline-offset-4">Zu Heute</Link></main>;
+  return (
+    <main className="mx-auto max-w-xl px-4 py-20">
+      <p className="meta text-muted">404</p>
+      <h1>Diese Seite gibt es nicht</h1>
+      <Link href="/" className={buttonStyle({ look: "primary", size: "tall", className: "mt-6" })}>Zu Heute</Link>
+    </main>
+  );
 }

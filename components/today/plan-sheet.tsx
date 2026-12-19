@@ -38,7 +38,7 @@ export function PlanSheet({ view, open, onOpenChange, onSave }: { view: DayView;
             <p><span className="block text-small text-muted">Gesetzt</span>{pinned.label}</p>
             <Button size="small" onClick={() => setPinned(null)}>Lösen</Button>
           </div>
-        ) : <p className="text-small text-muted">Willst du ein bestimmtes Teil tragen? Öffne es im Schrank und wähle „Heute damit“.</p>}
+        ) : <p className="text-small text-muted">Willst du ein bestimmtes Teil tragen? Öffne es im Closet und wähle „Heute damit“.</p>}
         <div>
           <Toggle label="Wetter selbst angeben" checked={manual} onChange={setManual} />
           {manual && (
