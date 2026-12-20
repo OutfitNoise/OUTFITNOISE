@@ -1,5 +1,6 @@
 import { contrastOf, harmonyOf, hexToLch, isNeutral, type Lch } from "@/lib/domain/color";
 import type { DayNeeds } from "@/lib/domain/day";
+import type { Terms } from "@/lib/domain/style-profile";
 import type { PairBook } from "@/lib/domain/rules";
 import { comboKey, type Garment, type Look, type Slot } from "@/lib/domain/types";
 
@@ -11,6 +12,8 @@ export type Taste = {
   styleTags: string[];
   /** Learned weights in -1..1, keyed like "color:grün", "tag:sportlich", "item:<id>". */
   learned: ReadonlyMap<string, number>;
+  /** Marks of the style profile. A mark is a wish; what is ruled out stands in the never terms. */
+  marks?: { liked: Terms; avoided: Terms };
 };
 
 export type History = {
@@ -75,6 +78,13 @@ function judgeGarment(scorer: Scorer, garment: Garment, slot: Slot): number {
   if (garment.colorName && taste.favoriteColors.some((c) => low(c) === low(garment.colorName!))) score += 0.35;
   const tags = garment.styleTags.map(low);
   score += Math.min(0.6, taste.styleTags.filter((t) => tags.includes(low(t))).length * 0.3);
+
+  if (taste.marks) {
+    const words = [garment.colorName, garment.pattern, garment.material, ...tags].flatMap((w) => (w ? [low(w)] : []));
+    const kind = low(garment.subcategory ?? "");
+    const hits = (terms: Terms) => terms.words.filter((w) => words.includes(w)).length + (terms.kinds.some((k) => kind.endsWith(k)) ? 1 : 0);
+    score += Math.min(0.5, hits(taste.marks.liked) * 0.25) - Math.min(1.4, hits(taste.marks.avoided) * 0.7);
+  }
 
   score += (taste.learned.get(`item:${garment.id}`) ?? 0) * 0.8;
   if (garment.colorName) score += (taste.learned.get(`color:${low(garment.colorName)}`) ?? 0) * 0.6;

@@ -11,7 +11,7 @@ import { hashToken, newToken } from "@/lib/auth/register";
 import { getSessionUser, NotSignedInError, requireUserId } from "@/lib/auth/session";
 import { throttle } from "@/lib/auth/throttle";
 import { authPool } from "@/lib/db/pools";
-import { learnedPreferences, profiles } from "@/lib/db/schema";
+import { profiles } from "@/lib/db/schema";
 import { withUserTransaction } from "@/lib/db/user-transaction";
 import { isOccasion } from "@/lib/domain/day";
 import { env } from "@/lib/env";
@@ -19,10 +19,7 @@ import { getProfile } from "@/lib/server/profile";
 
 const words = z.array(z.string().trim().min(1).max(40)).max(30);
 const profileSchema = z.object({
-  displayName: z.string().trim().max(60),
-  styleText: z.string().trim().max(600),
-  styleTags: words, favoriteColors: words, neverTerms: words,
-  contrast: z.int().min(-2).max(2),
+  neverTerms: words,
   commute: z.enum(["bike", "walk", "transit", "car"]),
   defaultOccasion: z.string().refine(isOccasion),
   storeRatingPhotos: z.boolean(),
@@ -44,15 +41,6 @@ export async function saveProfileAction(input: ProfileInput): Promise<{ ok: bool
     }).where(eq(profiles.userId, userId));
   });
   return { ok: true, text: "Gespeichert." };
-}
-
-export async function setPreferenceAction(key: string, change: "mute" | "unmute" | "delete") {
-  const parsedKey = z.string().min(1).max(120).parse(key);
-  await withUserTransaction((tx) =>
-    change === "delete"
-      ? tx.delete(learnedPreferences).where(eq(learnedPreferences.key, parsedKey))
-      : tx.update(learnedPreferences).set({ muted: change === "mute" }).where(eq(learnedPreferences.key, parsedKey)),
-  );
 }
 
 type Answer<T = null> = { ok: true; value: T } | { ok: false; text: string };

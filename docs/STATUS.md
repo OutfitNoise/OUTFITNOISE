@@ -1,6 +1,6 @@
 # Stand der Dinge
 
-Stand 19.12.2026, Image `garderobe:0.1.0`, nur lokal gebaut. Jede Zeile ist **erreicht**, **verfehlt** oder **noch ungeprüft**. Alle Messungen nutzen synthetische Kleidung und einen simulierten Browser. Echte Menschen, echte Telefone, ein echter KI-Anbieter und eine echte Coolify-Instanz waren nicht beteiligt.
+Stand 20.12.2026, Image `garderobe:0.1.0`, nur lokal gebaut. Jede Zeile ist **erreicht**, **verfehlt** oder **noch ungeprüft**. Alle Messungen nutzen synthetische Kleidung und einen simulierten Browser. Echte Menschen, echte Telefone, ein echter KI-Anbieter und eine echte Coolify-Instanz waren nicht beteiligt.
 
 ## Ehrgeizige Ziele
 
@@ -13,11 +13,23 @@ Stand 19.12.2026, Image `garderobe:0.1.0`, nur lokal gebaut. Jede Zeile ist **er
 | Beim Tausch bewegt sich sonst nichts | **erreicht** | höchstens 1 px Abweichung erlaubt, `tests/e2e` |
 | 10.000 reproduzierbare Fälle ohne fremdes, gesperrtes, doppeltes Teil, keine leere Antwort bei lösbaren Fällen | **erreicht** | 2 × 10.000 Fälle gegen vollständige Aufzählung, `tests/unit/engine-vs-oracle.test.ts` |
 | Empfehlung folgt dem getauschten Stilprofil | **erreicht**, synthetisch | 100 von 100 Tagen, nie derselbe Favorit. [Messwerte](evidence/selection.json) |
-| WCAG 2.2 AA | automatisch **ohne Befund**, insgesamt **noch ungeprüft** | axe auf 9 Seiten und 3 Zuständen; die App ist nur noch dunkel. VoiceOver, TalkBack und volle Tastaturprüfung fehlen |
+| WCAG 2.2 AA | automatisch **ohne Befund**, insgesamt **noch ungeprüft** | axe auf 14 Seiten und 3 Zuständen; die App ist nur noch dunkel. VoiceOver, TalkBack und volle Tastaturprüfung fehlen |
 | 9 von 10 schaffen es in 20 Sekunden | **noch ungeprüft** | [Testplan B](TESTPLAN.md) |
 | 19 von 20 finden den Schuhwechsel | **noch ungeprüft** | Testplan C |
 | 18 von 20 erkennen ihre Teile aus einem Meter | **noch ungeprüft** | Testplan D |
 | Zwei von drei Siegen gegen einen Stylisten | **noch ungeprüft** | Testplan E |
+
+## Stilprofil, Phase 1
+
+| Ziel | Stand | Beleg |
+| --- | --- | --- |
+| Fragen einmal, pausierbar, fortsetzbar, einzeln änderbar | **erreicht** | `tests/e2e` |
+| Körperdaten verlassen den Server nur nach Freigabe | **erreicht** | `tests/db/style.test.ts`, `tests/unit/style-profile.test.ts` |
+| Keine Vermischung zwischen Konten, auch im Datenexport | **erreicht** | `tests/db/style.test.ts`, `tests/e2e` |
+| Ein echtes KI-Modell hält sich an Profil und Memory | **noch ungeprüft** | nur gegen einen Testanbieter geprüft |
+| Outfit-Bewertung nutzt Profil und Memory | noch nicht gebaut | Phase 2 |
+
+Grenzen: Der Export enthält keine Fotos. Passform, Ziele, Musik und Accessoires wirken nur auf die Idee der KI, nicht auf die Auswahl ohne KI. Zeiten oben stammen von vor dem Stilprofil.
 
 ## Auswahlverfahren im Vergleich
 

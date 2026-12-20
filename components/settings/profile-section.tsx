@@ -1,20 +1,20 @@
 "use client";
+import { Bookmark, Fingerprint } from "lucide-react";
 import { useState } from "react";
 import { searchPlacesAction } from "@/app/actions/day";
 import { saveProfileAction, type ProfileInput } from "@/app/actions/settings";
-import { Area, Button, Choice, Field, Input, Message, Select, Toggle } from "@/components/ui";
+import { ActionRow } from "@/components/action-row";
+import { Button, Choice, Field, Input, Message, Select, Toggle } from "@/components/ui";
 import { OCCASIONS } from "@/lib/domain/day";
 import type { Profile } from "@/lib/server/profile";
 import type { Place } from "@/lib/server/weather";
 
 const list = (text: string) => text.split(",").map((t) => t.trim()).filter(Boolean);
 const COMMUTE = [{ value: "bike", label: "Mit dem Rad" }, { value: "walk", label: "Zu Fuß" }, { value: "transit", label: "Bus und Bahn" }, { value: "car", label: "Mit dem Auto" }] as const;
-const CONTRAST = [["-2", "Fast nur Ton in Ton"], ["-1", "Eher ruhig"], ["0", "Beides"], ["1", "Eher kontrastreich"], ["2", "Kräftige Kontraste"]] as const;
 
 export function ProfileSection({ profile }: { profile: Profile }) {
   const [draft, setDraft] = useState({
-    displayName: profile.displayName, styleText: profile.styleText, styleTags: profile.styleTags.join(", "), favoriteColors: profile.favoriteColors.join(", "),
-    neverTerms: profile.neverTerms.join(", "), contrast: String(profile.contrast), commute: profile.commute, defaultOccasion: profile.defaultOccasion, storeRatingPhotos: profile.storeRatingPhotos,
+    neverTerms: profile.neverTerms.join(", "), commute: profile.commute, defaultOccasion: profile.defaultOccasion, storeRatingPhotos: profile.storeRatingPhotos,
   });
   const [place, setPlace] = useState<ProfileInput["place"]>(profile.latitude === null ? null : { name: profile.locationName ?? "", latitude: profile.latitude, longitude: profile.longitude!, timezone: profile.timezone });
   const [query, setQuery] = useState("");
@@ -24,14 +24,13 @@ export function ProfileSection({ profile }: { profile: Profile }) {
   const set = (change: Partial<typeof draft>) => { setDraft({ ...draft, ...change }); setNote(null); };
   async function save() {
     setBusy(true);
-    const input: ProfileInput = { ...draft, styleTags: list(draft.styleTags), favoriteColors: list(draft.favoriteColors), neverTerms: list(draft.neverTerms), contrast: Number(draft.contrast), place };
+    const input: ProfileInput = { ...draft, neverTerms: list(draft.neverTerms), place };
     setNote(await saveProfileAction(input).catch(() => ({ ok: false, text: "Keine Verbindung. Deine Eingaben stehen noch hier." })));
     setBusy(false);
   }
   return (
     <section aria-labelledby="profil" className="space-y-5">
       <h2 id="profil">Dein Alltag</h2>
-      <Field label="Name"><Input value={draft.displayName} maxLength={60} onChange={(e) => set({ displayName: e.target.value })} /></Field>
       <div id="ort">
         <p className="text-small font-medium">Ort für das Wetter</p>
         {place ? (
@@ -53,11 +52,11 @@ export function ProfileSection({ profile }: { profile: Profile }) {
       <Field label="Üblicher Anlass"><Select value={draft.defaultOccasion} onChange={(e) => set({ defaultOccasion: e.target.value })}>{Object.entries(OCCASIONS).map(([k, o]) => <option key={k} value={k}>{o.label}</option>)}</Select></Field>
 
       <h2 id="stil" className="pt-6">Dein Stil</h2>
-      <Field label="Farben zusammen"><Select value={draft.contrast} onChange={(e) => set({ contrast: e.target.value })}>{CONTRAST.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-      <Field label="Lieblingsfarben" hint="Mit Komma trennen."><Input value={draft.favoriteColors} placeholder="dunkelgrün, offwhite" onChange={(e) => set({ favoriteColors: e.target.value })} /></Field>
-      <Field label="Trage ich nie" hint="Farben, Arten, Materialien oder Muster. Teile, die passen, schlagen wir nicht vor."><Input value={draft.neverTerms} placeholder="gelb, Rollkragen" onChange={(e) => set({ neverTerms: e.target.value })} /></Field>
-      <Field label="Stichworte"><Input value={draft.styleTags} placeholder="schlicht, klassisch" onChange={(e) => set({ styleTags: e.target.value })} /></Field>
-      <Field label="In deinen Worten" hint="Geht an deinen KI-Anbieter, wenn du zusätzliche Ideen einschaltest."><Area value={draft.styleText} maxLength={600} onChange={(e) => set({ styleText: e.target.value })} /></Field>
+      <div className="border-t border-line">
+        <ActionRow href="/stil" Icon={Fingerprint} title="Style DNA" text="Dein Stilprofil ansehen und ändern" />
+        <ActionRow href="/einstellungen/memory" Icon={Bookmark} title="Noise AI Memory" text="Was Noise AI sich merkt und was es gelernt hat" />
+      </div>
+      <Field label="Trage ich nie" hint="Farben, Arten, Materialien oder Muster, mit Komma getrennt. Teile, die passen, schlagen wir nicht vor."><Input value={draft.neverTerms} placeholder="gelb, Rollkragen" onChange={(e) => set({ neverTerms: e.target.value })} /></Field>
       <Toggle label="Bewertungsfotos aufbewahren" hint="Ausgeschaltet bleibt nur die Beurteilung, das Foto wird nie gespeichert." checked={draft.storeRatingPhotos} onChange={(storeRatingPhotos) => set({ storeRatingPhotos })} />
       <div className="flex flex-wrap items-center gap-4">
         <Button look="primary" size="tall" busy={busy} onClick={save}>Speichern</Button>

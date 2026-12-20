@@ -77,7 +77,7 @@ export function AiSection({ settings, offer }: { settings: PublicAiSettings | nu
       <datalist id="modelle">{models.map((m) => <option key={m} value={m} />)}</datalist>
       <Field label="Modell für Bilder"><Input list="modelle" autoComplete="off" value={draft.visionModel} onChange={(e) => setDraft({ ...draft, visionModel: e.target.value })} /></Field>
       <Field label="Modell für Text" hint="Darf dasselbe sein."><Input list="modelle" autoComplete="off" value={draft.textModel} onChange={(e) => setDraft({ ...draft, textModel: e.target.value })} /></Field>
-      <Toggle label="Zusätzliche Outfit-Ideen" hint="Schickt Merkmale passender Teile, deinen Stil und den Anlass an den Anbieter. Keine Fotos, keinen Ort. Die Idee kommt dazu und ersetzt keinen Vorschlag." checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
+      <Toggle label="Zusätzliche Outfit-Ideen" hint="Schickt Merkmale passender Teile, dein Stilprofil, deine Memory-Einträge und den Anlass an den Anbieter. Keine Fotos, keinen Ort. Die Idee kommt dazu und ersetzt keinen Vorschlag." checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
       <div className="flex flex-wrap gap-3">
         <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save")}>Speichern</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "models"} onClick={() => run("models", loadModels)}>Modelle laden</Button>

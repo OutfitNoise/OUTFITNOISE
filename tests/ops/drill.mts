@@ -36,7 +36,7 @@ async function signIn(page: Page, s: Stack, password = who.password) {
   await page.getByLabel("E-Mail").fill(who.email);
   await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();
-  await page.waitForURL((u) => u.pathname === "/");
+  await page.waitForURL((u) => !u.pathname.startsWith("/anmelden"));
 }
 
 const provider = await startMockProvider({ port: 4010, host: "0.0.0.0" });
@@ -68,6 +68,7 @@ try {
     await page.getByLabel("E-Mail").fill(who.email);
     await page.getByLabel(/^Passwort/).fill(who.password);
     await page.getByRole("button", { name: "Konto anlegen" }).click();
+    await page.getByRole("button", { name: "Später" }).click();
     await page.getByTestId("photos").setInputFiles(`${dir}/photo.jpg`);
     await page.locator("label").filter({ hasText: /^Schuhe$/ }).first().click();
     await page.getByText("Für einen vollständigen Look fehlt heute").waitFor();

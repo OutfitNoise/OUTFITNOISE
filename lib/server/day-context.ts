@@ -5,6 +5,7 @@ import type { Tx } from "@/lib/db/user-transaction";
 import { isOccasion, planDay, type DayNeeds, type OccasionId } from "@/lib/domain/day";
 import { PairBook } from "@/lib/domain/rules";
 import type { SearchInput } from "@/lib/domain/search";
+import { likesAndDislikes } from "@/lib/domain/style-profile";
 import { dayWeather, manualDayWeather, type DayWeather } from "@/lib/domain/weather";
 import { getProfile, localDay, type Profile } from "@/lib/server/profile";
 import { loadWardrobe, type WardrobeItem } from "@/lib/server/wardrobe";
@@ -57,7 +58,7 @@ export async function loadDayContext(tx: Tx, userId: string, choice: DayChoice):
   const occasion = plan && isOccasion(plan.occasion) ? plan.occasion : isOccasion(profile.defaultOccasion) ? profile.defaultOccasion : "casual";
   const eveningOccasion = plan?.eveningOccasion && isOccasion(plan.eveningOccasion) ? plan.eveningOccasion : null;
   const needs = planDay({
-    occasion, eveningOccasion, commute: profile.commute, weather, warmthOffset: (learned.get("warmth") ?? 0) * 2,
+    occasion, eveningOccasion, commute: profile.commute, weather, warmthOffset: (learned.get("warmth") ?? 0) * 2 + ({ cold: 0.8, warm: -0.8 }[String(profile.style.temperature)] ?? 0),
   });
   const pinnedId = plan?.pinnedItemId ?? null;
   return {
@@ -68,7 +69,7 @@ export async function loadDayContext(tx: Tx, userId: string, choice: DayChoice):
       garments: wardrobe,
       restrictions: { neverTerms: profile.neverTerms, excludedToday: new Set(excluded.map((e) => e.id)), pairs: pairFacts },
       needs,
-      taste: { contrast: profile.contrast, favoriteColors: profile.favoriteColors, styleTags: profile.styleTags, learned },
+      taste: { contrast: profile.contrast, favoriteColors: profile.favoriteColors, styleTags: profile.styleTags, learned, marks: likesAndDislikes(profile.style) },
       history: {
         today: day,
         wornCombos: new Map(history.rows.filter((r) => r.days > 0).map((r) => [r.combo_key, r.days])),

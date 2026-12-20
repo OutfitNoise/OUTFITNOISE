@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarCheck, KeyRound, ScanLine, Star } from "lucide-react";
+import { Bookmark, CalendarCheck, Fingerprint, KeyRound, ScanLine, Star } from "lucide-react";
 import Link from "next/link";
 import { ActionRow } from "@/components/action-row";
 import { buttonStyle } from "@/components/style";
@@ -22,6 +22,8 @@ export default async function Noise() {
           <ActionRow href="/outfits/kritik" Icon={Star} title="Outfit beurteilen" text="Was funktioniert und welche eine Änderung am meisten bringt" />
           <ActionRow href="/schrank?neu=outfit" Icon={ScanLine} title="Alle Teile aus einem Outfit-Foto" text="Ein Foto, mehrere neue Einträge im Closet" />
           <ActionRow href="/" Icon={CalendarCheck} title="Look für heute" text={ai.rerankEnabled && ai.textModel ? "Mit einer zusätzlichen Idee der KI" : "Nach deinen Regeln, ohne KI"} />
+          <ActionRow href="/stil" Icon={Fingerprint} title="Style DNA" text="Dein Stilprofil ansehen und ändern" />
+          <ActionRow href="/einstellungen/memory" Icon={Bookmark} title="Noise AI Memory" text="Was Noise AI sich merkt und was es gelernt hat" />
           <ActionRow href="/einstellungen#ki" Icon={KeyRound} title="KI-Anbieter" text="Zugang und Modelle" />
         </div>
       ) : (

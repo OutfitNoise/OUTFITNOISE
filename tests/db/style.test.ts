@@ -1,0 +1,80 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { rerank } from "@/lib/ai/tasks";
+import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
+import { runAsUser, type Tx } from "@/lib/db/user-transaction";
+import { giveFeedback } from "@/lib/server/day-commands";
+import { findIdea } from "@/lib/server/idea";
+import { activeMemories } from "@/lib/server/memory";
+import { clearStyle, saveAnswers } from "@/lib/server/style";
+import { createTestItem, createTestUser } from "../support/users";
+
+vi.mock("@/lib/ai/tasks", () => ({ rerank: vi.fn(async () => []) }));
+
+let a: string, b: string;
+beforeEach(async () => { [a, b] = [await createTestUser(), await createTestUser()]; });
+const as = <T>(user: string, work: (tx: Tx) => Promise<T>) => runAsUser(user, work);
+const profile = async (user: string) => (await as(user, (tx) => tx.select().from(profiles)))[0];
+
+describe("style profile", () => {
+  it("merges answers of two devices, drops what was taken back and reaches nobody else", async () => {
+    await as(a, (tx) => saveAnswers(tx, a, { genres: ["Punk"], height: 180, styles: { Punk: "main" } }, 3));
+    await Promise.all([
+      as(a, (tx) => saveAnswers(tx, a, { tone: "Locker" })),
+      as(a, (tx) => saveAnswers(tx, a, { height: null, genres: [] })),
+    ]);
+    const mine = await profile(a);
+    expect(mine.style).toEqual({ styles: { Punk: "main" }, tone: "Locker" });
+    expect(mine).toMatchObject({ styleTags: ["punk"], onboardingStep: 3, onboarding: "open", shareBodyData: false });
+    expect((await profile(b)).style).toEqual({});
+  });
+  it("is gone after deleting, without asking the questions again", async () => {
+    await as(a, (tx) => saveAnswers(tx, a, { height: 180, shareBodyData: true, colors: { rot: "like" } }));
+    await as(a, (tx) => clearStyle(tx, a));
+    expect(await profile(a)).toMatchObject({ style: {}, favoriteColors: [], shareBodyData: false, onboarding: "done" });
+  });
+});
+
+describe("memory", () => {
+  it("gives a prompt only what is on, still valid and one's own", async () => {
+    await as(a, (tx) => tx.insert(memories).values([
+      { userId: a, text: "dauerhaft" }, { userId: a, text: "aus", muted: true }, { userId: a, text: "heute noch", validUntil: "2026-03-10" }, { userId: a, text: "vorbei", validUntil: "2026-03-09" },
+    ]));
+    await as(b, (tx) => tx.insert(memories).values({ userId: b, text: "fremd" }));
+    expect((await as(a, (tx) => activeMemories(tx, "2026-03-10"))).sort()).toEqual(["dauerhaft", "heute noch"]);
+  });
+  it("cannot be read, changed or deleted by someone else", async () => {
+    const [{ id }] = await as(a, (tx) => tx.insert(memories).values({ userId: a, text: "meins" }).returning());
+    expect((await as(b, (tx) => tx.update(memories).set({ text: "x" }).where(eq(memories.id, id)))).rowCount).toBe(0);
+    expect((await as(b, (tx) => tx.delete(memories).where(eq(memories.id, id)))).rowCount).toBe(0);
+    expect(await as(b, (tx) => tx.select().from(memories))).toEqual([]);
+  });
+  it("learns nothing from feedback while learning is off", async () => {
+    const itemIds = [await createTestItem(a), await createTestItem(a, { category: "pants", layer: null }), await createTestItem(a, { category: "shoes", layer: null })];
+    const learned = () => as(a, (tx) => tx.select().from(learnedPreferences));
+    const say = (reasons: Parameters<typeof giveFeedback>[2]["reasons"]) => as(a, (tx) => giveFeedback(tx, a, { itemIds, verdict: -1, reasons }));
+    await as(a, (tx) => tx.update(profiles).set({ learningEnabled: false }));
+    expect((await say(["too_formal"])).ok).toBe(true);
+    expect(await learned()).toEqual([]);
+    await as(a, (tx) => tx.update(profiles).set({ learningEnabled: true }));
+    await say(["too_formal", "too_warm"]);
+    expect(await learned()).toHaveLength(1);
+  });
+});
+
+it("the extra idea takes profile and memory along, and body data only while it is allowed", async () => {
+  await as(a, (tx) => saveAnswers(tx, a, { height: 181, styles: { Punk: "main" } }));
+  await as(a, (tx) => tx.insert(memories).values([{ userId: a, text: "Keine Shorts" }, { userId: a, text: "pausiert", muted: true }]));
+  const sent = async () => {
+    await findIdea(a, { choice: "today", shown: [] });
+    return vi.mocked(rerank).mock.lastCall![1].taste;
+  };
+  const held = await sent();
+  expect(held.remember).toEqual(["Keine Shorts"]);
+  expect(JSON.stringify(held.profile)).toContain("Punk");
+  expect(JSON.stringify(held)).not.toContain("181");
+  await as(a, (tx) => saveAnswers(tx, a, { shareBodyData: true }));
+  expect(JSON.stringify(await sent())).toContain("181 cm");
+  await as(a, (tx) => saveAnswers(tx, a, { shareBodyData: false }));
+  expect(JSON.stringify(await sent())).not.toContain("181");
+});

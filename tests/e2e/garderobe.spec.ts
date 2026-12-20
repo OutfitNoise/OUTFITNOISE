@@ -45,6 +45,14 @@ test("the setup code opens the first account exactly once", async ({ browser }) 
   await expect(a.getByText("Dieser Einrichtungscode stimmt nicht")).toBeVisible();
   await a.getByLabel("Einrichtungscode").fill(testStack().env().SERVICE_PASSWORD_64_SETUP);
   await account(a, A);
+  // The questions about style come first, wait on request and do not come back by themselves.
+  await expect(a.getByRole("heading", { name: "Über dich" })).toBeVisible();
+  await a.getByLabel("Schuhe", { exact: true }).fill("43");
+  await a.getByRole("button", { name: "Weiter" }).click();
+  await expect(a.getByRole("heading", { name: "Dein Stil" })).toBeFocused();
+  await a.getByRole("button", { name: "Später" }).click();
+  await expect(a.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
+  await a.reload();
   await expect(a.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
   const other = await phone(browser);
   await other.goto("/einrichten");
@@ -212,6 +220,53 @@ test("search, filter, position and focus survive opening a garment", async () =>
   await expect(a.locator("[data-item]")).toHaveCount(3);
 });
 
+test("the style profile resumes, finishes once and stays editable", async () => {
+  await a.goto("/");
+  await a.getByRole("link", { name: "Stilprofil fortsetzen" }).click();
+  await expect(a.getByRole("heading", { name: "Dein Stil" })).toBeVisible();
+  await a.getByRole("button", { name: "Punk", exact: true }).click();
+  await a.getByRole("radio", { name: "Nicht meins" }).check({ force: true });
+  await a.getByRole("button", { name: "Business", exact: true }).click();
+  await a.getByRole("button", { name: "Weiter" }).click();
+  await expect(a.getByRole("heading", { name: "Deine Farben" })).toBeVisible();
+  // Answers are kept on the way back, also with the button of the browser.
+  await a.goBack();
+  await expect(a.getByRole("button", { name: "Punk, Hauptstil" })).toBeVisible();
+  for (let step = 2; step < 10; step++) {
+    await a.locator("footer button").last().click();
+    await expect(a.getByText(`Schritt ${step + 1} von 10`)).toBeVisible();
+  }
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await expect(a.getByText("Deine Basis ist Punk. Nicht deins: Business.")).toBeVisible();
+  await a.goto("/");
+  await expect(a.locator("[data-ready]")).toBeVisible();
+  await expect(a.getByText("Stilprofil fortsetzen")).toHaveCount(0);
+
+  await a.goto("/stil");
+  await a.getByRole("link", { name: /^Hauptstil/ }).click();
+  await a.getByRole("button", { name: "Grunge", exact: true }).click();
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await expect(a.getByText("Deine Basis ist Grunge.", { exact: false })).toBeVisible();
+  await a.getByRole("link", { name: /^Über dich/ }).click();
+  await expect(a.getByLabel("Schuhe", { exact: true })).toHaveValue("43");
+});
+
+test("memory keeps, pauses and forgets what the person says", async () => {
+  await a.goto("/einstellungen/memory");
+  await a.getByRole("button", { name: "Etwas merken" }).click();
+  await a.getByLabel("Was soll Noise AI wissen?").fill("Keine Shorts im Büro");
+  await a.getByRole("button", { name: "Speichern" }).click();
+  await expect(a.getByRole("dialog")).toHaveCount(0);
+  await expect(a.getByText("Keine Shorts im Büro")).toBeVisible();
+  await a.getByRole("button", { name: "Ausschalten" }).click();
+  await expect(a.getByText("Von dir festgehalten, ausgeschaltet")).toBeVisible();
+  await a.reload();
+  await a.getByRole("button", { name: "Alles vergessen" }).click();
+  await a.getByRole("button", { name: "Vergessen", exact: true }).click();
+  await expect(a.getByText("Keine Shorts im Büro")).toHaveCount(0);
+  expect(sql("SELECT count(*) FROM app.memories")).toBe("0");
+});
+
 test("an invited account sees nothing of the first, and copied photo links are worthless", async ({ browser }) => {
   await a.goto("/einstellungen");
   await a.getByLabel("Für wen?").fill("B");
@@ -219,6 +274,7 @@ test("an invited account sees nothing of the first, and copied photo links are w
   const link = await a.getByLabel(/Nur jetzt sichtbar/).inputValue();
   await b.goto(link);
   await account(b, B);
+  await b.getByRole("button", { name: "Später" }).click();
   await expect(b.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
   photoOfA = `/api/media/${sql("SELECT id FROM app.media LIMIT 1")}`;
   expect((await a.request.get(`${photoOfA}?variant=full`)).status()).toBe(200);
@@ -238,6 +294,13 @@ test("an invited account sees nothing of the first, and copied photo links are w
   await anonymous.context().close();
   const forged = await b.request.post("/api/items", { headers: { origin: "https://evil.example" }, multipart: { uploadKey: crypto.randomUUID(), category: "top" } });
   expect(forged.status()).toBe(403);
+  const [mine, theirs] = await Promise.all([a, b].map(async (page) => (await page.request.get("/api/export")).json()));
+  expect(mine.profil[0].style.styles.Grunge).toBe("main");
+  expect(mine.teile.length).toBeGreaterThan(0);
+  expect([theirs.profil.length, theirs.teile.length, theirs.fotos.length]).toEqual([1, 0, 0]);
+  const stranger = await phone(browser);
+  expect((await stranger.request.get("/api/export")).status()).toBe(401);
+  await stranger.context().close();
 });
 
 test("own AI provider: key stays hidden, analysis respects manual edits, a new address drops the key", async () => {
@@ -493,7 +556,7 @@ test("leaving an unfinished outfit asks first", async () => {
 test("nothing is cut off or covered on any screen size", async () => {
   for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
     await a.setViewportSize({ width, height });
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await expect(a.locator("h1")).toBeVisible();
       const at = `${path} at ${width}x${height}`;
@@ -522,7 +585,7 @@ for (const scheme of ["light", "dark"] as const) {
       const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     };
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await check(path);
     }
@@ -543,7 +606,7 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
   await a.emulateMedia({ colorScheme: "light" });
   for (const [width, font] of [[320, "100%"], [360, "100%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
     await a.setViewportSize({ width, height: 740 });
-    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen"]) {
+    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=ki"]) {
       await a.goto(path);
       await a.addStyleTag({ content: `html{font-size:${font}}` }).catch(() => {});
       await a.evaluate((f) => { document.documentElement.style.fontSize = f; }, font);

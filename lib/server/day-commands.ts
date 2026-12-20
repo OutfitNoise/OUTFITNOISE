@@ -167,6 +167,7 @@ export async function giveFeedback(
   const set = { verdict: request.verdict, reasons, updatedAt: new Date() };
   await tx.insert(outfitFeedback).values({ userId, outfitId, ...set })
     .onConflictDoUpdate({ target: [outfitFeedback.userId, outfitFeedback.outfitId], set });
+  if (!context.profile.learningEnabled) return { ok: true };
   // Only reasons that are new for this look teach something; a second click changes nothing.
   for (const reason of reasons.filter((r) => !before?.reasons.includes(r))) {
     const { learn: lesson } = FEEDBACK_REASONS[reason];

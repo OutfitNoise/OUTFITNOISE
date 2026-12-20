@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { desc } from "drizzle-orm";
 import { AccountSection, type InvitationView } from "@/components/settings/account-section";
 import { AiSection } from "@/components/settings/ai-section";
-import { LearnedSection } from "@/components/settings/learned-section";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { defaultProviderOffer } from "@/lib/ai/client";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { requirePageUser } from "@/lib/auth/session";
 import { authPool } from "@/lib/db/pools";
-import { learnedPreferences } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { getProfile } from "@/lib/server/profile";
 
@@ -23,17 +20,14 @@ async function invitations(): Promise<InvitationView[]> {
 
 export default async function SettingsPage() {
   const user = await requirePageUser();
-  const { profile, learned, ai } = await runAsUser(user.id, async (tx) => ({
+  const { profile, ai } = await runAsUser(user.id, async (tx) => ({
     profile: await getProfile(tx, user.id),
-    learned: await tx.select({ key: learnedPreferences.key, weight: learnedPreferences.weight, evidence: learnedPreferences.evidence, muted: learnedPreferences.muted })
-      .from(learnedPreferences).orderBy(desc(learnedPreferences.updatedAt)),
     ai: await readAiSettings(tx, user.id),
   }));
   return (
     <div className="page max-w-2xl space-y-14">
       <h1>Einstellungen</h1>
       <ProfileSection profile={profile} />
-      <LearnedSection learned={learned} />
       <AiSection settings={ai} offer={defaultProviderOffer()} />
       <AccountSection email={user.email} invitations={user.role === "operator" ? await invitations() : null} />
     </div>

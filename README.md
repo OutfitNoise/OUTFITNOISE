@@ -4,6 +4,17 @@ Dein Kleiderschrank als private Web-App: eigene Teile fotografieren, morgens ein
 
 Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das Projekt weiter `garderobe` (Image, Datenbank, Umgebungsvariablen), damit bestehende Installationen weiterlaufen.
 
+## Stilprofil und Noise AI Memory
+
+Nach dem ersten Anmelden fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Bestehende Konten bekommen die Fragen einmal nach dem Update. Alles ist freiwillig, „Später“ merkt sich die Stelle. Unter **Einstellungen → Style DNA** steht das Ergebnis, jede Angabe lässt sich einzeln ändern.
+
+- **Ohne KI** wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und Weg auf die Vorschläge.
+- **An den KI-Anbieter** geht das Profil nur für zusätzliche Outfit-Ideen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
+- **Noise AI Memory** hält Sätze fest, auf Wunsch mit Ablaufdatum, und zeigt, was aus Feedback gelernt wurde. Alles lässt sich ausschalten, löschen und zurücksetzen.
+- **Meine Daten herunterladen** (Einstellungen → Konto) liefert eine JSON-Datei ohne Fotos und ohne API-Key.
+
+Die Fragen stehen an einer Stelle, `lib/domain/style-questions.ts`. Wizard, Prüfung, Style DNA und KI-Kontext lesen dieselbe Liste.
+
 ## Auf Coolify starten
 
 > `compose.coolify.yaml` ist eine **Vorlage**. Baue zuerst ein Image und lege es in eine Registry, die dein Coolify erreicht (siehe [Image bauen](#image-bauen)).

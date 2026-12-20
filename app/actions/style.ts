@@ -1,0 +1,70 @@
+"use server";
+import { eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
+import { withUserTransaction } from "@/lib/db/user-transaction";
+import { answersPatch, type AnswersPatch } from "@/lib/domain/style-profile";
+import { STEPS } from "@/lib/domain/style-questions";
+import { MAX_MEMORIES } from "@/lib/server/memory";
+import { clearStyle, saveAnswers } from "@/lib/server/style";
+
+const stepNumber = z.int().min(0).max(STEPS.length - 1);
+
+export async function saveAnswersAction(patch: AnswersPatch, step?: number): Promise<{ ok: boolean }> {
+  const parsed = answersPatch.safeParse(patch);
+  if (!parsed.success) return { ok: false };
+  const at = stepNumber.optional().parse(step);
+  await withUserTransaction((tx, userId) => saveAnswers(tx, userId, parsed.data as AnswersPatch, at));
+  return { ok: true };
+}
+
+/** "Später" never reopens a finished profile. */
+export async function closeOnboardingAction(how: "later" | "done") {
+  const change = z.enum(["later", "done"]).parse(how) === "done"
+    ? { onboarding: "done" as const, onboardingStep: 0 }
+    : { onboarding: sql`CASE WHEN ${profiles.onboarding} = 'done' THEN 'done' ELSE 'later' END` };
+  await withUserTransaction((tx, userId) => tx.update(profiles).set(change).where(eq(profiles.userId, userId)));
+}
+export async function clearStyleAction() {
+  await withUserTransaction(clearStyle);
+}
+
+const memorySchema = z.object({ id: z.uuid().nullable(), text: z.string().trim().min(1).max(300), validUntil: z.iso.date().nullable() });
+export async function saveMemoryAction(input: z.input<typeof memorySchema>): Promise<{ ok: boolean; text?: string }> {
+  const parsed = memorySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, text: "Schreib einen Satz mit höchstens 300 Zeichen." };
+  const { id, ...values } = parsed.data;
+  return withUserTransaction(async (tx, userId) => {
+    if (id) {
+      const changed = await tx.update(memories).set({ ...values, updatedAt: new Date() }).where(eq(memories.id, id));
+      return changed.rowCount ? { ok: true } : { ok: false, text: "Diesen Eintrag gibt es nicht mehr." };
+    }
+    if ((await tx.$count(memories)) >= MAX_MEMORIES) return { ok: false, text: `Mehr als ${MAX_MEMORIES} Einträge gehen nicht. Lösche zuerst einen.` };
+    await tx.insert(memories).values({ ...values, userId });
+    return { ok: true };
+  });
+}
+export async function changeMemoryAction(id: string, change: "mute" | "unmute" | "delete") {
+  const which = eq(memories.id, z.uuid().parse(id));
+  await withUserTransaction((tx) => (change === "delete" ? tx.delete(memories).where(which) : tx.update(memories).set({ muted: change === "mute", updatedAt: new Date() }).where(which)));
+}
+
+export async function changeLearnedAction(key: string, change: "confirm" | "mute" | "unmute" | "delete") {
+  const which = eq(learnedPreferences.key, z.string().min(1).max(120).parse(key));
+  await withUserTransaction((tx) => {
+    if (change === "delete") return tx.delete(learnedPreferences).where(which);
+    if (change !== "confirm") return tx.update(learnedPreferences).set({ muted: change === "mute" }).where(which);
+    // A confirmed preference counts as much as one that came up several times.
+    return tx.update(learnedPreferences).set({ confirmed: true, muted: false, weight: sql`sign(${learnedPreferences.weight}) * greatest(abs(${learnedPreferences.weight}), 0.6)` }).where(which);
+  });
+}
+export async function setLearningAction(on: boolean) {
+  const learningEnabled = z.boolean().parse(on);
+  await withUserTransaction((tx, userId) => tx.update(profiles).set({ learningEnabled }).where(eq(profiles.userId, userId)));
+}
+export async function resetMemoryAction() {
+  await withUserTransaction(async (tx) => {
+    await tx.delete(memories);
+    await tx.delete(learnedPreferences);
+  });
+}

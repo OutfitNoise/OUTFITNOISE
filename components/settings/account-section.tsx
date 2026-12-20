@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { discardDraft } from "@/components/wardrobe/outfit-draft";
 import { changePasswordAction, signOutAction, signOutOthersAction } from "@/app/actions/account";
 import { createInvitationAction, deleteAccountAction, revokeInvitationAction } from "@/app/actions/settings";
-import { Button, Field, Input, Message } from "@/components/ui";
+import { Button, buttonStyle, Field, Input, Message } from "@/components/ui";
 
 export type InvitationView = { id: string; note: string | null; expiresAt: string; state: "open" | "used" | "revoked" | "expired" };
 const STATE = { open: "offen", used: "benutzt", revoked: "zurückgezogen", expired: "abgelaufen" } as const;
@@ -66,6 +66,10 @@ export function AccountSection({ email, invitations }: { email: string; invitati
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => void signOutAction().then(leave, () => setNote({ tone: "error", text: "Abmelden hat nicht geklappt. Prüfe deine Verbindung." }))}>Abmelden</Button>
           <Button onClick={() => void signOutOthersAction().then(() => setNote({ tone: "ok", text: "Alle anderen Geräte sind abgemeldet." }), () => setNote({ tone: "error", text: "Das hat nicht geklappt." }))}>Andere Geräte abmelden</Button>
+        </div>
+        <div>
+          <a href="/api/export" download className={buttonStyle({ look: "quiet" })}>Meine Daten herunterladen</a>
+          <p className="mt-2 text-small text-muted">Eine JSON-Datei mit Profil, Closet, Outfits und Beurteilungen. Fotos und dein API-Key sind nicht dabei.</p>
         </div>
         {deleting ? (
           <form className="space-y-4 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); void deleteAccountAction(password).then((r) => (r.ok ? leave() : setNote({ tone: "error", text: r.text! })), () => setNote({ tone: "error", text: "Keine Verbindung. Es wurde nichts gelöscht." })); }}>

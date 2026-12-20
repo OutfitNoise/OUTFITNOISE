@@ -6,6 +6,7 @@ import {
 import type { ItemCategory, Availability, Crop, Provenance, SecondaryColor, Slot } from "@/lib/domain/types";
 import type { Forecast, ManualWeather } from "@/lib/domain/weather";
 import type { RatingResult } from "@/lib/ai/schemas";
+import type { Answers } from "@/lib/domain/style-profile";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -99,6 +100,11 @@ export const profiles = app.table("profiles", {
   commute: text().$type<"bike" | "walk" | "transit" | "car">().notNull().default("walk"),
   defaultOccasion: text("default_occasion").notNull().default("casual"),
   storeRatingPhotos: boolean("store_rating_photos").notNull().default(false),
+  style: jsonb().$type<Answers>().notNull().default({}),
+  onboarding: text().$type<"open" | "later" | "done">().notNull().default("open"),
+  onboardingStep: smallint("onboarding_step").notNull().default(0),
+  shareBodyData: boolean("share_body_data").notNull().default(false),
+  learningEnabled: boolean("learning_enabled").notNull().default(true),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -193,9 +199,19 @@ export const learnedPreferences = app.table("learned_preferences", {
   key: text().notNull(),
   weight: real().notNull(),
   evidence: integer().notNull().default(1),
+  confirmed: boolean().notNull().default(false),
   muted: boolean().notNull().default(false),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.key] })]);
+export const memories = app.table("memories", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  text: text().notNull(),
+  validUntil: date("valid_until"),
+  muted: boolean().notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
 export const forecasts = app.table("forecasts", {
   userId: text("user_id").primaryKey(),
   latitude: doublePrecision().notNull(),
