@@ -159,6 +159,10 @@ export async function setBrand(tx: Tx, itemId: string, brand: string): Promise<b
   return !!changed.rowCount;
 }
 
+/** The person does not want this brand entered. */
+export const declineBrand = (tx: Tx, messageId: string) =>
+  tx.update(chatMessages).set({ data: sql`${chatMessages.data} - 'brand'` }).where(eq(chatMessages.id, messageId));
+
 export const answerFeedbackSchema = z.object({
   about: z.enum(["rating", "message"]), id: z.uuid(), verdict: z.union([z.literal(1), z.literal(-1)]),
   reasons: z.array(z.enum(Object.keys(ANSWER_REASONS) as [AnswerReason, ...AnswerReason[]])).max(6), note: z.string().trim().max(300),

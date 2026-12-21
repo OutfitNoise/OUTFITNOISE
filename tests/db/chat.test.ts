@@ -5,7 +5,7 @@ import { chatAnswerSchema } from "@/lib/ai/schemas";
 import { answerChat } from "@/lib/ai/tasks";
 import { chatMessages, items, learnedPreferences, memories, profiles } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
-import { chatView, ChatProblem, converse, rateAnswer, setBrand, type Question } from "@/lib/server/chat";
+import { chatView, ChatProblem, converse, declineBrand, rateAnswer, setBrand, type Question } from "@/lib/server/chat";
 import { giveFeedback, rateItem } from "@/lib/server/day-commands";
 import { deleteItem } from "@/lib/server/items";
 import { createTestItem, createTestUser } from "../support/users";
@@ -96,6 +96,15 @@ describe("what Noise AI learns", () => {
     expect(await as(b, (tx) => setBrand(tx, shoes, "Fremd"))).toBe(false);
     expect(await as(a, (tx) => setBrand(tx, shoes, "Laufgut"))).toBe(true);
     expect((await as(a, (tx) => chatView(tx))).messages.at(-1)!.brand).toBeNull();
+  });
+  it("does not ask about a brand again after a no", async () => {
+    vi.mocked(answerChat).mockResolvedValue(reply({ brand: { itemId: shoes, brand: "Laufgut" } }));
+    const { id } = (await ask()).messages.at(-1)!;
+    const brand = async () => (await as(a, (tx) => chatView(tx))).messages.at(-1)!.brand;
+    await as(b, (tx) => declineBrand(tx, id));
+    expect(await brand()).not.toBeNull();
+    await as(a, (tx) => declineBrand(tx, id));
+    expect(await brand()).toBeNull();
   });
   it("reads opinions about answers and looks in the next question", async () => {
     const id = (await ask()).messages.at(-1)!.id;

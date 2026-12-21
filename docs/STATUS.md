@@ -39,6 +39,7 @@ Grenzen: Der Export enthält keine Fotos. Passform, Ziele, Musik und Accessoires
 | Kein Teil ohne Bestätigung, keine Zuordnung ohne frühere Bestätigung | **erreicht** | `tests/unit/recognize.test.ts`, `tests/db`, `tests/e2e` |
 | Ablehnung und „Nie wieder fragen“ wirken beim nächsten Foto | **erreicht** | `tests/db/wardrobe-check.test.ts` |
 | Höchstens eine zweite Anfrage je Beurteilung | **erreicht** | `tests/db/wardrobe-check.test.ts` |
+| Ähnliche Teile beim Einlesen eines Outfit-Fotos im Bild vergleichen | **erreicht** | `tests/db/wardrobe-check.test.ts`, `tests/e2e` |
 | Trefferquote auf echten Fotos, Schwellen 0,92 und 0,70 | **noch ungeprüft** | nur künstliche Angaben |
 | Qualität der Beurteilung und des Bildvergleichs mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
 

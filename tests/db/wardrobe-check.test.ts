@@ -13,7 +13,7 @@ import { processPhoto } from "@/lib/media/process";
 import { storePictures } from "@/lib/media/store";
 import { createRating } from "@/lib/server/ratings";
 import { saveAnswers } from "@/lib/server/style";
-import { compareOpen, decide, type Decision } from "@/lib/server/wardrobe-check";
+import { compareOpen, comparePictures, decide, questionsSchema, type Decision } from "@/lib/server/wardrobe-check";
 import { MOCK_SCAN } from "../support/mock-provider";
 import { createTestItem, createTestUser } from "../support/users";
 
@@ -136,6 +136,33 @@ describe("picture comparison", () => {
     await expect(compareOpen(a, id, photo)).rejects.toBeInstanceOf(AiError);
     const { rows } = await as(a, (tx) => tx.execute<{ status: string }>("SELECT status FROM app.outfit_ratings"));
     expect(rows[0].status).toBe("done");
+  });
+});
+
+describe("comparison for a scanned photo", () => {
+  const crop = { x: 0, y: 0, width: 0.5, height: 0.5 };
+  it("shows only own garments with a picture and returns only certain, existing answers", async () => {
+    const [mine, twin, bare, foreign] = [await createTestItem(a, pullover), await createTestItem(a, pullover), await createTestItem(a, pullover), await createTestItem(b, pullover)];
+    await addPicture(mine);
+    await addPicture(twin);
+    vi.mocked(compareGarments).mockResolvedValue([{ row: 1, same: 2, certain: true }, { row: 2, same: null, certain: true }, { row: 3, same: 1, certain: false }, { row: 9, same: 1, certain: true }]);
+    const ask = (index: number, ...candidateIds: string[]) => ({ index, crop, candidateIds });
+    const answers = await comparePictures(a, photo, [ask(0, foreign, bare), ask(4, foreign, mine, twin), ask(5, mine), ask(6, twin)]);
+    expect(vi.mocked(compareGarments).mock.lastCall![1].candidates).toEqual([2, 1, 1]);
+    expect(answers).toEqual([{ index: 4, itemId: twin }, { index: 5, itemId: null }]);
+  });
+  it("asks nobody when no candidate is left", async () => {
+    const foreign = await createTestItem(b, pullover);
+    expect(await comparePictures(a, photo, [{ index: 0, crop, candidateIds: [foreign] }])).toBeNull();
+    expect(compareGarments).not.toHaveBeenCalled();
+  });
+  it("refuses questions that are no JSON or point outside the photo", () => {
+    const ok = (value: string) => questionsSchema.safeParse(value).success;
+    const question = { index: 0, crop, candidateIds: [randomUUID()] };
+    expect(ok(JSON.stringify([question]))).toBe(true);
+    expect(ok("{")).toBe(false);
+    expect(ok(JSON.stringify([{ ...question, crop: { ...crop, x: 5 } }]))).toBe(false);
+    expect(ok(JSON.stringify([{ ...question, candidateIds: ["../x"] }]))).toBe(false);
   });
 });
 

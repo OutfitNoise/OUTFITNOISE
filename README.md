@@ -23,6 +23,7 @@ Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, le
 
 - **Wardrobe Check** vergleicht die Teile mit dem Closet, nach Farbe, Art, Muster, Marke und Schnitt. Automatisch zugeordnet wird ein Teil erst, wenn du es einmal bestätigt hast und kein ähnliches daneben liegt. Sonst fragt OUTFITNOISE. Nichts landet ohne dein Speichern im Closet.
 - **Eine zweite Anfrage** gibt es höchstens einmal je Beurteilung und nur bei unklaren Teilen. Sie enthält Ausschnitte aus dem Foto und Bilder ähnlicher Teile.
+- **Outfit-Foto einlesen** nutzt denselben Vergleich: höchstens eine zweite Anfrage, nur wenn etwas einem Teil im Closet ähnelt. Das Ergebnis ist ein Hinweis, du entscheidest.
 - **Verbrauch** steht unter Einstellungen → KI-Anbieter, gezählt in Tokens, wie der Anbieter sie meldet.
 
 Die Schwellen (0,92 sicher, 0,70 möglich) stehen in `lib/domain/recognize.ts`. Sie sind Startwerte und noch nicht an echten Fotos geprüft.

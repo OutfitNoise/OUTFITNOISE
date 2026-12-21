@@ -31,6 +31,9 @@ export async function post<T>(url: string, body: BodyInit, offline: string): Pro
   return answer;
 }
 
+/** What the comparison of pictures says about a garment. `match` null: it is none of the lookalikes. */
+export const comparedHint = (match: WardrobeItem | null) =>
+  match ? `Der Bildvergleich meint: Es ist „${garmentLabel(match)}“. Stimmt das?` : "Der Bildvergleich meint: Es ist keines davon.";
 /** `candidates` are the own garments it could be; without them they are looked up by what is visible. */
 export const toPiece = (found: ScannedGarment, items: WardrobeItem[], index: number, candidates?: string[]): Piece => {
   const ids = candidates ?? recognize([foundFacts(found)], items.map((g) => ({ id: g.id, facts: itemFacts(g) })), [])[0].candidateIds;
@@ -116,6 +119,7 @@ export function PieceReview({ store, draft, items, onDone }: { store: DraftStore
   return (
     <div>
       <h3 ref={heading} tabIndex={-1} className="outline-none">{pieces.length === 1 ? "Ein Teil gefunden" : `${pieces.length} Teile gefunden`}</h3>
+      <p role="status" className="text-small text-muted">{draft.comparing && "Ähnliche Teile werden noch verglichen. Du kannst schon entscheiden."}</p>
       <ul className="divide-y divide-line">
         {pieces.map((p) => <PieceCard key={p.key} items={ratingId ? items : null} piece={p} photo={photo!} locked={busy === "save"} change={(c) => store.patch(p.key, c)} onShop={() => void askShop(p)} onPicture={(e) => void ownPicture(p, e)} />)}
       </ul>

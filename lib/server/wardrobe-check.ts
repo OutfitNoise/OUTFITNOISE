@@ -72,44 +72,63 @@ export async function decide(tx: Tx, userId: string, { ratingId, index, decision
   return true;
 }
 
+const fraction = z.number().min(0).max(1);
+/** Arrives as JSON next to the photo. */
+export const questionsSchema = z.string().max(10_000).transform((json, ctx) => { try { return JSON.parse(json) as unknown; } catch { ctx.addIssue("invalid JSON"); return z.NEVER; } }).pipe(
+  z.array(z.object({ index: z.int().min(0).max(50), crop: z.object({ x: fraction, y: fraction, width: fraction, height: fraction }), candidateIds: z.array(z.uuid()).min(1).max(3) })).min(1).max(12),
+);
+export type Question = z.infer<typeof questionsSchema>[number];
+
 /**
- * One more request that puts the cut-outs of unclear garments next to pictures of the candidates. Runs once per rating. It only
- * changes what is suggested; the person still decides. Returns whether anything was compared.
+ * One request that puts the cut-outs of a photo next to pictures of the candidates. Only certain answers come back; itemId null means
+ * none of them. Null when there was nothing to compare: foreign garments and those without a picture fall away.
+ */
+export async function comparePictures(userId: string, photo: Buffer, questions: Question[], signal?: AbortSignal): Promise<{ index: number; itemId: string | null }[] | null> {
+  const wanted = questions.flatMap((q) => q.candidateIds);
+  if (!wanted.length) return null;
+  const crops = new Map((await runAsUser(userId, (tx) => tx.select({ id: items.id, crop: items.crop }).from(items).where(inArray(items.id, wanted)))).map((i) => [i.id, i.crop]));
+  const rows: { index: number; crop: Crop; pictures: { id: string; data: Buffer; crop: Crop | null }[] }[] = [];
+  for (const { index, crop, candidateIds } of questions) {
+    if (rows.length === MAX_COMPARED) break;
+    const pictures: (typeof rows)[number]["pictures"] = [];
+    for (const id of candidateIds) {
+      const data = crops.has(id) ? await loadItemPhoto(userId, id) : null;
+      if (data) pictures.push({ id, data, crop: crops.get(id)! });
+    }
+    if (pictures.length) rows.push({ index, crop, pictures });
+  }
+  if (!rows.length) return null;
+  const sheet = await comparisonSheet(rows.map((r) => [{ data: photo, crop: r.crop }, ...r.pictures]));
+  const answers = await compareGarments(userId, { sheet, candidates: rows.map((r) => r.pictures.length), signal });
+  return answers.flatMap(({ row, same, certain }) => {
+    const asked = rows[row - 1];
+    const itemId = same === null ? null : asked?.pictures[same - 1]?.id;
+    return certain && asked && itemId !== undefined ? [{ index: asked.index, itemId }] : [];
+  });
+}
+
+/**
+ * The comparison for a rating. Runs once per rating. It only changes what is suggested; the person still decides. Returns
+ * whether anything was compared.
  */
 export async function compareOpen(userId: string, ratingId: string, photo: Buffer, signal?: AbortSignal): Promise<boolean> {
   const full = (await processPhoto(photo)).find((p) => p.variant === "full")!.data;
   const open = await runAsUser(userId, async (tx) => {
     const result = await lockRating(tx, ratingId);
-    if (!result?.detections || result.compared) return null;
+    if (!result?.detections || result.compared) return [];
     await store(tx, ratingId, { ...result, compared: true });
-    const crops = new Map((await tx.select({ id: items.id, crop: items.crop }).from(items)).map((i) => [i.id, i.crop]));
-    return result.detections.flatMap((d, index) =>
-      isUnclear(d) && d.found.crop ? [{ index, crop: d.found.crop, candidates: d.candidateIds.filter((id) => crops.has(id)).map((id) => ({ id, crop: crops.get(id)! })) }] : []);
+    return result.detections.flatMap((d, index) => (isUnclear(d) && d.found.crop ? [{ index, crop: d.found.crop, candidateIds: d.candidateIds }] : []));
   });
-  const rows: { index: number; crop: Crop; pictures: { id: string; data: Buffer; crop: Crop | null }[] }[] = [];
-  for (const { index, crop, candidates } of open ?? []) {
-    const pictures: (typeof rows)[number]["pictures"] = [];
-    for (const { id, crop: cut } of candidates) {
-      const data = await loadItemPhoto(userId, id);
-      if (data) pictures.push({ id, data, crop: cut });
-    }
-    if (pictures.length && rows.length < MAX_COMPARED) rows.push({ index, crop, pictures });
-  }
-  if (!rows.length) return false;
-
-  const sheet = await comparisonSheet(rows.map((r) => [{ data: full, crop: r.crop }, ...r.pictures]));
-  const answers = await compareGarments(userId, { sheet, candidates: rows.map((r) => r.pictures.length), signal });
+  const answers = await comparePictures(userId, full, open, signal);
+  if (!answers) return false;
   await runAsUser(userId, async (tx) => {
     const result = await lockRating(tx, ratingId);
     if (!result?.detections) return;
-    for (const { row, same, certain } of answers) {
-      const asked = rows[row - 1];
-      const detection = asked && result.detections[asked.index];
-      if (!certain || !detection || !isUnclear(detection)) continue;
-      const winner = same === null ? undefined : asked.pictures[same - 1]?.id;
-      if (same !== null && !winner) continue;
-      result.detections[asked.index] = winner
-        ? { ...detection, status: "possible_match", seen: "same", candidateIds: [winner, ...detection.candidateIds.filter((id) => id !== winner)] }
+    for (const { index, itemId } of answers) {
+      const detection = result.detections[index];
+      if (!detection || !isUnclear(detection)) continue;
+      result.detections[index] = itemId
+        ? { ...detection, status: "possible_match", seen: "same", candidateIds: [itemId, ...detection.candidateIds.filter((id) => id !== itemId)] }
         : { ...detection, seen: "none" };
     }
     await store(tx, ratingId, result);

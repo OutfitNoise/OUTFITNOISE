@@ -5,8 +5,7 @@ import { decideAction } from "@/app/actions/rating";
 import { GarmentPicture } from "@/components/garment-picture";
 import { Button, Message, Sheet } from "@/components/ui";
 import { checkDraft } from "@/components/wardrobe/outfit-draft";
-import { PieceReview, toPiece } from "@/components/wardrobe/piece-review";
-import { garmentLabel } from "@/lib/domain/explain";
+import { comparedHint, PieceReview, toPiece } from "@/components/wardrobe/piece-review";
 import type { Detection } from "@/lib/domain/rating";
 import type { PieceView } from "@/lib/server/day-view";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
@@ -34,8 +33,8 @@ export function WardrobeCheck({ owner, ratingId, detections, pieces, items }: {
     const kept = (draft.pieces ?? []).filter((p) => !(p.saving === "done" && unsettled.some((u) => u.index === p.index)));
     const added = unsettled.filter((u) => !kept.some((p) => p.index === u.index)).map((u) => {
       const piece = toPiece(u.found, items!, u.index, u.candidateIds);
-      if (u.seen === "same" && piece.matches[0]?.id === u.candidateIds[0]) return { ...piece, verdict: "owned" as const, ownedId: u.candidateIds[0], hint: `Der Bildvergleich meint: Es ist „${garmentLabel(piece.matches[0])}“. Stimmt das?` };
-      return u.seen === "none" ? { ...piece, hint: "Der Bildvergleich meint: Es ist keines davon." } : u.status === "new_item" ? piece : { ...piece, verdict: null };
+      if (u.seen === "same" && piece.matches[0]?.id === u.candidateIds[0]) return { ...piece, verdict: "owned" as const, ownedId: u.candidateIds[0], hint: comparedHint(piece.matches[0]) };
+      return u.seen === "none" ? { ...piece, hint: comparedHint(null) } : u.status === "new_item" ? piece : { ...piece, verdict: null };
     });
     checkDraft.change({ pieces: [...kept, ...added].sort((x, y) => x.index - y.index) });
     setOpen(true);

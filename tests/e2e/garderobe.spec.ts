@@ -369,6 +369,10 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await expect(a.getByRole("heading", { name: "3 Teile gefunden" })).toBeVisible({ timeout: 30_000 });
   expect(count()).toBe(before);
 
+  // Lookalikes get one second look. It only adds a hint; the choice stays open.
+  await expect(a.getByRole("group", { name: "Hose, dunkelblau", exact: true }).getByText(/^Der Bildvergleich meint: Es ist „/)).toBeVisible({ timeout: 30_000 });
+  expect(mock.requests.filter((r) => JSON.stringify(r.body).includes("vergleichen")).length).toBe(1);
+
   await a.waitForTimeout(400);
   await a.screenshot({ path: ".data/e2e/outfit-found.png" });
 

@@ -17,7 +17,7 @@ export type Piece = {
   asking: boolean; note: { tone: "error" | "ok"; text: string } | null;
   saving: "no" | "busy" | "done" | "failed"; error?: string;
 };
-export type Draft = { owner: string | null; photo: Picture | null; pieces: Piece[] | null; busy: "scan" | "save" | null; error: string; ratingId?: string };
+export type Draft = { owner: string | null; photo: Picture | null; pieces: Piece[] | null; busy: "scan" | "save" | null; error: string; ratingId?: string; /** Lookalikes are being compared in the background. */ comparing?: boolean };
 const EMPTY: Draft = { owner: null, photo: null, pieces: null, busy: null, error: "" };
 
 /** Garments that still wait for a decision or for being saved. */

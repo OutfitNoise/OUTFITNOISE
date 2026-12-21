@@ -2,7 +2,7 @@
 import { ArrowUp, Camera, Pin } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { clearChatAction, rateAnswerAction, setBrandAction } from "@/app/actions/chat";
+import { clearChatAction, declineBrandAction, rateAnswerAction, setBrandAction } from "@/app/actions/chat";
 import { rateItemAction } from "@/app/actions/day";
 import { changeMemoryAction } from "@/app/actions/style";
 import { Feedback } from "@/components/feedback";
@@ -164,7 +164,7 @@ export function Chat({ initial, suggestions, followUps, canSee, children }: {
                       )}
                       {m.dropped && <p className="text-small text-muted">{m.looks.length ? "Ein weiterer Vorschlag" : "Der vorgeschlagene Look"} passte nicht zu deinem Closet oder zu dem, was du behalten willst. Deshalb fehlt er hier.</p>}
                       {m.remember && <Ask text={<>Soll ich mir das merken? „{m.remember.text}“</>} yes="Merken" no="Nein" onYes={() => changeMemoryAction(m.remember!.memoryId, "confirm")} onNo={() => changeMemoryAction(m.remember!.memoryId, "delete")} />}
-                      {m.brand && m === newest && <Ask text={<>{m.brand.label}: Marke „{m.brand.brand}“ im Closet eintragen?</>} yes="Eintragen" no="Nein" onYes={() => setBrandAction(m.brand!.itemId, m.brand!.brand)} />}
+                      {m.brand && m === newest && <Ask text={<>{m.brand.label}: Marke „{m.brand.brand}“ im Closet eintragen?</>} yes="Eintragen" no="Nein" onYes={() => setBrandAction(m.brand!.itemId, m.brand!.brand)} onNo={() => declineBrandAction(m.id)} />}
                       <Button size="small" look="plain" className="-ml-3 text-muted" onClick={() => setJudged(m)}>Antwort bewerten</Button>
                     </div>
                   )}
