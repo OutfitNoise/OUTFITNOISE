@@ -10,20 +10,24 @@ import { Button, buttonStyle, Choice, IconButton, Message } from "@/components/u
 import { ANALYSIS_ERROR_MESSAGES, type AnalysisErrorCode } from "@/lib/ai/errors";
 import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORY_LABEL } from "@/lib/domain/labels";
+import { searchWords } from "@/lib/domain/product-search";
 import type { Availability } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { CropEditor } from "./crop-editor";
 import { ItemForm } from "./item-form";
 import { LinkImport } from "./link-import";
+import { ProductSearch } from "./product-search";
 import { euro } from "./shop-product";
 
 const AVAILABILITY = [{ value: "available", label: "Verfügbar" }, { value: "laundry", label: "In der Wäsche" }, { value: "lent", label: "Verliehen" }] as const;
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
-export function ItemDetail({ item, items, hasAi, onClose }: { item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
+export function ItemDetail({ item, items, hasAi, canSearch, onClose }: { canSearch: boolean; item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
   const router = useRouter();
   const label = garmentLabel(item);
-  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "delete">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "search" | "delete">("view");
+  /** Page chosen in the online search. */
+  const [chosen, setChosen] = useState<string>();
   const [history, setHistory] = useState<string[] | null>(null);
   const [availability, setLocal] = useState(item.availability);
   const [note, setNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -89,7 +93,12 @@ export function ItemDetail({ item, items, hasAi, onClose }: { item: WardrobeItem
         {mode === "edit" ? <ItemForm item={item} onSaved={() => { setMode("view"); setNote({ tone: "ok", text: "Gespeichert." }); router.refresh(); }} /> : mode === "shop" ? (
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3"><h3>Daten vom Shop</h3><Button look="plain" onClick={() => setMode("view")}>Abbrechen</Button></div>
-            <LinkImport items={items} item={item} onDone={() => { setMode("view"); setNote({ tone: "ok", text: "Übernommen." }); }} />
+            <LinkImport items={items} item={item} start={chosen} onDone={() => { setMode("view"); setNote({ tone: "ok", text: "Übernommen." }); }} />
+          </section>
+        ) : mode === "search" ? (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3"><h3>Online suchen</h3><Button look="plain" onClick={() => setMode("view")}>Abbrechen</Button></div>
+            <ProductSearch words={searchWords(item)} itemId={item.id} onPick={(url) => { setChosen(url); setMode("shop"); }} />
           </section>
         ) : (
           <>
@@ -106,7 +115,8 @@ export function ItemDetail({ item, items, hasAi, onClose }: { item: WardrobeItem
             </section>
             <div className="flex flex-wrap gap-3 border-t border-line pt-5">
               <Button onClick={() => setMode("edit")}>Angaben ändern</Button>
-              <Button onClick={() => { setNote(null); setMode("shop"); }}>Daten vom Shop holen</Button>
+              <Button onClick={() => { setNote(null); setChosen(undefined); setMode("shop"); }}>Daten vom Shop holen</Button>
+              {canSearch && <Button onClick={() => { setNote(null); setMode("search"); }}>Online suchen</Button>}
               {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => setMode("crop")}>Ausschnitt anpassen</Button>}
               {mode === "delete" ? (
                 <div role="alertdialog" aria-label="Teil löschen" className="w-full space-y-3">

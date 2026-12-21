@@ -530,6 +530,133 @@ test("a shop link becomes a garment, warns about a second one and adds to an own
   expect(count()).toBe(before);
 });
 
+test("an online search offers results, compares them, and only the person chooses", async () => {
+  // The search exists for two providers only, so the address is swapped below the app; no request leaves the browser.
+  const address = sql("SELECT base_url FROM app.ai_settings");
+  await a.goto("/schrank?neu=1");
+  await expect(a.getByRole("link", { name: /Teil aus einem Shop-Link/ })).toBeVisible();
+  await expect(a.getByRole("link", { name: /Produkt online suchen/ })).toHaveCount(0);
+  sql("UPDATE app.ai_settings SET base_url = 'https://api.openai.com/v1'");
+
+  const image = async (background: string) => (await sharp({ create: { width: 320, height: 400, channels: 3, background } }).webp().toBuffer()).toString("base64");
+  const hit = (n: number, name: string, more: object = {}) => ({ url: `https://shop${n}.example/p`, host: `shop${n}.example`, name, brand: "Bandshop", color: "Schwarz", priceCents: 5990, match: null, reason: null, picture: null, ...more });
+  const candidates = [
+    hit(1, "Hoodie Classic", { picture: await image("#3b3d42") }), hit(2, "Hoodie Cursed Backprint Oversized Heavyweight", { picture: await image("#1c1c1e") }),
+    hit(3, "Zip-Hoodie", { priceCents: null }), hit(4, "T-Shirt Cursed", { picture: await image("#b5302c") }),
+  ];
+  const asked: { query: string; itemId: string | null }[] = [];
+  let compared = 0;
+  let sent = "";
+  let fail = true;
+  await a.route("**/api/products/search", (route) => {
+    asked.push(route.request().postDataJSON());
+    return fail ? route.fulfill({ status: 429, json: { error: "Der Anbieter bremst gerade." } }) : route.fulfill({ json: { id: "11111111-1111-4111-8111-111111111111", candidates } });
+  });
+  await a.route("**/api/products/compare", (route) => {
+    compared++;
+    sent = route.request().postDataBuffer()!.toString("latin1");
+    return route.fulfill({ json: { candidates: [
+      { url: candidates[0].url, match: "similar", reason: "Ohne Rückenprint." }, { url: candidates[1].url, match: "same", reason: "Schnitt und Rückenprint stimmen überein." },
+      { url: candidates[2].url, match: null, reason: null }, { url: candidates[3].url, match: "different", reason: "Kein Hoodie." },
+    ] } });
+  });
+  const read: string[] = [];
+  await a.route("**/api/shop", (route) => {
+    read.push(route.request().postDataJSON().url);
+    return route.fulfill({ json: { name: "Hoodie Cursed Backprint", brand: "Bandshop", material: "Baumwolle", priceCents: 5990, color: "Schwarz", sku: "CB-1", gtin: null, variants: [], pictures: [candidates[1].picture] } });
+  });
+  const axe = async () => {
+    await a.waitForTimeout(350);
+    expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+  };
+  const before = sql("SELECT count(*) FROM app.items");
+
+  await a.goto("/schrank?neu=1");
+  await a.getByRole("link", { name: /Produkt online suchen/ }).click();
+  const sheet = a.getByRole("dialog", { name: "Produkt online suchen" });
+  await expect(sheet.getByRole("button", { name: "Online suchen" })).toBeDisabled();
+  await sheet.getByLabel("Wonach suchen?").fill("Bandshop Cursed Hoodie");
+  expect(asked).toEqual([]);
+  await sheet.getByRole("button", { name: "Online suchen" }).click();
+  await expect(sheet.getByRole("alert")).toContainText("bremst gerade");
+  await expect(sheet.getByLabel("Wonach suchen?")).toHaveValue("Bandshop Cursed Hoodie");
+  fail = false;
+  await sheet.getByRole("button", { name: "Online suchen" }).click();
+  await expect(sheet.getByText("4 Treffer.")).toBeVisible();
+  // Without a photo there is nothing to compare, and nothing claims to be likely.
+  expect(compared).toBe(0);
+  await expect(sheet.getByText("Nicht verglichen")).toHaveCount(4);
+  await axe();
+  await sheet.getByRole("button", { name: /^Das ist es: Hoodie Cursed/ }).click();
+  const link = a.getByRole("dialog", { name: "Teil aus einem Shop-Link" });
+  await expect(link.getByLabel("Name")).toHaveValue("Hoodie Cursed Backprint");
+  expect(read).toEqual([candidates[1].url]);
+  expect(sql("SELECT count(*) FROM app.items")).toBe(before);
+
+  // From an own garment: the words come from what is known, the photo ranks the results.
+  await a.goto("/schrank");
+  await a.locator("[data-item]").last().click();
+  await a.getByRole("button", { name: "Online suchen" }).click();
+  await expect(a.getByLabel("Wonach suchen?")).not.toHaveValue("");
+  await a.getByRole("button", { name: "Online suchen" }).click();
+  await expect(a.getByText("3 Treffer.")).toBeVisible();
+  expect(compared).toBe(1);
+  expect(asked.at(-1)!.itemId).toBeTruthy();
+  const results = a.getByRole("region", { name: "Online-Suche" }).getByRole("listitem");
+  await expect(results.first()).toContainText("Sehr wahrscheinlich");
+  await expect(results.first()).toContainText("Rückenprint stimmen überein");
+  await expect(a.getByText("T-Shirt Cursed")).toHaveCount(0);
+  await axe();
+  await results.first().scrollIntoViewIfNeeded();
+  await a.screenshot({ path: ".data/e2e/online-search.png" });
+  for (const [width, height] of [[320, 740], [1440, 900]] as const) {
+    await a.setViewportSize({ width, height });
+    await results.first().scrollIntoViewIfNeeded();
+    expect(await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await a.screenshot({ path: `.data/e2e/online-search-${width}.png` });
+  }
+  await a.setViewportSize({ width: 390, height: 844 });
+  await results.first().getByRole("button").click();
+  await expect(a.getByText(/Artikel CB-1/)).toBeVisible();
+  expect(read).toHaveLength(2);
+
+  // From a garment on an outfit photo that is not stored yet: its part of the photo is compared. The mock reads the photo.
+  expect(sent).not.toContain('name="photo"');
+  await a.goto("/schrank?neu=outfit");
+  sql(`UPDATE app.ai_settings SET base_url = '${address}'`);
+  await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
+  await a.getByRole("button", { name: "Senden und Teile finden" }).click();
+  const pullover = a.getByRole("group", { name: "Strickpullover, offwhite", exact: true });
+  await pullover.getByText("Neu", { exact: true }).click({ timeout: 30_000 });
+  await pullover.getByRole("button", { name: "Online suchen" }).click();
+  await expect(pullover.getByLabel("Wonach suchen?")).toHaveValue(/Strickpullover offwhite/);
+  await pullover.getByRole("region", { name: "Online-Suche" }).getByRole("button", { name: "Online suchen" }).click();
+  await expect(pullover.getByText("3 Treffer.")).toBeVisible();
+  expect(asked.at(-1)!.itemId).toBeNull();
+  expect(sent).toContain('name="photo"');
+  await axe();
+  await pullover.getByText("3 Treffer.").scrollIntoViewIfNeeded();
+  await a.screenshot({ path: ".data/e2e/online-search-piece.png" });
+  await pullover.getByRole("button", { name: /^Das ist es: Hoodie Cursed/ }).click();
+  await expect(pullover.getByLabel("Link zum Shop")).toHaveValue(candidates[1].url);
+  await expect(pullover.getByRole("radio", { name: "Shopbild" })).toBeChecked();
+  expect(sql("SELECT count(*) FROM app.items")).toBe(before);
+  sql("UPDATE app.ai_settings SET base_url = 'https://api.openai.com/v1'");
+
+  // The person can switch the search off.
+  await a.goto("/einstellungen");
+  const off = a.getByRole("checkbox", { name: /^Online-Suche anbieten/ });
+  await expect(a.getByRole("checkbox", { name: /^Gebrauchte Angebote einbeziehen/ })).toBeVisible();
+  await off.scrollIntoViewIfNeeded();
+  await a.screenshot({ path: ".data/e2e/online-search-settings.png" });
+  sql(`UPDATE app.ai_settings SET product_search = false`);
+  await a.goto("/schrank?neu=1");
+  await expect(a.getByRole("link", { name: /Teil aus einem Shop-Link/ })).toBeVisible();
+  await expect(a.getByRole("link", { name: /Produkt online suchen/ })).toHaveCount(0);
+  sql(`UPDATE app.ai_settings SET product_search = true, base_url = '${address}'`);
+  for (const path of ["**/api/products/search", "**/api/products/compare", "**/api/shop"]) await a.unroute(path);
+});
+
 test("a rating checks the wardrobe, keeps what the person answers and knows the garment next time", async () => {
   const count = () => Number(sql("SELECT count(*) FROM app.items"));
   const before = count();
@@ -837,7 +964,7 @@ test("leaving an unfinished outfit asks first", async () => {
 test("nothing is cut off or covered on any screen size", async () => {
   for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
     await a.setViewportSize({ width, height });
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await expect(a.locator("h1")).toBeVisible();
       const at = `${path} at ${width}x${height}`;
@@ -866,7 +993,7 @@ for (const scheme of ["light", "dark"] as const) {
       const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     };
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await check(path);
     }

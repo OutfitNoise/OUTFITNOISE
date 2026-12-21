@@ -166,17 +166,29 @@ Closet → Hinzufügen → „Alle Teile aus einem Outfit-Foto“. Braucht einen
 
 Neu → „Teil aus einem Shop-Link“, oder an einem vorhandenen Teil „Daten vom Shop holen“. Geht ohne KI-Anbieter und kostet nichts. OUTFITNOISE liest Name, Marke, Material, Farbe, Artikelnummer, den Preis in Euro und bis zu sieben Bilder von der Produktseite. Gibt es das Produkt in mehreren Farben, wählst du deine. An einem vorhandenen Teil füllt der Shop nur Lücken; was du eingetragen oder bestätigt hast, bleibt. Liegt das Produkt schon im Closet, sagt die App es vor dem Speichern.
 
-Der Preis im Shop steht mit Datum beim Teil. Als Kaufpreis zählt nur, was du selbst einträgst. Auch deine Größe trägst du selbst ein. Größe, Schriftzug und Shopdaten gehen an keinen KI-Anbieter.
+Der Preis im Shop steht mit Datum beim Teil. Als Kaufpreis zählt nur, was du selbst einträgst. Auch deine Größe trägst du selbst ein. Größe und Shopdaten gehen an keinen KI-Anbieter. Nur die Suchworte der Online-Suche können Schriftzug und Artikelnummer enthalten; du siehst sie vorher.
 
 Manche Shops sperren den Abruf; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Closet, gib sie nicht weiter.
+
+## Produkte online suchen
+
+Findet die Produktseite zu einem Teil, das du schon hast: unter Neu, an einem vorhandenen Teil und beim Erkennen eines Outfit-Fotos. Geht mit OpenAI (`https://api.openai.com/v1`) und OpenRouter (`https://openrouter.ai/api/v1`) und einem Textmodell, das Werkzeuge nutzen kann. Bei anderen Anbietern bleibt der Shop-Link.
+
+- Jede Suche startest du selbst. In die Suche gehen nur die Worte im Suchfeld, kein Foto.
+- Dein Server öffnet jede gefundene Seite selbst. Was es nicht gibt, fällt weg. Sperrt ein Shop den Abruf, bleibt der Treffer nur, wenn das Suchwerkzeug die Seite genannt hat.
+- Gibt es ein Foto, vergleicht dein Bildmodell danach bis zu fünf Shopbilder damit. Das ist eine zweite Anfrage. Ausgewählt wird nichts von allein.
+- Kosten: bis zu drei Web-Suchen pro Klick. Sie kommen zu den Tokens dazu. Preise: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search). Dieselbe Suche zeigt eine Woche lang das gespeicherte Ergebnis. OUTFITNOISE erlaubt 20 Suchen pro Stunde und 60 pro Tag; die Zahl der letzten 30 Tage steht in den Einstellungen.
+- Eine Suche kann über eine Minute dauern. Ein Proxy vor dem Server sollte mindestens 150 Sekunden warten.
+
+Suchworte und Treffer liegen 90 Tage in deiner Datenbank, sind im Export enthalten und verschwinden mit dem Teil oder dem Konto. Abschalten: Einstellungen → „Online-Suche anbieten“.
 
 ## Was dein Server verlassen kann
 
 | Empfänger | Was | Wann |
 | --- | --- | --- |
 | Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | nur mit gewähltem Ort |
-| Dein KI-Anbieter | Foto eines Teils, Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
-| Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst. Der Shop sieht die Adresse deines Servers, nicht dich | nur wenn du die Seite lesen lässt |
+| Dein KI-Anbieter | Foto eines Teils, Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass, Suchworte und Region der Online-Suche. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
+| Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst oder die eine Online-Suche gefunden hat. Der Shop sieht die Adresse deines Servers, nicht dich | nur wenn du die Seite lesen lässt oder online suchst |
 | Dein Mailserver | Adresse und Link | nur mit SMTP |
 
 ## Grenzen des Schutzes

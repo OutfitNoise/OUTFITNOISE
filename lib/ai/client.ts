@@ -14,10 +14,13 @@ export type AiClient = {
   baseUrl: string;
   /** Throws not_configured when the user left this model empty. */
   model(kind: ModelKind): LanguageModel;
+  /** Same rules as `model`, for requests the SDK does not cover. */
+  modelName(kind: ModelKind): string;
+  post(path: string, body: unknown, signal: AbortSignal): Promise<Response>;
   /** GET below the base URL with the user's key. */
   get(path: string): Promise<Response>;
-  /** Told after every answer how many tokens the provider counted. */
-  onUsage?(input: number, output: number): Promise<void>;
+  /** Told after every answer how many tokens and web searches the provider counted. */
+  onUsage?(input: number, output: number, searches?: number): Promise<void>;
 };
 
 export function createAiClient(access: ProviderAccess, policy: AddressPolicy = productionPolicy()): AiClient {
@@ -34,16 +37,21 @@ export function createAiClient(access: ProviderAccess, policy: AddressPolicy = p
         ? { ...body, max_completion_tokens: max_tokens }
         : { ...body, max_tokens },
   });
+  const modelName = (kind: ModelKind) => {
+    const name = kind === "vision" ? access.visionModel : access.textModel;
+    if (!name) throw new AiError("not_configured");
+    return name;
+  };
+  const authorization = access.apiKey ? { authorization: `Bearer ${access.apiKey}` } : undefined;
   return {
     baseUrl: access.baseUrl,
-    model(kind) {
-      const name = kind === "vision" ? access.visionModel : access.textModel;
-      if (!name) throw new AiError("not_configured");
-      return provider(name);
-    },
+    modelName,
+    model: (kind) => provider(modelName(kind)),
+    post: (path, body, signal) =>
+      safeFetch(`${access.baseUrl}${path}`, { method: "POST", signal, body: JSON.stringify(body), headers: { accept: "application/json", "content-type": "application/json", ...authorization } }),
     get: (path) =>
       safeFetch(`${access.baseUrl}${path}`, {
-        headers: { accept: "application/json", ...(access.apiKey && { authorization: `Bearer ${access.apiKey}` }) },
+        headers: { accept: "application/json", ...authorization },
       }),
   };
 }
@@ -73,5 +81,5 @@ export async function getUserAiClient(userId: string): Promise<AiClient> {
   if (!access.apiKey && defaultProviderOffer()?.baseUrl === access.baseUrl) {
     access.apiKey = env().defaultAi!.apiKey || null;
   }
-  return { ...createAiClient(access), onUsage: (input, output) => recordTokens(userId, input, output) };
+  return { ...createAiClient(access), onUsage: (input, output, searches) => recordTokens(userId, input, output, searches) };
 }

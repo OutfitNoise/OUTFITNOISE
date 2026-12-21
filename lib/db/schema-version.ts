@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0008_products";
+export const EXPECTED_SCHEMA_VERSION = "0009_product_search";

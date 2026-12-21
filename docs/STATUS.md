@@ -125,7 +125,20 @@ Grundlage: `PRODUCT_DISCOVERY.md`. Migration `0008_products`.
 | Shop-Preis wird nicht Kaufpreis | erreicht. Vorher gespeicherte Preise lassen sich nicht unterscheiden und blieben stehen |
 | Hinweis auf vorhandenes Produkt | erreicht: gleiche Seite, GTIN oder Artikelnummer im selben Shop, nie bei anderer Farbe |
 | Kaufdatum | nicht gebaut, keine Funktion nutzt es |
-| Online-Suche mit OpenAI und OpenRouter | Phase 2 |
+
+## Smart Product Discovery, Phase 2
+
+Migration `0009_product_search`.
+
+| Ziel | Stand |
+| --- | --- |
+| Online-Suche über `/responses` von OpenAI und OpenRouter | erreicht nach Anbieterdoku gegen einen Nachbau. Mit echtem Key, echten Kosten und echter Trefferqualität **noch ungeprüft** |
+| Keine erfundenen Produkte | erreicht: Der Server liest jede Seite selbst; gesperrte Seiten zählen nur, wenn das Suchwerkzeug sie nennt |
+| Kein Foto in der Suche, Worte vorher sichtbar | erreicht |
+| Bildvergleich in Worten statt Prozenten, keine automatische Auswahl | erreicht, Treffsicherheit **noch ungeprüft** |
+| Kosten begrenzen | erreicht: höchstens 3 Suchen pro Klick, Limit pro Stunde und Tag, dieselbe Suche eine Woche gespeichert, Zähler |
+| „Keiner davon“ | erreicht: abgelehnte Seiten kommen für das Teil nicht wieder |
+| Gruppensuche für alle Teile, Freistellen durch KI | nicht gebaut |
 
 ## Offen
 

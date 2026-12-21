@@ -152,6 +152,7 @@ export async function startMockProvider(options: { port?: number; host?: string;
   let mode: MockMode = options.mode ?? "ok";
   let requests: MockRequest[] = [];
   let completions = 0;
+  let search: { output: unknown[]; usage?: object } = { output: [] };
   const closing = new AbortController();
 
   const json = (response: ServerResponse, status: number, value: unknown) => {
@@ -202,6 +203,10 @@ export async function startMockProvider(options: { port?: number; host?: string;
     }
 
     if (path.endsWith("/models")) return json(response, 200, { object: "list", data: [{ id: "mock-vision" }, { id: "mock-text" }] });
+    if (path.endsWith("/responses")) {
+      if (mode === "images_unsupported" && raw.includes("search_content_types")) return refuse(response, 400, "Image results are not supported.");
+      return json(response, 200, { status: "completed", usage: { input_tokens: 900, output_tokens: 50 }, ...search });
+    }
     if (!path.endsWith("/chat/completions")) return refuse(response, 404, "Not found");
     if (mode === "images_unsupported" && hasImage) return refuse(response, 400, "This model does not support image input.");
     if (mode === "no_json_schema" && responseFormat) return refuse(response, 400, "response_format is not supported by this model");
@@ -230,6 +235,10 @@ export async function startMockProvider(options: { port?: number; host?: string;
     baseUrl: `http://${host}:${boundPort}/v1`,
     get requests() {
       return requests;
+    },
+    /** What `/responses` answers. */
+    setSearch(next: typeof search) {
+      search = next;
     },
     setMode(next: MockMode) {
       mode = next;

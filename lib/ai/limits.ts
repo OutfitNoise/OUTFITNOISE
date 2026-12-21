@@ -10,6 +10,8 @@ export const AI_LIMITS = {
   scan: { hour: 20, day: 60 },
   /** The second look at unclear garments, at most one per rating. */
   compare: { hour: 20, day: 60 },
+  /** Web searches cost extra at the provider. */
+  search: { hour: 20, day: 60 },
   inspiration: { hour: 10, day: 30 },
   chat: { hour: 60, day: 250 },
   rerank: { hour: 60, day: 300 },
@@ -37,18 +39,19 @@ export async function consumeAiLimit(userId: string, bucket: AiBucket): Promise<
 }
 
 /** Adds to the day's count. Bookkeeping only: a failure here must not cost the person an answer they paid for. */
-export async function recordTokens(userId: string, input: number, output: number): Promise<void> {
+export async function recordTokens(userId: string, input: number, output: number, searches = 0): Promise<void> {
   await runAsUser(userId, (tx) => tx.execute(sql`
     INSERT INTO app.ai_usage AS used (user_id, bucket, window_start, count)
-    VALUES (${userId}, 'tokens:in', date_trunc('day', now()), ${Math.round(input)}::int), (${userId}, 'tokens:out', date_trunc('day', now()), ${Math.round(output)}::int)
+    VALUES (${userId}, 'tokens:in', date_trunc('day', now()), ${Math.round(input)}::int), (${userId}, 'tokens:out', date_trunc('day', now()), ${Math.round(output)}::int),
+      (${userId}, 'searches', date_trunc('day', now()), ${Math.round(searches)}::int)
     ON CONFLICT (user_id, bucket, window_start) DO UPDATE SET count = least(used.count::bigint + excluded.count, 2000000000)::int`))
     .catch((error) => console.error("token count failed", { code: (error as { code?: string }).code }));
 }
 
-/** Tokens of the last 30 days as the provider reported them. */
-export async function tokensUsed(tx: Tx): Promise<{ input: number; output: number }> {
+/** Tokens and web searches of the last 30 days as the provider reported them. */
+export async function tokensUsed(tx: Tx): Promise<{ input: number; output: number; searches: number }> {
   const { rows } = await tx.execute<{ bucket: string; sum: string }>(sql`
-    SELECT bucket, sum(count)::text AS sum FROM app.ai_usage WHERE bucket IN ('tokens:in', 'tokens:out') AND window_start > now() - interval '30 days' GROUP BY bucket`);
+    SELECT bucket, sum(count)::text AS sum FROM app.ai_usage WHERE bucket IN ('tokens:in', 'tokens:out', 'searches') AND window_start > now() - interval '30 days' GROUP BY bucket`);
   const of = (bucket: string) => Number(rows.find((r) => r.bucket === bucket)?.sum ?? 0);
-  return { input: of("tokens:in"), output: of("tokens:out") };
+  return { input: of("tokens:in"), output: of("tokens:out"), searches: of("searches") };
 }

@@ -12,6 +12,7 @@ import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { ItemDetail } from "./item-detail";
 import { LinkImport } from "./link-import";
 import { isPending, openPieces, scanDraft } from "./outfit-draft";
+import { ProductSearch } from "./product-search";
 import { OutfitScan } from "./outfit-scan";
 
 const wideQuery = "(min-width: 64rem)";
@@ -43,12 +44,13 @@ const Tile = memo(function Tile({ item, selected, onOpen }: { item: WardrobeItem
   );
 });
 
-export function WardrobeScreen({ owner, items, receiver }: { owner: string; items: WardrobeItem[]; /** Host of the AI provider that looks at photos. */ receiver: string | null }) {
+export function WardrobeScreen({ owner, items, receiver, canSearch }: { canSearch: boolean; owner: string; items: WardrobeItem[]; /** Host of the AI provider that looks at photos. */ receiver: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const wide = useWide();
   const pushed = useRef(false);
   const [filters, setFilters] = useState(false);
+  const [chosen, setChosen] = useState<string>();
   const get = (name: string) => params.get(name) ?? "";
   const [query, setQuery] = useState(get("q"));
   const search = useDeferredValue(query);
@@ -159,7 +161,7 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
 
       <aside aria-labelledby={open ? "teil-titel" : undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) close(); }}
         className={cn("bg-background lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-l lg:border-line", open ? "fixed inset-0 z-40 overflow-y-auto overscroll-contain lg:z-auto" : "hidden")} data-cover={open ? "" : undefined}>
-        {open && <ItemDetail key={open.id} item={open} items={items} hasAi={!!receiver} onClose={close} />}
+        {open && <ItemDetail key={open.id} item={open} items={items} canSearch={canSearch} hasAi={!!receiver} onClose={close} />}
       </aside>
 
       <Sheet open={filters} onOpenChange={setFilters} title="Filter" footer={<div className="flex flex-wrap gap-3"><Button size="tall" onClick={reset}>Zurücksetzen</Button><Button look="primary" size="tall" className="grow" onClick={() => setFilters(false)}>{shown.length === 1 ? "1 Teil zeigen" : `${shown.length} Teile zeigen`}</Button></div>}>
@@ -171,12 +173,17 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
           <Choice legend="Wo ist es?" options={PLACES} value={place} onChange={(v) => filter({ wo: v })} />
         </div>
       </Sheet>
-      <Sheet open={adding === "link"} onOpenChange={(o) => !o && filter({ neu: "" })} title="Teil aus einem Shop-Link" description="Für Kleidung, die du schon hast. Auch ausverkaufte Produkte gehen, solange es die Seite gibt.">
-        <LinkImport items={items} onDone={() => filter({ neu: "" })} onOpen={(id) => filter({ neu: "", teil: id })} />
+      <Sheet open={adding === "link"} onOpenChange={(o) => { if (o) return; setChosen(undefined); filter({ neu: "" }); }} title="Teil aus einem Shop-Link" description="Für Kleidung, die du schon hast. Auch ausverkaufte Produkte gehen, solange es die Seite gibt.">
+        <LinkImport items={items} start={chosen} onDone={() => { setChosen(undefined); filter({ neu: "" }); }} onOpen={(id) => filter({ neu: "", teil: id })} />
       </Sheet>
+      {canSearch && (
+        <Sheet open={adding === "suche"} onOpenChange={(o) => !o && filter({ neu: "" })} title="Produkt online suchen" description="Für Kleidung, die du schon hast. Gespeichert wird erst, was du bestätigst.">
+          <ProductSearch words="" onPick={(url) => { setChosen(url); filter({ neu: "link" }); }} />
+        </Sheet>
+      )}
       {receiver && (
         <Sheet open={adding === "outfit"} onOpenChange={(o) => { if (o) return; if (outfit.pieces && !isPending(outfit)) scanDraft.discard(); filter({ neu: "" }); }} title="Teile aus einem Outfit-Foto" description="Gespeichert wird erst, was du bestätigst.">
-          <OutfitScan owner={owner} receiver={receiver} items={items} onDone={() => filter({ neu: "" })} />
+          <OutfitScan canSearch={canSearch} owner={owner} receiver={receiver} items={items} onDone={() => filter({ neu: "" })} />
         </Sheet>
       )}
     </div>

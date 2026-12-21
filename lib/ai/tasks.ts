@@ -1,17 +1,19 @@
 import "server-only";
 import { getUserAiClient, type AiClient, type ModelKind } from "@/lib/ai/client";
 import { AiError, type AiErrorCode } from "@/lib/ai/errors";
-import { generatePlain, generateStructured } from "@/lib/ai/generate";
+import { generatePlain, generateStructured, parseJson } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, inspirationPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
-  type RatingAnswer, type RerankResult, type ScannedGarment,
+  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
+  type FoundProduct, type ProductVerdict, type RatingAnswer, type RerankResult, type ScannedGarment,
 } from "@/lib/ai/schemas";
+import { searchDialect } from "@/lib/ai/search-dialect";
+import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { slotOf, type Look } from "@/lib/domain/types";
 import { featureOptions, type Kind } from "@/lib/domain/inspiration";
@@ -63,6 +65,26 @@ export async function compareGarments(userId: string, input: { sheet: Buffer; ca
     client, kind: "vision", prompt: comparisonPrompt(input.candidates), image: input.sheet, schema: comparisonSchema, signal: input.signal, timeoutMs: 60_000,
   });
   return rows;
+}
+
+/** Only the words the person has seen leave the server, no photo and nothing about the person. Unchecked: every address still has to be read. */
+export async function findProducts(userId: string, input: { query: string; country: string; used: boolean; without: string[] }): Promise<Pick<WebAnswer, "sources" | "images"> & { /** Null: the answer was unreadable. */ products: FoundProduct[] | null }> {
+  const client = await getUserAiClient(userId);
+  client.modelName("text");
+  const dialect = searchDialect(client.baseUrl);
+  if (!dialect) throw new AiError("search_unsupported");
+  await consumeAiLimit(userId, "search");
+  const { text, sources, images } = await searchWeb(client, dialect, productSearchPrompt(input), input.country);
+  // Without readable picks the pages named by the search tool still count.
+  return { sources, images, products: foundProductsSchema.safeParse(parseJson(text)).data?.products ?? null };
+}
+
+export async function judgeProducts(userId: string, input: { sheet: Buffer; candidates: number }): Promise<ProductVerdict[]> {
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  await consumeAiLimit(userId, "compare");
+  const { products } = await generateStructured({ client, kind: "vision", prompt: productMatchPrompt(input.candidates), image: input.sheet, schema: productVerdictSchema, timeoutMs: 80_000 });
+  return products;
 }
 
 /** The sheet stays in memory. Unchecked: callers pass the findings through checkedFindings. */

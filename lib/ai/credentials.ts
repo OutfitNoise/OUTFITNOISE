@@ -14,7 +14,9 @@ export type PublicAiSettings = {
   hasKey: boolean;
   keyLast4: string | null;
   rerankEnabled: boolean;
-};
+} & SearchSettings;
+/** Online search for products: allowed at all, with second-hand offers, and where the person shops. */
+type SearchSettings = { productSearch: boolean; searchUsed: boolean; searchCountry: string };
 
 export type AiSettingsInput = {
   baseUrl: string;
@@ -23,7 +25,7 @@ export type AiSettingsInput = {
   rerankEnabled: boolean;
   /** undefined keeps the stored key (only while the address stays the same), null removes it. */
   apiKey?: string | null;
-};
+} & SearchSettings;
 
 /** Settings plus the decrypted key. Never leaves the server and never goes into a log or an error. */
 export type ProviderAccess = { baseUrl: string; visionModel: string; textModel: string; apiKey: string | null };
@@ -42,6 +44,9 @@ export async function readAiSettings(tx: Tx, userId: string): Promise<PublicAiSe
       hasKey: sql<boolean>`${aiCredentials.userId} IS NOT NULL`,
       keyLast4: aiSettings.keyLast4,
       rerankEnabled: aiSettings.rerankEnabled,
+      productSearch: aiSettings.productSearch,
+      searchUsed: aiSettings.searchUsed,
+      searchCountry: aiSettings.searchCountry,
     })
     .from(aiSettings)
     .leftJoin(
@@ -61,6 +66,9 @@ export async function saveAiSettings(tx: Tx, userId: string, input: AiSettingsIn
     visionModel: input.visionModel.trim().slice(0, 200),
     textModel: input.textModel.trim().slice(0, 200),
     rerankEnabled: input.rerankEnabled,
+    productSearch: input.productSearch,
+    searchUsed: input.searchUsed,
+    searchCountry: input.searchCountry,
     updatedAt: sql`now()`,
   };
   // The database trigger drops the key as well when the address changes; a key must never depend on one guard alone.

@@ -19,10 +19,10 @@ import { shrinkPhoto } from "./upload";
  * One product page becomes a garment, or adds to `item`. Nothing is stored before the person saves. A shop that refuses
  * leaves the form open, so the garment can still be entered by hand with the link and an own picture.
  */
-export function LinkImport({ items, item, onDone, onOpen }: { items: WardrobeItem[]; item?: WardrobeItem; onDone: () => void; onOpen?: (id: string) => void }) {
+export function LinkImport({ items, item, start, onDone, onOpen }: { items: WardrobeItem[]; item?: WardrobeItem; /** A page the person has just chosen: it is read at once. */ start?: string; onDone: () => void; onOpen?: (id: string) => void }) {
   const router = useRouter();
   const [uploadKey] = useState(() => crypto.randomUUID());
-  const [link, setLink] = useState(item?.shopUrl ?? "");
+  const [link, setLink] = useState(start ?? item?.shopUrl ?? "");
   const [shop, setShop] = useState<ShopFacts | null>(null);
   const [asked, setAsked] = useState("");
   const [shopPictures, setShopPictures] = useState<Picture[]>([]);
@@ -69,6 +69,12 @@ export function LinkImport({ items, item, onDone, onOpen }: { items: WardrobeIte
     setAsked(target);
     setBusy(null);
   }
+  const started = useRef(false);
+  useEffect(() => {
+    if (!start || started.current) return;
+    started.current = true;
+    void ask(start);
+  });
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";

@@ -4,6 +4,7 @@ import { Critique, type RatingView } from "@/components/outfits/critique";
 import { PageHeader } from "@/components/page-header";
 import { buttonStyle } from "@/components/style";
 import { readAiSettings } from "@/lib/ai/credentials";
+import { canSearch } from "@/lib/ai/search-dialect";
 import { requirePageUser } from "@/lib/auth/session";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { OCCASIONS, isOccasion } from "@/lib/domain/day";
@@ -32,7 +33,7 @@ export default async function CritiquePage() {
     <div className="page max-w-2xl">
       <PageHeader title="Outfit-Foto beurteilen" back="/noise" backLabel="Noise AI" />
       {data.ai?.visionModel
-        ? <Critique chat={!!data.ai.textModel} owner={id} items={data.items} receiver={new URL(data.ai.baseUrl).host} keepPhoto={data.profile.storeRatingPhotos} ratings={data.ratings} />
+        ? <Critique canSearch={canSearch(data.ai)} chat={!!data.ai.textModel} owner={id} items={data.items} receiver={new URL(data.ai.baseUrl).host} keepPhoto={data.profile.storeRatingPhotos} ratings={data.ratings} />
         : (
           <div className="mt-6">
             <p>Dafür braucht OUTFITNOISE einen KI-Anbieter, der Bilder versteht. Du wählst ihn selbst und gibst deinen eigenen Zugang an.</p>

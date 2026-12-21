@@ -47,7 +47,7 @@ function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Cha
   );
 }
 
-function Result({ rating, owner, items, chat }: { chat: boolean; rating: RatingView; owner: string; items: WardrobeItem[] | null }) {
+function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canSearch: boolean; rating: RatingView; owner: string; items: WardrobeItem[] | null }) {
   const { result, pieces } = rating;
   const omitted = (what: string) => result.omit?.includes(what);
   const [first, ...more] = result.changes;
@@ -93,7 +93,7 @@ function Result({ rating, owner, items, chat }: { chat: boolean; rating: RatingV
           );
         })}
       </dl>
-      {result.detections && result.detections.length > 0 && <WardrobeCheck owner={owner} ratingId={rating.id} detections={result.detections} pieces={pieces} items={items} />}
+      {result.detections && result.detections.length > 0 && <WardrobeCheck canSearch={canSearch} owner={owner} ratingId={rating.id} detections={result.detections} pieces={pieces} items={items} />}
       {chat && <Link href={`/noise?beurteilung=${rating.id}`} className={buttonStyle({ className: "w-full" })}><AudioLines aria-hidden className="size-5" />Dazu etwas fragen</Link>}
       <details className="border-y border-line">
         <summary className="min-h-11 py-2.5">War die Beurteilung hilfreich?</summary>
@@ -103,7 +103,7 @@ function Result({ rating, owner, items, chat }: { chat: boolean; rating: RatingV
   );
 }
 
-export function Critique({ chat, owner, receiver, keepPhoto, ratings, items }: { /** A text model is set up. */ chat: boolean; owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
+export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings, items }: { /** A text model is set up. */ chat: boolean; canSearch: boolean; owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
   const router = useRouter();
   const [photo, setPhoto] = useState<{ file: File; url: string; key: string } | null>(null);
   const [occasion, setOccasion] = useState<OccasionId | null>(null);
@@ -183,14 +183,14 @@ export function Critique({ chat, owner, receiver, keepPhoto, ratings, items }: {
         <div aria-live="polite">{error && <Message tone="error">{error}</Message>}</div>
       </div>
       <h2 ref={result} tabIndex={-1} className={current ? "outline-none" : "sr-only"}>{current ? `Für: ${current.occasion}` : "Beurteilung"}</h2>
-      {current && <Result rating={current} chat={chat} owner={owner} items={checked ? items : null} />}
+      {current && <Result rating={current} chat={chat} canSearch={canSearch} owner={owner} items={checked ? items : null} />}
       {older.length > 0 && (
         <section>
           <h2>Frühere Beurteilungen</h2>
           {older.map((r) => (
             <details key={r.id} className="border-b border-line">
               <summary className="min-h-11 py-3">{r.occasion}, {new Date(r.date).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}</summary>
-              <div className="pb-6 pt-2"><Result rating={r} chat={chat} owner={owner} items={null} /></div>
+              <div className="pb-6 pt-2"><Result rating={r} chat={chat} canSearch={canSearch} owner={owner} items={null} /></div>
             </details>
           ))}
         </section>

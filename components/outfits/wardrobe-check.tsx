@@ -13,8 +13,8 @@ import type { WardrobeItem } from "@/lib/server/wardrobe";
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Which garments of the photo are already in the closet. `items` only while the photo is at hand: adding needs it. */
-export function WardrobeCheck({ owner, ratingId, detections, pieces, items }: {
-  owner: string; ratingId: string; detections: Detection[]; pieces: Record<string, PieceView>; items: WardrobeItem[] | null;
+export function WardrobeCheck({ owner, ratingId, detections, pieces, items, canSearch }: {
+  canSearch: boolean; owner: string; ratingId: string; detections: Detection[]; pieces: Record<string, PieceView>; items: WardrobeItem[] | null;
 }) {
   const router = useRouter();
   const draft = checkDraft.useDraft(owner);
@@ -67,7 +67,7 @@ export function WardrobeCheck({ owner, ratingId, detections, pieces, items }: {
       <div aria-live="polite">{problem && <Message tone="error" className="mt-3">{problem}</Message>}{items && draft.error && <p className="mt-2 text-small text-muted">{draft.error}</p>}</div>
       {items && (
         <Sheet open={open} onOpenChange={setOpen} title="Wardrobe Check" description="Gespeichert wird nur, was du beantwortest. Die Beurteilung bleibt, wie sie ist.">
-          {draft.pieces && <PieceReview store={checkDraft} draft={draft} items={items} onDone={() => setOpen(false)} />}
+          {draft.pieces && <PieceReview store={checkDraft} draft={draft} items={items} canSearch={canSearch} onDone={() => setOpen(false)} />}
         </Sheet>
       )}
     </section>

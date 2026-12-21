@@ -9,7 +9,7 @@ import { comparedHint, fileButton, PieceReview, post, toPiece } from "./piece-re
 import { shrinkPhoto } from "./upload";
 
 /** One photo becomes several garments. Everything stays in the draft in memory until the person saves. */
-export function OutfitScan({ owner, receiver, items, onDone }: { owner: string; receiver: string; items: WardrobeItem[]; onDone: () => void }) {
+export function OutfitScan({ owner, receiver, items, canSearch, onDone }: { canSearch: boolean; owner: string; receiver: string; items: WardrobeItem[]; onDone: () => void }) {
   const draft = scanDraft.useDraft(owner);
   const { photo, pieces, busy, error } = draft;
 
@@ -74,5 +74,5 @@ export function OutfitScan({ owner, receiver, items, onDone }: { owner: string; 
     );
   }
 
-  return <PieceReview store={scanDraft} draft={draft} items={items} onDone={onDone} />;
+  return <PieceReview store={scanDraft} draft={draft} items={items} canSearch={canSearch} onDone={onDone} />;
 }

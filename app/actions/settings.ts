@@ -14,6 +14,7 @@ import { authPool } from "@/lib/db/pools";
 import { profiles } from "@/lib/db/schema";
 import { withUserTransaction } from "@/lib/db/user-transaction";
 import { isOccasion } from "@/lib/domain/day";
+import { COUNTRY_CODES } from "@/lib/domain/product-search";
 import { env } from "@/lib/env";
 import { getProfile } from "@/lib/server/profile";
 
@@ -55,7 +56,7 @@ async function answer<T>(work: () => Promise<T>): Promise<Answer<T>> {
 
 const aiSchema = z.object({
   baseUrl: z.string().trim().min(1).max(500), visionModel: z.string().max(200), textModel: z.string().max(200),
-  rerankEnabled: z.boolean(), apiKey: z.string().max(4096).nullable().optional(),
+  rerankEnabled: z.boolean(), productSearch: z.boolean(), searchUsed: z.boolean(), searchCountry: z.enum(COUNTRY_CODES), apiKey: z.string().max(4096).nullable().optional(),
 });
 export async function saveAiAction(input: z.input<typeof aiSchema>) {
   const parsed = aiSchema.safeParse(input);

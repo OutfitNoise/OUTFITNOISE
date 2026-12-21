@@ -3,6 +3,7 @@ import { AddSheet } from "@/components/add-sheet";
 import { Nav } from "@/components/nav";
 import { TopBar } from "@/components/top-bar";
 import { readAiSettings } from "@/lib/ai/credentials";
+import { canSearch } from "@/lib/ai/search-dialect";
 import { requirePageUser } from "@/lib/auth/session";
 import { runAsUser } from "@/lib/db/user-transaction";
 
@@ -15,7 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <TopBar />
       <main id="inhalt" className="lg:min-h-dvh lg:pl-60">{children}</main>
       <Nav userName={user.name} />
-      <AddSheet canRead={!!ai?.visionModel} />
+      <AddSheet canRead={!!ai?.visionModel} canSearch={canSearch(ai)} />
     </>
   );
 }

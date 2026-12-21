@@ -73,7 +73,7 @@ function wireSchema(schema: z.ZodType): JSONSchema7 {
 }
 
 /** Finds the object in answers wrapped in a code fence, an introduction or a visible train of thought. */
-function parseJson(text: string): unknown {
+export function parseJson(text: string): unknown {
   const answer = text.replace(/<think>[\s\S]*?<\/think>/g, "");
   try {
     return JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));

@@ -1,5 +1,6 @@
 import { CRITERIA, type CriterionId } from "@/lib/domain/rating";
 import { z } from "zod";
+import { MATCHES } from "@/lib/domain/product-search";
 import { ITEM_CATEGORIES, MIN_CROP, type Crop } from "@/lib/domain/types";
 
 // Every schema accepts plain JSON types and cleans up in transforms, so its input side can be sent as a JSON schema.
@@ -141,6 +142,16 @@ export type RatingAnswer = z.output<typeof ratingAnswerSchema>;
 /** Rows of the comparison sheet. `same` is the position of the candidate, starting at 1. */
 export const comparisonSchema = z.object({ rows: z.array(z.object({ row: z.number(), same: z.number().nullable(), certain: z.boolean() })) });
 export type Comparison = z.output<typeof comparisonSchema>;
+
+const orUnknown = (max: number) => text(max).nullable().default(null).transform((value) => (value && !MEANS_UNKNOWN.test(value) ? value : null));
+/** What the model picked out of a web search. Every address is still checked. */
+export const foundProductsSchema = z.object({
+  products: z.array(z.object({ url: text(2_000), name: orUnknown(80), brand: orUnknown(60), color: orUnknown(80) })).transform((list) => list.slice(0, 10)),
+});
+export type FoundProduct = z.output<typeof foundProductsSchema>["products"][number];
+/** `number` is the place of the product on the sheet, starting at 1. */
+export const productVerdictSchema = z.object({ products: z.array(z.object({ number: z.number(), match: z.enum(MATCHES), reason: text(200) })) });
+export type ProductVerdict = z.output<typeof productVerdictSchema>["products"][number];
 
 export const rerankResultSchema = z.object({
   looks: z

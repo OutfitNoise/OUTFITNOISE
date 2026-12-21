@@ -16,5 +16,11 @@ export function pageKey(link: string): { host: string; page: string } {
   const url = new URL(link);
   const host = url.hostname.replace(/^www\./, "");
   const query = [...url.searchParams].filter(([name]) => !TRACKING.test(name)).map(([name, value]) => `${name}=${value}`).sort().join("&");
-  return { host, page: `${host}${url.pathname.replace(/\/+$/, "")}?${query}` };
+  return { host, page: `${host}${url.pathname.replace(/\/+$/, "")}${query && `?${query}`}` };
+}
+/** The same page without telling the shop where the link was found. */
+export function withoutTracking(link: string): string {
+  const url = new URL(link);
+  for (const name of [...url.searchParams.keys()]) if (TRACKING.test(name)) url.searchParams.delete(name);
+  return url.href;
 }

@@ -168,6 +168,6 @@ describe("comparison for a scanned photo", () => {
 
 it("adds up tokens per person", async () => {
   await Promise.all([recordTokens(a, 100, 20), recordTokens(a, 50, 5)]);
-  expect(await as(a, tokensUsed)).toEqual({ input: 150, output: 25 });
-  expect(await as(b, tokensUsed)).toEqual({ input: 0, output: 0 });
+  expect(await as(a, tokensUsed)).toEqual({ input: 150, output: 25, searches: 0 });
+  expect(await as(b, tokensUsed)).toEqual({ input: 0, output: 0, searches: 0 });
 });

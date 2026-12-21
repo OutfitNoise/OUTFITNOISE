@@ -5,6 +5,7 @@ import {
   timestamp, uuid,
 } from "drizzle-orm/pg-core";
 import type { ProductFacts } from "@/lib/domain/product";
+import type { Candidate } from "@/lib/domain/product-search";
 import type { ItemCategory, Availability, Crop, Provenance, SecondaryColor, Slot } from "@/lib/domain/types";
 import type { Forecast, ManualWeather } from "@/lib/domain/weather";
 import type { ChatData } from "@/lib/domain/chat";
@@ -240,6 +241,17 @@ export const sightings = app.table("sightings", {
   facts: jsonb().$type<Facts>().notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+export const productSearches = app.table("product_searches", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  itemId: uuid("item_id"),
+  query: text().notNull(),
+  options: text().notNull(),
+  candidates: jsonb().$type<Candidate[]>().notNull(),
+  comparedWith: text("compared_with"),
+  rejected: boolean().notNull().default(false),
+  createdAt: ts("created_at").notNull().default(sql`clock_timestamp()`),
+});
 export const forecasts = app.table("forecasts", {
   userId: text("user_id").primaryKey(),
   latitude: doublePrecision().notNull(),
@@ -254,6 +266,9 @@ export const aiSettings = app.table("ai_settings", {
   textModel: text("text_model").notNull().default(""),
   keyLast4: text("key_last4"),
   rerankEnabled: boolean("rerank_enabled").notNull().default(false),
+  productSearch: boolean("product_search").notNull().default(true),
+  searchUsed: boolean("search_used").notNull().default(false),
+  searchCountry: text("search_country").notNull().default("DE"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 export const aiCredentials = app.table("ai_credentials", {

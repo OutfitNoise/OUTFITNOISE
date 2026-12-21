@@ -6,17 +6,21 @@ import { Button, Field, Input, Message, Select, Toggle } from "@/components/ui";
 import { AI_ERROR_MESSAGES, type AiErrorCode } from "@/lib/ai/errors";
 import type { PublicAiSettings } from "@/lib/ai/credentials";
 import type { ProviderOffer } from "@/lib/ai/client";
+import { searchDialect } from "@/lib/ai/search-dialect";
+import { COUNTRIES } from "@/lib/domain/product-search";
 
 const PRESETS = [
   ["OpenAI", "https://api.openai.com/v1"], ["OpenRouter", "https://openrouter.ai/api/v1"], ["Groq", "https://api.groq.com/openai/v1"],
   ["Mistral", "https://api.mistral.ai/v1"], ["Ollama", "http://ollama:11434/v1"], ["LM Studio", "http://lmstudio:1234/v1"],
 ] as const;
 const OFFLINE = { ok: false as const, text: "Keine Verbindung zum Server." };
+type Country = (typeof COUNTRIES)[number][0];
+const searchOf = (s: PublicAiSettings | null) => ({ productSearch: s?.productSearch ?? true, searchUsed: s?.searchUsed ?? false, searchCountry: (s?.searchCountry ?? "DE") as Country });
 type Note = { tone: "ok" | "error"; text: string };
 
-export function AiSection({ settings, offer, tokens }: { settings: PublicAiSettings | null; offer: ProviderOffer | null; tokens: { input: number; output: number } }) {
+export function AiSection({ settings, offer, tokens }: { settings: PublicAiSettings | null; offer: ProviderOffer | null; tokens: { input: number; output: number; searches: number } }) {
   const router = useRouter();
-  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", rerankEnabled: settings?.rerankEnabled ?? false });
+  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", rerankEnabled: settings?.rerankEnabled ?? false, ...searchOf(settings) });
   const [apiKey, setApiKey] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -28,7 +32,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
     const result = await saveAiAction({ ...draft, ...(apiKey ? { apiKey } : {}) }).catch(() => OFFLINE);
     if (!result.ok) { setNotes([{ tone: "error", text: result.text }]); return false; }
     setApiKey("");
-    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, rerankEnabled: result.value.rerankEnabled });
+    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, rerankEnabled: result.value.rerankEnabled, ...searchOf(result.value) });
     router.refresh();
     return true;
   }
@@ -78,13 +82,24 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       <Field label="Modell für Bilder"><Input list="modelle" autoComplete="off" value={draft.visionModel} onChange={(e) => setDraft({ ...draft, visionModel: e.target.value })} /></Field>
       <Field label="Modell für Text" hint="Darf dasselbe sein."><Input list="modelle" autoComplete="off" value={draft.textModel} onChange={(e) => setDraft({ ...draft, textModel: e.target.value })} /></Field>
       <Toggle label="Zusätzliche Outfit-Ideen" hint="Schickt Merkmale passender Teile, dein Stilprofil, deine Memory-Einträge und den Anlass an den Anbieter. Keine Fotos, keinen Ort. Die Idee kommt dazu und ersetzt keinen Vorschlag." checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
+      <fieldset className="space-y-3 border-t border-line pt-5">
+        <legend className="float-left mb-2 w-full"><h3>Produkte online suchen</h3></legend>
+        <p className="clear-both text-small text-muted">Findet die Produktseite zu Kleidung, die du schon hast. Jede Suche startest du selbst. {!draft.baseUrl || searchDialect(draft.baseUrl) ? "Web-Suchen berechnet dein Anbieter zusätzlich zu den Tokens." : "Dieser Anbieter bietet keine Web-Suche, die OUTFITNOISE nutzen kann. Das geht mit OpenAI und OpenRouter. Shop-Links gehen immer."}</p>
+        <Toggle label="Online-Suche anbieten" hint="In die Suche gehen nur die Worte, die du dort siehst und ändern kannst." checked={draft.productSearch} onChange={(productSearch) => setDraft({ ...draft, productSearch })} />
+        {draft.productSearch && (
+          <>
+            <Toggle label="Gebrauchte Angebote einbeziehen" hint="Hilft bei alten Teilen, die kein Shop mehr führt." checked={draft.searchUsed} onChange={(searchUsed) => setDraft({ ...draft, searchUsed })} />
+            <Field label="Suchen in"><Select value={draft.searchCountry} onChange={(e) => setDraft({ ...draft, searchCountry: e.target.value as Country })}>{COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</Select></Field>
+          </>
+        )}
+      </fieldset>
       <div className="flex flex-wrap gap-3">
         <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save")}>Speichern</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "models"} onClick={() => run("models", loadModels)}>Modelle laden</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>Verbindung testen</Button>
-        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", rerankEnabled: false }); setNotes([{ tone: "ok", text: "Anbieter und Key sind gelöscht." }]); router.refresh(); }}>Entfernen</Button>}
+        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", rerankEnabled: false, ...searchOf(null) }); setNotes([{ tone: "ok", text: "Anbieter und Key sind gelöscht." }]); router.refresh(); }}>Entfernen</Button>}
       </div>
-      {tokens.input + tokens.output > 0 && <p className="text-small text-muted">Verbraucht in den letzten 30 Tagen, wie dein Anbieter es gemeldet hat: {tokens.input.toLocaleString("de-DE")} Tokens gesendet, {tokens.output.toLocaleString("de-DE")} empfangen. Was das kostet, steht bei deinem Anbieter.</p>}
+      {tokens.input + tokens.output > 0 && <p className="text-small text-muted">Verbraucht in den letzten 30 Tagen, wie dein Anbieter es gemeldet hat: {tokens.input.toLocaleString("de-DE")} Tokens gesendet, {tokens.output.toLocaleString("de-DE")} empfangen{tokens.searches > 0 && `, ${tokens.searches.toLocaleString("de-DE")} Web-Suchen`}. Was das kostet, steht bei deinem Anbieter.</p>}
       <div aria-live="polite">{notes.map((n) => <Message key={n.text} tone={n.tone}>{n.text}</Message>)}</div>
     </section>
   );
