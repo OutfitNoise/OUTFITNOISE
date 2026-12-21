@@ -44,7 +44,7 @@ const Tile = memo(function Tile({ item, selected, onOpen }: { item: WardrobeItem
   );
 });
 
-export function WardrobeScreen({ owner, items, receiver, canSearch }: { canSearch: boolean; owner: string; items: WardrobeItem[]; /** Host of the AI provider that looks at photos. */ receiver: string | null }) {
+export function WardrobeScreen({ owner, items, receiver, canSearch, canEdit }: { canSearch: boolean; canEdit: boolean; owner: string; items: WardrobeItem[]; /** Host of the AI provider that looks at photos. */ receiver: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const wide = useWide();
@@ -161,7 +161,7 @@ export function WardrobeScreen({ owner, items, receiver, canSearch }: { canSearc
 
       <aside aria-labelledby={open ? "teil-titel" : undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) close(); }}
         className={cn("bg-background lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-l lg:border-line", open ? "fixed inset-0 z-40 overflow-y-auto overscroll-contain lg:z-auto" : "hidden")} data-cover={open ? "" : undefined}>
-        {open && <ItemDetail key={open.id} item={open} items={items} canSearch={canSearch} hasAi={!!receiver} onClose={close} />}
+        {open && <ItemDetail key={open.id} item={open} items={items} canSearch={canSearch} canEdit={canEdit} hasAi={!!receiver} onClose={close} />}
       </aside>
 
       <Sheet open={filters} onOpenChange={setFilters} title="Filter" footer={<div className="flex flex-wrap gap-3"><Button size="tall" onClick={reset}>Zurücksetzen</Button><Button look="primary" size="tall" className="grow" onClick={() => setFilters(false)}>{shown.length === 1 ? "1 Teil zeigen" : `${shown.length} Teile zeigen`}</Button></div>}>

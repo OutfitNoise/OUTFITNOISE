@@ -20,7 +20,7 @@ type Note = { tone: "ok" | "error"; text: string };
 
 export function AiSection({ settings, offer, tokens }: { settings: PublicAiSettings | null; offer: ProviderOffer | null; tokens: { input: number; output: number; searches: number } }) {
   const router = useRouter();
-  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", rerankEnabled: settings?.rerankEnabled ?? false, ...searchOf(settings) });
+  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", imageModel: settings?.imageModel ?? "", rerankEnabled: settings?.rerankEnabled ?? false, ...searchOf(settings) });
   const [apiKey, setApiKey] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -32,7 +32,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
     const result = await saveAiAction({ ...draft, ...(apiKey ? { apiKey } : {}) }).catch(() => OFFLINE);
     if (!result.ok) { setNotes([{ tone: "error", text: result.text }]); return false; }
     setApiKey("");
-    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, rerankEnabled: result.value.rerankEnabled, ...searchOf(result.value) });
+    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, imageModel: result.value.imageModel, rerankEnabled: result.value.rerankEnabled, ...searchOf(result.value) });
     router.refresh();
     return true;
   }
@@ -81,6 +81,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       <datalist id="modelle">{models.map((m) => <option key={m} value={m} />)}</datalist>
       <Field label="Modell für Bilder"><Input list="modelle" autoComplete="off" value={draft.visionModel} onChange={(e) => setDraft({ ...draft, visionModel: e.target.value })} /></Field>
       <Field label="Modell für Text" hint="Darf dasselbe sein."><Input list="modelle" autoComplete="off" value={draft.textModel} onChange={(e) => setDraft({ ...draft, textModel: e.target.value })} /></Field>
+      {(!draft.baseUrl || searchDialect(draft.baseUrl) || draft.imageModel) && <Field label="Modell zum Freistellen" hint={`Freiwillig, nur mit OpenAI und OpenRouter. Entfernt Hintergründe, wenn du es an einem Teil verlangst. Es muss transparente Bilder erzeugen können, zum Beispiel ${searchDialect(draft.baseUrl) === "openrouter" ? "openai/gpt-image-2.6-flare" : "gpt-image-2.6-flare"}. Kostet pro Bild. Leer: keine KI bearbeitet deine Bilder.`}><Input list="modelle" autoComplete="off" value={draft.imageModel} onChange={(e) => setDraft({ ...draft, imageModel: e.target.value })} /></Field>}
       <Toggle label="Zusätzliche Outfit-Ideen" hint="Schickt Merkmale passender Teile, dein Stilprofil, deine Memory-Einträge und den Anlass an den Anbieter. Keine Fotos, keinen Ort. Die Idee kommt dazu und ersetzt keinen Vorschlag." checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
       <fieldset className="space-y-3 border-t border-line pt-5">
         <legend className="float-left mb-2 w-full"><h3>Produkte online suchen</h3></legend>
@@ -97,7 +98,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
         <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save")}>Speichern</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "models"} onClick={() => run("models", loadModels)}>Modelle laden</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>Verbindung testen</Button>
-        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", rerankEnabled: false, ...searchOf(null) }); setNotes([{ tone: "ok", text: "Anbieter und Key sind gelöscht." }]); router.refresh(); }}>Entfernen</Button>}
+        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", imageModel: "", rerankEnabled: false, ...searchOf(null) }); setNotes([{ tone: "ok", text: "Anbieter und Key sind gelöscht." }]); router.refresh(); }}>Entfernen</Button>}
       </div>
       {tokens.input + tokens.output > 0 && <p className="text-small text-muted">Verbraucht in den letzten 30 Tagen, wie dein Anbieter es gemeldet hat: {tokens.input.toLocaleString("de-DE")} Tokens gesendet, {tokens.output.toLocaleString("de-DE")} empfangen{tokens.searches > 0 && `, ${tokens.searches.toLocaleString("de-DE")} Web-Suchen`}. Was das kostet, steht bei deinem Anbieter.</p>}
       <div aria-live="polite">{notes.map((n) => <Message key={n.text} tone={n.tone}>{n.text}</Message>)}</div>

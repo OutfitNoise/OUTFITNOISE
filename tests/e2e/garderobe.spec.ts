@@ -628,9 +628,25 @@ test("an online search offers results, compares them, and only the person choose
   await a.getByRole("button", { name: "Senden und Teile finden" }).click();
   const pullover = a.getByRole("group", { name: "Strickpullover, offwhite", exact: true });
   await pullover.getByText("Neu", { exact: true }).click({ timeout: 30_000 });
-  await pullover.getByRole("button", { name: "Online suchen" }).click();
+  const sneaker = a.getByRole("group", { name: "Sneaker, rot", exact: true });
+  await expect(a.getByRole("button", { name: /neue Teile online suchen/ })).toHaveCount(0);
+  await sneaker.getByText("Neu", { exact: true }).click();
+  // One action for all new garments. It says how many and what it may cost, and undecided ones are left out.
+  const [searches, comparisons] = [asked.length, compared];
+  await expect(a.getByText(/^Höchstens 6 Web-Suchen und 2 Bildvergleiche/)).toBeVisible();
+  await a.getByRole("button", { name: "2 neue Teile online suchen" }).scrollIntoViewIfNeeded();
+  await a.screenshot({ path: ".data/e2e/group-search.png" });
+  await a.getByRole("button", { name: "2 neue Teile online suchen" }).click();
+  await expect(sneaker.getByRole("button", { name: "3 Treffer ansehen" })).toBeVisible();
+  await expect(pullover.getByRole("button", { name: "3 Treffer ansehen" })).toBeVisible();
+  expect([asked.length - searches, compared - comparisons]).toEqual([2, 2]);
+  expect(asked.slice(-2).map((q) => q.query).sort()).toEqual([expect.stringContaining("Laufgut Sneaker"), expect.stringContaining("Strickpullover offwhite")]);
+  await a.screenshot({ path: ".data/e2e/group-search-done.png" });
+  // The results outlive the closed sheet.
+  await a.getByRole("button", { name: "Schließen" }).click();
+  await a.getByRole("button", { name: /^Outfit-Foto: noch 3 Teile offen/ }).click();
+  await pullover.getByRole("button", { name: "3 Treffer ansehen" }).click();
   await expect(pullover.getByLabel("Wonach suchen?")).toHaveValue(/Strickpullover offwhite/);
-  await pullover.getByRole("region", { name: "Online-Suche" }).getByRole("button", { name: "Online suchen" }).click();
   await expect(pullover.getByText("3 Treffer.")).toBeVisible();
   expect(asked.at(-1)!.itemId).toBeNull();
   expect(sent).toContain('name="photo"');
@@ -655,6 +671,59 @@ test("an online search offers results, compares them, and only the person choose
   await expect(a.getByRole("link", { name: /Produkt online suchen/ })).toHaveCount(0);
   sql(`UPDATE app.ai_settings SET product_search = true, base_url = '${address}'`);
   for (const path of ["**/api/products/search", "**/api/products/compare", "**/api/shop"]) await a.unroute(path);
+});
+
+test("a background goes away without AI where it is even, and with AI only on request", async () => {
+  const png = await sharp({ create: { width: 600, height: 800, channels: 3, background: "#fdfdfd" } })
+    .composite([{ input: Buffer.from('<svg width="600" height="800"><path d="M180 180h240l110 90-50 90-60-40v310H180V320l-60 40-50-90z" fill="#1f4d3a"/><circle cx="300" cy="400" r="50" fill="#fdfdfd"/></svg>') }]).png().toBuffer();
+  const answer = await a.request.post("/api/items", { headers: { origin: new URL(a.url()).origin }, multipart: { uploadKey: crypto.randomUUID(), category: "top", photo: { name: "photo", mimeType: "image/png", buffer: png } } });
+  const { itemId } = await answer.json();
+  const variants = () => sql(`SELECT string_agg(v.variant || v.ai_edited, ',' ORDER BY v.variant) FROM app.media_variants v JOIN app.media m ON m.id = v.media_id WHERE m.item_id = '${itemId}'`);
+  sql(`UPDATE app.items SET name = 'Logopullover' WHERE id = '${itemId}'`);
+  await a.goto("/schrank");
+  await a.getByRole("button", { name: "Logopullover" }).click();
+  await a.getByRole("button", { name: "Hintergrund entfernen" }).click();
+  await expect(a.getByText("Nachher", { exact: true })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Freigestelltes Bild nehmen" })).toBeEnabled();
+  // No picture model is set up, so nothing offers one, and looking stores nothing.
+  await expect(a.getByRole("button", { name: /KI/ })).toHaveCount(0);
+  expect(variants()).toBe("cardfalse,fullfalse,thumbfalse");
+  await a.getByRole("heading", { name: "Hintergrund entfernen" }).scrollIntoViewIfNeeded();
+  await a.waitForTimeout(350);
+  expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await a.screenshot({ path: ".data/e2e/cutout.png" });
+  await a.setViewportSize({ width: 1440, height: 900 });
+  await a.screenshot({ path: ".data/e2e/cutout-1440.png" });
+  await a.setViewportSize({ width: 390, height: 844 });
+  await a.getByRole("button", { name: "Freigestelltes Bild nehmen" }).click();
+  await expect(a.getByText("Das freigestellte Bild ist gespeichert.")).toBeVisible();
+  expect(variants()).toBe("cardfalse,cutoutfalse,fullfalse,thumbfalse");
+  await a.getByRole("button", { name: "Originalfoto zeigen" }).click();
+  await expect(a.getByText("Du siehst wieder dein Foto.")).toBeVisible();
+  expect(variants()).toBe("cardfalse,fullfalse,thumbfalse");
+
+  // With a picture model: a second button, a warning, and a mark on the result.
+  const address = sql("SELECT base_url FROM app.ai_settings");
+  sql("UPDATE app.ai_settings SET base_url = 'https://api.openai.com/v1', image_model = 'bild'");
+  await a.reload();
+  await a.getByRole("button", { name: "Hintergrund entfernen" }).click();
+  await expect(a.getByRole("button", { name: "Freigestelltes Bild nehmen" })).toBeEnabled();
+  const cut = (await sharp({ create: { width: 200, height: 260, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: { create: { width: 120, height: 180, channels: 4, background: "#1f4d3a" } } }]).webp().toBuffer()).toString("base64");
+  let fail = true;
+  await a.route("**/cutout?ki=1", (route) => (fail ? route.fulfill({ status: 502, json: { error: "Dieses Modell stellt keine Bilder frei." } }) : route.fulfill({ json: { mediaId: sql(`SELECT id FROM app.media WHERE item_id = '${itemId}'`), picture: cut, aspect: 200 / 260 } })));
+  await a.getByRole("button", { name: "Mit KI freistellen" }).click();
+  await expect(a.getByRole("region", { name: "Hintergrund entfernen" }).getByRole("alert")).toContainText("stellt keine Bilder frei");
+  await expect(a.getByRole("button", { name: "Freigestelltes Bild nehmen" })).toBeEnabled();
+  fail = false;
+  await a.getByRole("button", { name: "Mit KI freistellen" }).click();
+  await expect(a.getByText("Nachher, von KI bearbeitet")).toBeVisible();
+  await a.screenshot({ path: ".data/e2e/cutout-ai.png" });
+  await a.getByRole("button", { name: "Freigestelltes Bild nehmen" }).click();
+  await expect(a.getByText(/^Hintergrund von einer KI entfernt/)).toBeVisible();
+  expect(variants()).toBe("cardfalse,cutouttrue,fullfalse,thumbfalse");
+  await a.unroute("**/cutout?ki=1");
+  sql(`UPDATE app.ai_settings SET base_url = '${address}', image_model = ''`);
+  sql(`DELETE FROM app.items WHERE id = '${itemId}'`);
 });
 
 test("a rating checks the wardrobe, keeps what the person answers and knows the garment next time", async () => {

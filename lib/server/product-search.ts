@@ -5,6 +5,7 @@ import { addressPolicy, type AddressPolicy } from "@/lib/ai/address-policy";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
 import { comparisonSheet } from "@/lib/ai/image";
+import { consumeAiLimit } from "@/lib/ai/limits";
 import { findProducts, judgeProducts } from "@/lib/ai/tasks";
 import { items, productSearches } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
@@ -20,12 +21,14 @@ export type CandidateView = Omit<Candidate, "imageUrl"> & { host: string; /** Sm
 export type SearchResult = { id: string; candidates: CandidateView[] };
 
 const KEEP_DAYS = 90;
-const PARALLEL = 4;
+/** Pages may wait side by side; decoding pictures needs memory. */
+const PAGES = 4;
+const PICTURES = 2;
 const publicOnly = addressPolicy([]);
 
-async function inGroups<T, R>(list: T[], work: (entry: T) => Promise<R>): Promise<R[]> {
+async function inGroups<T, R>(list: T[], size: number, work: (entry: T) => Promise<R>): Promise<R[]> {
   const done: R[] = [];
-  for (let i = 0; i < list.length; i += PARALLEL) done.push(...(await Promise.all(list.slice(i, i + PARALLEL).map(work))));
+  for (let i = 0; i < list.length; i += size) done.push(...(await Promise.all(list.slice(i, i + size).map(work))));
   return done;
 }
 const picturesOf = async (candidate: Candidate, policy: AddressPolicy) => (candidate.imageUrl ? fetchPictures(candidate.imageUrl, policy) : null);
@@ -51,7 +54,7 @@ async function search(userId: string, input: { query: string; country: string; u
     const key = url && pageKey(url).page;
     if (key && !wanted.has(key) && !input.without.includes(key)) wanted.set(key, { ...product, url: withoutTracking(url) });
   }
-  const found = await inGroups([...wanted].slice(0, SEARCH_LIMITS.read), async ([key, hit]): Promise<Candidate | null> => {
+  const found = await inGroups([...wanted].slice(0, SEARCH_LIMITS.read), PAGES, async ([key, hit]): Promise<Candidate | null> => {
     const open = { match: null, reason: null } as const;
     try {
       const shop = await readShop(hit.url, null, policy);
@@ -86,6 +89,8 @@ export async function searchProducts(userId: string, { query, itemId }: { query:
     return { ai, options, again, without: [...new Set(refused.map((c) => pageKey(c.url).page))].slice(0, 30) };
   });
   if (!start) return null;
+  // Also for a stored result: its pictures are fetched again.
+  await consumeAiLimit(userId, "pictures");
   const { ai, options, again, without } = start;
   const candidates = again?.candidates ?? (await search(userId, { query: words, country: ai.searchCountry, used: ai.searchUsed, without }, policy));
   const id = again?.id ?? (await runAsUser(userId, async (tx) => {
@@ -95,18 +100,21 @@ export async function searchProducts(userId: string, { query, itemId }: { query:
     const [row] = await tx.insert(productSearches).values({ userId, itemId: kept, query: words, options, candidates }).returning({ id: productSearches.id });
     return row.id;
   }));
-  return { id, candidates: await inGroups(ranked(candidates), (c) => view(c, policy)) };
+  return { id, candidates: await inGroups(ranked(candidates), PICTURES, (c) => view(c, policy)) };
 }
 
 /** Puts the pictures of the best results next to the person's photo. One request, and none when this photo was compared before. Null: no such search. */
-export async function compareProducts(userId: string, searchId: string, photo: { data: Buffer; crop: Crop | null }, policy: AddressPolicy = publicOnly): Promise<Pick<Candidate, "url" | "match" | "reason">[] | null> {
+export async function compareProducts(userId: string, searchId: string, loadPhoto: () => Promise<{ data: Buffer; crop: Crop | null } | null>, policy: AddressPolicy = publicOnly): Promise<Pick<Candidate, "url" | "match" | "reason">[] | null> {
   const [row] = await runAsUser(userId, (tx) => tx.select().from(productSearches).where(eq(productSearches.id, searchId)));
   if (!row) return null;
   const answer = (list: Candidate[]) => list.map(({ url, match, reason }) => ({ url, match, reason }));
+  await consumeAiLimit(userId, "pictures");
+  const photo = await loadPhoto();
+  if (!photo) return null;
   const print = createHash("sha256").update(photo.data).update(JSON.stringify(photo.crop)).digest("hex");
   if (row.comparedWith === print) return answer(row.candidates);
   const shown: { url: string; data: Buffer }[] = [];
-  await inGroups(row.candidates.filter((c) => c.imageUrl).slice(0, SEARCH_LIMITS.compared), async (candidate) => {
+  await inGroups(row.candidates.filter((c) => c.imageUrl).slice(0, SEARCH_LIMITS.compared), PICTURES, async (candidate) => {
     const data = (await picturesOf(candidate, policy))?.find((p) => p.variant === "card")?.data;
     if (data) shown.push({ url: candidate.url, data });
   });

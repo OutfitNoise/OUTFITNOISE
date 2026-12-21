@@ -26,7 +26,7 @@ beforeEach(() => mock.setMode("ok"));
 
 const context = { weather: null, wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [] };
 const client = (apiKey: string | null = SECRET) =>
-  createAiClient({ baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", apiKey }, openPolicy);
+  createAiClient({ baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", apiKey }, openPolicy);
 const analyze = () =>
   generateStructured({ client: client(), kind: "vision", prompt: analysisPrompt(), image, schema: itemAnalysisSchema });
 const rate = (timeoutMs?: number) =>
@@ -104,7 +104,7 @@ describe("generateStructured", () => {
   });
 
   it("refuses a model the user left empty", () => {
-    const textOnly = createAiClient({ baseUrl: mock.baseUrl, visionModel: "", textModel: "t", apiKey: null }, openPolicy);
+    const textOnly = createAiClient({ baseUrl: mock.baseUrl, visionModel: "", textModel: "t", imageModel: "", apiKey: null }, openPolicy);
     expect(() => textOnly.model("vision")).toThrow(AI_ERROR_MESSAGES.not_configured);
   });
 });

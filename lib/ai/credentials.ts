@@ -11,6 +11,8 @@ export type PublicAiSettings = {
   baseUrl: string;
   visionModel: string;
   textModel: string;
+  /** Removes backgrounds. Empty: never. */
+  imageModel: string;
   hasKey: boolean;
   keyLast4: string | null;
   rerankEnabled: boolean;
@@ -22,13 +24,15 @@ export type AiSettingsInput = {
   baseUrl: string;
   visionModel: string;
   textModel: string;
+  /** Removes backgrounds. Empty: never. */
+  imageModel: string;
   rerankEnabled: boolean;
   /** undefined keeps the stored key (only while the address stays the same), null removes it. */
   apiKey?: string | null;
 } & SearchSettings;
 
 /** Settings plus the decrypted key. Never leaves the server and never goes into a log or an error. */
-export type ProviderAccess = { baseUrl: string; visionModel: string; textModel: string; apiKey: string | null };
+export type ProviderAccess = { baseUrl: string; visionModel: string; textModel: string; imageModel: string; apiKey: string | null };
 
 /** Short keys would give away too much of themselves. */
 const MIN_LENGTH_FOR_LAST4 = 12;
@@ -41,6 +45,7 @@ export async function readAiSettings(tx: Tx, userId: string): Promise<PublicAiSe
       baseUrl: aiSettings.baseUrl,
       visionModel: aiSettings.visionModel,
       textModel: aiSettings.textModel,
+      imageModel: aiSettings.imageModel,
       hasKey: sql<boolean>`${aiCredentials.userId} IS NOT NULL`,
       keyLast4: aiSettings.keyLast4,
       rerankEnabled: aiSettings.rerankEnabled,
@@ -65,6 +70,7 @@ export async function saveAiSettings(tx: Tx, userId: string, input: AiSettingsIn
     baseUrl: assertProviderUrl(input.baseUrl),
     visionModel: input.visionModel.trim().slice(0, 200),
     textModel: input.textModel.trim().slice(0, 200),
+    imageModel: input.imageModel.trim().slice(0, 200),
     rerankEnabled: input.rerankEnabled,
     productSearch: input.productSearch,
     searchUsed: input.searchUsed,
@@ -111,9 +117,9 @@ async function storeKey(tx: Tx, userId: string, baseUrl: string, apiKey: string)
 export async function loadProviderAccess(tx: Tx, userId: string): Promise<ProviderAccess | null> {
   const settings = await readAiSettings(tx, userId);
   if (!settings) return null;
-  const { baseUrl, visionModel, textModel } = settings;
+  const { baseUrl, visionModel, textModel, imageModel } = settings;
   const [row] = await tx.select().from(aiCredentials).where(eq(aiCredentials.userId, userId));
-  if (!row) return { baseUrl, visionModel, textModel, apiKey: null };
+  if (!row) return { baseUrl, visionModel, textModel, imageModel, apiKey: null };
 
   const { current, keys } = env().aiKeys;
   let apiKey: string;
@@ -131,5 +137,5 @@ export async function loadProviderAccess(tx: Tx, userId: string): Promise<Provid
       .set(sealKey(userId, baseUrl, apiKey))
       .where(and(eq(aiCredentials.userId, userId), eq(aiCredentials.iv, row.iv)));
   }
-  return { baseUrl, visionModel, textModel, apiKey };
+  return { baseUrl, visionModel, textModel, imageModel, apiKey };
 }

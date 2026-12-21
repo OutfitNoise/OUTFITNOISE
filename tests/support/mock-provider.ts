@@ -153,6 +153,7 @@ export async function startMockProvider(options: { port?: number; host?: string;
   let requests: MockRequest[] = [];
   let completions = 0;
   let search: { output: unknown[]; usage?: object } = { output: [] };
+  let picture: Buffer | null = null;
   const closing = new AbortController();
 
   const json = (response: ServerResponse, status: number, value: unknown) => {
@@ -207,6 +208,10 @@ export async function startMockProvider(options: { port?: number; host?: string;
       if (mode === "images_unsupported" && raw.includes("search_content_types")) return refuse(response, 400, "Image results are not supported.");
       return json(response, 200, { status: "completed", usage: { input_tokens: 900, output_tokens: 50 }, ...search });
     }
+    if (path.endsWith("/images/edits") || path.endsWith("/images")) {
+      if (!picture) return refuse(response, 400, "Transparent background is not supported for this model.");
+      return json(response, 200, { created: 0, data: [{ b64_json: picture.toString("base64") }], usage: { input_tokens: 300, output_tokens: 1000 } });
+    }
     if (!path.endsWith("/chat/completions")) return refuse(response, 404, "Not found");
     if (mode === "images_unsupported" && hasImage) return refuse(response, 400, "This model does not support image input.");
     if (mode === "no_json_schema" && responseFormat) return refuse(response, 400, "response_format is not supported by this model");
@@ -239,6 +244,10 @@ export async function startMockProvider(options: { port?: number; host?: string;
     /** What `/responses` answers. */
     setSearch(next: typeof search) {
       search = next;
+    },
+    /** The edited picture. Null: the model cannot do it. */
+    setPicture(next: Buffer | null) {
+      picture = next;
     },
     setMode(next: MockMode) {
       mode = next;

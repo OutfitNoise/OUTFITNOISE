@@ -89,11 +89,11 @@ describe("compareProducts", () => {
   it("compares one photo once, puts the best first and drops what is something else", async () => {
     const { id } = (await search())!;
     vi.mocked(judgeProducts).mockResolvedValue([{ number: 2, match: "same", reason: "Gleicher Rückenprint." }, { number: 1, match: "different", reason: "Anderer Schnitt." }, { number: 9, match: "same", reason: "Gibt es nicht." }]);
-    const verdicts = await compareProducts(a, id, await sentPhoto(photo));
+    const verdicts = await compareProducts(a, id, () => sentPhoto(photo));
     expect(verdicts!.map((v) => v.match).sort()).toEqual(["different", "same", null].sort());
-    await compareProducts(a, id, await sentPhoto(photo));
+    await compareProducts(a, id, () => sentPhoto(photo));
     expect(judgeProducts).toHaveBeenCalledTimes(1);
-    await compareProducts(a, id, await sentPhoto(other));
+    await compareProducts(a, id, () => sentPhoto(other));
     expect(judgeProducts).toHaveBeenCalledTimes(2);
     const again = (await search())!;
     expect(again.candidates).toHaveLength(2);
@@ -101,8 +101,8 @@ describe("compareProducts", () => {
   });
   it("knows neither searches nor photos of other people", async () => {
     const { id } = (await search())!;
-    expect(await compareProducts(b, id, await sentPhoto(photo))).toBeNull();
-    expect(await compareProducts(a, randomUUID(), await sentPhoto(photo))).toBeNull();
+    expect(await compareProducts(b, id, () => sentPhoto(photo))).toBeNull();
+    expect(await compareProducts(a, randomUUID(), () => sentPhoto(photo))).toBeNull();
     expect(await itemPhoto(b, await createTestItem(a, {}))).toBeNull();
     expect(judgeProducts).not.toHaveBeenCalled();
   });

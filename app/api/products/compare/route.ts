@@ -17,11 +17,10 @@ export async function POST(request: Request) {
   const input = fields.safeParse({ searchId: upload.form.get("searchId"), itemId: upload.form.get("itemId") }).data;
   if (!input) return problem(400, "Die Anfrage ist unvollständig angekommen. Versuch es noch einmal.");
   try {
-    const photo = upload.photo ? await sentPhoto(upload.photo) : input.itemId ? await itemPhoto(user.id, input.itemId) : null;
-    if (!photo) return problem(404, "Zu diesem Teil gibt es kein Foto.");
-    const candidates = await compareProducts(user.id, input.searchId, photo);
-    return candidates ? Response.json({ candidates }, { headers: { "Cache-Control": "no-store" } }) : problem(404, "Diese Suche gibt es nicht mehr.");
+    const { photo } = upload;
+    const candidates = await compareProducts(user.id, input.searchId, async () => (photo ? sentPhoto(photo) : input.itemId ? itemPhoto(user.id, input.itemId) : null));
+    return candidates ? Response.json({ candidates }, { headers: { "Cache-Control": "no-store" } }) : problem(404, "Diese Suche oder das Foto dazu gibt es nicht mehr.");
   } catch (error) {
-    return error instanceof AiError ? problem(502, error.message) : uploadProblem(error);
+    return error instanceof AiError ? problem(error.code === "limit_reached" ? 429 : 502, error.message) : uploadProblem(error);
   }
 }

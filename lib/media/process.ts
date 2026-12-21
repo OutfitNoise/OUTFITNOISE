@@ -38,16 +38,18 @@ export async function processPhoto(upload: Buffer): Promise<Picture[]> {
   }
 }
 
-/** Takes the answer of the optional background service. Null when it removed nothing or everything. */
+/** Takes a picture with a transparent background. Null when it removed nothing or everything. */
 export async function processCutout(png: Buffer): Promise<Picture | null> {
   try {
     const source = sharp(png, { limitInputPixels: MAX_PIXELS });
     const { hasAlpha } = await source.metadata();
     if (!hasAlpha) return null;
-    const alpha = (await source.clone().extractChannel("alpha").stats()).channels[0].mean / 255;
-    if (alpha < 0.03 || alpha > 0.97) return null;
+    // stats() looks at the file, not at steps chained before it; alpha is the last channel.
+    const alpha = (await source.stats()).channels.at(-1)!;
+    // A trimmed square bag is almost solid, so any see-through part counts.
+    if (alpha.mean < 255 * 0.03 || alpha.min > 250) return null;
     const trimmed = await source.clone().trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 8 }).png().toBuffer();
-    return await encode(sharp(trimmed), "cutout", 800);
+    return await encode(sharp(trimmed), "cutout", 1200);
   } catch {
     return null;
   }

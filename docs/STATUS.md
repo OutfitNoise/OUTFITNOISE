@@ -138,7 +138,20 @@ Migration `0009_product_search`.
 | Bildvergleich in Worten statt Prozenten, keine automatische Auswahl | erreicht, Treffsicherheit **noch ungeprüft** |
 | Kosten begrenzen | erreicht: höchstens 3 Suchen pro Klick, Limit pro Stunde und Tag, dieselbe Suche eine Woche gespeichert, Zähler |
 | „Keiner davon“ | erreicht: abgelehnte Seiten kommen für das Teil nicht wieder |
-| Gruppensuche für alle Teile, Freistellen durch KI | nicht gebaut |
+
+## Smart Product Discovery, Phase 3
+
+Migration `0010_cutouts`.
+
+| Ziel | Stand |
+| --- | --- |
+| Alle neuen Teile eines Outfit-Fotos mit einer Aktion suchen | erreicht: Zahl und Höchstkosten vorher, eigener Stand je Teil, anhaltbar, läuft bei geschlossenem Blatt weiter |
+| Freistellen ohne KI bei einfarbigem Hintergrund | erreicht. Weiße Teile vor Weiß gelingen nicht sicher; die Vorschau zeigt es |
+| Freistellen mit KI | erreicht nach Anbieterdoku gegen einen Nachbau. Mit echtem Modell, Kosten und Bildtreue **noch ungeprüft** |
+| Vorher-Nachher, Original bleibt, KI-Bild gekennzeichnet | erreicht |
+| Freistellen schon beim Import | nicht gebaut, geht danach am gespeicherten Teil |
+| Fehler behoben: Die Prüfung auf Transparenz las den Rotkanal | erreicht, mit Test |
+| Limit greift vor dem Laden fremder Bilder | erreicht (Hinweis aus der Sicherheitsprüfung) |
 
 ## Offen
 
@@ -148,6 +161,6 @@ Migration `0009_product_search`.
 - Versand über einen echten SMTP-Server
 - Erkennungsqualität echter Fotos, auch wie genau die Ausschnitte bei Outfit-Fotos sitzen: bisher nur mit nachgebauter KI geprüft
 - Nicht jeder Shop gibt seine Produktseite heraus. Zwei echte Produktseiten wurden gelesen, eine Shop-Seite antwortete nicht
-- Freistellen über `BG_REMOVAL_URL`: nicht gebaut, laut Vorgabe optional
+- `BG_REMOVAL_URL`: eigener Freistelldienst nicht gebaut, laut Vorgabe optional
 - Bei 320 px Breite verdeckt das Tauschfeld einen Teil der Schuhe
 - Alte Fotos werden beim Schlüsselwechsel nicht umgeschlüsselt

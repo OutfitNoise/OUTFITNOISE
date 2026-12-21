@@ -264,6 +264,7 @@ export const aiSettings = app.table("ai_settings", {
   baseUrl: text("base_url").notNull(),
   visionModel: text("vision_model").notNull().default(""),
   textModel: text("text_model").notNull().default(""),
+  imageModel: text("image_model").notNull().default(""),
   keyLast4: text("key_last4"),
   rerankEnabled: boolean("rerank_enabled").notNull().default(false),
   productSearch: boolean("product_search").notNull().default(true),
@@ -325,6 +326,7 @@ export const mediaVariants = app.table("media_variants", {
   bytes: integer().notNull(),
   width: integer().notNull(),
   height: integer().notNull(),
+  aiEdited: boolean("ai_edited").notNull().default(false),
   keyVersion: integer("key_version").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.mediaId, t.variant] })]);

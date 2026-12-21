@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { ScannedGarment } from "@/lib/ai/schemas";
 import type { Crop, ItemCategory } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
+import type { SearchState } from "./product-search";
 import type { ShopFacts } from "./shop-product";
 
 export type Picture = { file: Blob; url: string; aspect: number };
@@ -14,6 +15,7 @@ export type Piece = {
   index: number; ownedId: string | null; hint?: string;
   category: ItemCategory | null; layer: "base" | "mid"; subcategory: string; brand: string; link: string; crop: Crop;
   source: Source; shopPictures: Picture[]; /** The chosen one of them. */ shopPicture: Picture | null; ownPicture: Picture | null; shop: ShopFacts | null;
+  /** Online search for this garment. It goes on while the sheet is closed. */ search: SearchState | null;
   asking: boolean; note: { tone: "error" | "ok" | "warn"; text: string } | null;
   saving: "no" | "busy" | "done" | "failed"; error?: string;
 };
@@ -53,6 +55,7 @@ function createDraft(guarded: boolean) {
     change,
     patch: (key: string, part: Partial<Piece> | ((piece: Piece) => Partial<Piece>)) =>
       change({ pieces: draft.pieces?.map((p) => (p.key === key ? { ...p, ...(typeof part === "function" ? part(p) : part) } : p)) ?? null }),
+    piece: (key: string) => draft.pieces?.find((p) => p.key === key),
     discard() {
       urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
       commit(EMPTY);

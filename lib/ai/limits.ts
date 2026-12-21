@@ -12,6 +12,10 @@ export const AI_LIMITS = {
   compare: { hour: 20, day: 60 },
   /** Web searches cost extra at the provider. */
   search: { hour: 20, day: 60 },
+  /** Edited pictures cost more than anything else. */
+  cutout: { hour: 15, day: 40 },
+  /** No provider call: our server fetches and decodes pictures. */
+  pictures: { hour: 120, day: 500 },
   inspiration: { hour: 10, day: 30 },
   chat: { hour: 60, day: 250 },
   rerank: { hour: 60, day: 300 },

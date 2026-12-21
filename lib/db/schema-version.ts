@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0009_product_search";
+export const EXPECTED_SCHEMA_VERSION = "0010_cutouts";

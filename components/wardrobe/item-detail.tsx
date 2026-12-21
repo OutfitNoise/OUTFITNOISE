@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { changePlanAction } from "@/app/actions/day";
-import { analyzeItemAction, confirmItemAction, deleteItemAction, setAvailabilityAction, wearHistoryAction } from "@/app/actions/wardrobe";
+import { analyzeItemAction, confirmItemAction, deleteItemAction, removeCutoutAction, setAvailabilityAction, wearHistoryAction } from "@/app/actions/wardrobe";
 import { GarmentPicture } from "@/components/garment-picture";
 import { Button, buttonStyle, Choice, IconButton, Message } from "@/components/ui";
 import { ANALYSIS_ERROR_MESSAGES, type AnalysisErrorCode } from "@/lib/ai/errors";
@@ -14,6 +14,7 @@ import { searchWords } from "@/lib/domain/product-search";
 import type { Availability } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { CropEditor } from "./crop-editor";
+import { CutoutEditor } from "./cutout-editor";
 import { ItemForm } from "./item-form";
 import { LinkImport } from "./link-import";
 import { ProductSearch } from "./product-search";
@@ -22,10 +23,10 @@ import { euro } from "./shop-product";
 const AVAILABILITY = [{ value: "available", label: "Verfügbar" }, { value: "laundry", label: "In der Wäsche" }, { value: "lent", label: "Verliehen" }] as const;
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
-export function ItemDetail({ item, items, hasAi, canSearch, onClose }: { canSearch: boolean; item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
+export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: { canSearch: boolean; /** A picture model may remove backgrounds. */ canEdit: boolean; item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
   const router = useRouter();
   const label = garmentLabel(item);
-  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "search" | "delete">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "search" | "cutout" | "delete">("view");
   /** Page chosen in the online search. */
   const [chosen, setChosen] = useState<string>();
   const [history, setHistory] = useState<string[] | null>(null);
@@ -64,10 +65,17 @@ export function ItemDetail({ item, items, hasAi, canSearch, onClose }: { canSear
         <IconButton label="Zurück zum Closet" onClick={onClose} autoFocus><ArrowLeft aria-hidden className="size-6" /></IconButton>
         <h2 id="teil-titel" className="min-w-0 truncate text-sub">{label}</h2>
       </header>
-      {mode === "crop" ? <CropEditor item={item} label={label} onDone={() => { setMode("view"); router.refresh(); }} /> : (
+      {mode === "crop" ? <CropEditor item={item} label={label} onDone={() => { setMode("view"); router.refresh(); }} /> : mode === "cutout" ? null : (
         <div className="h-[min(26rem,52svh)] bg-tile p-4"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label }} large eager /></div>
       )}
       <div className="mt-4 space-y-5">
+        {mode === "cutout" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3"><h3>Hintergrund entfernen</h3><Button look="plain" onClick={() => setMode("view")}>Abbrechen</Button></div>
+            <CutoutEditor item={item} label={label} withAi={canEdit} onDone={() => { setMode("view"); setNote({ tone: "ok", text: "Das freigestellte Bild ist gespeichert." }); router.refresh(); }} />
+          </div>
+        )}
+        {item.aiCutout && <p className="text-small text-muted">Hintergrund von einer KI entfernt. Einzelheiten können abweichen.</p>}
         {(item.brand || item.detail) && <div>{item.brand && <p className="meta text-muted">{item.brand}</p>}{item.detail && <p>{item.detail}</p>}</div>}
 
         {item.shopUrl && <a href={item.shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 link">Im Shop ansehen ({new URL(item.shopUrl).hostname.replace(/^www\./, "")})<ExternalLink aria-hidden className="size-4" /></a>}
@@ -100,7 +108,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, onClose }: { canSear
             <div className="flex items-center justify-between gap-3"><h3>Online suchen</h3><Button look="plain" onClick={() => setMode("view")}>Abbrechen</Button></div>
             <ProductSearch words={searchWords(item)} itemId={item.id} onPick={(url) => { setChosen(url); setMode("shop"); }} />
           </section>
-        ) : (
+        ) : mode === "cutout" ? null : (
           <>
             <dl className="border-t border-line">
               {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{name}</dt><dd className="text-right text-small">{value}</dd></div>)}
@@ -118,6 +126,8 @@ export function ItemDetail({ item, items, hasAi, canSearch, onClose }: { canSear
               <Button onClick={() => { setNote(null); setChosen(undefined); setMode("shop"); }}>Daten vom Shop holen</Button>
               {canSearch && <Button onClick={() => { setNote(null); setMode("search"); }}>Online suchen</Button>}
               {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => setMode("crop")}>Ausschnitt anpassen</Button>}
+              {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => { setNote(null); setMode("cutout"); }}>Hintergrund entfernen</Button>}
+              {item.hasCutout && <Button busy={busy} onClick={() => attempt(() => removeCutoutAction(item.id), "Du siehst wieder dein Foto.")}>Originalfoto zeigen</Button>}
               {mode === "delete" ? (
                 <div role="alertdialog" aria-label="Teil löschen" className="w-full space-y-3">
                   <p>{label} mit Foto löschen? Auch Looks damit verschwinden. Das lässt sich nicht zurücknehmen.</p>

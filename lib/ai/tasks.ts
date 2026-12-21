@@ -3,9 +3,10 @@ import { getUserAiClient, type AiClient, type ModelKind } from "@/lib/ai/client"
 import { AiError, type AiErrorCode } from "@/lib/ai/errors";
 import { generatePlain, generateStructured, parseJson } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
+import { editPicture } from "@/lib/ai/image-edit";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
@@ -85,6 +86,17 @@ export async function judgeProducts(userId: string, input: { sheet: Buffer; cand
   await consumeAiLimit(userId, "compare");
   const { products } = await generateStructured({ client, kind: "vision", prompt: productMatchPrompt(input.candidates), image: input.sheet, schema: productVerdictSchema, timeoutMs: 80_000 });
   return products;
+}
+
+/** One garment without its background, as the model drew it. */
+export async function removeBackground(userId: string, photo: Buffer): Promise<Buffer> {
+  const client = await getUserAiClient(userId);
+  client.modelName("image");
+  const dialect = searchDialect(client.baseUrl);
+  if (!dialect) throw new AiError("edit_unsupported");
+  const image = await prepareImage(photo);
+  await consumeAiLimit(userId, "cutout");
+  return editPicture(client, dialect, CUTOUT_PROMPT, image);
 }
 
 /** The sheet stays in memory. Unchecked: callers pass the findings through checkedFindings. */

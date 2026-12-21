@@ -178,16 +178,24 @@ Findet die Produktseite zu einem Teil, das du schon hast: unter Neu, an einem vo
 - Dein Server öffnet jede gefundene Seite selbst. Was es nicht gibt, fällt weg. Sperrt ein Shop den Abruf, bleibt der Treffer nur, wenn das Suchwerkzeug die Seite genannt hat.
 - Gibt es ein Foto, vergleicht dein Bildmodell danach bis zu fünf Shopbilder damit. Das ist eine zweite Anfrage. Ausgewählt wird nichts von allein.
 - Kosten: bis zu drei Web-Suchen pro Klick. Sie kommen zu den Tokens dazu. Preise: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search). Dieselbe Suche zeigt eine Woche lang das gespeicherte Ergebnis. OUTFITNOISE erlaubt 20 Suchen pro Stunde und 60 pro Tag; die Zahl der letzten 30 Tage steht in den Einstellungen.
-- Eine Suche kann über eine Minute dauern. Ein Proxy vor dem Server sollte mindestens 150 Sekunden warten.
+- Eine Suche kann über eine Minute dauern. Ein Proxy vor dem Server sollte mindestens 180 Sekunden warten.
+
+Beim Outfit-Foto sucht „… neue Teile online suchen“ alle neuen Teile nacheinander, höchstens zwei zugleich. Vorher steht dort, wie viele Teile es sind und wie viele Web-Suchen es höchstens werden. Du kannst die Suche anhalten und schon speichern.
 
 Suchworte und Treffer liegen 90 Tage in deiner Datenbank, sind im Export enthalten und verschwinden mit dem Teil oder dem Konto. Abschalten: Einstellungen → „Online-Suche anbieten“.
+
+## Hintergrund entfernen
+
+An einem Teil mit Foto: „Hintergrund entfernen“. Einen einfarbigen Hintergrund, etwa auf Shopbildern, entfernt dein Server selbst, ohne KI und ohne Kosten. Bei anderen Fotos kann ein Bildmodell deines Anbieters helfen. Dafür trägst du in den Einstellungen ein „Modell zum Freistellen“ ein, das transparente Bilder erzeugt (nur OpenAI und OpenRouter). Ein solches Bild kostet deutlich mehr als eine Analyse und kann zwei Minuten dauern. OUTFITNOISE erlaubt 15 pro Stunde und 40 pro Tag.
+
+Du siehst vorher und nachher nebeneinander, gespeichert wird erst mit deinem Ja. Eine KI kann Einzelheiten verändern, deshalb sind solche Bilder gekennzeichnet. Dein Foto bleibt erhalten: „Originalfoto zeigen“ holt es zurück.
 
 ## Was dein Server verlassen kann
 
 | Empfänger | Was | Wann |
 | --- | --- | --- |
 | Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | nur mit gewähltem Ort |
-| Dein KI-Anbieter | Foto eines Teils, Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass, Suchworte und Region der Online-Suche. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
+| Dein KI-Anbieter | Foto eines Teils (auch zum Freistellen, wenn du es verlangst), Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass, Suchworte und Region der Online-Suche. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
 | Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst oder die eine Online-Suche gefunden hat. Der Shop sieht die Adresse deines Servers, nicht dich | nur wenn du die Seite lesen lässt oder online suchst |
 | Dein Mailserver | Adresse und Link | nur mit SMTP |
 

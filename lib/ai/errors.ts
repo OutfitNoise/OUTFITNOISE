@@ -15,6 +15,7 @@ export const AI_ERROR_MESSAGES = {
   invalid_output: "Die Antwort des Modells war nicht verwertbar. Versuch es erneut oder wähle ein anderes Modell.",
   provider_error: "Der Anbieter hat die Anfrage mit einem Fehler beendet. Versuch es später erneut.",
   search_unsupported: "Dieses Modell oder dieser Anbieter sucht nicht im Web. Das geht mit OpenAI oder OpenRouter und einem Textmodell, das Werkzeuge nutzen kann. Mit einem Shop-Link geht es auch so.",
+  edit_unsupported: "Dieses Modell stellt keine Bilder frei. Trage in den Einstellungen ein Bildmodell ein, das transparente Hintergründe kann.",
   limit_reached: "Das Limit für KI-Anfragen in OUTFITNOISE ist erreicht. Nach Ablauf der Stunde oder des Tages geht es weiter.",
 } as const;
 

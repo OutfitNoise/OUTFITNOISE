@@ -53,7 +53,40 @@ async function writeSealed(name: string, content: Buffer): Promise<void> {
   }
 }
 
+/** Also makes uploads of one person wait for each other, so that two of them cannot pass on the same old sum. */
+async function assertQuota(tx: Tx, userId: string, added: number): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+  const [{ used }] = await tx.select({ used: sql<string>`coalesce(sum(${mediaVariants.bytes}), 0)` }).from(mediaVariants);
+  if (Number(used) + added > env().mediaQuotaBytes) throw new StorageFullError();
+}
+
 export type MediaOwner = { itemId: string } | { ratingId: string };
+
+/**
+ * Adds one variant to a stored picture, replacing the one of the same kind. `allowed` runs in the same transaction and
+ * decides whether the picture still belongs where the person saw it.
+ */
+export async function addVariant(userId: string, mediaId: string, picture: Picture, aiEdited: boolean, allowed: (tx: Tx) => Promise<boolean>): Promise<boolean> {
+  const { current, keys } = env().mediaKeys;
+  const fileName = `${randomBytes(16).toString("hex")}.bin`;
+  const sealed = seal(keys.get(current)!, picture.data, binding(userId, mediaId, picture.variant, current));
+  let kept = false;
+  try {
+    await writeSealed(fileName, Buffer.concat([sealed.iv, sealed.authTag, sealed.ciphertext]));
+    kept = await runAsUser(userId, async (tx) => {
+      await assertQuota(tx, userId, picture.data.length);
+      if (!(await allowed(tx))) return false;
+      await tx.delete(mediaVariants).where(and(eq(mediaVariants.mediaId, mediaId), eq(mediaVariants.variant, picture.variant)));
+      await tx.insert(mediaVariants).values({
+        userId, mediaId, variant: picture.variant, fileName, mime: picture.mime, bytes: picture.data.length, width: picture.width, height: picture.height, aiEdited, keyVersion: current,
+      });
+      return true;
+    });
+    return kept;
+  } finally {
+    if (!kept) await remove(fileOf(fileName)).catch(() => {});
+  }
+}
 
 /**
  * Writes all files first, then lets `work` and the media rows commit together. When anything fails, the files go
@@ -73,10 +106,7 @@ export async function storePictures<T>(
       await writeSealed(file.fileName, Buffer.concat([sealed.iv, sealed.authTag, sealed.ciphertext]));
     }
     return await runAsUser(userId, async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
-      const [{ used }] = await tx.select({ used: sql<string>`coalesce(sum(${mediaVariants.bytes}), 0)` }).from(mediaVariants);
-      const added = files.reduce((n, f) => n + f.data.length, 0);
-      if (Number(used) + added > env().mediaQuotaBytes) throw new StorageFullError();
+      await assertQuota(tx, userId, files.reduce((n, f) => n + f.data.length, 0));
       const { owner, result } = await work(tx);
       if ("itemId" in owner) await tx.delete(media).where(eq(media.itemId, owner.itemId));
       await tx.insert(media).values({ id: mediaId, userId, ...owner });

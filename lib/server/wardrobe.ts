@@ -10,6 +10,8 @@ export type WardrobeItem = Garment &
     crop: Crop | null;
     mediaId: string | null;
     hasCutout: boolean;
+    /** The cutout was drawn by an AI. */
+    aiCutout: boolean;
     /** Width divided by height of the picture that is shown. */
     aspect: number | null;
     createdAt: string;
@@ -24,6 +26,7 @@ export async function loadWardrobe(tx: Tx): Promise<WardrobeItem[]> {
       i.price_cents AS "priceCents", i.analysis_status AS "analysisStatus", i.analysis_error AS "analysisError", i.version,
       i.created_at AS "createdAt", m.id AS "mediaId",
       EXISTS (SELECT 1 FROM app.media_variants v WHERE v.media_id = m.id AND v.variant = 'cutout') AS "hasCutout",
+      EXISTS (SELECT 1 FROM app.media_variants v WHERE v.media_id = m.id AND v.variant = 'cutout' AND v.ai_edited) AS "aiCutout",
       (SELECT v.width::float8 / v.height FROM app.media_variants v WHERE v.media_id = m.id AND v.variant IN ('card', 'cutout')
         ORDER BY v.variant = 'cutout' DESC LIMIT 1) AS aspect,
       coalesce(w.days, 0)::int AS "wearCount", w.last AS "lastWornOn"

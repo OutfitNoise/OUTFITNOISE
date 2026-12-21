@@ -10,14 +10,14 @@ import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES } from "@/lib/domain/labels";
 import { sameProduct } from "@/lib/domain/product";
 import { foundFacts, itemFacts, recognize } from "@/lib/domain/recognize";
-import { searchWords } from "@/lib/domain/product-search";
+import { SEARCH_LIMITS, searchWords } from "@/lib/domain/product-search";
 import { shopUrl } from "@/lib/domain/shop-url";
 import type { ItemCategory } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import type { ShopFinding } from "@/lib/shop/look-up";
 import { CropSliders, FULL } from "./crop-editor";
 import type { Draft, DraftStore, Picture, Piece, Source } from "./outfit-draft";
-import { ProductSearch } from "./product-search";
+import { newSearch, runSearch, SearchPanel, type SearchState } from "./product-search";
 import { openShopPictures, PictureChoice, ShopSummary, toProduct, VariantChoice } from "./shop-product";
 import { shrinkPhoto } from "./upload";
 
@@ -46,9 +46,17 @@ export const toPiece = (found: ScannedGarment, items: WardrobeItem[], index: num
     // With a lookalike in the wardrobe only the person can tell, so nothing is chosen for them.
     verdict: matches.length ? null : "new",
     category: found.category.value, layer: found.layer.value ?? "base", subcategory: found.subcategory.value ?? "", brand: found.brand.value ?? "", link: "",
-    crop: found.crop ?? FULL, source: "photo", shopPictures: [], shopPicture: null, ownPicture: null, shop: null, asking: false, note: null, saving: "no",
+    crop: found.crop ?? FULL, source: "photo", shopPictures: [], shopPicture: null, ownPicture: null, shop: null, search: null, asking: false, note: null, saving: "no",
   };
 };
+
+const wordsOf = ({ brand, subcategory, category, found }: Piece) =>
+  searchWords({ brand: brand || null, lettering: found.lettering?.value ?? null, detail: found.detail.value, subcategory: subcategory || null, colorName: found.color.value?.name ?? null, category });
+/** Only the garment itself is compared, never the whole photo. */
+const cutOf = (photo: Picture, piece: Piece) => () => shrinkPhoto(photo.file, piece.crop);
+/** Two at a time: quick enough, and the provider is not flooded. */
+const SEARCHES_AT_ONCE = 2;
+const searchable = (p: Piece) => p.verdict === "new" && p.saving !== "done" && !p.link.trim() && !p.search?.busy && !p.search?.result && wordsOf(p).length > 1;
 
 /** The garments of one photo, one card each. With a rating behind the draft every answer is kept for the next photos. */
 export function PieceReview({ store, draft, items, canSearch, onDone }: { canSearch: boolean; store: DraftStore; draft: Draft; items: WardrobeItem[]; onDone: () => void }) {
@@ -74,6 +82,22 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
     } catch (e) {
       store.patch(piece.key, { asking: false, note: { tone: "error", text: (e as Error).message } });
     }
+  }
+  const changeSearch = (key: string) => (part: Partial<SearchState>) => store.patch(key, (p) => ({ search: { ...(p.search ?? newSearch(wordsOf(p))), ...part } }));
+  /** Searches for all new garments. What is decided or stopped in the meantime is left out when its turn comes. */
+  async function searchAll(waiting: Piece[]) {
+    if (!photo) return;
+    for (const p of waiting) changeSearch(p.key)({ open: false, busy: "queued", note: null });
+    const queue = waiting.map((p) => p.key);
+    const work = async () => {
+      for (let key = queue.shift(); key && store.isCurrent(photo); key = queue.shift()) {
+        const piece = store.piece(key);
+        if (piece?.search?.busy !== "queued") continue;
+        if (piece.verdict !== "new" || piece.link.trim()) changeSearch(key)({ busy: null });
+        else await runSearch({ query: piece.search.query, itemId: null, photo: cutOf(photo, piece) }, changeSearch(key));
+      }
+    };
+    await Promise.all(Array.from({ length: SEARCHES_AT_ONCE }, work));
   }
   async function ownPicture(piece: Piece, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -116,6 +140,9 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
     if (store.isCurrent(photo)) store.change({ busy: null });
     router.refresh();
   }
+  const toSearch = canSearch ? pieces.filter(searchable) : [];
+  const queued = pieces.filter((p) => p.search?.busy === "queued");
+  const running = pieces.filter((p) => p.search?.busy === "search" || p.search?.busy === "compare");
   const missing = ratingId ? 0 : pieces.filter((p) => p.verdict === null).length;
   const unsaved = waiting.filter((p) => p.verdict === "new");
   const problem = missing ? `Entscheide noch bei ${missing === 1 ? "einem Teil" : `${missing} Teilen`}.`
@@ -126,8 +153,21 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
     <div>
       <h3 ref={heading} tabIndex={-1} className="outline-none">{pieces.length === 1 ? "Ein Teil gefunden" : `${pieces.length} Teile gefunden`}</h3>
       <p role="status" className="text-small text-muted">{draft.comparing && "Ähnliche Teile werden noch verglichen. Du kannst schon entscheiden."}</p>
+      {(toSearch.length > 1 || queued.length > 0) && (
+        <section aria-label="Alle neuen Teile suchen" className="mt-4 space-y-2 border-y border-line py-4">
+          {queued.length > 0 ? (
+            <Button className="w-full" onClick={() => queued.forEach((p) => changeSearch(p.key)({ busy: null }))}>Suche anhalten</Button>
+          ) : (
+            <>
+              <Button className="w-full" disabled={busy === "save"} onClick={() => void searchAll(toSearch)}>{toSearch.length} neue Teile online suchen</Button>
+              <p className="text-small text-muted">Höchstens {toSearch.length * SEARCH_LIMITS.searches} Web-Suchen und {toSearch.length} Bildvergleiche bei deinem Anbieter. Welcher Treffer stimmt, entscheidest du.</p>
+            </>
+          )}
+        </section>
+      )}
+      <p role="status" className="text-small text-muted">{running.length + queued.length > 0 && `Online-Suche: noch ${running.length + queued.length === 1 ? "ein Teil" : `${running.length + queued.length} Teile`}. Du kannst weitermachen.`}</p>
       <ul className="divide-y divide-line">
-        {pieces.map((p) => <PieceCard key={p.key} items={ratingId ? items : null} piece={p} photo={photo!} canSearch={canSearch} locked={busy === "save"} change={(c) => store.patch(p.key, c)} onShop={(link, color) => void askShop(p, link, color)} onPicture={(e) => void ownPicture(p, e)} />)}
+        {pieces.map((p) => <PieceCard key={p.key} items={ratingId ? items : null} piece={p} photo={photo!} canSearch={canSearch} locked={busy === "save"} change={(c) => store.patch(p.key, c)} onSearch={changeSearch(p.key)} onShop={(link, color) => void askShop(p, link, color)} onPicture={(e) => void ownPicture(p, e)} />)}
       </ul>
       <div className="space-y-3 pt-2" aria-live="polite">
         {waiting.length > 0 || missing > 0 || (ratingId && fresh.length === 0 && pieces.every((p) => p.saving === "no")) ? (
@@ -155,11 +195,16 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
   );
 }
 
-function PieceCard({ piece, items, photo, canSearch, locked, change, onShop, onPicture }: {
-  piece: Piece; /** Wardrobe check: the person also says which own garment it is. */ items: WardrobeItem[] | null; photo: Picture; canSearch: boolean; locked: boolean; change: (change: Partial<Piece>) => void; onShop: (link?: string, color?: string) => void; onPicture: (event: ChangeEvent<HTMLInputElement>) => void;
+function searchLabel(search: SearchState | null) {
+  if (search?.open) return "Suche schließen";
+  if (search?.busy) return { queued: "Suche wartet", search: "Wird gesucht …", compare: "Wird verglichen …" }[search.busy];
+  const found = search?.result?.candidates.length;
+  return found === undefined ? "Online suchen" : found === 0 ? "Nichts gefunden" : found === 1 ? "1 Treffer ansehen" : `${found} Treffer ansehen`;
+}
+function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, onShop, onPicture }: {
+  piece: Piece; /** Wardrobe check: the person also says which own garment it is. */ items: WardrobeItem[] | null; photo: Picture; canSearch: boolean; locked: boolean; change: (change: Partial<Piece>) => void; onSearch: (part: Partial<SearchState>) => void; onShop: (link?: string, color?: string) => void; onPicture: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
-  const { found } = piece;
-  const [searching, setSearching] = useState(false);
+  const { found, search } = piece;
   const title = garmentLabel({ name: "", subcategory: piece.subcategory.trim() || null, colorName: found.color.value?.name ?? null, category: piece.category ?? "accessory", layer: piece.layer });
   const label = piece.category || piece.subcategory.trim() ? title : "Unbekanntes Teil";
   const picture = { photo, shop: piece.shopPicture, own: piece.ownPicture }[piece.source] ?? photo;
@@ -233,19 +278,14 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onShop, onP
             <div>
               <Field label="Link zum Shop"><Input inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} value={piece.link} placeholder="freiwillig" onChange={(e) => change({ link: e.target.value, note: null, shop: null, shopPictures: [], shopPicture: null, source: piece.source === "shop" ? "photo" : piece.source })} /></Field>
               {piece.link.trim() && <Button size="small" className="mt-2" busy={piece.asking} disabled={piece.asking || !shopUrl(piece.link)} onClick={() => onShop()}>Bild und Daten vom Shop holen</Button>}
-              {canSearch && !piece.link.trim() && <Button size="small" className="mt-2" aria-expanded={searching} onClick={() => setSearching(!searching)}>{searching ? "Suche schließen" : "Online suchen"}</Button>}
+              {canSearch && !piece.link.trim() && <Button size="small" className="mt-2" aria-expanded={!!search?.open} onClick={() => onSearch({ open: !search?.open, ...(search?.busy || search?.result ? {} : { query: search?.note ? search.query : wordsOf(piece) }) })}>{searchLabel(search)}</Button>}
+              {canSearch && !piece.link.trim() && search && !search.open && search.note && <div className="mt-2"><Message tone={search.note.tone}>{search.note.text}</Message></div>}
               <div aria-live="polite" className="mt-2">
                 {piece.note && <Message tone={piece.note.tone}>{piece.note.text}</Message>}
                 {piece.shop && <ShopSummary shop={piece.shop} />}
               </div>
             </div>
-            {searching && !piece.link.trim() && (
-              <ProductSearch
-                words={searchWords({ brand: piece.brand || null, lettering: found.lettering?.value ?? null, detail: found.detail.value, subcategory: piece.subcategory || null, colorName: found.color.value?.name ?? null, category: piece.category })}
-                photo={() => shrinkPhoto(photo.file, piece.crop)}
-                onPick={(url) => { setSearching(false); onShop(url); }}
-              />
-            )}
+            {search?.open && !piece.link.trim() && <SearchPanel state={search} change={onSearch} photo={cutOf(photo, piece)} onPick={(url) => { onSearch({ open: false }); onShop(url); }} />}
             {piece.shop && !piece.asking && <VariantChoice shop={piece.shop} onChoose={(color, url) => onShop(shopUrl(url) ?? piece.link, color)} />}
             {sources.length > 1 && <Choice legend="Welches Bild?" options={sources.map((s) => ({ value: s, label: SOURCE[s] }))} value={piece.source} onChange={(source) => change({ source })} />}
             {piece.source === "shop" && piece.shopPictures.length > 1 && <PictureChoice legend="Welches Shopbild?" pictures={piece.shopPictures.map((picture, i) => ({ picture, label: `Shopbild ${i + 1}` }))} value={piece.shopPicture} onChange={(shopPicture) => change({ shopPicture })} />}

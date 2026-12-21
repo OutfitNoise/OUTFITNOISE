@@ -15,8 +15,10 @@ export type AiClient = {
   /** Throws not_configured when the user left this model empty. */
   model(kind: ModelKind): LanguageModel;
   /** Same rules as `model`, for requests the SDK does not cover. */
-  modelName(kind: ModelKind): string;
+  modelName(kind: ModelKind | "image"): string;
   post(path: string, body: unknown, signal: AbortSignal): Promise<Response>;
+  /** Like `post`, but the answer may be as large and as slow as a picture. */
+  postForPicture(path: string, body: unknown, signal: AbortSignal): Promise<Response>;
   /** GET below the base URL with the user's key. */
   get(path: string): Promise<Response>;
   /** Told after every answer how many tokens and web searches the provider counted. */
@@ -25,6 +27,7 @@ export type AiClient = {
 
 export function createAiClient(access: ProviderAccess, policy: AddressPolicy = productionPolicy()): AiClient {
   const safeFetch = createSafeFetch(policy);
+  const pictureFetch = createSafeFetch(policy, { maxBytes: 16 * 1024 * 1024, timeoutMs: 150_000 });
   const provider = createOpenAICompatible({
     name: "provider",
     baseURL: access.baseUrl,
@@ -37,18 +40,20 @@ export function createAiClient(access: ProviderAccess, policy: AddressPolicy = p
         ? { ...body, max_completion_tokens: max_tokens }
         : { ...body, max_tokens },
   });
-  const modelName = (kind: ModelKind) => {
-    const name = kind === "vision" ? access.visionModel : access.textModel;
+  const modelName = (kind: ModelKind | "image") => {
+    const name = { vision: access.visionModel, text: access.textModel, image: access.imageModel }[kind];
     if (!name) throw new AiError("not_configured");
     return name;
   };
   const authorization = access.apiKey ? { authorization: `Bearer ${access.apiKey}` } : undefined;
+  const send = (ask: typeof safeFetch) => (path: string, body: unknown, signal: AbortSignal) =>
+    ask(`${access.baseUrl}${path}`, { method: "POST", signal, body: JSON.stringify(body), headers: { accept: "application/json", "content-type": "application/json", ...authorization } });
   return {
     baseUrl: access.baseUrl,
     modelName,
     model: (kind) => provider(modelName(kind)),
-    post: (path, body, signal) =>
-      safeFetch(`${access.baseUrl}${path}`, { method: "POST", signal, body: JSON.stringify(body), headers: { accept: "application/json", "content-type": "application/json", ...authorization } }),
+    post: send(safeFetch),
+    postForPicture: send(pictureFetch),
     get: (path) =>
       safeFetch(`${access.baseUrl}${path}`, {
         headers: { accept: "application/json", ...authorization },

@@ -44,7 +44,7 @@ describe("searchWeb", () => {
   const used: (number | undefined)[][] = [];
   const ask = (dialect: "openai" | "openrouter") => {
     used.length = 0;
-    const client = createAiClient({ baseUrl: mock.baseUrl, visionModel: "", textModel: "mock-text", apiKey: SECRET }, openPolicy);
+    const client = createAiClient({ baseUrl: mock.baseUrl, visionModel: "", textModel: "mock-text", imageModel: "", apiKey: SECRET }, openPolicy);
     return searchWeb({ ...client, onUsage: async (...numbers) => { used.push(numbers); } }, dialect, { instructions: "Regeln", data: "Bandshop Hoodie" }, "AT");
   };
   const page = "https://shop.example/hoodie";
