@@ -11,28 +11,28 @@ import { pieceView } from "@/lib/server/day-view";
 import { getProfile } from "@/lib/server/profile";
 import { listRatings } from "@/lib/server/ratings";
 import { loadWardrobe } from "@/lib/server/wardrobe";
-import type { RatingResult } from "@/lib/ai/schemas";
 
 export const metadata: Metadata = { title: "Outfit-Foto beurteilen" };
 export default async function CritiquePage() {
   const { id } = await requirePageUser();
   const data = await runAsUser(id, async (tx) => {
-    const garments = new Map((await loadWardrobe(tx)).map((g) => [g.id, pieceView(g)]));
+    const items = await loadWardrobe(tx);
+    const garments = new Map(items.map((g) => [g.id, pieceView(g)]));
     const ratings = (await listRatings(tx)).map((r): RatingView => {
-      const result = r.result as RatingResult;
-      const used = result.changes.flatMap((c) => [c.outItemId, c.inItemId]).filter((i): i is string => !!i);
+      const result = r.result!;
+      const used = [...result.changes.flatMap((c) => [c.outItemId, c.inItemId]), ...(result.alternative?.itemIds ?? []), ...(result.detections ?? []).map((d) => d.itemId)].filter((i) => i !== null);
       return {
         id: r.id, date: r.createdAt.toISOString(), occasion: isOccasion(r.occasion) ? OCCASIONS[r.occasion].label : r.occasion, result,
         pieces: Object.fromEntries(used.flatMap((i) => (garments.has(i) ? [[i, garments.get(i)!]] : []))),
       };
     });
-    return { ratings, ai: await readAiSettings(tx, id), profile: await getProfile(tx, id) };
+    return { ratings, items, ai: await readAiSettings(tx, id), profile: await getProfile(tx, id) };
   });
   return (
     <div className="page max-w-2xl">
       <PageHeader title="Outfit-Foto beurteilen" back="/noise" backLabel="Noise AI" />
       {data.ai?.visionModel
-        ? <Critique receiver={new URL(data.ai.baseUrl).host} keepPhoto={data.profile.storeRatingPhotos} ratings={data.ratings} />
+        ? <Critique owner={id} items={data.items} receiver={new URL(data.ai.baseUrl).host} keepPhoto={data.profile.storeRatingPhotos} ratings={data.ratings} />
         : (
           <div className="mt-6">
             <p>Dafür braucht OUTFITNOISE einen KI-Anbieter, der Bilder versteht. Du wählst ihn selbst und gibst deinen eigenen Zugang an.</p>

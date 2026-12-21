@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
-import { discardDraft } from "@/components/wardrobe/outfit-draft";
+import { discardDrafts } from "@/components/wardrobe/outfit-draft";
 import { changePasswordAction, signOutAction, signOutOthersAction } from "@/app/actions/account";
 import { createInvitationAction, deleteAccountAction, revokeInvitationAction } from "@/app/actions/settings";
 import { Button, buttonStyle, Field, Input, Message } from "@/components/ui";
@@ -9,7 +9,7 @@ import { Button, buttonStyle, Field, Input, Message } from "@/components/ui";
 export type InvitationView = { id: string; note: string | null; expiresAt: string; state: "open" | "used" | "revoked" | "expired" };
 const STATE = { open: "offen", used: "benutzt", revoked: "zurückgezogen", expired: "abgelaufen" } as const;
 /** A full page load, so that nothing of this account stays in memory for the next person on this device. */
-const leave = () => { discardDraft(); window.location.replace("/anmelden"); };
+const leave = () => { discardDrafts(); window.location.replace("/anmelden"); };
 
 function Invitations({ invitations }: { invitations: InvitationView[] }) {
   const router = useRouter();

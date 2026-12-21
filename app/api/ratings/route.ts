@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AiError } from "@/lib/ai/errors";
 import { getSessionUser } from "@/lib/auth/session";
 import { isOccasion } from "@/lib/domain/day";
+import { isUnclear } from "@/lib/domain/rating";
 import { isSameOrigin, problem } from "@/lib/server/guard";
 import { createRating } from "@/lib/server/ratings";
 import { readUpload, uploadProblem } from "@/lib/server/upload";
@@ -18,8 +19,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return problem(400, "Wähle einen Anlass.");
   const { requestKey, occasion, keepPhoto } = parsed.data;
   try {
-    const rating = await createRating(user.id, { requestKey, occasion: occasion as never, keepPhoto: keepPhoto === "true", photo: upload.photo });
-    return Response.json({ id: rating.id, status: rating.status }, { headers: { "Cache-Control": "no-store" } });
+    const rating = await createRating(user.id, { requestKey, occasion: occasion as never, keepPhoto: keepPhoto === "true", photo: upload.photo, signal: request.signal });
+    return Response.json({ id: rating.id, status: rating.status, unclear: rating.result?.detections?.some(isUnclear) ?? false }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return error instanceof AiError ? problem(502, error.message) : uploadProblem(error);
   }

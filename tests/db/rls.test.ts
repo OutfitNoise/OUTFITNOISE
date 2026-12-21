@@ -29,7 +29,7 @@ describe("row-level security with the real runtime role", () => {
     const tables = await asAdmin((c) =>
       c.query("SELECT relname FROM pg_class WHERE relnamespace = 'app'::regnamespace AND relkind = 'r' AND relrowsecurity"),
     );
-    expect(tables.rowCount).toBe(19);
+    expect(tables.rowCount).toBe(20);
     for (const { relname } of tables.rows) {
       expect((await appPool().query(`SELECT * FROM app.${relname}`)).rowCount, relname).toBe(0);
     }

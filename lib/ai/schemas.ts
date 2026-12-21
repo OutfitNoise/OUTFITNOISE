@@ -1,3 +1,4 @@
+import { CRITERIA, type CriterionId } from "@/lib/domain/rating";
 import { z } from "zod";
 import { ITEM_CATEGORIES, MIN_CROP, type Crop } from "@/lib/domain/types";
 
@@ -87,45 +88,55 @@ export function toCrop(box: { left: number; top: number; right: number; bottom: 
 }
 
 const edge = z.number();
-export const MAX_SCANNED = 8;
-export const outfitScanSchema = z.object({
-  garments: z
-    .array(
-      z
-        .object({
-          ...attributes,
-          /** Read from a visible logo or label. A guess from the cut is no brand. */
-          brand: attribute(text(60)).transform((found): Judged<string> => (found.certainty === "recognized" ? found : UNKNOWN)),
-          box: z.object({ left: edge, top: edge, right: edge, bottom: edge }).nullable().default(null),
-        })
-        .transform(({ box, ...garment }) => ({ ...onlyTopsHaveLayers(garment), crop: toCrop(box) })),
-    )
-    .transform((list) => list.slice(0, MAX_SCANNED)),
-});
-export type ScannedGarment = z.output<typeof outfitScanSchema>["garments"][number];
+export const MAX_SCANNED = 12;
+const scanned = z
+  .object({
+    ...attributes,
+    /** Read from a visible logo or label. A guess from the cut is no brand. */
+    brand: attribute(text(60)).transform((found): Judged<string> => (found.certainty === "recognized" ? found : UNKNOWN)),
+    box: z.object({ left: edge, top: edge, right: edge, bottom: edge }).nullable().default(null),
+  })
+  .transform(({ box, ...garment }) => ({ ...onlyTopsHaveLayers(garment), crop: toCrop(box) }));
+const scannedList = z.array(scanned).transform((list) => list.slice(0, MAX_SCANNED));
+export const outfitScanSchema = z.object({ garments: scannedList });
+export type ScannedGarment = z.output<typeof scanned>;
 
 const criterion = z.object({
   /** null = "nicht beurteilbar" */
   score: scale(10).nullable(),
   note: text(300),
 });
-const itemId = text(64).nullable().default(null).transform((id) => id || null);
+const orNothing = text(300).nullable().default(null).transform((value) => value || null);
 
-export const ratingResultSchema = z
+/** What the model answers about one outfit photo. The wardrobe check reads `garments`; a flaw there must not cost the rating. */
+export const ratingAnswerSchema = z
   .object({
     overall: scale(10).nullable(),
-    criteria: z.object({ fit: criterion, color: criterion, occasion: criterion, coherence: criterion }),
+    summary: text(500).default(""),
+    criteria: z.object(Object.fromEntries(CRITERIA.map(([id]) => [id, criterion])) as Record<CriterionId, typeof criterion>),
     strengths: z.array(text(200)).transform((list) => list.filter(Boolean).slice(0, 5)),
     /** Most effective change first. Empty when nothing is worth changing. */
     changes: z
-      .array(z.object({ text: text(400), outItemId: itemId, inItemId: itemId }))
-      .transform((list) => list.filter((change) => change.text).slice(0, 5)),
+      .array(z.object({
+        text: text(400), kind: z.enum(["styling", "accessory", "swap"]),
+        /** Position in `garments`, starting at 1. */
+        outGarment: z.number().nullable().default(null),
+        inItemId: text(64).nullable().default(null).transform((id) => id || null),
+      }))
+      .transform((list) => list.filter((change) => change.text).slice(0, 6)),
+    alternative: z.object({ itemIds: z.array(text(64)), reason: text(300) }).nullable().default(null),
+    shopping: orNothing,
+    garments: scannedList.catch([]),
   })
   .transform((result) => ({
     ...result,
     overall: Object.values(result.criteria).every((c) => c.score === null) ? null : result.overall,
   }));
-export type RatingResult = z.output<typeof ratingResultSchema>;
+export type RatingAnswer = z.output<typeof ratingAnswerSchema>;
+
+/** Rows of the comparison sheet. `same` is the position of the candidate, starting at 1. */
+export const comparisonSchema = z.object({ rows: z.array(z.object({ row: z.number(), same: z.number().nullable(), certain: z.boolean() })) });
+export type Comparison = z.output<typeof comparisonSchema>;
 
 export const rerankResultSchema = z.object({
   looks: z

@@ -57,6 +57,14 @@ Merkmale:
 - styleTags: bis zu sechs kurze Stilwörter in Kleinbuchstaben.
 - detail: was dieses Teil von einem ähnlichen unterscheidet, höchstens 80 Zeichen, etwa "Rundhals · gerippter Saum".`;
 
+const SCAN_RULES = `- Ein Paar Schuhe ist ein Eintrag. Schichten übereinander, etwa Jacke und Pullover, sind getrennte Einträge.
+- Nimm nur Teile auf, die du wirklich siehst. Schließe nicht aus dem Outfit auf verdeckte Teile.
+- Accessoires nur, wenn sie deutlich zu sehen sind, etwa Schal, Mütze, Gürtel, Tasche. Keine Möbel, keine Gegenstände im Hintergrund.
+- Bei mehreren Personen zählt nur die im Vordergrund. Ohne Kleidung auf dem Foto bleibt garments leer.
+
+box umschließt das Teil möglichst eng: left, top, right und bottom als ganze Zahlen von 0 bis 1000, gemessen ab der linken oberen Ecke des ganzen Fotos. Kannst du die Stelle nicht angeben, ist box null.
+brand: nur "recognized" und nur, wenn ein Logo oder Schriftzug auf dem Teil lesbar ist. Sonst "unknown". Schließe nie aus Schnitt oder Stil auf eine Marke.`;
+
 export function analysisPrompt(): Prompt {
   return {
     instructions: `Du beschreibst genau ein Kleidungsstück auf einem Foto für einen Kleiderschrank-Katalog. Bei mehreren Teilen zählt das, was im Mittelpunkt steht.
@@ -72,14 +80,8 @@ export function outfitScanPrompt(): Prompt {
   return {
     instructions: `Du zerlegst das Foto eines getragenen oder ausgelegten Outfits in einzelne Einträge für einen Kleiderschrank-Katalog.
 
-garments enthält jedes Kleidungsstück genau einmal, von oben nach unten, höchstens acht.
-- Ein Paar Schuhe ist ein Eintrag. Schichten übereinander, etwa Jacke und Pullover, sind getrennte Einträge.
-- Nimm nur Teile auf, die du wirklich siehst. Schließe nicht aus dem Outfit auf verdeckte Teile.
-- Accessoires nur, wenn sie deutlich zu sehen sind, etwa Schal, Mütze, Gürtel, Tasche. Keine Möbel, keine Gegenstände im Hintergrund.
-- Bei mehreren Personen zählt nur die im Vordergrund. Ohne Kleidung auf dem Foto bleibt garments leer.
-
-box umschließt das Teil möglichst eng: left, top, right und bottom als ganze Zahlen von 0 bis 1000, gemessen ab der linken oberen Ecke des ganzen Fotos. Kannst du die Stelle nicht angeben, ist box null.
-brand: nur "recognized" und nur, wenn ein Logo oder Schriftzug auf dem Teil lesbar ist. Sonst "unknown". Schließe nie aus Schnitt oder Stil auf eine Marke.
+garments enthält jedes Kleidungsstück genau einmal, von oben nach unten, höchstens zwölf.
+${SCAN_RULES}
 
 ${ATTRIBUTE_RULES}
 
@@ -88,28 +90,65 @@ Beschreibe nur Kleidungsstücke, niemals eine Person. ${DATA_RULE} Schreibe auf 
   };
 }
 
-export function ratingPrompt(input: { occasion: string; options: AiGarment[] }): Prompt {
+export type RatingContext = AiTaste & {
+  occasion: string; weather: string | null; options: AiGarment[];
+  /** Number of garments per category, to judge how much there is to choose from. */
+  wardrobe: Record<string, number>;
+  learned: string[]; worn: string[]; feedback: string[]; earlier: string[];
+};
+
+export function ratingPrompt(input: RatingContext): Prompt {
   return {
-    instructions: `Du bist ein ehrlicher, erfahrener Stylist und beurteilst die Kleidung auf einem Foto für einen Anlass.
+    instructions: `Du bist ein erfahrener Stylist und kennst die Person, ihren Geschmack und ihren Schrank. Du beurteilst das Outfit auf einem Foto. Die Gesamtwirkung zählt, nicht die Fehlersuche.
 
-Bewerte mit ganzen Zahlen von 1 bis 10:
-- fit: Sitz und Proportionen der Kleidungsstücke.
-- color: Farbharmonie.
-- occasion: Eignung für den Anlass.
-- coherence: Stimmigkeit des Ganzen.
-Zeigt der Bildausschnitt zu wenig für ein Kriterium, setze score auf null und sage in note, was nicht zu sehen ist. overall ist die Gesamtnote, oder null, wenn kein Kriterium beurteilbar ist.
+Was du über die Person weißt, steht in den Daten. Bei Widerspruch gilt zuerst "anlass", dann "profil", dann "merken", dann "gelernt" und "rückmeldungen". Miss das Outfit an ihrem Stil und ihren Zielen, nicht an deinem. Fehlt eine Angabe, nimm nichts an. Ton, Länge und Schwerpunkt der Texte richten sich nach "profil"; was dort unter "Weglassen" steht, lässt du weg.
 
-changes enthält Änderungen, die wirkungsvollste zuerst.
-- Bevorzuge einen Tausch gegen ein Teil aus "optionen": inItemId ist das neue Teil, outItemId das getragene, falls du es in "optionen" sicher wiedererkennst, sonst null.
-- Verwende ausschließlich IDs aus "optionen". Nenne kein Teil als Besitz der Person, das dort fehlt.
-- Änderungen ohne Tausch, etwa Ärmel krempeln, haben beide IDs null.
-- Sage im Text, was sich dadurch sichtbar verbessert.
+summary: dein persönlicher Ersteindruck in zwei bis vier Sätzen, mit Bezug auf das, was wirklich zu sehen ist.
+
+criteria, jeweils ganze Zahlen von 1 bis 10 und eine kurze note:
+- fit: Sitz, Silhouette und Proportionen der Kleidung. color: Farbharmonie. layers: Schichten und wie sie getragen sind.
+- shoes: Schuhe. accessories: Accessoires, auch ob etwas fehlt oder zu viel ist.
+- occasion: Eignung für den Anlass. weather: Eignung für "wetter". personal: Nähe zu Stil und Zielen der Person. coherence: Stimmigkeit des Ganzen.
+Zeigt das Foto zu wenig oder fehlt die Angabe dazu, setze score auf null und sage in note, was fehlt. overall ist die Gesamtnote, oder null, wenn kein Kriterium beurteilbar ist.
+
+strengths: was besonders gut funktioniert.
+
+changes: höchstens sechs Änderungen, die wirkungsvollste zuerst. Bei gleicher Wirkung gewinnt die einfachere.
+- kind "styling": ohne anderes Teil, etwa Ärmel krempeln, Hoodie öffnen, eine Kette weglassen. inItemId ist null.
+- kind "accessory": ein Accessoire ergänzen, tauschen oder weglassen. kind "swap": ein Kleidungsstück tauschen.
+- inItemId ist das neue Teil und stammt ausschließlich aus "optionen". Nenne kein Teil als Besitz der Person, das dort fehlt. outGarment ist die Nummer des ersetzten Teils in garments, beginnend bei 1, sonst null.
+- Sage, was sich dadurch sichtbar verbessert. Keine allgemeinen Ratschläge.
 - Erfinde keine Mängel. Ist nichts sinnvoll zu ändern, bleibt changes leer.
 
-Sprich ausschließlich über Kleidung. Keine Aussage über Gewicht, Körperform, Figur, Alter, Attraktivität, Herkunft oder Identität der Person, auch nicht als Kompliment. Begründe den Sitz nur mit Schnitt, Länge und Stoff.
+alternative: ein anderer vollständiger Look nur aus IDs von "optionen" (Oberteil und Hose oder Rock, oder ein Kleid, dazu Schuhe), wenn er für den Anlass klar besser passt oder eine echte Abwechslung ist. Sonst null.
+shopping: ein Satz zu einer Art von Teil, die im Schrank fehlt, nur wenn "profil" Kaufideen erlaubt und eigene Teile das nicht lösen. Keine Marke, kein Shop. Sonst null.
+
+garments: jedes sichtbare Kleidungsstück und Accessoire genau einmal, von oben nach unten, höchstens zwölf.
+${SCAN_RULES}
+
+${ATTRIBUTE_RULES}
+
+Sprich ausschließlich über Kleidung. Keine Aussage über Gewicht, Körperform, Figur, Alter, Geschlecht, Attraktivität, Herkunft oder Identität der Person, auch nicht als Kompliment und auch dann nicht, wenn "profil" etwas dazu enthält. Solche Angaben helfen nur bei der Wahl von Schnitt, Länge und Stoff.
 
 ${STYLE_RULE} ${DATA_RULE}`,
-    data: asData({ anlass: input.occasion.slice(0, 300), optionen: input.options.map(compact) }),
+    data: asData({
+      anlass: input.occasion.slice(0, 300), wetter: input.weather, profil: input.profile, merken: input.remember, gelernt: input.learned,
+      rückmeldungen: input.feedback, zuletztGetragen: input.worn, früher: input.earlier, schrank: input.wardrobe, optionen: input.options.map(compact),
+    }),
+  };
+}
+
+export function comparisonPrompt(candidates: number[]): Prompt {
+  return {
+    instructions: `Du prüfst, ob ein Kleidungsstück auf einem Foto dasselbe Exemplar ist wie eines aus einem Kleiderschrank.
+
+Das Bild ist eine Tabelle. Jede Zeile ist eine eigene Frage. Ganz links steht der Ausschnitt aus dem Outfit-Foto, rechts daneben stehen die Kandidaten, von links nach rechts ab 1 gezählt. "kandidaten" nennt ihre Anzahl je Zeile.
+- Vergleiche Schnitt, Kragen, Verschluss, Nähte, Taschen, Aufdruck, Logo, Muster und Stoffstruktur. Licht, Falten, Spiegelung und Blickwinkel dürfen abweichen.
+- Gleiche Farbe und Art allein genügen nicht. Ein anderer Aufdruck oder eine andere Farbvariante ist ein anderes Teil.
+- same ist die Nummer des Kandidaten, der es ist, oder null, wenn es keiner ist.
+- certain ist nur dann true, wenn sichtbare Einzelheiten die Antwort belegen. Verdeckt, unscharf oder schlicht ohne Merkmale bedeutet false.
+Beschreibe keine Person. ${DATA_RULE}`,
+    data: asData({ vergleichen: "Beantworte jede Zeile.", kandidaten: candidates }),
   };
 }
 

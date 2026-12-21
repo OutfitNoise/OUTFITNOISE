@@ -10,7 +10,7 @@ import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES } from "@/lib/domain/labels";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { ItemDetail } from "./item-detail";
-import { discardDraft, isPending, openPieces, useOutfitDraft } from "./outfit-draft";
+import { isPending, openPieces, scanDraft } from "./outfit-draft";
 import { OutfitScan } from "./outfit-scan";
 
 const wideQuery = "(min-width: 64rem)";
@@ -54,7 +54,7 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
   const openId = get("teil");
   const open = items.find((g) => g.id === openId);
   const adding = get("neu");
-  const outfit = useOutfitDraft(owner);
+  const outfit = scanDraft.useDraft(owner);
   const waiting = openPieces(outfit);
 
   const href = useCallback((change: Record<string, string>) => {
@@ -171,7 +171,7 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
         </div>
       </Sheet>
       {receiver && (
-        <Sheet open={adding === "outfit"} onOpenChange={(o) => { if (o) return; if (outfit.pieces && !isPending(outfit)) discardDraft(); filter({ neu: "" }); }} title="Teile aus einem Outfit-Foto" description="Gespeichert wird erst, was du bestätigst.">
+        <Sheet open={adding === "outfit"} onOpenChange={(o) => { if (o) return; if (outfit.pieces && !isPending(outfit)) scanDraft.discard(); filter({ neu: "" }); }} title="Teile aus einem Outfit-Foto" description="Gespeichert wird erst, was du bestätigst.">
           <OutfitScan owner={owner} receiver={receiver} items={items} onDone={() => filter({ neu: "" })} />
         </Sheet>
       )}

@@ -27,9 +27,20 @@ Stand 20.12.2026, Image `garderobe:0.1.0`, nur lokal gebaut. Jede Zeile ist **er
 | Körperdaten verlassen den Server nur nach Freigabe | **erreicht** | `tests/db/style.test.ts`, `tests/unit/style-profile.test.ts` |
 | Keine Vermischung zwischen Konten, auch im Datenexport | **erreicht** | `tests/db/style.test.ts`, `tests/e2e` |
 | Ein echtes KI-Modell hält sich an Profil und Memory | **noch ungeprüft** | nur gegen einen Testanbieter geprüft |
-| Outfit-Bewertung nutzt Profil und Memory | noch nicht gebaut | Phase 2 |
+| Outfit-Bewertung nutzt Profil und Memory | **erreicht** | `tests/db/wardrobe-check.test.ts` |
 
 Grenzen: Der Export enthält keine Fotos. Passform, Ziele, Musik und Accessoires wirken nur auf die Idee der KI, nicht auf die Auswahl ohne KI. Zeiten oben stammen von vor dem Stilprofil.
+
+## Beurteilung und Wardrobe Check, Phase 2
+
+| Ziel | Stand | Beleg |
+| --- | --- | --- |
+| Nur eigene, freie Teile in Vorschlägen | **erreicht** | `tests/unit/ai/schemas.test.ts`, `tests/db/wardrobe-check.test.ts` |
+| Kein Teil ohne Bestätigung, keine Zuordnung ohne frühere Bestätigung | **erreicht** | `tests/unit/recognize.test.ts`, `tests/db`, `tests/e2e` |
+| Ablehnung und „Nie wieder fragen“ wirken beim nächsten Foto | **erreicht** | `tests/db/wardrobe-check.test.ts` |
+| Höchstens eine zweite Anfrage je Beurteilung | **erreicht** | `tests/db/wardrobe-check.test.ts` |
+| Trefferquote auf echten Fotos, Schwellen 0,92 und 0,70 | **noch ungeprüft** | nur künstliche Angaben |
+| Qualität der Beurteilung und des Bildvergleichs mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
 
 ## Auswahlverfahren im Vergleich
 

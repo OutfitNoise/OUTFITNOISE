@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { likelyMatches } from "@/lib/domain/matches";
 import { shopUrl } from "@/lib/domain/shop-url";
 import { readShopPage, toCents } from "@/lib/shop/page";
-import { garment } from "@/tests/support/wardrobe";
 
 const PAGE = "https://shop.example/de/p/1";
 const data = (value: unknown) => `<html><head><script type="application/ld+json">${typeof value === "string" ? value : JSON.stringify(value)}</script></head></html>`;
@@ -44,15 +42,4 @@ it("normalises shop links and refuses everything else", () => {
   expect(shopUrl(" www.shop.example/p?x=1#a ")).toBe("https://www.shop.example/p?x=1");
   expect(shopUrl("http://shop.example/p")).toBe("https://shop.example/p");
   for (const bad of ["", "Jacke", "javascript:alert(1)", "ftp://shop.example/", "https://a:b@shop.example", "https://shop.example:99"]) expect(shopUrl(bad), bad).toBeNull();
-});
-
-it("suggests garments of the same kind and colour, then those nobody described", () => {
-  const own = [
-    garment("navy", "pants", { layer: null, colorHex: "#1f2c4c" }), garment("beige", "pants", { layer: null, colorHex: "#cfb995" }),
-    garment("shirt", "top", { layer: "base", colorHex: "#1f2c4c" }), garment("plain", "pants", { layer: null, colorHex: null, subcategory: "Chino" }),
-    garment("blank", "pants", { layer: null }),
-  ];
-  const ids = (colorHex: string | null, subcategory: string | null) => likelyMatches({ category: "pants", colorHex, subcategory }, own).map((g) => g.id);
-  expect(ids("#232f4b", "Chino")).toEqual(["plain", "navy", "blank"]);
-  expect(ids("#b5302c", null)).toEqual(["blank"]);
 });

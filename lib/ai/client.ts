@@ -4,6 +4,7 @@ import type { LanguageModel } from "ai";
 import { productionPolicy, type AddressPolicy } from "@/lib/ai/address-policy";
 import { loadProviderAccess, type ProviderAccess } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
+import { recordTokens } from "@/lib/ai/limits";
 import { assertProviderUrl, createSafeFetch } from "@/lib/ai/safe-fetch";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { env } from "@/lib/env";
@@ -15,6 +16,8 @@ export type AiClient = {
   model(kind: ModelKind): LanguageModel;
   /** GET below the base URL with the user's key. */
   get(path: string): Promise<Response>;
+  /** Told after every answer how many tokens the provider counted. */
+  onUsage?(input: number, output: number): Promise<void>;
 };
 
 export function createAiClient(access: ProviderAccess, policy: AddressPolicy = productionPolicy()): AiClient {
@@ -70,5 +73,5 @@ export async function getUserAiClient(userId: string): Promise<AiClient> {
   if (!access.apiKey && defaultProviderOffer()?.baseUrl === access.baseUrl) {
     access.apiKey = env().defaultAi!.apiKey || null;
   }
-  return createAiClient(access);
+  return { ...createAiClient(access), onUsage: (input, output) => recordTokens(userId, input, output) };
 }

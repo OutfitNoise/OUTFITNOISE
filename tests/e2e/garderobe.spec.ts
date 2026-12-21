@@ -442,6 +442,75 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   }
 });
 
+test("a rating checks the wardrobe, keeps what the person answers and knows the garment next time", async () => {
+  const count = () => Number(sql("SELECT count(*) FROM app.items"));
+  const before = count();
+  const rate = async () => {
+    await a.locator("input[type=file]").setInputFiles(file("outfit"));
+    await a.getByText("Ausstellung", { exact: true }).click();
+    await a.getByRole("button", { name: "Senden und beurteilen" }).click();
+    await expect(a.getByRole("heading", { name: "Für: Ausstellung" })).toBeVisible({ timeout: 30_000 });
+  };
+  const check = a.getByRole("region", { name: "Wardrobe Check" }).first();
+  const review = check.getByRole("button", { name: /Teile? prüfen$/ });
+  await a.goto("/outfits/kritik");
+  // Giving up leaves nothing behind and frees the form.
+  mock.setMode("slow");
+  await a.locator("input[type=file]").setInputFiles(file("outfit"));
+  await a.getByText("Ausstellung", { exact: true }).click();
+  await a.getByRole("button", { name: "Senden und beurteilen" }).click();
+  await a.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(a.getByText(/^Abgebrochen/)).toBeVisible();
+  mock.setMode("ok");
+
+  await rate();
+  await expect(a.getByText("Krempel die Ärmel einmal um.").first()).toBeVisible();
+  await expect(review).toBeEnabled({ timeout: 30_000 });
+  // Shopping ideas only for people who asked for them.
+  await expect(a.getByText(/Ledergürtel/)).toHaveCount(0);
+  expect(count()).toBe(before);
+  await review.click();
+  const card = (name: string) => a.getByRole("group", { name, exact: true });
+  await card("Strickpullover, offwhite").getByText("Nie wieder fragen", { exact: true }).click();
+  await card("Hose, dunkelblau").getByText("Habe ich schon", { exact: true }).click();
+  await card("Hose, dunkelblau").getByRole("combobox").selectOption({ index: 1 });
+  await card("Sneaker, rot").getByText("Neu", { exact: true }).click();
+  const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await a.screenshot({ path: ".data/e2e/wardrobe-check.png" });
+  await a.getByRole("button", { name: "1 Teil speichern" }).click();
+  await expect(a.getByText("1 Teil liegt jetzt im Closet.")).toBeVisible();
+  expect(count()).toBe(before + 1);
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await expect(review).toHaveCount(0);
+
+  await rate();
+  const wrong = check.getByRole("button", { name: "Sneaker, rot: stimmt nicht" });
+  await expect(wrong).toBeVisible();
+  // Every answer counted: nothing is unclear, so nothing is compared either.
+  await expect(check.getByText("3 erkannt · 2 im Closet")).toBeVisible();
+  await expect(check.getByRole("button", { name: /prüfen|verglichen/ })).toHaveCount(0);
+  await a.setViewportSize({ width: 320, height: 740 });
+  expect(await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await a.screenshot({ path: ".data/e2e/rating-320.png", fullPage: true });
+  await a.setViewportSize({ width: 390, height: 844 });
+  await wrong.click();
+  await expect(review).toHaveText("1 Teil prüfen");
+
+  await a.goto("/einstellungen");
+  await expect(a.getByText(/Tokens gesendet/)).toBeVisible();
+  await a.goto("/einstellungen/memory");
+  await a.getByRole("button", { name: "Wieder fragen" }).click();
+  await expect(a.getByRole("heading", { name: "Nicht mehr nachfragen" })).toHaveCount(0);
+  // Later tests rely on the wardrobe as it was.
+  await a.goto("/schrank");
+  await a.getByRole("button", { name: "Sneaker, rot" }).click();
+  await a.getByRole("button", { name: "Löschen" }).click();
+  await a.getByRole("button", { name: "Endgültig löschen" }).click();
+  await expect(a.getByRole("button", { name: "Sneaker, rot" })).toHaveCount(0);
+});
+
 test("an outfit photo that is still being read survives closing the sheet, and can be discarded", async () => {
   await a.goto("/schrank?neu=outfit");
   await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
@@ -565,7 +634,7 @@ test("nothing is cut off or covered on any screen size", async () => {
       // At the very end of the page the last control must stand clear of everything that is fixed at the bottom.
       const covered = await a.evaluate(() => {
         window.scrollTo(0, document.documentElement.scrollHeight);
-        const last = [...document.querySelectorAll<HTMLElement>("main a, main button, main summary")].filter((e) => e.offsetParent && !e.closest(".fixed")).at(-1);
+        const last = [...document.querySelectorAll<HTMLElement>("main a, main button, main summary")].filter((e) => e.checkVisibility() && !e.closest(".fixed")).at(-1);
         if (!last) return null;
         const r = last.getBoundingClientRect();
         const bars = [...document.querySelectorAll<HTMLElement>("nav, main .fixed")].filter((e) => getComputedStyle(e).position === "fixed").map((e) => e.getBoundingClientRect()).filter((b) => b.left < r.right && b.right > r.left);

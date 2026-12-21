@@ -5,7 +5,8 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ItemCategory, Availability, Crop, Provenance, SecondaryColor, Slot } from "@/lib/domain/types";
 import type { Forecast, ManualWeather } from "@/lib/domain/weather";
-import type { RatingResult } from "@/lib/ai/schemas";
+import type { StoredRating } from "@/lib/domain/rating";
+import type { Facts } from "@/lib/domain/recognize";
 import type { Answers } from "@/lib/domain/style-profile";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -212,6 +213,14 @@ export const memories = app.table("memories", {
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
+export const sightings = app.table("sightings", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  itemId: uuid("item_id"),
+  verdict: text().$type<"same" | "other" | "ignore">().notNull(),
+  facts: jsonb().$type<Facts>().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
 export const forecasts = app.table("forecasts", {
   userId: text("user_id").primaryKey(),
   latitude: doublePrecision().notNull(),
@@ -258,7 +267,7 @@ export const outfitRatings = app.table("outfit_ratings", {
   requestKey: uuid("request_key").notNull(),
   occasion: text().notNull(),
   status: text().$type<"running" | "done" | "failed">().notNull().default("running"),
-  result: jsonb().$type<RatingResult>(),
+  result: jsonb().$type<StoredRating>(),
   errorCode: text("error_code"),
   providerHost: text("provider_host").notNull(),
   model: text().notNull(),

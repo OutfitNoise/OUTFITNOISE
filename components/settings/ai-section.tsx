@@ -14,7 +14,7 @@ const PRESETS = [
 const OFFLINE = { ok: false as const, text: "Keine Verbindung zum Server." };
 type Note = { tone: "ok" | "error"; text: string };
 
-export function AiSection({ settings, offer }: { settings: PublicAiSettings | null; offer: ProviderOffer | null }) {
+export function AiSection({ settings, offer, tokens }: { settings: PublicAiSettings | null; offer: ProviderOffer | null; tokens: { input: number; output: number } }) {
   const router = useRouter();
   const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", rerankEnabled: settings?.rerankEnabled ?? false });
   const [apiKey, setApiKey] = useState("");
@@ -84,6 +84,7 @@ export function AiSection({ settings, offer }: { settings: PublicAiSettings | nu
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>Verbindung testen</Button>
         {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", rerankEnabled: false }); setNotes([{ tone: "ok", text: "Anbieter und Key sind gelöscht." }]); router.refresh(); }}>Entfernen</Button>}
       </div>
+      {tokens.input + tokens.output > 0 && <p className="text-small text-muted">Verbraucht in den letzten 30 Tagen, wie dein Anbieter es gemeldet hat: {tokens.input.toLocaleString("de-DE")} Tokens gesendet, {tokens.output.toLocaleString("de-DE")} empfangen. Was das kostet, steht bei deinem Anbieter.</p>}
       <div aria-live="polite">{notes.map((n) => <Message key={n.text} tone={n.tone}>{n.text}</Message>)}</div>
     </section>
   );

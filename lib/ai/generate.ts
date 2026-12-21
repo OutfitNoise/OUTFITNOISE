@@ -19,7 +19,12 @@ export type ModelRequest = {
   image?: Buffer;
   timeoutMs?: number;
   maxOutputTokens?: number;
+  /** Ends the call when the person gives up. */
+  signal?: AbortSignal;
 };
+
+const count = ({ client }: ModelRequest, usage: { inputTokens?: number; outputTokens?: number }) =>
+  client.onUsage?.(usage.inputTokens ?? 0, usage.outputTokens ?? 0);
 
 function firstMessage({ prompt, image }: ModelRequest): ModelMessage {
   return {
@@ -35,16 +40,17 @@ const settings = (request: ModelRequest) => ({
   model: request.client.model(request.kind),
   maxRetries: 0,
   maxOutputTokens: request.maxOutputTokens ?? MAX_OUTPUT_TOKENS,
-  abortSignal: AbortSignal.timeout(request.timeoutMs ?? TIMEOUT_MS[request.kind]),
+  abortSignal: AbortSignal.any([AbortSignal.timeout(request.timeoutMs ?? TIMEOUT_MS[request.kind]), ...(request.signal ? [request.signal] : [])]),
 });
 
 export async function generatePlain(request: ModelRequest): Promise<string> {
   try {
-    const { text } = await generateText({
+    const { text, usage } = await generateText({
       ...settings(request),
       instructions: request.prompt.instructions,
       messages: [firstMessage(request)],
     });
+    await count(request, usage);
     return text.trim();
   } catch (error) {
     throw toAiError(error, !!request.image);
@@ -88,7 +94,7 @@ export async function generateStructured<T>(request: ModelRequest & { schema: z.
     let text: string;
     try {
       const { instructions } = request.prompt;
-      ({ text } = await generateText({
+      const answer = await generateText({
         ...shared,
         instructions: schemaMode ? instructions : `${instructions}\n\n${jsonOnly(schemaText)}`,
         messages,
@@ -96,7 +102,9 @@ export async function generateStructured<T>(request: ModelRequest & { schema: z.
         output: schemaMode
           ? { ...Output.text(), responseFormat: Promise.resolve({ type: "json" as const, schema }) }
           : Output.text(),
-      }));
+      });
+      text = answer.text;
+      await count(request, answer.usage);
     } catch (error) {
       if (schemaMode && rejectsResponseFormat(error, !!request.image)) {
         schemaMode = false;

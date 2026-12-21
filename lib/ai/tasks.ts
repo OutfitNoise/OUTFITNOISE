@@ -5,12 +5,12 @@ import { generatePlain, generateStructured } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste,
+  analysisPrompt, comparisonPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  itemAnalysisSchema, outfitScanSchema, ratingResultSchema, rerankResultSchema, type ItemAnalysis, type RatingResult,
-  type RerankResult, type ScannedGarment,
+  comparisonSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type Comparison, type ItemAnalysis,
+  type RatingAnswer, type RerankResult, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { slotOf, type Look } from "@/lib/domain/types";
@@ -37,36 +37,31 @@ export async function scanOutfit(userId: string, photo: Buffer): Promise<Scanned
   await consumeAiLimit(userId, "scan");
   const { garments } = await generateStructured({
     client, kind: "vision", prompt: outfitScanPrompt(), image, schema: outfitScanSchema,
-    // Up to eight full descriptions in one answer.
-    timeoutMs: 100_000, maxOutputTokens: 10_000,
+    // Up to twelve full descriptions in one answer.
+    timeoutMs: 100_000, maxOutputTokens: 12_000,
   });
   return garments;
 }
 
-/** `options` are own, available garments; the photo stays in memory. */
-export async function rateOutfit(
-  userId: string,
-  input: { image: Buffer; occasion: string; options: AiGarment[] },
-): Promise<RatingResult> {
-  const options = input.options.slice(0, MAX_GARMENTS);
+/** The photo stays in memory. The answer is unchecked: callers pass it through checkedRating. */
+export async function rateOutfit(userId: string, input: { image: Buffer; context: RatingContext; signal?: AbortSignal }): Promise<RatingAnswer> {
   const client = await getUserAiClient(userId);
   client.model("vision");
   const image = await prepareImage(input.image);
   await consumeAiLimit(userId, "rating");
-  const prompt = ratingPrompt({ occasion: input.occasion, options });
-  const result = await generateStructured({ client, kind: "vision", prompt, image, schema: ratingResultSchema });
-  return keepOwnItems(result, new Set(options.map((option) => option.id)));
+  const prompt = ratingPrompt({ ...input.context, options: input.context.options.slice(0, MAX_GARMENTS) });
+  // The rating and up to twelve full descriptions in one answer.
+  return generateStructured({ client, kind: "vision", prompt, image, schema: ratingAnswerSchema, signal: input.signal, timeoutMs: 120_000, maxOutputTokens: 14_000 });
 }
 
-/**
- * A swap towards a garment nobody owns is worthless and goes. When only the replaced garment is unknown, the advice
- * still stands and merely loses the reference.
- */
-export function keepOwnItems(result: RatingResult, own: ReadonlySet<string>): RatingResult {
-  const changes = result.changes
-    .filter(({ inItemId, outItemId }) => inItemId === null || (own.has(inItemId) && inItemId !== outItemId))
-    .map((change) => ({ ...change, outItemId: change.outItemId && own.has(change.outItemId) ? change.outItemId : null }));
-  return { ...result, changes };
+export async function compareGarments(userId: string, input: { sheet: Buffer; candidates: number[]; signal?: AbortSignal }): Promise<Comparison["rows"]> {
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  await consumeAiLimit(userId, "compare");
+  const { rows } = await generateStructured({
+    client, kind: "vision", prompt: comparisonPrompt(input.candidates), image: input.sheet, schema: comparisonSchema, signal: input.signal, timeoutMs: 60_000,
+  });
+  return rows;
 }
 
 export type RankedLook = { look: Look; title: string; reason: string };

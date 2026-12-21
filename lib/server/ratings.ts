@@ -7,15 +7,21 @@ import { rateOutfit } from "@/lib/ai/tasks";
 import { outfitRatings } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { OCCASIONS, type OccasionId } from "@/lib/domain/day";
-import { blockOf } from "@/lib/domain/rules";
+import { checkedRating } from "@/lib/domain/rating";
+import { blockOf, checkLook } from "@/lib/domain/rules";
 import { createScorer, scoreGarment } from "@/lib/domain/score";
 import { slotOf } from "@/lib/domain/types";
 import { processPhoto } from "@/lib/media/process";
 import { storePictures } from "@/lib/media/store";
 import { loadDayContext, type DayContext } from "@/lib/server/day-context";
+import { toLook } from "@/lib/server/day-view";
+import { ratingContext } from "@/lib/server/rating-context";
+import { matchGarments } from "@/lib/server/wardrobe-check";
 
 export type RatingRow = typeof outfitRatings.$inferSelect;
 const PER_SLOT = 10;
+/** Small things change a look most easily, and a person wears several. */
+const MAX_ACCESSORIES = 16;
 
 /** Own, free garments that suit the occasion; the model may only swap towards these. */
 export function swapOptions(context: DayContext) {
@@ -28,7 +34,7 @@ export function swapOptions(context: DayContext) {
     .filter(({ g }) => {
       const n = perSlot.get(slotOf(g)) ?? 0;
       perSlot.set(slotOf(g), n + 1);
-      return n < PER_SLOT;
+      return n < (slotOf(g) === "accessory" ? MAX_ACCESSORIES : PER_SLOT);
     })
     .map(({ g }) => g);
 }
@@ -38,7 +44,7 @@ export function swapOptions(context: DayContext) {
  * answer instead of paying twice.
  */
 export async function createRating(
-  userId: string, input: { requestKey: string; occasion: OccasionId; keepPhoto: boolean; photo: Buffer },
+  userId: string, input: { requestKey: string; occasion: OccasionId; keepPhoto: boolean; photo: Buffer; signal?: AbortSignal },
 ): Promise<RatingRow> {
   const client = await getUserAiClient(userId);
   client.model("vision");
@@ -50,12 +56,28 @@ export async function createRating(
     const [created] = await tx.insert(outfitRatings)
       .values({ userId, requestKey: input.requestKey, occasion: input.occasion, providerHost: new URL(client.baseUrl).host, model })
       .onConflictDoNothing().returning();
-    return { created, options: swapOptions(context) };
+    if (!created) return null;
+    return { id: created.id, ai: await ratingContext(tx, context, OCCASIONS[input.occasion].label, swapOptions(context)) };
   });
-  if (!started.created) return runAsUser(userId, (tx) => byKey(tx, input.requestKey));
-  const { id } = started.created;
+  if (!started) return runAsUser(userId, (tx) => byKey(tx, input.requestKey));
+  const { id } = started;
   try {
-    const result = await rateOutfit(userId, { image: full.data, occasion: OCCASIONS[input.occasion].label, options: started.options });
+    const answer = await rateOutfit(userId, { image: full.data, context: started.ai, signal: input.signal });
+    // Checked against the wardrobe as it is now: a lot can happen while the provider thinks.
+    const result = await runAsUser(userId, async (tx) => {
+      const now = await loadDayContext(tx, userId, "today");
+      const { style } = now.profile;
+      const offered = new Set(started.ai.options.map((g) => g.id));
+      return checkedRating(answer, {
+        free: new Set(now.wardrobe.filter((g) => offered.has(g.id) && !blockOf(g, now.search.restrictions)).map((g) => g.id)),
+        wearable: (ids) => {
+          const look = toLook(now, ids);
+          return !!look && checkLook(look, { garments: now.byId, restrictions: now.search.restrictions, pairs: now.pairs }).length === 0;
+        },
+        matches: await matchGarments(tx, answer.garments),
+        omit: Array.isArray(style.omit) ? (style.omit as string[]) : [], shopping: style.shopping === true,
+      });
+    });
     const finish = (tx: Tx, photoStored: boolean) =>
       tx.update(outfitRatings).set({ status: "done", result, photoStored }).where(eq(outfitRatings.id, id));
     if (input.keepPhoto) {

@@ -1,4 +1,5 @@
 import { COLORS } from "@/lib/domain/labels";
+import { OMITTABLE } from "@/lib/domain/rating";
 
 type Option = readonly [value: string, label: string];
 type Base = { key: string; label: string; hint?: string; /** Sits behind "Mehr angeben". */ more?: boolean; /** Leaves the server only when the person allows it. */ body?: boolean };
@@ -145,6 +146,10 @@ export const STEPS: readonly Step[] = [
       { key: "tone", kind: "one", label: "Ton", options: same("Direkt und ehrlich", "Konstruktiv", "Motivierend", "Zurückhaltend", "Kritisch", "Locker", "Professionell") },
       { key: "length", kind: "one", label: "Länge", options: same("Kurz", "Normal", "Ausführlich") },
       { key: "experiment", kind: "scale", label: "Wie mutig dürfen Vorschläge sein?", options: [["1", "Sehr konservativ"], ["2", "Leicht experimentierfreudig"], ["3", "Offen für Neues"], ["4", "Sehr experimentierfreudig"], ["5", "Überrasch mich"]] },
+      { key: "focus", kind: "one", label: "Schwerpunkt", options: same("Das ganze Outfit", "Jedes Teil einzeln", "Beides") },
+      { key: "omit", kind: "many", label: "Weglassen", hint: "Das willst du in einer Beurteilung nicht lesen.", options: OMITTABLE, more: true },
+      { key: "tasteFirst", kind: "toggle", label: "Vorlieben stärker gewichten", hint: "Dein Geschmack zählt mehr als übliche Stilregeln.", more: true },
+      { key: "newStyles", kind: "toggle", label: "Neue Stilrichtungen vorschlagen", hint: "Auch Looks, die du noch nicht als deinen Stil genannt hast.", more: true },
     ],
   },
 ];

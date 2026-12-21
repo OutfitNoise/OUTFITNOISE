@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { mergeAnalysis } from "@/lib/ai/merge-analysis";
-import { itemAnalysisSchema, outfitScanSchema, ratingResultSchema, rerankResultSchema, toCrop } from "@/lib/ai/schemas";
-import { acceptLooks, keepOwnItems } from "@/lib/ai/tasks";
+import { itemAnalysisSchema, MAX_SCANNED, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, toCrop } from "@/lib/ai/schemas";
+import { acceptLooks } from "@/lib/ai/tasks";
+import { checkedRating, CRITERIA } from "@/lib/domain/rating";
+import type { Match } from "@/lib/domain/recognize";
 import { checkLook } from "@/lib/domain/rules";
 import { MOCK_ANALYSIS, MOCK_SCAN } from "@/tests/support/mock-provider";
 import { garment } from "@/tests/support/wardrobe";
@@ -61,39 +63,46 @@ describe("itemAnalysisSchema", () => {
   });
 });
 
-describe("ratingResultSchema", () => {
+describe("ratingAnswerSchema and checkedRating", () => {
   const criterion = { score: 7, note: "gut" };
+  const blind = { score: null, note: "Nicht im Bild" };
+  const all = (c: object) => Object.fromEntries(CRITERIA.map(([id]) => [id, c]));
+  const change = (text: string, kind: string, inItemId: string | null = null, outGarment: number | null = null) => ({ text, kind, inItemId, outGarment });
   const rating = {
-    overall: 7,
-    criteria: { fit: criterion, color: criterion, occasion: criterion, coherence: criterion },
-    strengths: ["a", " ", "b"],
+    overall: 7, summary: "Ruhig.", criteria: all(criterion), strengths: ["a", " ", "b"], garments: MOCK_SCAN.garments,
     changes: [
-      { text: "eigene Jacke", outItemId: "coat", inItemId: "jacket" },
-      { text: "erfundene Jacke", outItemId: "coat", inItemId: "ghost" },
-      { text: "unbekannter Mantel", outItemId: "ghost", inItemId: "jacket" },
-      { text: "Ärmel krempeln", outItemId: "", inItemId: null },
-      { text: "gegen sich selbst", outItemId: "coat", inItemId: "coat" },
+      change("eigene Jacke", "swap", "jacket", 1), change("erfundene Jacke", "swap", "ghost"), change("Tausch ohne Ziel", "swap"),
+      change("Ärmel krempeln", "styling", "", 99), change("Kette dazu", "accessory", "chain"), change("gegen sich selbst", "swap", "coat", 1),
     ],
+    alternative: { itemIds: ["jacket", "chain"], reason: "Abwechslung" }, shopping: "Ein Gürtel.",
   };
+  const matches = MOCK_SCAN.garments.map((_, i): Match => (i ? { status: "new_item", itemId: null, candidateIds: [] } : { status: "matched", itemId: "coat", candidateIds: ["coat"] }));
+  const check = (rules: object = {}, answer: object = {}) =>
+    checkedRating(ratingAnswerSchema.parse({ ...rating, ...answer }), { free: new Set(["jacket", "coat", "chain"]), wearable: () => true, matches, omit: [], shopping: true, ...rules });
 
   it("accepts an empty list of changes and criteria that cannot be judged", () => {
-    const blind = { score: null, note: "Nicht im Bild" };
-    const result = ratingResultSchema.parse({ ...rating, changes: [], criteria: { fit: blind, color: blind, occasion: blind, coherence: blind } });
-    expect(result).toMatchObject({ overall: null, changes: [], strengths: ["a", "b"] });
+    expect(ratingAnswerSchema.parse({ ...rating, changes: [], criteria: all(blind) })).toMatchObject({ overall: null, changes: [], strengths: ["a", "b"] });
   });
-
   it.each([0, 11, "7"])("rejects the score %s", (score) => {
-    const criteria = { ...rating.criteria, fit: { score, note: "" } };
-    expect(ratingResultSchema.safeParse({ ...rating, criteria }).success).toBe(false);
+    expect(ratingAnswerSchema.safeParse({ ...rating, criteria: { ...rating.criteria, fit: { score, note: "" } } }).success).toBe(false);
   });
-
-  it("keeps only swaps towards own garments", () => {
-    const kept = keepOwnItems(ratingResultSchema.parse(rating), new Set(["coat", "jacket"]));
-    expect(kept.changes).toEqual([
-      { text: "eigene Jacke", outItemId: "coat", inItemId: "jacket" },
-      { text: "unbekannter Mantel", outItemId: null, inItemId: "jacket" },
-      { text: "Ärmel krempeln", outItemId: null, inItemId: null },
-    ]);
+  it("keeps the rating when the list of garments is broken", () => {
+    expect(ratingAnswerSchema.parse({ ...rating, garments: [{ category: "Hut" }] })).toMatchObject({ overall: 7, garments: [] });
+  });
+  it("keeps only swaps towards own, free garments and knows what they replace", () => {
+    expect(check().changes.map((c) => [c.text, c.outItemId, c.inItemId])).toEqual([["eigene Jacke", "coat", "jacket"], ["Ärmel krempeln", null, null], ["Kette dazu", null, "chain"]]);
+  });
+  it("drops another look that is invented or cannot be worn", () => {
+    expect(check().alternative?.itemIds).toEqual(["jacket", "chain"]);
+    expect(check({ wearable: () => false }).alternative).toBeNull();
+    expect(check({ free: new Set(["jacket"]) }).alternative).toBeNull();
+  });
+  it("leaves out what the person does not want, whatever the model says", () => {
+    expect(check({ shopping: false }).shopping).toBeNull();
+    const quiet = check({ omit: ["Accessoires", "Alternativer Look"] });
+    expect(quiet.changes.map((c) => c.kind)).toEqual(["swap", "styling"]);
+    expect([quiet.alternative, quiet.criteria.accessories]).toEqual([null, undefined]);
+    expect(check({ omit: ["Verbesserungsvorschläge"] })).toMatchObject({ changes: [], shopping: null });
   });
 });
 
@@ -148,7 +157,7 @@ describe("outfitScanSchema", () => {
 
   it("accepts an answer without places and limits the number of garments", () => {
     const { garments } = outfitScanSchema.parse({ garments: Array.from({ length: 30 }, () => ({ category: { value: "shoes", certainty: "recognized" } })) });
-    expect(garments).toHaveLength(8);
+    expect(garments).toHaveLength(MAX_SCANNED);
     expect(garments[0].crop).toBeNull();
   });
 });

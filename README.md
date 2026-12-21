@@ -9,11 +9,21 @@ Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das P
 Nach dem ersten Anmelden fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Bestehende Konten bekommen die Fragen einmal nach dem Update. Alles ist freiwillig, „Später“ merkt sich die Stelle. Unter **Einstellungen → Style DNA** steht das Ergebnis, jede Angabe lässt sich einzeln ändern.
 
 - **Ohne KI** wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und Weg auf die Vorschläge.
-- **An den KI-Anbieter** geht das Profil nur für zusätzliche Outfit-Ideen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
+- **An den KI-Anbieter** geht das Profil nur für Beurteilungen und zusätzliche Outfit-Ideen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
 - **Noise AI Memory** hält Sätze fest, auf Wunsch mit Ablaufdatum, und zeigt, was aus Feedback gelernt wurde. Alles lässt sich ausschalten, löschen und zurücksetzen.
 - **Meine Daten herunterladen** (Einstellungen → Konto) liefert eine JSON-Datei ohne Fotos und ohne API-Key.
 
 Die Fragen stehen an einer Stelle, `lib/domain/style-questions.ts`. Wizard, Prüfung, Style DNA und KI-Kontext lesen dieselbe Liste.
+
+## Beurteilung und Wardrobe Check
+
+Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, letzten Looks und einer Auswahl freier Teile an deinen Anbieter. Zurück kommen Ersteindruck, Noten, die wirksamsten Änderungen und die Teile auf dem Foto. Der Server streicht jedes Teil, das dir nicht gehört oder gerade nicht frei ist.
+
+- **Wardrobe Check** vergleicht die Teile mit dem Closet, nach Farbe, Art, Muster, Marke und Schnitt. Automatisch zugeordnet wird ein Teil erst, wenn du es einmal bestätigt hast und kein ähnliches daneben liegt. Sonst fragt OUTFITNOISE. Nichts landet ohne dein Speichern im Closet.
+- **Eine zweite Anfrage** gibt es höchstens einmal je Beurteilung und nur bei unklaren Teilen. Sie enthält Ausschnitte aus dem Foto und Bilder ähnlicher Teile.
+- **Verbrauch** steht unter Einstellungen → KI-Anbieter, gezählt in Tokens, wie der Anbieter sie meldet.
+
+Die Schwellen (0,92 sicher, 0,70 möglich) stehen in `lib/domain/recognize.ts`. Sie sind Startwerte und noch nicht an echten Fotos geprüft.
 
 ## Auf Coolify starten
 

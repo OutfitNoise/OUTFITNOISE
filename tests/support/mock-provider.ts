@@ -83,11 +83,22 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     const criterion = { score: 7, note: "Stimmig." };
     return JSON.stringify({
       overall: 7,
-      criteria: { fit: { score: null, note: "Die Schuhe sind nicht im Bild." }, color: criterion, occasion: criterion, coherence: criterion },
+      summary: "Der helle Pullover macht den Look ruhig, die roten Schuhe geben ihm Spannung.",
+      criteria: {
+        fit: { score: null, note: "Die Schuhe sind nicht im Bild." }, color: criterion, layers: criterion, shoes: criterion, accessories: criterion,
+        occasion: criterion, weather: criterion, personal: criterion, coherence: criterion,
+      },
       strengths: ["Ruhige Farben"],
-      changes: [{ text: "Tausche den Mantel gegen die kurze Jacke.", outItemId: null, inItemId: id }],
+      changes: [
+        { text: "Tausche den Mantel gegen die kurze Jacke.", kind: "swap", outGarment: 1, inItemId: id },
+        { text: "Krempel die Ärmel einmal um.", kind: "styling", outGarment: null, inItemId: null },
+      ],
+      alternative: mode === "invented_ids" ? { itemIds: [INVENTED_ID], reason: "Gibt es nicht." } : null,
+      shopping: "Ein schmaler Ledergürtel würde den Look abschließen.",
+      garments: MOCK_SCAN.garments,
     });
   }
+  if (data.vergleichen) return JSON.stringify({ rows: data.kandidaten.map((_: number, i: number) => ({ row: i + 1, same: i ? null : 1, certain: !i })) });
   if (Array.isArray(data.looks)) {
     const looks = data.looks.slice(0, 3).map((itemIds: string[]) => ({ itemIds, title: "Ruhig und klar", reason: "Die Farben passen zusammen." }));
     // One idea of its own: the first look with another shirt and other shoes.
@@ -173,7 +184,7 @@ export async function startMockProvider(options: { port?: number; host?: string;
       created: 0,
       model: body.model,
       choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
-      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 },
     });
   };
 

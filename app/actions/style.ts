@@ -1,7 +1,7 @@
 "use server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
+import { learnedPreferences, memories, profiles, sightings } from "@/lib/db/schema";
 import { withUserTransaction } from "@/lib/db/user-transaction";
 import { answersPatch, type AnswersPatch } from "@/lib/domain/style-profile";
 import { STEPS } from "@/lib/domain/style-questions";
@@ -66,5 +66,6 @@ export async function resetMemoryAction() {
   await withUserTransaction(async (tx) => {
     await tx.delete(memories);
     await tx.delete(learnedPreferences);
+    await tx.delete(sightings);
   });
 }
