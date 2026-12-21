@@ -53,6 +53,15 @@ Grenzen: Der Export enthält keine Fotos. Passform, Ziele, Musik und Accessoires
 | Qualität der Antworten mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
 | Virtuelle Tastatur auf echten Telefonen | **noch ungeprüft** | nur im Browser mit Telefonmaßen |
 
+## Inspirationsbilder, Phase 4
+
+| Ziel | Stand | Beleg |
+| --- | --- | --- |
+| Bis zu sechs Bilder in einer Anfrage, keines gespeichert | **erreicht** | `tests/e2e` |
+| Nur Antworten, die das Stilprofil kennt, und nur nach Zustimmung | **erreicht** | `tests/unit/inspiration.test.ts`, `tests/db/style.test.ts`, `tests/e2e` |
+| Was das Profil ablehnt, wird nicht stillschweigend überschrieben | **erreicht** | `tests/unit/inspiration.test.ts` |
+| Trefferquote mit einem echten Modell und echten Bildern | **noch ungeprüft** | nur gegen einen Testanbieter |
+
 ## Auswahlverfahren im Vergleich
 
 Gleicher synthetischer Schrank, dieselben 100 Tage. „Treffer“: Einer der drei Vorschläge gefällt einer simulierten Person, die Ton in Ton und drei Lieblingsfarben mag. Das Profil kennt beide Wünsche. Die Zahl zeigt also, dass Vorlieben ankommen, nicht dass der Stil gut ist. Trageverlauf war leer.

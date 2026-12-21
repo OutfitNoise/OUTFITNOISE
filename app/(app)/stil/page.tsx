@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Pencil } from "lucide-react";
+import { Images, Pencil } from "lucide-react";
 import Link from "next/link";
+import { ActionRow } from "@/components/action-row";
 import { PageHeader } from "@/components/page-header";
 import { buttonStyle } from "@/components/style";
 import { ClearStyle } from "@/components/style-profile/clear-style";
@@ -43,6 +44,7 @@ export default async function StyleDna() {
         </div>
       )}
       <Link href="/stil/fragen?schritt=du" className={buttonStyle({ look: rows.length ? "quiet" : "primary", size: "tall", className: "mt-8" })}>{rows.length ? "Alle Fragen durchgehen" : "Stilprofil anlegen"}</Link>
+      <div className="mt-8 border-t border-line"><ActionRow href="/stil/inspiration" Icon={Images} title="Aus Bildern ableiten" text="Lieblingsoutfits oder Inspiration zeigen und Vorlieben bestätigen" /></div>
       <section className="mt-12">
         <h2>Alle Angaben</h2>
         <ul className="mt-3 border-t border-line">

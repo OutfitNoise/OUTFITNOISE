@@ -10,6 +10,7 @@ const PARENT: Record<string, [href: string, label: string]> = {
   "/outfits/kritik": ["/noise", "Noise AI"],
   "/einstellungen": ["/", "Heute"],
   "/einstellungen/memory": ["/einstellungen", "Einstellungen"],
+  "/stil/inspiration": ["/stil", "Style DNA"],
   "/stil": ["/einstellungen", "Einstellungen"],
 };
 const icon = "grid size-[48px] shrink-0 place-items-center hover:bg-hover active:bg-active";

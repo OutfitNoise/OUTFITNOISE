@@ -76,7 +76,7 @@ function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onCh
                 <button type="button" aria-label={word ? `${name}, ${word}` : name} aria-pressed={at >= 0} onClick={() => tap(name)}
                   className={cn(chip, at === 0 && chosen, at > 0 && "border-ink", avoid && "text-muted")}>
                   <Look look={q.look} name={name} />
-                  <span><span className={cn("block", avoid && "line-through")}>{name}</span>{word && <span className="block font-sans text-small font-normal">{word}</span>}</span>
+                  <span><span className={cn("block", avoid && "line-through")}>{name}</span>{" "}{word && <span className="block font-sans text-small font-normal">{word}</span>}</span>
                 </button>
               </li>
             );

@@ -15,6 +15,8 @@ Nach dem ersten Anmelden fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, 
 
 Die Fragen stehen an einer Stelle, `lib/domain/style-questions.ts`. Wizard, Prüfung, Style DNA und KI-Kontext lesen dieselbe Liste.
 
+**Aus Bildern ableiten** (unter Style DNA) liest bis zu sechs Lieblingsoutfits, Inspirationsbilder oder Moodboards. Der Browser legt sie verkleinert und ohne Metadaten auf einen Bogen, der in einer Anfrage an deinen Anbieter geht. OUTFITNOISE speichert die Bilder nicht. Übernommen wird nur, was du markierst.
+
 ## Beurteilung und Wardrobe Check
 
 Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, letzten Looks und einer Auswahl freier Teile an deinen Anbieter. Zurück kommen Ersteindruck, Noten, die wirksamsten Änderungen und die Teile auf dem Foto. Der Server streicht jedes Teil, das dir nicht gehört oder gerade nicht frei ist.

@@ -5,10 +5,10 @@ import type { Crop } from "@/lib/domain/types";
 const MAX_EDGE = 1024;
 
 /** What a provider gets to see: small, upright, without metadata. JPEG because some local servers cannot read WebP. */
-export const prepareImage = (image: Buffer): Promise<Buffer> =>
+export const prepareImage = (image: Buffer, edge = MAX_EDGE): Promise<Buffer> =>
   sharp(image)
     .rotate()
-    .resize(MAX_EDGE, MAX_EDGE, { fit: "inside", withoutEnlargement: true })
+    .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
     .flatten({ background: "#ffffff" })
     .jpeg({ quality: 85 })
     .toBuffer();

@@ -10,6 +10,7 @@ export const AI_LIMITS = {
   scan: { hour: 20, day: 60 },
   /** The second look at unclear garments, at most one per rating. */
   compare: { hour: 20, day: 60 },
+  inspiration: { hour: 10, day: 30 },
   chat: { hour: 60, day: 250 },
   rerank: { hour: 60, day: 300 },
   /** Not a provider call, but the same protection: our server asks a foreign page on behalf of the user. */

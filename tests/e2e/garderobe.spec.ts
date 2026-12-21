@@ -596,6 +596,43 @@ test("a conversation keeps what is fixed, swaps one garment and learns only afte
   await a.getByRole("button", { name: "Schließen" }).click();
 });
 
+test("inspiration pictures suggest preferences, and only agreed ones reach the profile", async () => {
+  const styleOf = (key: string) => sql(`SELECT style->'${key}' FROM app.profiles WHERE style->'${key}' IS NOT NULL`);
+  await a.goto("/stil");
+  await a.getByRole("link", { name: /Aus Bildern ableiten/ }).click();
+  await a.locator("input[type=file]").setInputFiles([file("outfit"), file("jacke"), file("kaputt")]);
+  await a.getByText("Das gefällt mir", { exact: true }).click();
+  const send = a.getByRole("button", { name: "Senden und Vorlieben finden" });
+  const before = mock.requests.length;
+  await send.click();
+  await expect(a.getByText("Bild 3 kann dein Browser nicht lesen.", { exact: false })).toBeVisible();
+  expect(mock.requests.length).toBe(before);
+  await a.getByRole("button", { name: "Bild 3 entfernen" }).click();
+  await send.click();
+  await expect(a.getByRole("heading", { name: "Stimmt das?" })).toBeVisible({ timeout: 30_000 });
+  // Both pictures went out in one request, and nothing is stored yet.
+  expect(mock.requests.length).toBe(before + 1);
+  await expect(a.getByRole("button", { name: /^Oversized/ })).toContainText("2/2");
+  await expect(a.getByText("Erfunden")).toHaveCount(0);
+  await a.setViewportSize({ width: 320, height: 740 });
+  expect(await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await a.setViewportSize({ width: 390, height: 844 });
+  await a.screenshot({ path: ".data/e2e/inspiration.png", fullPage: true });
+
+  // The answer was paid for, so it survives a look at another page.
+  await a.getByRole("navigation", { name: "Hauptbereiche" }).getByRole("link", { name: "Noise AI", exact: true }).click();
+  await expect(a).toHaveURL(/\/noise$/);
+  await a.goBack();
+  await a.getByRole("button", { name: /^Punk/ }).click();
+  expect(styleOf("fits")).not.toContain("Oversized");
+  await a.getByRole("button", { name: /Angaben? übernehmen$/ }).click();
+  await expect(a.getByText(/jetzt in deinem Profil/)).toBeVisible();
+  expect(styleOf("fits")).toContain("Oversized");
+  expect(styleOf("styles")).not.toContain("Punk");
+  expect(sql("SELECT count(*) FROM app.memories WHERE text LIKE 'Mag weite Hosen%'")).toBe("1");
+});
+
 test("an outfit photo that is still being read survives closing the sheet, and can be discarded", async () => {
   await a.goto("/schrank?neu=outfit");
   await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
@@ -710,7 +747,7 @@ test("leaving an unfinished outfit asks first", async () => {
 test("nothing is cut off or covered on any screen size", async () => {
   for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
     await a.setViewportSize({ width, height });
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await expect(a.locator("h1")).toBeVisible();
       const at = `${path} at ${width}x${height}`;
@@ -739,7 +776,7 @@ for (const scheme of ["light", "dark"] as const) {
       const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     };
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await check(path);
     }
@@ -760,7 +797,7 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
   await a.emulateMedia({ colorScheme: "light" });
   for (const [width, font] of [[320, "100%"], [360, "100%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
     await a.setViewportSize({ width, height: 740 });
-    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=ki"]) {
+    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=ki"]) {
       await a.goto(path);
       await a.addStyleTag({ content: `html{font-size:${font}}` }).catch(() => {});
       await a.evaluate((f) => { document.documentElement.style.fontSize = f; }, font);

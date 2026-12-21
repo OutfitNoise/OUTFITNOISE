@@ -153,5 +153,11 @@ export const chatAnswerSchema = z.object({
   remember: orNothing,
   brand: z.object({ itemId: text(64), brand: text(60) }).nullable().default(null),
 });
+/** What inspiration pictures have in common. Callers match it with the questions of the style profile. */
+export const inspirationSchema = z.object({
+  findings: z.array(z.object({ feature: text(30), value: text(40), pictures: z.number().catch(1).transform(Math.round) })).transform((list) => list.slice(0, 60)),
+  notes: z.array(text(200)).default([]).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 3)),
+});
+export type Inspiration = z.output<typeof inspirationSchema>;
 export type ChatAnswer = z.output<typeof chatAnswerSchema>;
 export type RerankResult = z.output<typeof rerankResultSchema>;

@@ -5,6 +5,7 @@ import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { giveFeedback } from "@/lib/server/day-commands";
 import { findIdea } from "@/lib/server/idea";
+import { acceptPreferences } from "@/lib/server/inspiration";
 import { activeMemories } from "@/lib/server/memory";
 import { clearStyle, saveAnswers } from "@/lib/server/style";
 import { createTestItem, createTestUser } from "../support/users";
@@ -32,6 +33,21 @@ describe("style profile", () => {
     await as(a, (tx) => saveAnswers(tx, a, { height: 180, shareBodyData: true, colors: { rot: "like" } }));
     await as(a, (tx) => clearStyle(tx, a));
     expect(await profile(a)).toMatchObject({ style: {}, favoriteColors: [], shareBodyData: false, onboarding: "done" });
+  });
+});
+
+describe("agreed findings from pictures", () => {
+  it("reach profile and memory once, and an invalid one changes nothing", async () => {
+    const accept = (input: Parameters<typeof acceptPreferences>[2]) => as(a, (tx) => acceptPreferences(tx, a, input));
+    await as(a, (tx) => saveAnswers(tx, a, { styles: { Punk: "main" } }));
+    const input = { kind: "liked" as const, chosen: [{ feature: "styles", value: "Rock" }, { feature: "colors", value: "oliv" }], notes: ["Mag weite Hosen."] };
+    expect(await accept(input)).toEqual({ ok: true });
+    expect(await accept(input)).toEqual({ ok: true });
+    expect(await profile(a)).toMatchObject({ style: { styles: { Punk: "main", Rock: "some" } }, favoriteColors: ["oliv"] });
+    expect((await as(a, (tx) => tx.select().from(memories))).map((m) => m.text)).toEqual(["Mag weite Hosen."]);
+    expect(await accept({ ...input, chosen: [{ feature: "fits", value: "Erfunden" }], notes: ["Neu"] })).toMatchObject({ ok: false });
+    expect(await as(a, (tx) => tx.$count(memories))).toBe(1);
+    expect((await profile(b)).style).toEqual({});
   });
 });
 

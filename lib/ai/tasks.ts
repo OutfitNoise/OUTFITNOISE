@@ -5,15 +5,16 @@ import { generatePlain, generateStructured } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, inspirationPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type ChatAnswer, type Comparison, type ItemAnalysis,
+  chatAnswerSchema, comparisonSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
   type RatingAnswer, type RerankResult, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { slotOf, type Look } from "@/lib/domain/types";
+import { featureOptions, type Kind } from "@/lib/domain/inspiration";
 
 // Order in every task: settings (free), picture (free), limit (committed), provider call.
 
@@ -62,6 +63,17 @@ export async function compareGarments(userId: string, input: { sheet: Buffer; ca
     client, kind: "vision", prompt: comparisonPrompt(input.candidates), image: input.sheet, schema: comparisonSchema, signal: input.signal, timeoutMs: 60_000,
   });
   return rows;
+}
+
+/** The sheet stays in memory. Unchecked: callers pass the findings through checkedFindings. */
+export async function readInspiration(userId: string, input: { sheet: Buffer; count: number; kind: Kind; signal?: AbortSignal }): Promise<Inspiration> {
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  // Up to six pictures share this one, so it may be larger than a single photo.
+  const image = await prepareImage(input.sheet, 1536);
+  await consumeAiLimit(userId, "inspiration");
+  const prompt = inspirationPrompt({ count: input.count, worn: input.kind === "worn", features: featureOptions });
+  return generateStructured({ client, kind: "vision", prompt, image, schema: inspirationSchema, signal: input.signal, timeoutMs: 100_000 });
 }
 
 /** One answer in the conversation. Unchecked: callers pass it through checkedAnswer. */

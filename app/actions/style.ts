@@ -3,8 +3,10 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { chatMessages, learnedPreferences, memories, profiles, sightings } from "@/lib/db/schema";
 import { withUserTransaction } from "@/lib/db/user-transaction";
+import { KINDS } from "@/lib/domain/inspiration";
 import { answersPatch, type AnswersPatch } from "@/lib/domain/style-profile";
 import { STEPS } from "@/lib/domain/style-questions";
+import { acceptPreferences } from "@/lib/server/inspiration";
 import { MAX_MEMORIES } from "@/lib/server/memory";
 import { clearStyle, saveAnswers } from "@/lib/server/style";
 
@@ -24,6 +26,14 @@ export async function closeOnboardingAction(how: "later" | "done") {
     ? { onboarding: "done" as const, onboardingStep: 0 }
     : { onboarding: sql`CASE WHEN ${profiles.onboarding} = 'done' THEN 'done' ELSE 'later' END` };
   await withUserTransaction((tx, userId) => tx.update(profiles).set(change).where(eq(profiles.userId, userId)));
+}
+const word = z.string().trim().min(1);
+const acceptSchema = z.object({
+  kind: z.enum(KINDS.map((k) => k.value)), chosen: z.array(z.object({ feature: word.max(30), value: word.max(40) })).max(60), notes: z.array(word.max(200)).max(3),
+});
+export async function acceptPreferencesAction(input: z.input<typeof acceptSchema>): Promise<{ ok: boolean; text?: string }> {
+  const parsed = acceptSchema.parse(input);
+  return withUserTransaction((tx, userId) => acceptPreferences(tx, userId, parsed));
 }
 export async function clearStyleAction() {
   await withUserTransaction(clearStyle);

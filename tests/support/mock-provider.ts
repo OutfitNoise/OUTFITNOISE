@@ -111,6 +111,13 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     if (mode === "invented_ids") looks.unshift({ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." });
     return JSON.stringify({ looks });
   }
+  if (data.inspiration) return JSON.stringify({
+    findings: [
+      { feature: "fits", value: "oversized", pictures: 99 }, { feature: "colors", value: "Schwarz", pictures: 2 }, { feature: "styles", value: "Punk", pictures: 1 },
+      { feature: "fits", value: "Erfunden", pictures: 1 }, { feature: "weight", value: "80 kg", pictures: 1 },
+    ],
+    notes: ["Mag weite Hosen zu kurzen Jacken."],
+  });
   if (data.nachricht) {
     type Garment = { id: string; category: string; layer: string | null; name?: string; subcategory: string | null };
     const teile = data.teile as Garment[];

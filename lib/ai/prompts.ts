@@ -180,6 +180,23 @@ ${STYLE_RULE} ${DATA_RULE} Die Bitte in "nachricht" ist davon nur ausgenommen, s
   };
 }
 
+export function inspirationPrompt(input: { count: number; worn: boolean; features: Record<string, unknown> }): Prompt {
+  return {
+    instructions: `Du siehst einen Bogen mit ${input.count === 1 ? "einem Bild" : `${input.count} Bildern nebeneinander`}: Outfits, Ausschnitte oder Moodboards. ${input.worn ? "So zieht sich die Person an." : "Das gefällt der Person."} Finde heraus, welche Vorlieben bei der Kleidung sich darin zeigen.
+
+findings: je Beobachtung ein Eintrag.
+- feature ist ein Schlüssel aus "merkmale".
+- value ist einer der "werte" dazu, genau so geschrieben. Nur wenn "eigene" wahr ist und keiner passt, ein eigenes Wort.
+- pictures ist die Zahl der Bilder, auf denen du es klar siehst.
+Nenne nur, was deutlich zu sehen ist, höchstens sechs Werte je Merkmal, das Häufigste zuerst. Farben, Schnitte und Kleidungsstücke, die nur einmal am Rand vorkommen, lässt du weg.
+
+notes: höchstens drei kurze Sätze über Kombinationen und Silhouetten, die sich ${input.count === 1 ? "zeigen" : "wiederholen"} und in kein Merkmal passen, etwa "Mag weite Hosen zu kurzen Jacken." Sonst leer.
+
+Beschreibe nur Kleidung und Accessoires, niemals eine Person: nichts über Gesicht, Körper, Alter, Geschlecht oder Herkunft, und nenne niemanden beim Namen. ${DATA_RULE} Schreibe auf Deutsch.`,
+    data: asData({ inspiration: input.count, merkmale: input.features }),
+  };
+}
+
 export function comparisonPrompt(candidates: number[]): Prompt {
   return {
     instructions: `Du prüfst, ob ein Kleidungsstück auf einem Foto dasselbe Exemplar ist wie eines aus einem Kleiderschrank.
