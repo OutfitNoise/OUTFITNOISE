@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { beforeEach, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { AiError } from "@/lib/ai/errors";
+import { AI_LIMITS, consumeAiLimit } from "@/lib/ai/limits";
 import { removeBackground } from "@/lib/ai/tasks";
 import { mediaGc, mediaVariants } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
@@ -44,6 +45,12 @@ it("previews without storing, keeps the photo next to the agreed cutout, and goe
   expect(await runAsUser(a, (tx) => tx.$count(mediaVariants))).toBe(3);
 });
 
+it("counts saving before it reads the picture", async () => {
+  const { mediaId, picture } = (await previewCutout(a, item, false))!;
+  for (let i = 1; i < AI_LIMITS.pictures.hour; i++) await consumeAiLimit(a, "pictures");
+  await expect(saveCutout(a, item, mediaId, bytes(picture!), false)).rejects.toMatchObject({ code: "limit_reached" });
+});
+
 it("asks the AI only on request, and only with the chosen part of the photo", async () => {
   await addPhoto(a, item, await scene(UNEVEN));
   expect((await previewCutout(a, item, false))!.picture).toBeNull();
@@ -66,6 +73,10 @@ it("refuses other people, replaced photos and pictures without transparency", as
   // The same person, but another garment.
   expect(await saveCutout(a, await createTestItem(a, {}), mediaId, bytes(picture!), false)).toBe(false);
   await expect(saveCutout(a, item, mediaId, await scene(), false)).rejects.toBeInstanceOf(BadImageError);
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect x="20" y="20" width="50" height="50"/></svg>');
+  await expect(saveCutout(a, item, mediaId, svg, false)).rejects.toBeInstanceOf(BadImageError);
+  vi.mocked(removeBackground).mockResolvedValue(svg);
+  await expect(previewCutout(a, item, true)).rejects.toMatchObject({ code: "invalid_output" });
   await addPhoto(a, item, await scene());
   expect(await saveCutout(a, item, mediaId, bytes(picture!), false)).toBe(false);
   expect((await runAsUser(a, (tx) => loadWardrobe(tx))).every((g) => !g.hasCutout)).toBe(true);

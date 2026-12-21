@@ -32,9 +32,13 @@ export async function previewCutout(userId: string, itemId: string, withAi: bool
 
 /** Puts the agreed cutout next to the photo, which stays. False when the photo was replaced in the meantime. */
 export async function saveCutout(userId: string, itemId: string, mediaId: string, upload: Buffer, aiEdited: boolean): Promise<boolean> {
+  const belongs = async (tx: Tx) => (await tx.$count(media, and(eq(media.id, mediaId), eq(media.itemId, itemId)))) > 0;
+  // Asked again below, because the photo may change while the picture is read.
+  if (!(await runAsUser(userId, belongs))) return false;
+  await consumeAiLimit(userId, "pictures");
   const picture = await processCutout(upload);
   if (!picture) throw new BadImageError("cutout");
-  return addVariant(userId, mediaId, picture, aiEdited, async (tx) => (await tx.$count(media, and(eq(media.id, mediaId), eq(media.itemId, itemId)))) > 0);
+  return addVariant(userId, mediaId, picture, aiEdited, belongs);
 }
 
 /** Shows the photo again. */

@@ -42,6 +42,7 @@ export async function PUT(request: Request, context: Context) {
   try {
     return (await saveCutout(who.userId, who.itemId, mediaId.data, upload.photo, upload.form.get("ki") === "1")) ? done({ ok: true }) : problem(409, "Das Foto wurde inzwischen geändert. Stell es noch einmal frei.");
   } catch (error) {
+    if (error instanceof AiError) return problem(429, error.message);
     return uploadProblem(error);
   }
 }

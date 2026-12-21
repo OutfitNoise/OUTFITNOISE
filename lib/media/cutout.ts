@@ -1,6 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import type { Crop } from "@/lib/domain/types";
+import { assertPicture, FOREIGN } from "@/lib/media/process";
 
 const EDGE = 1600;
 /** How far a colour channel may be away from the background and still belong to it. */
@@ -21,7 +22,8 @@ export async function cropped(data: Buffer, crop: Crop | null) {
  * picture as it is when it is transparent already, and null when the background is not even.
  */
 export async function cutEvenBackground(image: Buffer): Promise<Buffer | null> {
-  const { data, info: { width, height } } = await sharp(image).resize(EDGE, EDGE, { fit: "inside", withoutEnlargement: true }).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  await assertPicture(image);
+  const { data, info: { width, height } } = await sharp(image, FOREIGN).resize(EDGE, EDGE, { fit: "inside", withoutEnlargement: true }).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const total = width * height;
   const border: number[] = [];
   for (let x = 0; x < width; x++) border.push(x, total - width + x);
