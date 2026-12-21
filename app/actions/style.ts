@@ -1,7 +1,7 @@
 "use server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { learnedPreferences, memories, profiles, sightings } from "@/lib/db/schema";
+import { chatMessages, learnedPreferences, memories, profiles, sightings } from "@/lib/db/schema";
 import { withUserTransaction } from "@/lib/db/user-transaction";
 import { answersPatch, type AnswersPatch } from "@/lib/domain/style-profile";
 import { STEPS } from "@/lib/domain/style-questions";
@@ -36,7 +36,7 @@ export async function saveMemoryAction(input: z.input<typeof memorySchema>): Pro
   const { id, ...values } = parsed.data;
   return withUserTransaction(async (tx, userId) => {
     if (id) {
-      const changed = await tx.update(memories).set({ ...values, updatedAt: new Date() }).where(eq(memories.id, id));
+      const changed = await tx.update(memories).set({ ...values, confirmed: true, updatedAt: new Date() }).where(eq(memories.id, id));
       return changed.rowCount ? { ok: true } : { ok: false, text: "Diesen Eintrag gibt es nicht mehr." };
     }
     if ((await tx.$count(memories)) >= MAX_MEMORIES) return { ok: false, text: `Mehr als ${MAX_MEMORIES} Einträge gehen nicht. Lösche zuerst einen.` };
@@ -44,9 +44,9 @@ export async function saveMemoryAction(input: z.input<typeof memorySchema>): Pro
     return { ok: true };
   });
 }
-export async function changeMemoryAction(id: string, change: "mute" | "unmute" | "delete") {
+export async function changeMemoryAction(id: string, change: "confirm" | "mute" | "unmute" | "delete") {
   const which = eq(memories.id, z.uuid().parse(id));
-  await withUserTransaction((tx) => (change === "delete" ? tx.delete(memories).where(which) : tx.update(memories).set({ muted: change === "mute", updatedAt: new Date() }).where(which)));
+  await withUserTransaction((tx) => (change === "delete" ? tx.delete(memories).where(which) : tx.update(memories).set({ ...(change === "confirm" ? { confirmed: true } : { muted: change === "mute" }), updatedAt: new Date() }).where(which)));
 }
 
 export async function changeLearnedAction(key: string, change: "confirm" | "mute" | "unmute" | "delete") {
@@ -67,5 +67,6 @@ export async function resetMemoryAction() {
     await tx.delete(memories);
     await tx.delete(learnedPreferences);
     await tx.delete(sightings);
+    await tx.delete(chatMessages);
   });
 }

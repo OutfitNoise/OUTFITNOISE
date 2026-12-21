@@ -4,10 +4,9 @@ import { useState, useTransition, type ReactNode } from "react";
 import { changeLearnedAction, changeMemoryAction, resetMemoryAction, saveMemoryAction, setLearningAction } from "@/app/actions/style";
 import { forgetIgnoredAction } from "@/app/actions/rating";
 import { Area, Button, Field, Input, Message, Sheet, Toggle } from "@/components/ui";
-import { describeLearned } from "@/lib/domain/learned";
 
-type Entry = { id: string; text: string; validUntil: string | null; muted: boolean };
-type Learned = { key: string; weight: number; evidence: number; confirmed: boolean; muted: boolean };
+type Entry = { id: string; text: string; validUntil: string | null; muted: boolean; confirmed: boolean };
+type Learned = { key: string; text: string; weight: number; evidence: number; confirmed: boolean; muted: boolean };
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("de-DE");
 /** Said once and not yet answered with yes or no. */
 const isOpen = (l: Learned) => l.evidence === 1 && !l.confirmed && !l.muted;
@@ -46,8 +45,14 @@ export function Memory({ entries, learned, ignored, learning, today }: { entries
       </Row>
     );
   };
+  const guess = (e: Entry) => (
+    <Row key={e.id} text={e.text} off={false} note="Vorschlag aus eurem Gespräch, zählt noch nicht">
+      {act("Stimmt", () => changeMemoryAction(e.id, "confirm"))}
+      {act("Nein", () => changeMemoryAction(e.id, "delete"))}
+    </Row>
+  );
   const preference = (l: Learned) => (
-    <Row key={l.key} text={describeLearned(l)} off={l.muted} note={[l.confirmed ? "Von dir bestätigt" : l.evidence === 1 ? "Einmal gesagt" : `${l.evidence}-mal gesagt`, l.muted && "zählt gerade nicht"].filter(Boolean).join(", ")}>
+    <Row key={l.key} text={l.text} off={l.muted} note={[l.confirmed ? "Von dir bestätigt" : l.evidence === 1 ? "Einmal gesagt" : `${l.evidence}-mal gesagt`, l.muted && "zählt gerade nicht"].filter(Boolean).join(", ")}>
       {isOpen(l) && act("Stimmt", () => changeLearnedAction(l.key, "confirm"))}
       {act(l.muted ? "Wieder beachten" : "Stimmt nicht", () => changeLearnedAction(l.key, l.muted ? "unmute" : "mute"))}
       {act("Löschen", () => changeLearnedAction(l.key, "delete"))}
@@ -57,9 +62,9 @@ export function Memory({ entries, learned, ignored, learning, today }: { entries
     <>
       <div aria-live="polite">{problem && !draft && !asking && <Message tone="error" className="mt-4">{problem}</Message>}</div>
       <Button look="primary" size="tall" className="mt-6" onClick={() => { setProblem(""); setDraft({ id: null, text: "", validUntil: "" }); }}>Etwas merken</Button>
-      <Group title="Von dir festgehalten" empty="Noch nichts. Zum Beispiel: „Im Büro trage ich nie Shorts.“">{entries.filter((e) => !e.validUntil).map(entry)}</Group>
-      <Group title="Vorübergehend">{entries.filter((e) => e.validUntil).map(entry)}</Group>
-      <Group title="Stimmt das?">{learned.filter(isOpen).map(preference)}</Group>
+      <Group title="Von dir festgehalten" empty="Noch nichts. Zum Beispiel: „Im Büro trage ich nie Shorts.“">{entries.filter((e) => e.confirmed && !e.validUntil).map(entry)}</Group>
+      <Group title="Vorübergehend">{entries.filter((e) => e.confirmed && e.validUntil).map(entry)}</Group>
+      <Group title="Stimmt das?">{[...entries.filter((e) => !e.confirmed).map(guess), ...learned.filter(isOpen).map(preference)]}</Group>
       <Group title="Aus deinem Feedback" empty={learned.length ? undefined : "Noch nichts. Gelernt wird nur, wenn du bei einem Look einen Grund angibst. „Heute nicht“ zählt nur für den Tag."}>{learned.filter((l) => !isOpen(l)).map(preference)}</Group>
       <Group title="Nicht mehr nachfragen">{ignored.map((i) => <Row key={i.id} text={i.label} off={false} note="Kommt im Wardrobe Check nicht mehr vor">{act("Wieder fragen", () => forgetIgnoredAction(i.id))}</Row>)}</Group>
       <section className="mt-10 border-t border-line pt-6">
@@ -77,7 +82,7 @@ export function Memory({ entries, learned, ignored, learning, today }: { entries
           </div>
         )}
       </Sheet>
-      <Sheet open={asking} onOpenChange={setAsking} title="Alles vergessen?" description="Alle Einträge, alles Gelernte und deine Antworten aus dem Wardrobe Check verschwinden. Dein Stilprofil und dein Closet bleiben."
+      <Sheet open={asking} onOpenChange={setAsking} title="Alles vergessen?" description="Alle Einträge, alles Gelernte, dein Gespräch mit Noise AI und deine Antworten aus dem Wardrobe Check verschwinden. Dein Stilprofil und dein Closet bleiben."
         footer={<div className="flex gap-3"><Button className="flex-1" onClick={() => setAsking(false)}>Behalten</Button><Button look="danger" className="flex-1" busy={busy} disabled={busy} onClick={() => run(resetMemoryAction, () => setAsking(false))}>Vergessen</Button></div>}>
         {problem && <Message tone="error">{problem}</Message>}
       </Sheet>

@@ -143,4 +143,15 @@ export const rerankResultSchema = z.object({
     .array(z.object({ itemIds: z.array(text(64)), title: text(60), reason: text(240) }))
     .transform((list) => list.slice(0, 3)),
 });
+
+const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
+export const chatAnswerSchema = z.object({
+  reply: text(1_500).refine((reply) => reply.length > 0, "darf nicht leer sein"),
+  looks: z.array(z.object({ itemIds: ids, title: text(60), reason: text(300) })).transform((list) => list.slice(0, 3)),
+  /** Garments of the look on the table that the person wants to keep, or no longer has to keep. */
+  keep: ids, release: ids,
+  remember: orNothing,
+  brand: z.object({ itemId: text(64), brand: text(60) }).nullable().default(null),
+});
+export type ChatAnswer = z.output<typeof chatAnswerSchema>;
 export type RerankResult = z.output<typeof rerankResultSchema>;

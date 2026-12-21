@@ -1,10 +1,10 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, isNotNull } from "drizzle-orm";
 import type { RatingContext } from "@/lib/ai/prompts";
-import { outfitFeedback, outfitItems, outfitRatings, wearLog } from "@/lib/db/schema";
+import { chatMessages, outfitFeedback, outfitItems, outfitRatings, wearLog } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import { garmentLabel } from "@/lib/domain/explain";
-import { FEEDBACK_REASONS, isFeedbackReason } from "@/lib/domain/feedback";
+import { ANSWER_REASONS, FEEDBACK_REASONS, isFeedbackReason } from "@/lib/domain/feedback";
 import { CATEGORIES } from "@/lib/domain/labels";
 import { describeLearned } from "@/lib/domain/learned";
 import { forAi, toAnswers } from "@/lib/domain/style-profile";
@@ -27,16 +27,25 @@ export async function ratingContext(tx: Tx, context: DayContext, occasion: strin
   const said = await tx.select().from(outfitFeedback).orderBy(desc(outfitFeedback.updatedAt)).limit(6);
   const looks = await inWords([...new Set([...worn.map((w) => w.id), ...said.map((s) => s.outfitId)])]);
   const earlier = await tx.select({ result: outfitRatings.result }).from(outfitRatings).where(eq(outfitRatings.status, "done")).orderBy(desc(outfitRatings.createdAt)).limit(3);
+  const answers = [
+    ...await tx.select({ feedback: outfitRatings.feedback }).from(outfitRatings).where(isNotNull(outfitRatings.feedback)).orderBy(desc(outfitRatings.createdAt)).limit(3),
+    ...await tx.select({ feedback: chatMessages.feedback }).from(chatMessages).where(isNotNull(chatMessages.feedback)).orderBy(desc(chatMessages.createdAt)).limit(3),
+  ];
+  const why = (reasons: string[], note: string) => { const all = [...reasons, note].filter(Boolean); return all.length ? ` (${all.join(", ")})` : ""; };
   return {
     occasion, options,
     weather: context.weather ? `heute ${weatherLine(context.weather)}` : null,
     profile: forAi(toAnswers(context.profile)),
     remember: await activeMemories(tx, context.day),
-    learned: [...context.search.taste.learned].filter(([, weight]) => Math.abs(weight) >= 0.25).slice(0, 12).map(([key, weight]) => describeLearned({ key, weight })),
+    learned: [...context.search.taste.learned].filter(([, weight]) => Math.abs(weight) >= 0.25).slice(0, 12)
+      .flatMap(([key, weight]) => describeLearned({ key, weight }, (id) => { const g = context.byId.get(id); return g && garmentLabel(g); }) ?? []),
     wardrobe: Object.fromEntries(CATEGORIES.map((c) => [c.label, context.wardrobe.filter((g) => g.category === c.value).length])),
     worn: [...new Set(worn.map((w) => looks.get(w.id)!))].filter(Boolean),
-    feedback: said.filter((s) => looks.get(s.outfitId)).map((s) =>
-      `${s.verdict === 1 ? "gefällt" : "gefällt nicht"}${s.reasons.length ? ` (${s.reasons.filter(isFeedbackReason).map((r) => FEEDBACK_REASONS[r].label).join(", ")})` : ""}: ${looks.get(s.outfitId)}`),
+    feedback: [
+      ...said.filter((s) => looks.get(s.outfitId)).map((s) =>
+        `${s.verdict === 1 ? "gefällt" : "gefällt nicht"}${why(s.reasons.filter(isFeedbackReason).map((r) => FEEDBACK_REASONS[r].label), s.note)}: ${looks.get(s.outfitId)}`),
+      ...answers.map(({ feedback }) => `eine Antwort von dir war ${feedback!.verdict === 1 ? "hilfreich" : "nicht hilfreich"}${why(feedback!.reasons.map((r) => ANSWER_REASONS[r].label), feedback!.note)}`),
+    ],
     earlier: earlier.flatMap(({ result }) => (result?.changes[0] ? [result.changes[0].text.slice(0, 200)] : [])),
   };
 }

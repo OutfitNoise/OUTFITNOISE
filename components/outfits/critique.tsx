@@ -1,19 +1,22 @@
 "use client";
-import { ArrowRight, Camera } from "lucide-react";
+import { ArrowRight, AudioLines, Camera } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
+import { rateAnswerAction } from "@/app/actions/chat";
+import { Feedback } from "@/components/feedback";
 import { GarmentPicture } from "@/components/garment-picture";
 import { Button, buttonStyle, Choice, Message } from "@/components/ui";
 import { checkDraft } from "@/components/wardrobe/outfit-draft";
 import { shrinkPhoto } from "@/components/wardrobe/upload";
 import { OCCASIONS, type OccasionId } from "@/lib/domain/day";
+import { ANSWER_REASONS, type AnswerFeedback } from "@/lib/domain/feedback";
 import { CRITERIA, type Change, type StoredRating } from "@/lib/domain/rating";
 import type { PieceView } from "@/lib/server/day-view";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { WardrobeCheck } from "./wardrobe-check";
 
-export type RatingView = { id: string; date: string; occasion: string; result: StoredRating; pieces: Record<string, PieceView> };
+export type RatingView = { id: string; date: string; occasion: string; result: StoredRating; feedback: AnswerFeedback | null; pieces: Record<string, PieceView> };
 const KIND = { styling: "Anders tragen", accessory: "Accessoire", swap: "Tausch" } as const;
 const occasions = Object.entries(OCCASIONS).map(([value, { label }]) => ({ value: value as OccasionId, label }));
 const list = "list-disc space-y-1 pl-5";
@@ -22,7 +25,9 @@ function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Cha
   const found = change.outIndex == null ? undefined : result.detections?.[change.outIndex];
   const outId = found ? found.itemId : change.outItemId;
   const [out, into] = [outId, change.inItemId].map((id) => (id ? pieces[id] : undefined));
-  const build = into && <Link href={`/outfits/neu?teile=${into.id}`} className={buttonStyle({ look: main ? "primary" : "quiet", className: "mt-3 w-full" })}>Damit einen Look bauen</Link>;
+  // With an own garment going out, the rest of the recognised look can come along.
+  const rest = out ? (result.detections ?? []).flatMap((d) => (d.itemId && d.itemId !== out.id && pieces[d.itemId] ? [d.itemId] : [])) : [];
+  const build = into && <Link href={`/outfits/neu?teile=${[...new Set([...rest, into.id])].join(",")}`} className={buttonStyle({ look: main ? "primary" : "quiet", className: "mt-3 w-full" })}>{rest.length ? "Tausch übernehmen" : "Damit einen Look bauen"}</Link>;
   return (
     <div>
       {change.kind && <p className="meta text-muted">{KIND[change.kind]}</p>}
@@ -33,7 +38,7 @@ function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Cha
             {out && <><span className="h-32 w-28 opacity-60"><GarmentPicture piece={out} eager /></span><ArrowRight aria-label="wird ersetzt durch" className="size-6" /></>}
             <span className="h-40 w-36"><GarmentPicture piece={into} eager /></span>
           </div>
-          <p className="mt-2 text-center text-small">{into.label}</p>
+          <p className="mt-2 text-center text-small">{[into.brand, into.label].filter(Boolean).join(" ")}</p>
           {main && build}
         </div>
       )}
@@ -42,7 +47,7 @@ function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Cha
   );
 }
 
-function Result({ rating, owner, items }: { rating: RatingView; owner: string; items: WardrobeItem[] | null }) {
+function Result({ rating, owner, items, chat }: { chat: boolean; rating: RatingView; owner: string; items: WardrobeItem[] | null }) {
   const { result, pieces } = rating;
   const omitted = (what: string) => result.omit?.includes(what);
   const [first, ...more] = result.changes;
@@ -89,11 +94,16 @@ function Result({ rating, owner, items }: { rating: RatingView; owner: string; i
         })}
       </dl>
       {result.detections && result.detections.length > 0 && <WardrobeCheck owner={owner} ratingId={rating.id} detections={result.detections} pieces={pieces} items={items} />}
+      {chat && <Link href={`/noise?beurteilung=${rating.id}`} className={buttonStyle({ className: "w-full" })}><AudioLines aria-hidden className="size-5" />Dazu etwas fragen</Link>}
+      <details className="border-y border-line">
+        <summary className="min-h-11 py-2.5">War die Beurteilung hilfreich?</summary>
+        <div className="pb-4 pt-1"><Feedback legend="War die Beurteilung hilfreich?" reasons={ANSWER_REASONS} initial={rating.feedback} done="Danke. Das fließt in die nächste Antwort ein." save={(o) => rateAnswerAction({ about: "rating", id: rating.id, ...o })} /></div>
+      </details>
     </div>
   );
 }
 
-export function Critique({ owner, receiver, keepPhoto, ratings, items }: { owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
+export function Critique({ chat, owner, receiver, keepPhoto, ratings, items }: { /** A text model is set up. */ chat: boolean; owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
   const router = useRouter();
   const [photo, setPhoto] = useState<{ file: File; url: string; key: string } | null>(null);
   const [occasion, setOccasion] = useState<OccasionId | null>(null);
@@ -173,14 +183,14 @@ export function Critique({ owner, receiver, keepPhoto, ratings, items }: { owner
         <div aria-live="polite">{error && <Message tone="error">{error}</Message>}</div>
       </div>
       <h2 ref={result} tabIndex={-1} className={current ? "outline-none" : "sr-only"}>{current ? `Für: ${current.occasion}` : "Beurteilung"}</h2>
-      {current && <Result rating={current} owner={owner} items={checked ? items : null} />}
+      {current && <Result rating={current} chat={chat} owner={owner} items={checked ? items : null} />}
       {older.length > 0 && (
         <section>
           <h2>Frühere Beurteilungen</h2>
           {older.map((r) => (
             <details key={r.id} className="border-b border-line">
               <summary className="min-h-11 py-3">{r.occasion}, {new Date(r.date).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}</summary>
-              <div className="pb-6 pt-2"><Result rating={r} owner={owner} items={null} /></div>
+              <div className="pb-6 pt-2"><Result rating={r} chat={chat} owner={owner} items={null} /></div>
             </details>
           ))}
         </section>

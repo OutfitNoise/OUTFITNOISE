@@ -1,10 +1,13 @@
 // Types for queries. The SQL in db/migrations is the source of truth; tests/db/schema-drift.test.ts compares both.
+import { sql } from "drizzle-orm";
 import {
   bigint, boolean, customType, date, doublePrecision, integer, jsonb, pgSchema, primaryKey, real, smallint, text,
   timestamp, uuid,
 } from "drizzle-orm/pg-core";
 import type { ItemCategory, Availability, Crop, Provenance, SecondaryColor, Slot } from "@/lib/domain/types";
 import type { Forecast, ManualWeather } from "@/lib/domain/weather";
+import type { ChatData } from "@/lib/domain/chat";
+import type { AnswerFeedback } from "@/lib/domain/feedback";
 import type { StoredRating } from "@/lib/domain/rating";
 import type { Facts } from "@/lib/domain/recognize";
 import type { Answers } from "@/lib/domain/style-profile";
@@ -169,6 +172,7 @@ export const outfitFeedback = app.table("outfit_feedback", {
   outfitId: uuid("outfit_id").notNull(),
   verdict: smallint().$type<-1 | 1>().notNull(),
   reasons: text().array().notNull().default([]),
+  note: text().notNull().default(""),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.outfitId] })]);
 export const wearLog = app.table("wear_log", {
@@ -210,8 +214,19 @@ export const memories = app.table("memories", {
   text: text().notNull(),
   validUntil: date("valid_until"),
   muted: boolean().notNull().default(false),
+  confirmed: boolean().notNull().default(true),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+export const chatMessages = app.table("chat_messages", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  requestKey: uuid("request_key").notNull(),
+  role: text().$type<"person" | "noise">().notNull(),
+  text: text().notNull(),
+  data: jsonb().$type<ChatData>().notNull().default({}),
+  feedback: jsonb().$type<AnswerFeedback>(),
+  createdAt: ts("created_at").notNull().default(sql`clock_timestamp()`),
 });
 export const sightings = app.table("sightings", {
   id: uuid().primaryKey().defaultRandom(),
@@ -272,6 +287,7 @@ export const outfitRatings = app.table("outfit_ratings", {
   providerHost: text("provider_host").notNull(),
   model: text().notNull(),
   photoStored: boolean("photo_stored").notNull().default(false),
+  feedback: jsonb().$type<AnswerFeedback>(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 export const media = app.table("media", {

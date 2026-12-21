@@ -13,7 +13,7 @@ import type { WardrobeItem } from "@/lib/server/wardrobe";
 
 /** What the browser needs to draw one garment. No private fields beyond that. */
 export type PieceView = {
-  id: string; slot: Slot; category: ItemCategory; label: string; detail: string | null; mediaId: string | null; cutout: boolean;
+  id: string; slot: Slot; category: ItemCategory; label: string; brand: string | null; detail: string | null; mediaId: string | null; cutout: boolean;
   aspect: number | null; crop: Crop | null; colorHex: string | null; long: boolean;
 };
 export type OptionView = PieceView & { note: string | null };
@@ -57,7 +57,7 @@ export const blockText = (g: WardrobeItem, block: Block) => `${garmentLabel(g)} 
 
 export function pieceView(g: WardrobeItem, slot: Slot = slotOf(g)): PieceView {
   return {
-    id: g.id, slot, category: g.category, label: garmentLabel(g), detail: g.detail, mediaId: g.mediaId, cutout: g.hasCutout,
+    id: g.id, slot, category: g.category, label: garmentLabel(g), brand: g.brand, detail: g.detail, mediaId: g.mediaId, cutout: g.hasCutout,
     aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, long: g.length === "long",
   };
 }

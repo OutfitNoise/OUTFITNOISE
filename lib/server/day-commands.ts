@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
-  dailyExclusions, dayPlans, itemPairs, learnedPreferences, outfitFeedback, outfitItems, outfits, wearLog,
+  dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, outfitFeedback, outfitItems, outfits, wearLog,
 } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import type { OccasionId } from "@/lib/domain/day";
@@ -12,7 +12,9 @@ import { lookKey, type Look } from "@/lib/domain/types";
 import type { ManualWeather } from "@/lib/domain/weather";
 import { loadDayContext, type DayChoice, type DayContext } from "@/lib/server/day-context";
 import { lookView, objection, toLook, type LookView } from "@/lib/server/day-view";
+import { getProfile } from "@/lib/server/profile";
 
+const low = (value: string) => value.toLocaleLowerCase("de");
 export type Failure = { ok: false; text: string };
 const no = (text: string): Failure => ({ ok: false, text });
 const GONE = "Ein Teil dieses Looks gibt es nicht mehr. Lade die Seite neu.";
@@ -156,7 +158,7 @@ async function learn(tx: Tx, userId: string, key: string, delta: number): Promis
 }
 
 export async function giveFeedback(
-  tx: Tx, userId: string, request: { itemIds: string[]; verdict: -1 | 1; reasons: FeedbackReason[] },
+  tx: Tx, userId: string, request: { itemIds: string[]; verdict: -1 | 1; reasons: FeedbackReason[]; note?: string },
 ): Promise<{ ok: true } | Failure> {
   const context = await loadDayContext(tx, userId, "today");
   const look = toLook(context, request.itemIds);
@@ -164,18 +166,29 @@ export async function giveFeedback(
   const reasons = [...new Set(request.reasons)].filter((r) => FEEDBACK_REASONS[r].verdict === request.verdict);
   const outfitId = await ensureOutfit(tx, userId, look, { source: "suggestion" });
   const [before] = await tx.select().from(outfitFeedback).where(eq(outfitFeedback.outfitId, outfitId)).for("update");
-  const set = { verdict: request.verdict, reasons, updatedAt: new Date() };
+  const set = { verdict: request.verdict, reasons, note: request.note ?? "", updatedAt: new Date() };
   await tx.insert(outfitFeedback).values({ userId, outfitId, ...set })
     .onConflictDoUpdate({ target: [outfitFeedback.userId, outfitFeedback.outfitId], set });
   if (!context.profile.learningEnabled) return { ok: true };
   // Only reasons that are new for this look teach something; a second click changes nothing.
   for (const reason of reasons.filter((r) => !before?.reasons.includes(r))) {
-    const { learn: lesson } = FEEDBACK_REASONS[reason];
-    if (lesson === "colors") {
-      const colors = new Set(look.map((w) => context.byId.get(w.itemId)!.colorName?.toLocaleLowerCase("de")).filter((c): c is string => !!c));
-      for (const color of colors) await learn(tx, userId, `color:${color}`, 0.2);
-    } else for (const [key, delta] of Object.entries(lesson)) await learn(tx, userId, key, delta);
+    for (const [key, delta] of Object.entries(FEEDBACK_REASONS[reason].learn)) {
+      const garments = look.map((w) => context.byId.get(w.itemId)!);
+      const keys = key === "colors" ? garments.flatMap((g) => (g.colorName ? [`color:${low(g.colorName)}`] : []))
+        : key === "tags" ? garments.flatMap((g) => g.styleTags.map((t) => `tag:${low(t)}`)) : [key];
+      for (const one of new Set(keys)) await learn(tx, userId, one, delta);
+    }
   }
+  return { ok: true };
+}
+
+/** One opinion per garment: a new one replaces the old one instead of adding up. */
+export async function rateItem(tx: Tx, userId: string, itemId: string, verdict: -1 | 1): Promise<{ ok: true } | Failure> {
+  if (!(await tx.$count(items, eq(items.id, itemId)))) return no("Dieses Teil gibt es nicht mehr.");
+  if (!(await getProfile(tx, userId)).learningEnabled) return no("Lernen aus Feedback ist ausgeschaltet. Du änderst das unter Noise AI Memory.");
+  const set = { weight: verdict * 0.5, evidence: 1, muted: false, confirmed: true, updatedAt: new Date() };
+  await tx.insert(learnedPreferences).values({ userId, key: `item:${itemId}`, ...set })
+    .onConflictDoUpdate({ target: [learnedPreferences.userId, learnedPreferences.key], set });
   return { ok: true };
 }
 

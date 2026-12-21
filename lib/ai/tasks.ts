@@ -5,11 +5,11 @@ import { generatePlain, generateStructured } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, comparisonPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, imageProbe, outfitScanPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  comparisonSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type Comparison, type ItemAnalysis,
+  chatAnswerSchema, comparisonSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type ChatAnswer, type Comparison, type ItemAnalysis,
   type RatingAnswer, type RerankResult, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
@@ -62,6 +62,15 @@ export async function compareGarments(userId: string, input: { sheet: Buffer; ca
     client, kind: "vision", prompt: comparisonPrompt(input.candidates), image: input.sheet, schema: comparisonSchema, signal: input.signal, timeoutMs: 60_000,
   });
   return rows;
+}
+
+/** One answer in the conversation. Unchecked: callers pass it through checkedAnswer. */
+export async function answerChat(userId: string, context: ChatContext, signal?: AbortSignal): Promise<ChatAnswer> {
+  const client = await getUserAiClient(userId);
+  client.model("text");
+  await consumeAiLimit(userId, "chat");
+  const prompt = chatPrompt({ ...context, options: context.options.slice(0, MAX_GARMENTS) });
+  return generateStructured({ client, kind: "text", prompt, schema: chatAnswerSchema, signal, timeoutMs: 60_000 });
 }
 
 export type RankedLook = { look: Look; title: string; reason: string };

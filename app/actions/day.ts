@@ -5,7 +5,7 @@ import { withUserTransaction } from "@/lib/db/user-transaction";
 import { isOccasion, type OccasionId } from "@/lib/domain/day";
 import { isFeedbackReason, type FeedbackReason } from "@/lib/domain/feedback";
 import {
-  answerFit, changePlan, giveFeedback, releaseItem, saveOutfit, swapPiece, undoSwap, undoWear, unsaveOutfit,
+  answerFit, changePlan, giveFeedback, rateItem, releaseItem, saveOutfit, swapPiece, undoSwap, undoWear, unsaveOutfit,
   wearLook,
 } from "@/lib/server/day-commands";
 import { findIdea } from "@/lib/server/idea";
@@ -67,12 +67,16 @@ export async function unsaveOutfitAction(outfitId: string) {
   await withUserTransaction((tx) => unsaveOutfit(tx, id));
 }
 
-export async function feedbackAction(itemIds: string[], verdict: 1 | -1, reasons: string[]) {
+export async function feedbackAction(itemIds: string[], verdict: 1 | -1, reasons: string[], note = "") {
   const request = {
     itemIds: ids.parse(itemIds), verdict: z.union([z.literal(1), z.literal(-1)]).parse(verdict),
-    reasons: z.array(z.string().refine(isFeedbackReason)).max(10).parse(reasons) as FeedbackReason[],
+    reasons: z.array(z.string().refine(isFeedbackReason)).max(12).parse(reasons) as FeedbackReason[], note: z.string().trim().max(300).parse(note),
   };
   return withUserTransaction((tx, userId) => giveFeedback(tx, userId, request));
+}
+export async function rateItemAction(itemId: string, verdict: 1 | -1) {
+  const [id, value] = [z.uuid().parse(itemId), z.union([z.literal(1), z.literal(-1)]).parse(verdict)];
+  return withUserTransaction((tx, userId) => rateItem(tx, userId, id, value));
 }
 export async function answerFitAction(innerId: string, outerId: string, fits: boolean) {
   const request = { innerId: z.uuid().parse(innerId), outerId: z.uuid().parse(outerId), fits: z.boolean().parse(fits) };

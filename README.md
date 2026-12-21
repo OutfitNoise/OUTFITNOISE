@@ -25,6 +25,15 @@ Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, le
 
 Die Schwellen (0,92 sicher, 0,70 möglich) stehen in `lib/domain/recognize.ts`. Sie sind Startwerte und noch nicht an echten Fotos geprüft.
 
+## Mit Noise AI sprechen
+
+Unter **Noise AI** fragst du nach einem Look, tauschst einzelne Teile oder sprichst über eine Beurteilung. Dafür brauchst du ein Text-Modell. Je Nachricht geht eine Anfrage an deinen Anbieter, mit Stilprofil, Memory, Wetter, den letzten zehn Nachrichten und den Angaben zu passenden Teilen, aber ohne Fotos. Ungültige Antworten werden einmal nachgebessert.
+
+- **Behalten** fixiert ein Teil. Der Server streicht jeden Vorschlag, der es weglässt, ein fremdes oder erfundenes Teil enthält oder gerade nicht tragbar ist.
+- **Memory-Vorschläge** aus dem Gespräch zählen erst, wenn du zustimmst. Dasselbe gilt für Marken.
+- **Feedback** gibt es zu Looks, einzelnen Teilen und Antworten. Einmal Gesagtes zählt halb und verblasst mit einer Halbwertszeit von einem halben Jahr, bis du es bestätigst.
+- Gespeichert werden die letzten 200 Nachrichten. „Neu beginnen“ löscht das Gespräch. Höchstens 60 Nachrichten je Stunde und 250 am Tag.
+
 ## Auf Coolify starten
 
 > `compose.coolify.yaml` ist eine **Vorlage**. Baue zuerst ein Image und lege es in eine Registry, die dein Coolify erreicht (siehe [Image bauen](#image-bauen)).

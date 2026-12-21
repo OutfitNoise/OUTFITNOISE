@@ -4,7 +4,7 @@ import { z } from "zod";
 import { enqueueAnalysis, type EnqueueResult } from "@/lib/ai/analysis-worker";
 import { mergeAnalysis } from "@/lib/ai/merge-analysis";
 import { itemAnalysisSchema } from "@/lib/ai/schemas";
-import { items, media } from "@/lib/db/schema";
+import { items, learnedPreferences, media } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { shopUrl } from "@/lib/domain/shop-url";
 import { ATTRIBUTES, ITEM_CATEGORIES, type Attribute, type Provenance } from "@/lib/domain/types";
@@ -113,6 +113,7 @@ export async function setAvailability(tx: Tx, itemId: string, availability: "ava
 /** Rows vanish now, so access ends now. The files follow through the deletion queue. */
 export async function deleteItem(tx: Tx, itemId: string): Promise<void> {
   await tx.delete(items).where(eq(items.id, itemId));
+  await tx.delete(learnedPreferences).where(eq(learnedPreferences.key, `item:${itemId}`));
 }
 
 export type UploadResult = { itemId: string; analysis: EnqueueResult | "exists" };

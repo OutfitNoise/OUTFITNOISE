@@ -511,6 +511,91 @@ test("a rating checks the wardrobe, keeps what the person answers and knows the 
   await expect(a.getByRole("button", { name: "Sneaker, rot" })).toHaveCount(0);
 });
 
+test("a conversation keeps what is fixed, swaps one garment and learns only after a yes", async () => {
+  const field = a.getByLabel("Nachricht an Noise AI");
+  const send = async (text: string) => { await field.fill(text); await a.getByRole("button", { name: "Senden" }).click(); };
+  const now = () => a.getByRole("list", { name: "Darüber sprecht ihr" }).getByRole("button");
+  const names = () => now().evaluateAll((all) => all.map((e) => e.getAttribute("aria-label")!.replace(", bleibt", "")));
+  const chats = () => sql("SELECT count(*) FROM app.chat_messages");
+  mock.setMode("ok");
+  await a.goto("/noise");
+  await a.getByRole("button", { name: "Was soll ich heute anziehen?" }).click();
+  await expect(a.getByRole("heading", { name: "Ruhig mit Akzent" })).toBeVisible({ timeout: 30_000 });
+  await expect(now()).toHaveCount(3);
+  // Attributes and text go to the provider, pictures never.
+  expect(mock.requests.some((r) => r.hasImage)).toBe(false);
+
+  const before = await names();
+  await now().first().click();
+  await a.getByRole("button", { name: "Behalten", exact: true }).click();
+  await a.getByRole("button", { name: "Schließen" }).click();
+  await a.getByRole("button", { name: "Andere Kombination" }).click();
+  await expect(a.getByRole("log").getByText("Andere Kombination")).toBeVisible();
+  await expect(field).toBeEnabled();
+  await expect(a.getByRole("button", { name: "Senden" })).toBeVisible({ timeout: 30_000 });
+  expect((await names())[0]).toBe(before[0]);
+  await expect(now().first()).toHaveAccessibleName(/, bleibt$/);
+  await a.screenshot({ path: ".data/e2e/chat.png" });
+
+  await now().last().click();
+  await a.getByRole("button", { name: "Anderes Teil vorschlagen" }).click();
+  await expect(a.getByRole("log").getByText(/Tausch nur dieses Teil/)).toBeVisible();
+  await expect(a.getByRole("button", { name: "Senden" })).toBeVisible({ timeout: 30_000 });
+  expect((await names())[0]).toBe(before[0]);
+
+  await a.getByRole("button", { name: "Merken", exact: true }).first().click();
+  await expect(a.getByRole("button", { name: "Liegt unter Outfits" })).toBeVisible();
+
+  await send("Ich trage nie enge Hosen.");
+  await expect(a.getByText("Soll ich mir das merken?", { exact: false })).toBeVisible({ timeout: 30_000 });
+  expect(sql("SELECT count(*) FROM app.memories WHERE confirmed")).toBe("0");
+  await a.getByRole("button", { name: "Merken", exact: true }).last().click();
+  await expect(a.getByText("Gespeichert.")).toBeVisible();
+  expect(sql("SELECT count(*) FROM app.memories WHERE confirmed")).toBe("1");
+
+  // A failure and giving up both return the question to the field and leave no half conversation.
+  const kept = chats();
+  mock.setMode("401");
+  await send("Und mit Jacke?");
+  await expect(a.getByRole("main").getByRole("alert")).toBeVisible({ timeout: 30_000 });
+  await expect(field).toHaveValue("Und mit Jacke?");
+  mock.setMode("slow");
+  await a.getByRole("button", { name: "Senden" }).click();
+  await expect(a.getByText("Noise AI antwortet …")).toBeVisible();
+  await a.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(a.getByText(/^Abgebrochen/)).toBeVisible();
+  await expect(field).toHaveValue("Und mit Jacke?");
+  await expect.poll(chats).toBe(kept);
+  mock.setMode("invented_ids");
+  await a.getByRole("button", { name: "Senden" }).click();
+  await expect(a.getByText("Der vorgeschlagene Look passte nicht", { exact: false })).toBeVisible({ timeout: 30_000 });
+  mock.setMode("ok");
+
+  // Survives a reload, and another account sees none of it.
+  await a.reload();
+  await expect(a.getByRole("log").getByText("Und mit Jacke?")).toBeVisible();
+  expect((await a.request.post("/api/chat", { data: {}, headers: { origin: "https://evil.example" } })).status()).toBe(403);
+  await a.setViewportSize({ width: 320, height: 568 });
+  expect(await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await a.setViewportSize({ width: 390, height: 844 });
+  const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => `${n.html.slice(0, 200)} ${n.failureSummary}`).join(" | ")}`)).toEqual([]);
+
+  // A rating leads into the conversation; opinions about answers are kept.
+  await a.goto("/outfits/kritik");
+  await a.locator("details").first().locator("summary").first().click();
+  await a.getByRole("link", { name: "Dazu etwas fragen" }).first().click();
+  await a.getByRole("button", { name: "Was ist die wichtigste Änderung?" }).click();
+  await expect(a.getByRole("log").getByText("Was ist die wichtigste Änderung?")).toBeVisible();
+  await expect(a.getByRole("button", { name: "Senden" })).toBeVisible({ timeout: 30_000 });
+  expect(JSON.stringify(mock.requests.at(-1)!.body)).toContain("Krempel die Ärmel einmal um.");
+  await a.getByRole("button", { name: "Antwort bewerten" }).last().click();
+  await a.getByRole("group", { name: "War die Antwort hilfreich?" }).getByRole("button", { name: "Eher nicht" }).click();
+  await a.getByRole("button", { name: "Zu allgemein" }).click();
+  await expect.poll(() => sql("SELECT feedback->'reasons'->>0 FROM app.chat_messages WHERE feedback IS NOT NULL")).toBe("too_vague");
+  await a.getByRole("button", { name: "Schließen" }).click();
+});
+
 test("an outfit photo that is still being read survives closing the sheet, and can be discarded", async () => {
   await a.goto("/schrank?neu=outfit");
   await a.getByTestId("outfit-photo").setInputFiles(file("outfit"));
@@ -551,7 +636,7 @@ test("the five parts of the app, the quick action and the way back", async () =>
   await a.goto("/noise");
   await a.screenshot({ path: ".data/e2e/noise.png" });
   await a.goto("/outfits/kritik");
-  await a.locator("details").first().locator("summary").click();
+  await a.locator("details").first().locator("summary").first().click();
   await a.screenshot({ path: ".data/e2e/critique.png", fullPage: true });
   await expect(nav.locator("[aria-current=page]:visible")).toHaveText("Noise AI");
 

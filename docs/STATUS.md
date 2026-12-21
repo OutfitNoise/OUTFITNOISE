@@ -42,6 +42,17 @@ Grenzen: Der Export enthält keine Fotos. Passform, Ziele, Musik und Accessoires
 | Trefferquote auf echten Fotos, Schwellen 0,92 und 0,70 | **noch ungeprüft** | nur künstliche Angaben |
 | Qualität der Beurteilung und des Bildvergleichs mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
 
+## Gespräch mit Noise AI, Phase 3
+
+| Ziel | Stand | Beleg |
+| --- | --- | --- |
+| Fixierte Teile bleiben, ein Tausch ändert nur ein Teil | **erreicht** | `tests/unit/chat.test.ts`, `tests/db/chat.test.ts`, `tests/e2e` |
+| Nur eigene und tragbare Teile, auch wenn sich der Closet während der Antwort ändert | **erreicht** | `tests/db/chat.test.ts` |
+| Kein Memory-Eintrag und keine Marke ohne Zustimmung | **erreicht** | `tests/db/chat.test.ts`, `tests/e2e` |
+| Eine wiederholte Anfrage kostet nichts, ein Fehler lässt keine halbe Unterhaltung zurück | **erreicht** | `tests/db/chat.test.ts`, `tests/e2e` |
+| Qualität der Antworten mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
+| Virtuelle Tastatur auf echten Telefonen | **noch ungeprüft** | nur im Browser mit Telefonmaßen |
+
 ## Auswahlverfahren im Vergleich
 
 Gleicher synthetischer Schrank, dieselben 100 Tage. „Treffer“: Einer der drei Vorschläge gefällt einer simulierten Person, die Ton in Ton und drei Lieblingsfarben mag. Das Profil kennt beide Wünsche. Die Zahl zeigt also, dass Vorlieben ankommen, nicht dass der Stil gut ist. Trageverlauf war leer.

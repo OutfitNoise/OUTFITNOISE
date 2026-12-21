@@ -111,6 +111,30 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     if (mode === "invented_ids") looks.unshift({ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." });
     return JSON.stringify({ looks });
   }
+  if (data.nachricht) {
+    type Garment = { id: string; category: string; layer: string | null; name?: string; subcategory: string | null };
+    const teile = data.teile as Garment[];
+    const says = (part: string) => data.nachricht.includes(part);
+    // Swapping changes one garment; everything else builds a new look around what stays.
+    const same = (a: Garment, b: Garment) => a.category === b.category && a.layer === b.layer;
+    const old = teile.find((t) => t.id === data.tauschen);
+    const spare = old && teile.find((t) => same(t, old) && !data.aktuell.includes(t.id));
+    const look: string[] = data.tauschen ? data.aktuell.flatMap((id: string) => (id === data.tauschen ? (spare?.id ?? []) : id)) : [...data.behalten];
+    if (!data.tauschen) for (const category of ["top", "pants", "shoes"]) {
+      if (teile.some((t) => look.includes(t.id) && t.category === category)) continue;
+      const free = teile.filter((t) => t.category === category && (category !== "top" || t.layer !== "outer"));
+      const next = free.find((t) => !data.aktuell.includes(t.id)) ?? free[0];
+      if (next) look.push(next.id);
+    }
+    const wanted = !says("Warum") && !says("Marke") && !says("nie ");
+    return JSON.stringify({
+      reply: says("Warum") ? "Weil die ruhigen Farben den Schuhen Platz lassen." : "Ich bleibe bei ruhigen Farben und lasse die Schuhe sprechen.",
+      looks: mode === "invented_ids" ? [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] : wanted ? [{ itemIds: look, title: "Ruhig mit Akzent", reason: "Helles Oberteil, dunkle Hose." }] : [],
+      keep: [], release: [],
+      remember: says("nie ") ? "Trägt nie enge Hosen." : null,
+      brand: says("Marke") && teile[0] ? { itemId: teile[0].id, brand: "Laufgut" } : null,
+    });
+  }
   if (data.zerlegen) return JSON.stringify(MOCK_SCAN);
   if (data.aufgabe) return JSON.stringify(MOCK_ANALYSIS);
   return hasImage && mode !== "images_ignored" ? "Rot" : "bereit";

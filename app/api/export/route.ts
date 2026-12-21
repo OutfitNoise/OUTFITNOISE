@@ -1,14 +1,14 @@
 import { getSessionUser } from "@/lib/auth/session";
 import { throttle } from "@/lib/auth/throttle";
 import {
-  aiSettings, dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, media, memories, outfitFeedback, outfitItems, outfitRatings, outfits, profiles, sightings, wearLog,
+  aiSettings, chatMessages, dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, media, memories, outfitFeedback, outfitItems, outfitRatings, outfits, profiles, sightings, wearLog,
 } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { problem } from "@/lib/server/guard";
 
 /** The API key is left out on purpose: it lives in its own table, and a download folder is no place for it. */
 const TABLES = {
-  profil: profiles, erinnerungen: memories, gelernt: learnedPreferences, gesehen: sightings, teile: items, passtUeber: itemPairs, outfits, outfitTeile: outfitItems, rueckmeldungen: outfitFeedback,
+  profil: profiles, erinnerungen: memories, gelernt: learnedPreferences, gesehen: sightings, gespraech: chatMessages, teile: items, passtUeber: itemPairs, outfits, outfitTeile: outfitItems, rueckmeldungen: outfitFeedback,
   getragen: wearLog, tage: dayPlans, heuteNicht: dailyExclusions, beurteilungen: outfitRatings, fotos: media, kiAnbieter: aiSettings,
 };
 

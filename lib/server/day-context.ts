@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { dailyExclusions, dayPlans, itemPairs, learnedPreferences } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import { isOccasion, planDay, type DayNeeds, type OccasionId } from "@/lib/domain/day";
+import { trusted } from "@/lib/domain/learned";
 import { PairBook } from "@/lib/domain/rules";
 import type { SearchInput } from "@/lib/domain/search";
 import { likesAndDislikes } from "@/lib/domain/style-profile";
@@ -54,7 +55,7 @@ export async function loadDayContext(tx: Tx, userId: string, choice: DayChoice):
       ? { kind: "forecast", fetchedAt: forecast!.fetchedAt.toISOString(), place: profile.locationName }
       : { kind: "none" };
 
-  const learned = new Map(learnedRows.map((r) => [r.key, r.weight]));
+  const learned = new Map(learnedRows.map((r) => [r.key, trusted(r)]));
   const occasion = plan && isOccasion(plan.occasion) ? plan.occasion : isOccasion(profile.defaultOccasion) ? profile.defaultOccasion : "casual";
   const eveningOccasion = plan?.eveningOccasion && isOccasion(plan.eveningOccasion) ? plan.eveningOccasion : null;
   const needs = planDay({
