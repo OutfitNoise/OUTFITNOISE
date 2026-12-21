@@ -14,7 +14,7 @@ export const MIN_CROP = 0.1;
 
 export const ATTRIBUTES = [
   "subcategory", "color", "secondaryColors", "pattern", "material", "warmth", "formality", "waterproof", "length",
-  "seasons", "styleTags", "layer", "detail",
+  "seasons", "styleTags", "layer", "detail", "lettering",
 ] as const;
 export type Attribute = (typeof ATTRIBUTES)[number];
 /** Where a value comes from. A missing entry means: nobody knows. */

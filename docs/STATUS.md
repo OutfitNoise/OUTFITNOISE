@@ -113,6 +113,20 @@ Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und 
 | Lange Meldung schob Beschriftungen unter die Leiste | Kürzerer Text |
 | Querformat am Telefon: zwei Leisten verdeckten die Hälfte | Aktionsleiste scrollt dort mit |
 
+## Smart Product Discovery, Phase 1
+
+Grundlage: `PRODUCT_DISCOVERY.md`. Migration `0008_products`.
+
+| Ziel | Stand |
+| --- | --- |
+| Schriftzug und (auch beim Einzelfoto) Marke werden gelesen und im Abgleich genutzt | erreicht mit nachgebauter KI, mit echtem Modell **noch ungeprüft** |
+| Shop-Link als eigener Weg, auch für vorhandene Teile | erreicht |
+| Mehrere Bilder, Farbvarianten ohne vermischte Angaben, Artikelnummer, GTIN | erreicht für Seiten mit Schema.org-Daten |
+| Shop-Preis wird nicht Kaufpreis | erreicht. Vorher gespeicherte Preise lassen sich nicht unterscheiden und blieben stehen |
+| Hinweis auf vorhandenes Produkt | erreicht: gleiche Seite, GTIN oder Artikelnummer im selben Shop, nie bei anderer Farbe |
+| Kaufdatum | nicht gebaut, keine Funktion nutzt es |
+| Online-Suche mit OpenAI und OpenRouter | Phase 2 |
+
 ## Offen
 
 - `querformat.png` und `konzepte.jpg` zeigen noch die alte Gestaltung

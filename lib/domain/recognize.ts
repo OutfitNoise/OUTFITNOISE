@@ -3,16 +3,16 @@ import type { ScannedGarment } from "@/lib/ai/schemas";
 import type { Garment, SecondaryColor } from "@/lib/domain/types";
 
 /** What can be compared between a photo and the wardrobe. null = nobody knows. */
-export type Facts = Pick<Garment, "category" | "subcategory" | "colorName" | "colorHex" | "pattern" | "length" | "layer"> & { secondary: string[]; brand: string | null };
+export type Facts = Pick<Garment, "category" | "subcategory" | "colorName" | "colorHex" | "pattern" | "length" | "layer"> & { secondary: string[]; brand: string | null; /** Missing in answers kept before it was read. */ lettering?: string | null };
 
-export const itemFacts = (g: Garment & { secondaryColors: SecondaryColor[]; brand: string | null }): Facts => ({
+export const itemFacts = (g: Garment & { secondaryColors: SecondaryColor[]; brand: string | null; lettering: string | null }): Facts => ({
   category: g.category, subcategory: g.subcategory, colorName: g.colorName, colorHex: g.colorHex, secondary: g.secondaryColors.map((c) => c.hex).slice(0, 4),
-  pattern: g.pattern, brand: g.brand, length: g.length, layer: g.layer,
+  pattern: g.pattern, brand: g.brand, length: g.length, layer: g.layer, lettering: g.lettering,
 });
-/** null when the model could not even name the kind of garment. */
+/** null when the model could not even name the kind of garment. Ratings stored before migration 0008 have no lettering. */
 export const foundFacts = (g: ScannedGarment): Facts | null => g.category.value && {
   category: g.category.value, subcategory: g.subcategory.value, colorName: g.color.value?.name ?? null, colorHex: g.color.value?.hex ?? null,
-  secondary: (g.secondaryColors.value ?? []).map((c) => c.hex).slice(0, 4), pattern: g.pattern.value, brand: g.brand.value, length: g.length.value, layer: g.layer.value,
+  secondary: (g.secondaryColors.value ?? []).map((c) => c.hex).slice(0, 4), pattern: g.pattern.value, brand: g.brand.value, length: g.length.value, layer: g.layer.value, lettering: g.lettering?.value ?? null,
 };
 
 /** First values, to be checked against real photos. */
@@ -25,7 +25,16 @@ const MAX_CANDIDATES = 3;
 const WEIGHT = { color: 4, kind: 3, pattern: 2, brand: 2, secondary: 1, length: 1, layer: 1 };
 const TOTAL = Object.values(WEIGHT).reduce((a, b) => a + b, 0);
 
+/** Not part of the total: most garments have none, and that must not make them less certain. */
+const LETTERING = 3;
+
 const plain = (s: string) => s.toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]/gu, "");
+/** Folds hide letters, so half of the shorter text is enough. */
+function sameLettering(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((s) => new Set(s.split(/\s+/).map(plain).filter(Boolean)));
+  const shared = [...x].filter((word) => y.has(word)).length;
+  return plain(a).includes(plain(b)) || plain(b).includes(plain(a)) || shared >= Math.max(1, Math.min(x.size, y.size) / 2);
+}
 const partOf = (a: string, b: string) => a === b || a.endsWith(b) || b.endsWith(a);
 
 /** Distance in OKLab. Photos of one garment in different light stay well below the distance of neighbouring colours. */
@@ -64,6 +73,12 @@ export function likeness(a: Facts, b: Facts): number | null {
     const same = x.includes(y) || y.includes(x);
     add(WEIGHT.brand, same ? 1 : 0);
     if (!same) cap = 0.5;
+  }
+  if (a.lettering && b.lettering) {
+    const same = sameLettering(a.lettering, b.lettering);
+    add(LETTERING, same ? 1 : 0);
+    // Front and back can carry different text, so this stays a question. It is never a sure match.
+    if (!same) cap = Math.min(cap, 0.8);
   }
   if (a.secondary.length && b.secondary.length) add(WEIGHT.secondary, Math.max(...a.secondary.flatMap((x) => b.secondary.map((y) => colorLikeness(x, y)))));
   if (a.length && b.length) add(WEIGHT.length, a.length === b.length ? 1 : 0.3);

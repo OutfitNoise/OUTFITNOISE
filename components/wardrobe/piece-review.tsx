@@ -8,6 +8,7 @@ import { Button, buttonStyle, Choice, Field, Input, Message, Select } from "@/co
 import type { ScannedGarment } from "@/lib/ai/schemas";
 import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES } from "@/lib/domain/labels";
+import { sameProduct } from "@/lib/domain/product";
 import { foundFacts, itemFacts, recognize } from "@/lib/domain/recognize";
 import { shopUrl } from "@/lib/domain/shop-url";
 import type { ItemCategory } from "@/lib/domain/types";
@@ -15,12 +16,12 @@ import type { WardrobeItem } from "@/lib/server/wardrobe";
 import type { ShopFinding } from "@/lib/shop/look-up";
 import { CropSliders, FULL } from "./crop-editor";
 import type { Draft, DraftStore, Picture, Piece, Source } from "./outfit-draft";
+import { openShopPictures, PictureChoice, ShopSummary, toProduct, VariantChoice } from "./shop-product";
 import { shrinkPhoto } from "./upload";
 
 const VERDICTS = [{ value: "new", label: "Neu" }, { value: "owned", label: "Habe ich schon" }, { value: "skip", label: "Weglassen" }] as const;
 const CHECK_VERDICTS = [...VERDICTS, { value: "never", label: "Nie wieder fragen" }] as const;
 const SOURCE: Record<Source, string> = { photo: "Dein Foto", shop: "Shopbild", own: "Eigenes Bild" };
-const euro = (cents: number) => (cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 export const fileButton = "cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
 export const itemPicture = (g: WardrobeItem) => ({ mediaId: g.mediaId, cutout: g.hasCutout, aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, label: "" });
 
@@ -43,7 +44,7 @@ export const toPiece = (found: ScannedGarment, items: WardrobeItem[], index: num
     // With a lookalike in the wardrobe only the person can tell, so nothing is chosen for them.
     verdict: matches.length ? null : "new",
     category: found.category.value, layer: found.layer.value ?? "base", subcategory: found.subcategory.value ?? "", brand: found.brand.value ?? "", link: "",
-    crop: found.crop ?? FULL, source: "photo", shopPicture: null, ownPicture: null, shop: null, asking: false, note: null, saving: "no",
+    crop: found.crop ?? FULL, source: "photo", shopPictures: [], shopPicture: null, ownPicture: null, shop: null, asking: false, note: null, saving: "no",
   };
 };
 
@@ -55,15 +56,17 @@ export function PieceReview({ store, draft, items, onDone }: { store: DraftStore
   const [discarding, setDiscarding] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  async function askShop(piece: Piece) {
+  async function askShop(piece: Piece, link = piece.link, color: string | null = null) {
     store.patch(piece.key, { asking: true, note: null });
     try {
-      const { picture, ...shop } = await post<ShopFinding>("/api/shop", JSON.stringify({ url: piece.link }), "Keine Verbindung. Der Shop wurde nicht gefragt.");
-      const shopPicture = picture ? await store.open(new Blob([Uint8Array.from(atob(picture), (c) => c.charCodeAt(0))], { type: "image/webp" })) : null;
+      const { pictures, ...shop } = await post<ShopFinding>("/api/shop", JSON.stringify({ url: link, color }), "Keine Verbindung. Der Shop wurde nicht gefragt.");
+      const shopPictures = await openShopPictures(pictures, store.open);
+      const shopPicture = shopPictures[0] ?? null;
+      const twin = items.find((g) => sameProduct(g, { shopUrl: shopUrl(link), product: shop }));
       store.patch(piece.key, (p) => ({
-        asking: false, shop, shopPicture, source: shopPicture ? "shop" : p.source === "shop" ? "photo" : p.source,
+        asking: false, link, shop, shopPictures, shopPicture, source: shopPicture ? "shop" : p.source === "shop" ? "photo" : p.source,
         brand: p.brand || (shop.brand ?? ""),
-        note: shopPicture ? null : { tone: "ok", text: "Die Seite hat kein lesbares Bild. Es bleibt beim Bild aus deinem Foto." },
+        note: twin ? { tone: "warn", text: `Dieses Produkt liegt schon in deinem Closet: „${garmentLabel(twin)}“.` } : shopPicture ? null : { tone: "ok", text: "Die Seite hat kein lesbares Bild. Es bleibt beim Bild aus deinem Foto." },
       }));
     } catch (e) {
       store.patch(piece.key, { asking: false, note: { tone: "error", text: (e as Error).message } });
@@ -94,7 +97,7 @@ export function PieceReview({ store, draft, items, onDone }: { store: DraftStore
           body.set("photo", await shrinkPhoto(picture.file, piece.source === "photo" ? piece.crop : undefined), "photo");
           body.set("found", JSON.stringify({
             analysis: piece.found, name: piece.shop?.name ?? "", layer: piece.category === "top" ? piece.layer : null, subcategory: piece.subcategory,
-            material: piece.shop?.material ?? piece.found.material.value, brand: piece.brand, shopUrl: piece.link, priceCents: piece.shop?.priceCents ?? null,
+            material: piece.shop?.material ?? piece.found.material.value, brand: piece.brand, shopUrl: piece.link, product: piece.shop && toProduct(piece.shop), priceCents: null,
           }));
           ({ itemId } = await post<{ itemId: string }>("/api/items", body, "Keine Verbindung. Dieses Teil wurde nicht gespeichert."));
         }
@@ -121,7 +124,7 @@ export function PieceReview({ store, draft, items, onDone }: { store: DraftStore
       <h3 ref={heading} tabIndex={-1} className="outline-none">{pieces.length === 1 ? "Ein Teil gefunden" : `${pieces.length} Teile gefunden`}</h3>
       <p role="status" className="text-small text-muted">{draft.comparing && "Ähnliche Teile werden noch verglichen. Du kannst schon entscheiden."}</p>
       <ul className="divide-y divide-line">
-        {pieces.map((p) => <PieceCard key={p.key} items={ratingId ? items : null} piece={p} photo={photo!} locked={busy === "save"} change={(c) => store.patch(p.key, c)} onShop={() => void askShop(p)} onPicture={(e) => void ownPicture(p, e)} />)}
+        {pieces.map((p) => <PieceCard key={p.key} items={ratingId ? items : null} piece={p} photo={photo!} locked={busy === "save"} change={(c) => store.patch(p.key, c)} onShop={(link, color) => void askShop(p, link, color)} onPicture={(e) => void ownPicture(p, e)} />)}
       </ul>
       <div className="space-y-3 pt-2" aria-live="polite">
         {waiting.length > 0 || missing > 0 || (ratingId && fresh.length === 0 && pieces.every((p) => p.saving === "no")) ? (
@@ -150,7 +153,7 @@ export function PieceReview({ store, draft, items, onDone }: { store: DraftStore
 }
 
 function PieceCard({ piece, items, photo, locked, change, onShop, onPicture }: {
-  piece: Piece; /** Wardrobe check: the person also says which own garment it is. */ items: WardrobeItem[] | null; photo: Picture; locked: boolean; change: (change: Partial<Piece>) => void; onShop: () => void; onPicture: (event: ChangeEvent<HTMLInputElement>) => void;
+  piece: Piece; /** Wardrobe check: the person also says which own garment it is. */ items: WardrobeItem[] | null; photo: Picture; locked: boolean; change: (change: Partial<Piece>) => void; onShop: (link?: string, color?: string) => void; onPicture: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   const { found } = piece;
   const title = garmentLabel({ name: "", subcategory: piece.subcategory.trim() || null, colorName: found.color.value?.name ?? null, category: piece.category ?? "accessory", layer: piece.layer });
@@ -224,14 +227,16 @@ function PieceCard({ piece, items, photo, locked, change, onShop, onPicture }: {
             {!typeKnown && type}
             {!brandKnown && brand}
             <div>
-              <Field label="Link zum Shop"><Input inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} value={piece.link} placeholder="freiwillig" onChange={(e) => change({ link: e.target.value, note: null })} /></Field>
-              {piece.link.trim() && <Button size="small" className="mt-2" busy={piece.asking} disabled={piece.asking || !shopUrl(piece.link)} onClick={onShop}>Bild und Daten vom Shop holen</Button>}
+              <Field label="Link zum Shop"><Input inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} value={piece.link} placeholder="freiwillig" onChange={(e) => change({ link: e.target.value, note: null, shop: null, shopPictures: [], shopPicture: null, source: piece.source === "shop" ? "photo" : piece.source })} /></Field>
+              {piece.link.trim() && <Button size="small" className="mt-2" busy={piece.asking} disabled={piece.asking || !shopUrl(piece.link)} onClick={() => onShop()}>Bild und Daten vom Shop holen</Button>}
               <div aria-live="polite" className="mt-2">
                 {piece.note && <Message tone={piece.note.tone}>{piece.note.text}</Message>}
-                {piece.shop && <p className="text-small text-muted">Aus dem Shop: {[piece.shop.name, piece.shop.brand, piece.shop.material, piece.shop.priceCents && euro(piece.shop.priceCents)].filter(Boolean).join(" · ") || "keine Angaben"}</p>}
+                {piece.shop && <ShopSummary shop={piece.shop} />}
               </div>
             </div>
+            {piece.shop && !piece.asking && <VariantChoice shop={piece.shop} onChoose={(color, url) => onShop(shopUrl(url) ?? piece.link, color)} />}
             {sources.length > 1 && <Choice legend="Welches Bild?" options={sources.map((s) => ({ value: s, label: SOURCE[s] }))} value={piece.source} onChange={(source) => change({ source })} />}
+            {piece.source === "shop" && piece.shopPictures.length > 1 && <PictureChoice legend="Welches Shopbild?" pictures={piece.shopPictures.map((picture, i) => ({ picture, label: `Shopbild ${i + 1}` }))} value={piece.shopPicture} onChange={(shopPicture) => change({ shopPicture })} />}
             <details>
               <summary className="min-h-11 py-2.5 text-small">Angaben und Bild ändern</summary>
               <div className="space-y-4 pb-2">

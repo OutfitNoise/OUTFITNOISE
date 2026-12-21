@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { ScannedGarment } from "@/lib/ai/schemas";
 import type { Crop, ItemCategory } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
-import type { ShopFinding } from "@/lib/shop/look-up";
+import type { ShopFacts } from "./shop-product";
 
 export type Picture = { file: Blob; url: string; aspect: number };
 export type Source = "photo" | "shop" | "own";
@@ -13,8 +13,8 @@ export type Piece = {
   /** Wardrobe check only: place in the rating, and which own garment it is. */
   index: number; ownedId: string | null; hint?: string;
   category: ItemCategory | null; layer: "base" | "mid"; subcategory: string; brand: string; link: string; crop: Crop;
-  source: Source; shopPicture: Picture | null; ownPicture: Picture | null; shop: Omit<ShopFinding, "picture"> | null;
-  asking: boolean; note: { tone: "error" | "ok"; text: string } | null;
+  source: Source; shopPictures: Picture[]; /** The chosen one of them. */ shopPicture: Picture | null; ownPicture: Picture | null; shop: ShopFacts | null;
+  asking: boolean; note: { tone: "error" | "ok" | "warn"; text: string } | null;
   saving: "no" | "busy" | "done" | "failed"; error?: string;
 };
 export type Draft = { owner: string | null; photo: Picture | null; pieces: Piece[] | null; busy: "scan" | "save" | null; error: string; ratingId?: string; /** Lookalikes are being compared in the background. */ comparing?: boolean };
@@ -23,6 +23,13 @@ const EMPTY: Draft = { owner: null, photo: null, pieces: null, busy: null, error
 /** Garments that still wait for a decision or for being saved. */
 export const openPieces = ({ pieces }: Draft) => pieces?.filter((p) => p.verdict === null || (p.verdict === "new" && p.saving !== "done")).length ?? 0;
 export const isPending = (d: Draft) => d.busy !== null || openPieces(d) > 0;
+export async function openPicture(file: Blob): Promise<Picture> {
+  const size = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!size) throw new Error("Dieses Bild kann dein Browser nicht lesen. Nimm ein Foto als JPEG, PNG oder WebP.");
+  const aspect = size.width / size.height;
+  size.close();
+  return { file, url: URL.createObjectURL(file), aspect };
+}
 const warn = (event: BeforeUnloadEvent) => event.preventDefault();
 
 /**
@@ -54,13 +61,9 @@ function createDraft(guarded: boolean) {
     isCurrent: (photo: Picture) => draft.photo === photo,
     hasRating: (id: string) => draft.ratingId === id,
     async open(file: Blob): Promise<Picture> {
-      const size = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
-      if (!size) throw new Error("Dieses Bild kann dein Browser nicht lesen. Nimm ein Foto als JPEG, PNG oder WebP.");
-      const aspect = size.width / size.height;
-      size.close();
-      const url = URL.createObjectURL(file);
-      urls.push(url);
-      return { file, url, aspect };
+      const picture = await openPicture(file);
+      urls.push(picture.url);
+      return picture;
     },
     /** Another account on the same open page sees nothing of it. */
     useDraft(owner: string): Draft {

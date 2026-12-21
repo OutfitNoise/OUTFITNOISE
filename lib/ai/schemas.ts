@@ -45,6 +45,8 @@ const seasons = z
 
 const noneIsUnknown = <T>(found: Judged<T[]>): Judged<T[]> => (found.value?.length ? found : UNKNOWN);
 
+const onlyRead = (found: Judged<string>): Judged<string> => (found.certainty === "recognized" ? found : UNKNOWN);
+
 const attributes = {
   // Required, so that an unrelated JSON object is not mistaken for "everything unknown".
   category: judged(z.enum(ITEM_CATEGORIES)),
@@ -63,6 +65,10 @@ const attributes = {
   seasons: attribute(seasons).transform(noneIsUnknown),
   styleTags: attribute(words(6)).transform(noneIsUnknown),
   detail: attribute(text(80)),
+  // Read letter by letter or not at all.
+  lettering: attribute(text(80)).transform(onlyRead),
+  /** From a visible logo or label. A guess from the cut is no brand. */
+  brand: attribute(text(60)).transform(onlyRead),
 };
 const onlyTopsHaveLayers = <T extends { category: Judged<string>; layer: Judged<"base" | "mid"> }>(analysis: T): T =>
   analysis.category.value === "top" ? analysis : { ...analysis, layer: UNKNOWN };
@@ -92,8 +98,6 @@ export const MAX_SCANNED = 12;
 const scanned = z
   .object({
     ...attributes,
-    /** Read from a visible logo or label. A guess from the cut is no brand. */
-    brand: attribute(text(60)).transform((found): Judged<string> => (found.certainty === "recognized" ? found : UNKNOWN)),
     box: z.object({ left: edge, top: edge, right: edge, bottom: edge }).nullable().default(null),
   })
   .transform(({ box, ...garment }) => ({ ...onlyTopsHaveLayers(garment), crop: toCrop(box) }));

@@ -16,7 +16,7 @@ import { dailyExclusions, items, media, wearLog } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { processPhoto } from "@/lib/media/process";
 import { drainDeletedFiles, readVariant, storePictures } from "@/lib/media/store";
-import { createItemFromPhoto, deleteItem, foundItemSchema, itemEditSchema, setAvailability, updateItem } from "@/lib/server/items";
+import { connectProduct, createItemFromPhoto, deleteItem, foundItemSchema, shopFactsSchema, itemEditSchema, setAvailability, updateItem } from "@/lib/server/items";
 import { swapPiece, undoSwap, undoWear, wearLook } from "@/lib/server/day-commands";
 import { lookUpShop } from "@/lib/shop/look-up";
 import { openPolicy } from "../unit/ai/open-policy";
@@ -228,6 +228,45 @@ describe("garments from an outfit photo", () => {
     expect(item.provenance).not.toHaveProperty("layer");
   });
 
+  const product = { name: "Hoodie Cursed", sku: "PS-1", gtin: null, color: "Schwarz", priceCents: 5990 };
+  const facts = shopFactsSchema.parse({ name: "Hoodie Cursed", brand: "Bandshop", material: "Baumwolle", shopUrl: "https://shop.example/p/9", product });
+
+  it("creates a garment from a shop link and keeps the shop price apart from what was paid", async () => {
+    const user = await createTestUser();
+    const found = foundItemSchema.parse({ name: "Hoodie Cursed", layer: null, subcategory: null, material: "Baumwolle", brand: "Bandshop", size: "L", shopUrl: "shop.example/p/9", product, priceCents: null });
+    const { itemId, analysis } = await createItemFromPhoto(user, { uploadKey: crypto.randomUUID(), category: "top", photo: await photo(), found });
+    const item = await read(user, itemId);
+    expect(analysis).toBe("not_configured");
+    expect(item).toMatchObject({ priceCents: null, size: "L", colorName: "schwarz", analysisStatus: "none", product: { ...product, readAt: expect.any(String) } });
+    // The layer is still for the analysis to find out.
+    expect(item.provenance).toEqual({ material: "confirmed", color: "confirmed" });
+    // Another link makes the old facts wrong.
+    await runAsUser(user, (tx) => updateItem(tx, itemId, itemEditSchema.parse({ ...item, shopUrl: "https://shop.example/p/10" })));
+    expect((await read(user, itemId)).product).toBeNull();
+  });
+
+  it("adds shop facts only where the person has not decided, and swaps the picture whole", async () => {
+    const user = await createTestUser();
+    const { itemId } = await createItemFromPhoto(user, { uploadKey: crypto.randomUUID(), category: "top", photo: await photo(), found: foundItemSchema.parse({ ...decided, name: "Mein Hoodie", material: "Leinen" }) });
+    const [before] = await runAsUser(user, (tx) => tx.select().from(media).where(eq(media.itemId, itemId)));
+    expect(await connectProduct(user, itemId, facts, null)).toBe(true);
+    expect(await read(user, itemId)).toMatchObject({ name: "Mein Hoodie", brand: "Bandshop", material: "Leinen", colorName: "dunkelgrün", priceCents: null, shopUrl: "https://shop.example/p/9", product });
+    expect(await connectProduct(user, itemId, { ...facts, product: null }, await photo("#101010"))).toBe(true);
+    const pictures = await runAsUser(user, (tx) => tx.select().from(media).where(eq(media.itemId, itemId)));
+    expect(pictures).toHaveLength(1);
+    expect(pictures[0].id).not.toBe(before.id);
+    expect((await read(user, itemId)).product).toMatchObject(product);
+  });
+
+  it("does not touch the garment of someone else, with or without a picture", async () => {
+    const [owner, stranger] = [await createTestUser(), await createTestUser()];
+    const { itemId } = await createItemFromPhoto(owner, { uploadKey: crypto.randomUUID(), category: "top", photo: await photo() });
+    expect(await connectProduct(stranger, itemId, facts, null)).toBe(false);
+    expect(await connectProduct(stranger, itemId, facts, await photo())).toBe(false);
+    expect(await read(owner, itemId)).toMatchObject({ shopUrl: null, brand: null, product: null });
+    expect(await runAsUser(owner, (tx) => tx.select().from(media).where(eq(media.itemId, itemId)))).toHaveLength(1);
+  });
+
   it("refuses links that are no shop page", () => {
     for (const shopUrl of ["javascript:alert(1)", "data:text/html,x", "https://u:p@shop.example/", "https://shop.example:8443/", "http://localhost/"]) {
       expect(foundItemSchema.safeParse({ ...decided, shopUrl }).success, shopUrl).toBe(false);
@@ -256,10 +295,10 @@ describe("shop pages", () => {
     pages["/blank"] = { body: "<h1>Nur Text</h1>" };
   });
   afterAll(() => new Promise((done) => server.close(done)));
-  const ask = async (path: string, policy = openPolicy) => lookUpShop(await createTestUser(), `http://127.0.0.1:${port}${path}`, policy);
+  const ask = async (path: string, policy = openPolicy) => lookUpShop(await createTestUser(), `http://127.0.0.1:${port}${path}`, null, policy);
 
   it("follows a moved page and reports each failure in its own words", async () => {
-    expect(await ask("/old")).toMatchObject({ name: "Strickpullover", picture: null });
+    expect(await ask("/old")).toMatchObject({ name: "Strickpullover", pictures: [] });
     await expect(ask("/closed")).rejects.toMatchObject({ code: "blocked" });
     await expect(ask("/gone")).rejects.toMatchObject({ code: "missing" });
     await expect(ask("/blank")).rejects.toMatchObject({ code: "empty" });

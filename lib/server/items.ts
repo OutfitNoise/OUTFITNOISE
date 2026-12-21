@@ -6,6 +6,7 @@ import { mergeAnalysis } from "@/lib/ai/merge-analysis";
 import { itemAnalysisSchema } from "@/lib/ai/schemas";
 import { items, learnedPreferences, media } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
+import { COLORS } from "@/lib/domain/labels";
 import { shopUrl } from "@/lib/domain/shop-url";
 import { ATTRIBUTES, ITEM_CATEGORIES, type Attribute, type Provenance } from "@/lib/domain/types";
 import { processPhoto } from "@/lib/media/process";
@@ -40,46 +41,101 @@ export const itemEditSchema = z.object({
   seasons: z.array(z.enum(["frühling", "sommer", "herbst", "winter"])).max(4),
   styleTags: tags,
   detail: optionalText(80),
+  lettering: optionalText(80),
   brand: optionalText(60),
+  size: optionalText(20),
   shopUrl: shopLink,
   priceCents: price,
   neverWear: z.boolean(),
 });
 export type ItemEdit = z.infer<typeof itemEditSchema>;
 
-/** What a person decided about a garment found on an outfit photo, next to what the model said about it. */
+/** Read from the shop page in this browser a moment ago. */
+const product = z.object({
+  name: optionalText(80), sku: optionalText(60), gtin: z.string().regex(/^\d{8,14}$/).nullable(), color: optionalText(80), priceCents: price,
+}).transform((facts) => ({ ...facts, readAt: new Date().toISOString() })).nullable();
+
+/** What a person decided about a garment, next to what a model or a shop said about it. Without `analysis` the photo is still to be read. */
 export const foundItemSchema = z.object({
-  analysis: itemAnalysisSchema,
+  analysis: itemAnalysisSchema.nullable().default(null),
   name: z.string().trim().max(80),
   layer: z.enum(["base", "mid"]).nullable(),
   subcategory: optionalText(60),
   material: optionalText(60),
   brand: optionalText(60),
+  size: optionalText(20).default(null),
   shopUrl: shopLink,
+  product: product.default(null),
   priceCents: price,
 });
 export type FoundItem = z.output<typeof foundItemSchema>;
 
 function foundColumns(category: (typeof ITEM_CATEGORIES)[number], found: FoundItem): Partial<typeof items.$inferInsert> {
-  const { analysis, name, brand, shopUrl, priceCents } = found;
-  const columns = mergeAnalysis({ category, provenance: {} }, analysis);
+  const { analysis, name, brand, size, shopUrl, product, priceCents } = found;
+  const columns = analysis ? mergeAnalysis({ category, provenance: {}, brand: null }, analysis) : {};
   const provenance: Provenance = { ...columns.provenance };
   const layer = category === "top" ? (found.layer ?? "base") : null;
   for (const [attribute, value] of [["layer", layer], ["subcategory", found.subcategory], ["material", found.material]] as const) {
-    if (value === (columns[attribute] ?? null)) continue;
+    if (value === (columns[attribute] ?? null) || (attribute === "layer" && !analysis && !found.layer)) continue;
     if (value === null) delete provenance[attribute];
     else provenance[attribute] = "confirmed";
   }
+  const color = columns.colorName ? {} : shopColor(product?.color);
+  if (color.colorName) provenance.color = "confirmed";
   return {
-    ...columns, layer, subcategory: found.subcategory, material: found.material, provenance, name, brand, shopUrl, priceCents,
-    analysisStatus: "done",
+    ...columns, ...color, layer, subcategory: found.subcategory, material: found.material, provenance, name, brand, size, shopUrl, product, priceCents,
+    ...(analysis && { analysisStatus: "done" as const }),
   };
+}
+
+/** Only a colour with a known shade is of use here. "Black/White" stays with the facts of the shop. */
+function shopColor(name: string | null | undefined): { colorName?: string; colorHex?: string } {
+  const known = COLORS.find(([color]) => color === name?.toLocaleLowerCase("de"));
+  return known ? { colorName: known[0], colorHex: known[1] } : {};
+}
+
+export const shopFactsSchema = z.object({ name: z.string().trim().max(80), brand: optionalText(60), material: optionalText(60), shopUrl: shopLink.pipe(z.string()), product });
+export type ShopFacts = z.output<typeof shopFactsSchema>;
+
+/** Adds what a shop says to an own garment. Whatever the person has typed or confirmed stays. False when the garment is gone. */
+async function addShopFacts(tx: Tx, itemId: string, { name, brand, material, shopUrl, product }: ShopFacts): Promise<boolean> {
+  const [row] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
+  if (!row) return false;
+  const provenance: Provenance = { ...row.provenance };
+  const takeMaterial = material !== null && provenance.material !== "confirmed";
+  if (takeMaterial) provenance.material = "confirmed";
+  const color = row.colorName ? {} : shopColor(product?.color);
+  if (color.colorName) provenance.color = "confirmed";
+  await tx.update(items).set({
+    name: row.name || name, brand: row.brand ?? brand, ...(takeMaterial && { material }), ...color, provenance, shopUrl,
+    // A shop that did not answer this time takes nothing away.
+    product: product ?? (shopUrl === row.shopUrl ? row.product : null),
+    version: sql`${items.version} + 1`, updatedAt: new Date(),
+  }).where(eq(items.id, itemId));
+  return true;
+}
+
+class ItemGone extends Error {}
+/** With a photo, that picture replaces the old one in the same transaction. */
+export async function connectProduct(userId: string, itemId: string, facts: ShopFacts, photo: Buffer | null): Promise<boolean> {
+  if (!photo) return runAsUser(userId, (tx) => addShopFacts(tx, itemId, facts));
+  const pictures = await processPhoto(photo);
+  try {
+    return await storePictures(userId, pictures, async (tx) => {
+      if (!(await addShopFacts(tx, itemId, facts))) throw new ItemGone();
+      await setCrop(tx, itemId, null);
+      return { owner: { itemId }, result: true };
+    });
+  } catch (error) {
+    if (error instanceof ItemGone) return false;
+    throw error;
+  }
 }
 
 const COLUMN_ATTRIBUTE: Partial<Record<keyof ItemEdit, Attribute>> = {
   layer: "layer", subcategory: "subcategory", colorName: "color", colorHex: "color", pattern: "pattern", material: "material",
   warmth: "warmth", formality: "formality", waterproof: "waterproof", length: "length", seasons: "seasons", styleTags: "styleTags",
-  detail: "detail",
+  detail: "detail", lettering: "lettering",
 };
 
 /** Changed values count as confirmed by hand, emptied ones as unknown again. Untouched guesses stay guesses. */
@@ -94,7 +150,7 @@ export async function updateItem(tx: Tx, itemId: string, edit: ItemEdit): Promis
     else provenance[attribute] = "confirmed";
   }
   const layer = edit.category === "top" ? (edit.layer ?? "base") : null;
-  await tx.update(items).set({ ...edit, layer, provenance, version: sql`${items.version} + 1`, updatedAt: new Date() }).where(eq(items.id, itemId));
+  await tx.update(items).set({ ...edit, layer, provenance, ...(edit.shopUrl !== row.shopUrl && { product: null }), version: sql`${items.version} + 1`, updatedAt: new Date() }).where(eq(items.id, itemId));
   return true;
 }
 
@@ -133,7 +189,7 @@ export async function createItemFromPhoto(
       const [{ id }] = await tx.insert(items)
         .values({ userId, uploadKey: input.uploadKey, category: input.category, layer: input.category === "top" ? "base" : null, ...(input.found && foundColumns(input.category, input.found)) })
         .returning({ id: items.id });
-      return { owner: { itemId: id }, result: { itemId: id, analysis: input.found ? "exists" : await enqueueAnalysis(tx, userId, id) } };
+      return { owner: { itemId: id }, result: { itemId: id, analysis: input.found?.analysis ? "exists" : await enqueueAnalysis(tx, userId, id) } };
     });
   } catch (error) {
     const winner = await runAsUser(userId, (tx) => findUpload(tx, userId, input.uploadKey));

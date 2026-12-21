@@ -4,7 +4,7 @@ import { AiError } from "@/lib/ai/errors";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import { createSafeFetch } from "@/lib/ai/safe-fetch";
 import { MAX_UPLOAD_BYTES, processPhoto, type Picture } from "@/lib/media/process";
-import { readShopPage, type ShopProduct } from "@/lib/shop/page";
+import { readShopPage, type ShopProduct, type ShopVariant } from "@/lib/shop/page";
 
 const MESSAGES = {
   blocked: "Dieser Shop lässt OUTFITNOISE nicht auf die Seite. Der Link bleibt gespeichert; das Bild kannst du selbst hochladen.",
@@ -20,23 +20,25 @@ export class ShopError extends Error {
   }
 }
 
-export type ShopFinding = Omit<ShopProduct, "imageUrl"> & {
-  /** WebP, already decoded and re-encoded here, as base64. Null when the page has none that can be read. */
-  picture: string | null;
+export type ShopFinding = ShopProduct & {
+  /** WebP, already decoded and re-encoded here, as base64, the best one first. Empty when the page has none that can be read. */
+  pictures: string[]; variants: ShopVariant[];
 };
 
 const TIMEOUT_MS = 12_000;
 const REDIRECTS = 4;
-/** Below this the second picture of the page is tried as well. */
+/** Smaller pictures are only of use when there is no better one. */
 const LARGE_ENOUGH = 600;
+/** After this no further picture is started; those already here are enough to choose from. */
+const PICTURES_MS = 15_000;
 /** Says what it is and nothing about who runs it. Shops that refuse it are not tricked. */
 const USER_AGENT = "Mozilla/5.0 (compatible; LinkPreview/1.0)";
 
 /**
  * Reads one product page. `url` comes from `shopUrl`. Unlike an AI provider, a shop is always public: targets that the
- * operator released for AI stay out of reach here.
+ * operator released for AI stay out of reach here. `color` picks one of the variants an earlier answer named.
  */
-export async function lookUpShop(userId: string, url: string, policy: AddressPolicy = addressPolicy([])): Promise<ShopFinding> {
+export async function lookUpShop(userId: string, url: string, color: string | null = null, policy: AddressPolicy = addressPolicy([])): Promise<ShopFinding> {
   await consumeAiLimit(userId, "shop").catch((error) => {
     throw error instanceof AiError ? new ShopError("limit") : error;
   });
@@ -52,18 +54,22 @@ export async function lookUpShop(userId: string, url: string, policy: AddressPol
   if (page.status === 404 || page.status === 410) throw new ShopError("missing");
   if (page.status >= 500 && page.status !== 503) throw new ShopError("unreachable");
   if (!page.ok) throw new ShopError("blocked");
-  const product = readShopPage(decode(await page.arrayBuffer(), page.headers.get("content-type")), page.url);
+  const product = readShopPage(decode(await page.arrayBuffer(), page.headers.get("content-type")), page.url, color);
   if (!product) throw new ShopError("empty");
-  const { imageUrl, previewUrl, ...facts } = product;
-  let best: Picture | null = null;
-  for (const target of new Set([imageUrl, previewUrl])) {
-    if (!target || (best && Math.max(best.width, best.height) >= LARGE_ENOUGH)) continue;
-    const found = await loadPicture(() => load(target, "image/webp,image/jpeg,image/png", MAX_UPLOAD_BYTES));
-    if (found && (!best || found.width > best.width)) best = found;
+  const { imageUrls, ...facts } = product;
+  const found: Picture[] = [];
+  const deadline = Date.now() + PICTURES_MS;
+  // In pairs: decoding many large pictures at once would need too much memory.
+  for (let i = 0; i < imageUrls.length && Date.now() < deadline; i += 2) {
+    const pair = await Promise.all(imageUrls.slice(i, i + 2).map((target) => loadPicture(() => load(target, "image/webp,image/jpeg,image/png", MAX_UPLOAD_BYTES))));
+    found.push(...pair.filter((p) => p !== null));
   }
-  const picture = best?.data.toString("base64") ?? null;
-  if (!facts.name && !picture) throw new ShopError("empty");
-  return { ...facts, picture };
+  const edge = (p: Picture) => Math.max(p.width, p.height);
+  const large = found.filter((p) => edge(p) >= LARGE_ENOUGH);
+  const best = large.length ? large : found.sort((a, b) => edge(b) - edge(a)).slice(0, 1);
+  const pictures = [...new Set(best.map((p) => p.data.toString("base64")))];
+  if (!facts.name && !pictures.length) throw new ShopError("empty");
+  return { ...facts, pictures };
 }
 
 async function loadPicture(load: () => Promise<Response>): Promise<Picture | null> {

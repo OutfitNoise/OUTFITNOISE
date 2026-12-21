@@ -4,6 +4,7 @@ import {
   bigint, boolean, customType, date, doublePrecision, integer, jsonb, pgSchema, primaryKey, real, smallint, text,
   timestamp, uuid,
 } from "drizzle-orm/pg-core";
+import type { ProductFacts } from "@/lib/domain/product";
 import type { ItemCategory, Availability, Crop, Provenance, SecondaryColor, Slot } from "@/lib/domain/types";
 import type { Forecast, ManualWeather } from "@/lib/domain/weather";
 import type { ChatData } from "@/lib/domain/chat";
@@ -135,6 +136,9 @@ export const items = app.table("items", {
   provenance: jsonb().$type<Provenance>().notNull().default({}),
   brand: text(),
   shopUrl: text("shop_url"),
+  lettering: text(),
+  size: text(),
+  product: jsonb().$type<ProductFacts>(),
   crop: jsonb().$type<Crop>(),
   availability: text().$type<Availability>().notNull().default("available"),
   neverWear: boolean("never_wear").notNull().default(false),

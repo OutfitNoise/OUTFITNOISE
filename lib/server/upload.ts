@@ -4,14 +4,19 @@ import { StorageFullError } from "@/lib/media/store";
 import { problem } from "@/lib/server/guard";
 
 /** Refuses oversized bodies before they are read into memory. */
-export async function readUpload(request: Request): Promise<{ form: FormData; photo: Buffer } | Response> {
+export async function readForm(request: Request): Promise<{ form: FormData; photo: Buffer | null } | Response> {
   const length = Number(request.headers.get("content-length"));
   if (!length) return problem(411, "Die Größe des Fotos fehlt.");
   if (length > MAX_UPLOAD_BYTES + 64 * 1024) return problem(413, "Das Foto ist zu groß. Erlaubt sind 8 MB.");
   const form = await request.formData().catch(() => null);
   const file = form?.get("photo");
-  if (!form || !(file instanceof File)) return problem(400, "Es wurde kein Foto übertragen.");
-  return { form, photo: Buffer.from(await file.arrayBuffer()) };
+  if (!form) return problem(400, "Die Anfrage ist unvollständig angekommen. Versuch es noch einmal.");
+  return { form, photo: file instanceof File ? Buffer.from(await file.arrayBuffer()) : null };
+}
+export async function readUpload(request: Request): Promise<{ form: FormData; photo: Buffer } | Response> {
+  const upload = await readForm(request);
+  if (upload instanceof Response) return upload;
+  return upload.photo ? { form: upload.form, photo: upload.photo } : problem(400, "Es wurde kein Foto übertragen.");
 }
 
 export function uploadProblem(error: unknown): Response {

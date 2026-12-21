@@ -162,7 +162,13 @@ Jede Person trägt unter Einstellungen einen OpenAI-kompatiblen Anbieter ein. De
 
 Closet → Hinzufügen → „Alle Teile aus einem Outfit-Foto“. Braucht einen KI-Anbieter mit Bildmodell und kostet dort eine Anfrage pro Foto. Bei jedem Teil entscheidest du: neu, habe ich schon oder weglassen. Vorher wird nichts gespeichert, danach nur der Ausschnitt mit dem Teil.
 
-Mit einem Shop-Link holt OUTFITNOISE Name, Marke, Material, Preis in Euro und Bild von der Produktseite. Manche Shops sperren das; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Closet, gib sie nicht weiter.
+## Teile aus einem Shop-Link
+
+Neu → „Teil aus einem Shop-Link“, oder an einem vorhandenen Teil „Daten vom Shop holen“. Geht ohne KI-Anbieter und kostet nichts. OUTFITNOISE liest Name, Marke, Material, Farbe, Artikelnummer, den Preis in Euro und bis zu sieben Bilder von der Produktseite. Gibt es das Produkt in mehreren Farben, wählst du deine. An einem vorhandenen Teil füllt der Shop nur Lücken; was du eingetragen oder bestätigt hast, bleibt. Liegt das Produkt schon im Closet, sagt die App es vor dem Speichern.
+
+Der Preis im Shop steht mit Datum beim Teil. Als Kaufpreis zählt nur, was du selbst einträgst. Auch deine Größe trägst du selbst ein. Größe, Schriftzug und Shopdaten gehen an keinen KI-Anbieter.
+
+Manche Shops sperren den Abruf; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Closet, gib sie nicht weiter.
 
 ## Was dein Server verlassen kann
 
@@ -170,7 +176,7 @@ Mit einem Shop-Link holt OUTFITNOISE Name, Marke, Material, Preis in Euro und Bi
 | --- | --- | --- |
 | Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | nur mit gewähltem Ort |
 | Dein KI-Anbieter | Foto eines Teils, Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
-| Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst. Der Shop sieht die Adresse deines Servers, nicht dich | nur nach „Bild und Daten vom Shop holen“ |
+| Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst. Der Shop sieht die Adresse deines Servers, nicht dich | nur wenn du die Seite lesen lässt |
 | Dein Mailserver | Adresse und Link | nur mit SMTP |
 
 ## Grenzen des Schutzes

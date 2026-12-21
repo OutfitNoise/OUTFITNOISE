@@ -10,6 +10,7 @@ import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES } from "@/lib/domain/labels";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { ItemDetail } from "./item-detail";
+import { LinkImport } from "./link-import";
 import { isPending, openPieces, scanDraft } from "./outfit-draft";
 import { OutfitScan } from "./outfit-scan";
 
@@ -99,7 +100,7 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
       if (formality && String(g.formality) !== formality) return false;
       if (place && g.availability !== place) return false;
       if (words.length === 0) return true;
-      const text = [garmentLabel(g), g.subcategory, g.colorName, g.material, g.pattern, g.detail, g.brand, ...g.styleTags].join(" ").toLocaleLowerCase("de");
+      const text = [garmentLabel(g), g.subcategory, g.colorName, g.material, g.pattern, g.detail, g.lettering, g.brand, g.product?.name, g.product?.sku, ...g.styleTags].join(" ").toLocaleLowerCase("de");
       return words.every((w) => text.includes(w));
     });
     if (sort === "oft") return hits.sort((a, b) => b.wearCount - a.wearCount);
@@ -158,7 +159,7 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
 
       <aside aria-labelledby={open ? "teil-titel" : undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) close(); }}
         className={cn("bg-background lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-l lg:border-line", open ? "fixed inset-0 z-40 overflow-y-auto overscroll-contain lg:z-auto" : "hidden")} data-cover={open ? "" : undefined}>
-        {open && <ItemDetail key={open.id} item={open} hasAi={!!receiver} onClose={close} />}
+        {open && <ItemDetail key={open.id} item={open} items={items} hasAi={!!receiver} onClose={close} />}
       </aside>
 
       <Sheet open={filters} onOpenChange={setFilters} title="Filter" footer={<div className="flex flex-wrap gap-3"><Button size="tall" onClick={reset}>Zurücksetzen</Button><Button look="primary" size="tall" className="grow" onClick={() => setFilters(false)}>{shown.length === 1 ? "1 Teil zeigen" : `${shown.length} Teile zeigen`}</Button></div>}>
@@ -169,6 +170,9 @@ export function WardrobeScreen({ owner, items, receiver }: { owner: string; item
           <Choice legend="Förmlichkeit" options={FORMALITY} value={formality} onChange={(v) => filter({ form: v })} />
           <Choice legend="Wo ist es?" options={PLACES} value={place} onChange={(v) => filter({ wo: v })} />
         </div>
+      </Sheet>
+      <Sheet open={adding === "link"} onOpenChange={(o) => !o && filter({ neu: "" })} title="Teil aus einem Shop-Link" description="Für Kleidung, die du schon hast. Auch ausverkaufte Produkte gehen, solange es die Seite gibt.">
+        <LinkImport items={items} onDone={() => filter({ neu: "" })} onOpen={(id) => filter({ neu: "", teil: id })} />
       </Sheet>
       {receiver && (
         <Sheet open={adding === "outfit"} onOpenChange={(o) => { if (o) return; if (outfit.pieces && !isPending(outfit)) scanDraft.discard(); filter({ neu: "" }); }} title="Teile aus einem Outfit-Foto" description="Gespeichert wird erst, was du bestätigst.">

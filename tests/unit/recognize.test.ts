@@ -28,6 +28,14 @@ describe("likeness", () => {
     expect(likeness(facts(bare), facts(bare))).toBeGreaterThanOrEqual(POSSIBLE);
     expect(likeness(facts({ ...bare, colorHex: null }), facts())).toBeNull();
   });
+  it("tells two shirts of one band apart by their text, but only as a question", () => {
+    const shirt = facts({ lettering: "PALEFACE SWISS Cursed" });
+    expect(likeness(shirt, facts({ lettering: "Paleface Swiss" }))).toBeGreaterThanOrEqual(SURE);
+    const other = likeness(shirt, facts({ lettering: "World Tour 2023" }))!;
+    expect(other).toBeLessThan(SURE);
+    // Text that nobody read changes nothing.
+    expect(likeness(shirt, facts())).toBe(likeness(facts(), facts()));
+  });
   it("does not take a ring for a belt of the same colour", () => {
     const ring = facts({ category: "accessory", subcategory: "Ring", layer: null });
     expect(likeness(ring, { ...ring, subcategory: "Gürtel" })).toBeLessThan(POSSIBLE);

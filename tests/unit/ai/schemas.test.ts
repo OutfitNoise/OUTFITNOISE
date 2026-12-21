@@ -132,7 +132,7 @@ describe("acceptLooks", () => {
 describe("mergeAnalysis", () => {
   it("fills gaps, leaves confirmed values and never erases with unknown", () => {
     const columns = mergeAnalysis(
-      { category: "top", provenance: { color: "confirmed", pattern: "estimated", waterproof: "recognized" } },
+      { category: "top", brand: null, provenance: { color: "confirmed", pattern: "estimated", waterproof: "recognized" } },
       analysis(),
     );
     expect(columns).toMatchObject({ material: "Wolle", pattern: "uni", layer: "mid", warmth: 4 });
@@ -143,7 +143,15 @@ describe("mergeAnalysis", () => {
   });
 
   it("ignores the layer when the person filed the item elsewhere", () => {
-    expect(mergeAnalysis({ category: "outerwear", provenance: {} }, analysis())).not.toHaveProperty("layer");
+    expect(mergeAnalysis({ category: "outerwear", brand: null, provenance: {} }, analysis())).not.toHaveProperty("layer");
+  });
+
+  it("takes text and brand only when they were read, and never replaces a brand", () => {
+    const read = itemAnalysisSchema.parse({ ...MOCK_ANALYSIS, lettering: { value: "PALEFACE SWISS", certainty: "recognized" }, brand: { value: "Laufgut", certainty: "recognized" } });
+    expect(mergeAnalysis({ category: "top", brand: null, provenance: {} }, read)).toMatchObject({ lettering: "PALEFACE SWISS", brand: "Laufgut" });
+    expect(mergeAnalysis({ category: "top", brand: "Eigene", provenance: { lettering: "confirmed" } }, read)).not.toHaveProperty("brand");
+    const guessed = itemAnalysisSchema.parse({ ...MOCK_ANALYSIS, lettering: { value: "PALE…", certainty: "estimated" }, brand: { value: "Vermutlich", certainty: "estimated" } });
+    expect([guessed.lettering, guessed.brand]).toEqual([UNKNOWN, UNKNOWN]);
   });
 });
 

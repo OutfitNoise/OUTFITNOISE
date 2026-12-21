@@ -56,15 +56,16 @@ Merkmale:
 - length: short, regular oder long, gemessen an der üblichen Länge dieser Art. Ohne sinnvolle Länge "unknown".
 - seasons: passende Jahreszeiten aus frühling, sommer, herbst, winter.
 - styleTags: bis zu sechs kurze Stilwörter in Kleinbuchstaben.
-- detail: was dieses Teil von einem ähnlichen unterscheidet, höchstens 80 Zeichen, etwa "Rundhals · gerippter Saum".`;
+- detail: was dieses Teil von einem ähnlichen unterscheidet, höchstens 80 Zeichen, etwa "Rundhals · gerippter Saum". Bei einem Aufdruck das Motiv und seine Stelle, etwa "großer Totenkopf hinten".
+- lettering: der lesbare Text auf dem Teil, Buchstabe für Buchstabe, höchstens 80 Zeichen, etwa Bandname, Albumtitel oder Aufdruck. Auf einem Spiegelfoto steht er seitenverkehrt; gib ihn richtig herum an. Nur "recognized". Ergänze keine verdeckten Buchstaben. Kein lesbarer Text: "unknown".
+- brand: nur "recognized" und nur, wenn ein Logo oder Schriftzug der Marke auf dem Teil lesbar ist. Sonst "unknown". Der Name einer Band ist keine Marke. Schließe nie aus Schnitt oder Stil auf eine Marke.`;
 
 const SCAN_RULES = `- Ein Paar Schuhe ist ein Eintrag. Schichten übereinander, etwa Jacke und Pullover, sind getrennte Einträge.
 - Nimm nur Teile auf, die du wirklich siehst. Schließe nicht aus dem Outfit auf verdeckte Teile.
 - Accessoires nur, wenn sie deutlich zu sehen sind, etwa Schal, Mütze, Gürtel, Tasche. Keine Möbel, keine Gegenstände im Hintergrund.
 - Bei mehreren Personen zählt nur die im Vordergrund. Ohne Kleidung auf dem Foto bleibt garments leer.
 
-box umschließt das Teil möglichst eng: left, top, right und bottom als ganze Zahlen von 0 bis 1000, gemessen ab der linken oberen Ecke des ganzen Fotos. Kannst du die Stelle nicht angeben, ist box null.
-brand: nur "recognized" und nur, wenn ein Logo oder Schriftzug auf dem Teil lesbar ist. Sonst "unknown". Schließe nie aus Schnitt oder Stil auf eine Marke.`;
+box umschließt das Teil möglichst eng: left, top, right und bottom als ganze Zahlen von 0 bis 1000, gemessen ab der linken oberen Ecke des ganzen Fotos. Kannst du die Stelle nicht angeben, ist box null.`;
 
 export function analysisPrompt(): Prompt {
   return {

@@ -9,7 +9,7 @@ type Columns = Partial<typeof items.$inferInsert>;
  * The columns an analysis may write into the item as it is now. Confirmed values always win, and "unknown" never
  * erases something that is already there. The category is the person's own choice and stays.
  */
-export function mergeAnalysis(item: Pick<Item, "category" | "provenance">, analysis: ItemAnalysis): Columns {
+export function mergeAnalysis(item: Pick<Item, "category" | "provenance" | "brand">, analysis: ItemAnalysis): Columns {
   const provenance = { ...item.provenance };
   const columns: Columns = { provenance };
   const take = <T>(attribute: Attribute, found: Judged<T>, toColumns: (value: T) => Columns) => {
@@ -30,5 +30,7 @@ export function mergeAnalysis(item: Pick<Item, "category" | "provenance">, analy
   take("seasons", analysis.seasons, (seasons) => ({ seasons }));
   take("styleTags", analysis.styleTags, (styleTags) => ({ styleTags }));
   take("detail", analysis.detail, (detail) => ({ detail }));
+  take("lettering", analysis.lettering, (lettering) => ({ lettering }));
+  if (!item.brand && analysis.brand.value) columns.brand = analysis.brand.value;
   return columns;
 }

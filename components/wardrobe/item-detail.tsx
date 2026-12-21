@@ -14,14 +14,16 @@ import type { Availability } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { CropEditor } from "./crop-editor";
 import { ItemForm } from "./item-form";
+import { LinkImport } from "./link-import";
+import { euro } from "./shop-product";
 
 const AVAILABILITY = [{ value: "available", label: "Verfügbar" }, { value: "laundry", label: "In der Wäsche" }, { value: "lent", label: "Verliehen" }] as const;
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
-export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi: boolean; onClose: () => void }) {
+export function ItemDetail({ item, items, hasAi, onClose }: { item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
   const router = useRouter();
   const label = garmentLabel(item);
-  const [mode, setMode] = useState<"view" | "edit" | "crop" | "delete">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "delete">("view");
   const [history, setHistory] = useState<string[] | null>(null);
   const [availability, setLocal] = useState(item.availability);
   const [note, setNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -46,10 +48,12 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
   const active = item.analysisStatus === "queued" || item.analysisStatus === "running";
   const estimated = Object.values(item.provenance).some((c) => c !== "confirmed");
   const facts = [
-    ["Art", item.subcategory ?? CATEGORY_LABEL[item.category]], ["Farbe", item.colorName], ["Material", item.material], ["Muster", item.pattern],
+    ["Art", item.subcategory ?? CATEGORY_LABEL[item.category]], ["Farbe", item.colorName], ["Material", item.material], ["Muster", item.pattern], ["Schriftzug", item.lettering], ["Größe", item.size],
     ["Jahreszeit", item.seasons.join(", ")], ["Regen", item.waterproof === null ? null : item.waterproof ? "wasserfest" : "nicht wasserfest"],
+    ["Farbe laut Shop", item.product?.color], ["Artikelnummer", item.product?.sku],
+    ["Preis im Shop", item.product?.priceCents ? `${euro(item.product.priceCents)} am ${new Date(item.product.readAt).toLocaleDateString("de-DE")}` : null],
   ].filter((f): f is [string, string] => !!f[1]);
-  const cost = item.priceCents === null ? null : item.wearCount === 0 ? "Noch nie getragen, deshalb noch keine Kosten pro Tragen." : `${(item.priceCents / item.wearCount / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })} pro Tragen`;
+  const cost = item.priceCents === null ? null : item.wearCount === 0 ? "Noch nie getragen, deshalb noch keine Kosten pro Tragen." : `${euro(item.priceCents / item.wearCount)} pro Tragen`;
   return (
     <article className="mx-auto max-w-xl px-4 pb-32 lg:pb-10">
       <header className="sticky top-0 z-10 -mx-4 flex items-center gap-1 border-b border-line bg-background px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
@@ -82,7 +86,12 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
         )}
         <div aria-live="polite">{note && <Message tone={note.tone}>{note.text}</Message>}</div>
 
-        {mode === "edit" ? <ItemForm item={item} onSaved={() => { setMode("view"); setNote({ tone: "ok", text: "Gespeichert." }); router.refresh(); }} /> : (
+        {mode === "edit" ? <ItemForm item={item} onSaved={() => { setMode("view"); setNote({ tone: "ok", text: "Gespeichert." }); router.refresh(); }} /> : mode === "shop" ? (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3"><h3>Daten vom Shop</h3><Button look="plain" onClick={() => setMode("view")}>Abbrechen</Button></div>
+            <LinkImport items={items} item={item} onDone={() => { setMode("view"); setNote({ tone: "ok", text: "Übernommen." }); }} />
+          </section>
+        ) : (
           <>
             <dl className="border-t border-line">
               {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{name}</dt><dd className="text-right text-small">{value}</dd></div>)}
@@ -97,6 +106,7 @@ export function ItemDetail({ item, hasAi, onClose }: { item: WardrobeItem; hasAi
             </section>
             <div className="flex flex-wrap gap-3 border-t border-line pt-5">
               <Button onClick={() => setMode("edit")}>Angaben ändern</Button>
+              <Button onClick={() => { setNote(null); setMode("shop"); }}>Daten vom Shop holen</Button>
               {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => setMode("crop")}>Ausschnitt anpassen</Button>}
               {mode === "delete" ? (
                 <div role="alertdialog" aria-label="Teil löschen" className="w-full space-y-3">
