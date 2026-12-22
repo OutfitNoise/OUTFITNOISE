@@ -9,7 +9,7 @@ import { isMain, mergeBase } from "./util.mjs";
 const IMAGES = "ci/tools.json";
 const vitest = (project) => [
   `npx vitest run --project ${project} --coverage.enabled --coverage.reportsDirectory=reports/ci/${project}/coverage --reporter=default --reporter=junit --outputFile.junit=reports/ci/${project}/junit.xml --reporter=blob --outputFile.blob=reports/ci/blob/${project}.json`,
-  `node ci/check-report.mjs junit reports/ci/${project}/junit.xml ${{ unit: 200, db: 70, integration: 40 }[project]}`,
+  `node ci/check-report.mjs junit reports/ci/${project}/junit.xml ${{ unit: 200, db: 80, integration: 100 }[project]}`,
 ];
 const docker = (image, args) => `node -e "const t=require('./${IMAGES}');process.stdout.write(t['${image}'])" | xargs -I{} docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/repo:ro" -w /repo {} ${args}`;
 

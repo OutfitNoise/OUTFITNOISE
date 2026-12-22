@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 
 /** Open-Meteo lookalike for the 07:12 morning: 6° and rain, 19° at noon, dry exhibition evening. `state.down` breaks it. */
 export async function startMockWeather(port: number) {
@@ -25,5 +26,5 @@ export async function startMockWeather(port: number) {
     response.end(JSON.stringify({ timezone: "Europe/Berlin", hourly: { time, temperature_2m: temperature, apparent_temperature: temperature, precipitation: rain, precipitation_probability: rain.map((r) => (r ? 90 : 0)), wind_speed_10m: zero } }));
   });
   await new Promise<void>((done) => server.listen(port, "0.0.0.0", done));
-  return { state, close: () => new Promise((done) => server.close(done)) };
+  return { state, port: (server.address() as AddressInfo).port, close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }) };
 }

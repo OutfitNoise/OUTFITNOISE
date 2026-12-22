@@ -40,15 +40,15 @@ Gemessen wird der Produktcode: `lib`, `app/api`, `app/actions`, `proxy.ts`, `scr
 
 | Messung | Ziel (CI.md) | Stand 2026-12-22 | Eingefrorene Untergrenze |
 | --- | --- | --- | --- |
-| Statements | 85 % | 72,06 % | 72 % |
-| Branches | 80 % | 67,4 % | 67 % |
-| Functions | 85 % | 69,74 % | 69 % |
-| Lines | 85 % | 74,21 % | 74 % |
-| Kritisch (Anmeldung, Schlüssel, Isolation, Upload, SSRF, Migration) | 95 % | 71,73 % | 71 % |
-| KI-Antworten prüfen | 90 % | 94,19 % | erreicht |
+| Statements | 85 % | 90,33 % | 90 % |
+| Branches | 80 % | 82,56 % | 82 % |
+| Functions | 85 % | 88,11 % | 88 % |
+| Lines | 85 % | 92,56 % | 92 % |
+| Kritisch (Anmeldung, Schlüssel, Isolation, Upload, SSRF, Migration, Server Actions, Passwort-Skript) | 95 % | 97,51 % | 97 % |
+| KI-Antworten prüfen | 90 % | 95,48 % | 95 % |
 | Geänderte Zeilen | 90 % | sofort verbindlich | – |
 
-Solange der Bestand unter dem Ziel liegt, gilt die gemessene Untergrenze aus `ci/coverage-baseline.json`. Sie darf nur steigen (`node ci/check-coverage.mjs --raise` nach neuen Tests); eine Senkung gegenüber dem Zielbranch blockiert. Ausbau: zuerst die kritische Gruppe, dann die Branches.
+Alle Ziele sind erreicht. Zusätzlich gilt die gemessene Untergrenze aus `ci/coverage-baseline.json`. Sie darf nur steigen (`node ci/check-coverage.mjs --raise` nach neuen Tests); eine Senkung gegenüber dem Zielbranch blockiert.
 
 ## Tests nach Bereich
 

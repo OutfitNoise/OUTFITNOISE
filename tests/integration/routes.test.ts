@@ -1,0 +1,348 @@
+// The routes that read photos and ask an AI provider or a shop: two people, a real database and a provider that can fail.
+import { randomUUID } from "node:crypto";
+import { readdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { startMockProvider, type MockProvider } from "../support/mock-provider";
+import { asAdmin } from "../support/users";
+
+vi.mock("next/headers", async () => (await import("../support/request")).nextHeaders);
+// Production can never reach loopback, where the mock provider listens.
+vi.mock("@/lib/ai/address-policy", async (original) => {
+  const real = await original<typeof import("@/lib/ai/address-policy")>();
+  return { ...real, productionPolicy: () => ({ ...real.addressPolicy([]), isReleased: () => true, permits: () => true }) };
+});
+// The real functions, unless a test makes one of them answer or fail.
+const { wrap } = vi.hoisted(() => ({
+  wrap: (...names: string[]) => async (original: () => Promise<unknown>) => {
+    const real = (await original()) as Record<string, (...args: unknown[]) => unknown>;
+    return { ...real, ...Object.fromEntries(names.map((name) => [name, vi.fn(real[name])])) };
+  },
+}));
+vi.mock("@/lib/ai/tasks", wrap("findProducts"));
+vi.mock("@/lib/shop/look-up", wrap("lookUpShop", "readShop"));
+vi.mock("@/lib/server/chat", wrap("converse"));
+vi.mock("@/lib/server/cutout", wrap("previewCutout"));
+vi.mock("@/lib/server/product-search", wrap("searchProducts"));
+
+const { BASE, call, member, mediaOf, photo, route, upload } = await import("../support/http");
+const { AI_LIMITS } = await import("@/lib/ai/limits");
+const { findProducts } = await import("@/lib/ai/tasks");
+const { saveAiSettings } = await import("@/lib/ai/credentials");
+const { runAsUser } = await import("@/lib/db/user-transaction");
+const { env } = await import("@/lib/env");
+const { ChatProblem, converse } = await import("@/lib/server/chat");
+const { previewCutout } = await import("@/lib/server/cutout");
+const { searchProducts } = await import("@/lib/server/product-search");
+const { getProfile } = await import("@/lib/server/profile");
+const { lookUpShop, readShop, ShopError } = await import("@/lib/shop/look-up");
+
+const KEY = "words-instead-of-a-key";
+type Person = Awaited<ReturnType<typeof member>>;
+let mock: MockProvider;
+let a: Person, b: Person, stranger: Person;
+let itemA = "", itemB = "", picture: Buffer;
+
+type Fields = Record<string, string | Buffer>;
+function form(fields: Fields) {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) {
+    if (typeof value === "string") data.set(name, value);
+    else data.set(name, new Blob([new Uint8Array(value)], { type: "image/jpeg" }), "photo.jpg");
+  }
+  return data;
+}
+const sendForm = (file: string, address: string, fields: Fields, who: Person, method = "POST") => call(route(file, method), `${BASE}/api/${address}`, { method, cookie: who.cookie, body: form(fields) });
+const sendJson = (file: string, address: string, body: object | string, who: Person) =>
+  call(route(file, "POST"), `${BASE}/api/${address}`, { method: "POST", cookie: who.cookie, body: typeof body === "string" ? body : JSON.stringify(body), headers: { "content-type": "application/json" } });
+const answer = async (response: Response) => ({ status: response.status, body: await response.json() });
+
+const question = (more: object = {}) => ({ requestKey: randomUUID(), text: "Was passt heute?", current: [], keep: [], swapId: null, ratingId: null, ...more });
+const chat = (body: object | string, who = a) => sendJson("chat/route.ts", "chat", body, who);
+const rate = (more: Fields = {}, who = a) => sendForm("ratings/route.ts", "ratings", { requestKey: randomUUID(), occasion: "casual", keepPhoto: "false", photo: picture, ...more }, who);
+const rateAgain = (id: string, who = a, file = picture) => sendForm("ratings/[id]/compare/route.ts", `ratings/${id}/compare`, { photo: file }, who);
+const scan = (more: Fields = {}, who = a) => sendForm("outfit-scan/route.ts", "outfit-scan", { photo: picture, ...more }, who);
+const inspire = (more: Fields = {}, who = a) => sendForm("inspiration/route.ts", "inspiration", { photo: picture, kind: "worn", count: "2", ...more }, who);
+const asked = (itemId: string) => JSON.stringify([{ index: 0, crop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }, candidateIds: [itemId] }]);
+const compare = (more: Fields = {}, who = a) => sendForm("outfit-scan/compare/route.ts", "outfit-scan/compare", { photo: picture, questions: asked(itemA), ...more }, who);
+const search = (body: object | string, who = a) => sendJson("products/search/route.ts", "products/search", body, who);
+const judge = (fields: Fields, who = a) => sendForm("products/compare/route.ts", "products/compare", fields, who);
+const shop = (body: object | string) => sendJson("shop/route.ts", "shop", body, a);
+const cut = (itemId: string, ai = false, who = a) => sendJson("items/[id]/cutout/route.ts", `items/${itemId}/cutout${ai ? "?ki=1" : ""}`, "{}", who);
+const keepCut = (itemId: string, fields: Fields, who = a) => sendForm("items/[id]/cutout/route.ts", `items/${itemId}/cutout`, fields, who, "PUT");
+const connect = (itemId: string, fields: Fields, who = a) => sendForm("items/[id]/product/route.ts", `items/${itemId}/product`, fields, who);
+const facts = (more: object = {}) => JSON.stringify({ name: "Wollpullover", brand: "Laufgut", material: "Wolle", shopUrl: "https://shop.example/p/1", product: null, ...more });
+const rowOf = (id: string) => asAdmin(async (c) => (await c.query("SELECT user_id, name, brand, version FROM app.items WHERE id = $1", [id])).rows[0]);
+const usePictureLimit = () => asAdmin((c) => c.query(
+  "INSERT INTO app.ai_usage (user_id, bucket, window_start, count) VALUES ($1, 'pictures:hour', date_trunc('hour', now()), $2) ON CONFLICT (user_id, bucket, window_start) DO UPDATE SET count = excluded.count",
+  [a.id, AI_LIMITS.pictures.hour],
+));
+
+beforeAll(async () => {
+  mock = await startMockProvider();
+  [a, b, stranger] = [await member("a"), await member("b"), await member("stranger")];
+  for (const who of [a, b]) {
+    await runAsUser(who.id, async (tx) => {
+      await getProfile(tx, who.id);
+      await saveAiSettings(tx, who.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "mock-image", rerankEnabled: true, apiKey: KEY, productSearch: true, searchUsed: false, searchCountry: "DE" });
+    });
+  }
+  // A garment on plain white, so that it can be cut out without an AI.
+  picture = await sharp({ create: { width: 600, height: 800, channels: 3, background: "#ffffff" } })
+    .composite([{ input: Buffer.from('<svg width="600" height="800"><rect x="200" y="200" width="200" height="400" fill="#204060"/></svg>') }]).jpeg({ quality: 95 }).toBuffer();
+  itemA = (await (await upload(a.cookie, picture)).json()).itemId;
+  itemB = (await (await upload(b.cookie, await photo(1))).json()).itemId;
+});
+beforeEach(async () => {
+  mock.setMode("ok");
+  await asAdmin((c) => c.query("DELETE FROM app.ai_usage"));
+});
+afterAll(() => mock.close());
+
+/** Every route that always asks the provider, with a valid request. */
+const asking: [string, (who?: Person) => Promise<Response>][] = [
+  ["chat", (who) => chat(question(), who)], ["ratings", (who) => rate({}, who)], ["outfit-scan", (who) => scan({}, who)], ["inspiration", (who) => inspire({}, who)],
+];
+
+describe("AI routes", () => {
+  it("answer with a result, and send the key to the provider only", async () => {
+    for (const [name, ask] of asking) {
+      mock.setMode("ok");
+      const response = await ask();
+      const text = await response.text();
+      expect(response.status, `${name}: ${text}`).toBe(200);
+      expect(response.headers.get("cache-control"), name).toBe("no-store");
+      expect(text, name).not.toContain(KEY);
+      expect(mock.requests[0].headers.authorization, name).toBe(`Bearer ${KEY}`);
+      expect(JSON.stringify(mock.requests.map((r) => r.body)), name).not.toContain(a.email);
+    }
+  });
+
+  it("explain a provider failure without its answer or the key", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const [name, ask] of asking) for (const mode of ["401", "404", "invalid_json"] as const) {
+      mock.setMode(mode);
+      const { status, body } = await answer(await ask());
+      expect(status, `${name} ${mode}`).toBe(502);
+      expect(Object.keys(body), name).toEqual(["error"]);
+      expect(body.error, name).not.toMatch(/Bearer|Incorrect|kaputt|words-/);
+    }
+    expect(JSON.stringify(log.mock.calls)).not.toContain(KEY);
+    log.mockRestore();
+  });
+
+  it("ask nobody while no provider is set up", async () => {
+    for (const [name, ask] of asking) expect((await answer(await ask(stranger))).body.error, name).toContain("kein KI-Anbieter");
+    expect(mock.requests).toEqual([]);
+  });
+
+  it("refuse incomplete requests before they ask the provider", async () => {
+    const refused: [string, Response, number][] = [
+      ["chat without text", await chat(question({ text: " " })), 400],
+      ["chat without JSON", await chat("{"), 400],
+      ["chat too long", await chat(question({ text: "x".repeat(11_000) })), 413],
+      ["rating for an unknown occasion", await rate({ occasion: "party" }), 400],
+      ["rating for a name every object has", await rate({ occasion: "constructor" }), 400],
+      ["rating of no picture", await rate({ photo: Buffer.from("no picture") }), 422],
+      ["rating without a photo", await rate({ photo: "text" }), 400],
+      ["scan of no picture", await scan({ photo: Buffer.from("no picture") }), 422],
+      ["scan without a form", await sendJson("outfit-scan/route.ts", "outfit-scan", "{}", a), 400],
+      ["inspiration of an unknown kind", await inspire({ kind: "other" }), 400],
+      ["inspiration with too many pictures", await inspire({ count: "99" }), 400],
+      ["inspiration without a photo", await inspire({ photo: "text" }), 400],
+      ["comparison without questions", await compare({ questions: "[]" }), 400],
+      ["comparison with broken JSON", await compare({ questions: "[" }), 400],
+      ["comparison of no picture", await compare({ photo: Buffer.from("no picture") }), 422],
+    ];
+    for (const [name, response, status] of refused) expect(response.status, name).toBe(status);
+    expect(mock.requests).toEqual([]);
+  });
+
+  it("count per person, so that one person cannot use up the limit of another", async () => {
+    for (let i = 0; i < AI_LIMITS.inspiration.hour; i++) expect((await inspire()).status).toBe(200);
+    expect(await answer(await inspire())).toMatchObject({ status: 502, body: { error: expect.stringContaining("Limit") } });
+    expect((await inspire({}, b)).status).toBe(200);
+  });
+
+  it("say nothing about an unexpected error in the answer or the log", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("relation app.hidden_table is broken");
+    vi.mocked(converse).mockRejectedValueOnce(failure);
+    vi.mocked(searchProducts).mockRejectedValueOnce(failure);
+    vi.mocked(lookUpShop).mockRejectedValueOnce(failure);
+    vi.mocked(previewCutout).mockRejectedValueOnce(failure);
+    for (const response of [await chat(question()), await search({ query: "Hoodie" }), await shop({ url: "https://shop.example/p" }), await cut(itemA)]) {
+      const { status, body } = await answer(response);
+      expect(status).toBe(500);
+      expect(body.error).not.toContain("hidden");
+    }
+    expect(log).toHaveBeenCalledTimes(4);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("hidden");
+    log.mockRestore();
+  });
+
+  it("tell the person when a chat answer is still on its way", async () => {
+    vi.mocked(converse).mockRejectedValueOnce(new ChatProblem("Noise AI antwortet noch."));
+    expect(await answer(await chat(question()))).toEqual({ status: 409, body: { error: "Noise AI antwortet noch." } });
+  });
+});
+
+describe("garments of another person", () => {
+  it("never reach the provider in a comparison", async () => {
+    expect(await answer(await compare())).toEqual({ status: 200, body: { answers: [{ index: 0, itemId: itemA }] } });
+    expect(mock.requests).toHaveLength(1);
+    mock.setMode("ok"); // forgets the request
+    expect(await answer(await compare({}, b))).toEqual({ status: 200, body: { answers: [] } });
+    expect(mock.requests).toEqual([]);
+  });
+
+  it("are not part of the wardrobe that a chat or a rating sends", async () => {
+    await chat(question(), b);
+    await rate({}, b);
+    const sent = JSON.stringify(mock.requests.map((r) => r.body));
+    expect(sent).toContain(itemB);
+    expect(sent).not.toContain(itemA);
+  });
+
+  it("keep their rating to themselves", async () => {
+    const { id } = await (await rate()).json();
+    const state = () => asAdmin(async (c) => (await c.query("SELECT result FROM app.outfit_ratings WHERE id = $1", [id])).rows[0].result);
+    const before = await state();
+    expect(await answer(await rateAgain(id, b))).toEqual({ status: 200, body: { compared: false } });
+    expect(await state()).toEqual(before);
+    expect((await rateAgain("not-a-uuid")).status).toBe(404);
+    expect((await rateAgain(id, a, Buffer.from("no picture"))).status).toBe(422);
+    expect((await rateAgain(id)).status).toBe(200);
+  });
+
+  it("cannot be cut out, connected with a shop or searched for", async () => {
+    const before = await rowOf(itemA);
+    const mediaId = await mediaOf(itemA);
+    expect((await cut(itemA, false, b)).status).toBe(404);
+    expect((await keepCut(itemA, { mediaId, photo: picture }, b)).status).toBe(409);
+    expect((await connect(itemA, { facts: facts() }, b)).status).toBe(404);
+    expect((await connect(itemA, { facts: facts(), photo: picture }, b)).status).toBe(404);
+    expect((await search({ query: "Hoodie", itemId: itemA }, b)).status).toBe(404);
+    expect(await rowOf(itemA)).toEqual(before);
+    expect(await mediaOf(itemA)).toBe(mediaId);
+  });
+});
+
+describe("cutouts", () => {
+  it("are previewed, kept and shown to their owner", async () => {
+    const preview = await answer(await cut(itemA));
+    expect(preview).toMatchObject({ status: 200, body: { picture: expect.any(String) } });
+    const { mediaId } = preview.body;
+    const kept = Buffer.from(preview.body.picture, "base64");
+    expect(await answer(await keepCut(itemA, { mediaId, photo: kept }))).toEqual({ status: 200, body: { ok: true } });
+    const shown = (who: Person) => call(route("media/[id]/route.ts"), `${BASE}/api/media/${mediaId}?variant=cutout`, { cookie: who.cookie });
+    expect((await shown(a)).status).toBe(200);
+    expect((await shown(b)).status).toBe(404);
+    expect((await keepCut(itemA, { mediaId: "x", photo: kept })).status).toBe(400);
+    expect((await keepCut(itemA, { mediaId })).status).toBe(400);
+    expect((await keepCut(itemA, { mediaId, photo: picture })).status).toBe(422); // nothing see-through in it
+    expect((await keepCut(itemA, { mediaId: randomUUID(), photo: kept })).status).toBe(409);
+    expect((await cut("not-a-uuid")).status).toBe(404);
+  });
+
+  it("use the AI only when the person asks for it, and never send a photo to a provider that cannot do it", async () => {
+    await cut(itemA);
+    expect(mock.requests).toEqual([]);
+    expect(await answer(await cut(itemA, true))).toMatchObject({ status: 502, body: { error: expect.stringContaining("stellt keine Bilder frei") } });
+    expect(mock.requests).toEqual([]); // the mock is no provider whose picture tools the app speaks
+  });
+
+  it("have a limit", async () => {
+    await usePictureLimit();
+    expect((await cut(itemA)).status).toBe(429);
+    expect((await keepCut(itemA, { mediaId: await mediaOf(itemA), photo: picture })).status).toBe(429);
+  });
+});
+
+describe("shops", () => {
+  it("connect an own garment and refuse other links", async () => {
+    expect(await answer(await connect(itemA, { facts: facts() }))).toEqual({ status: 200, body: { ok: true } });
+    expect(await rowOf(itemA)).toMatchObject({ user_id: a.id, name: "Wollpullover", brand: "Laufgut" });
+    for (const bad of ["{", facts({ shopUrl: "javascript:alert(1)" }), facts({ name: "x".repeat(81) })]) expect((await connect(itemA, { facts: bad })).status, bad.slice(0, 60)).toBe(400);
+    expect((await connect(itemA, { facts: facts(), photo: Buffer.from("no picture") })).status).toBe(422);
+    expect((await connect("not-a-uuid", { facts: facts() })).status).toBe(404);
+    expect((await connect(randomUUID(), { facts: facts() })).status).toBe(404);
+  });
+
+  it("are read on public addresses only", async () => {
+    for (const url of ["https://127.0.0.1/", "https://169.254.169.254/latest/meta-data/", "https://10.0.0.1/"]) {
+      expect(await answer(await shop({ url })), url).toMatchObject({ status: 502, body: { error: expect.stringContaining("nicht erreichbar") } });
+    }
+    for (const url of ["file:///etc/passwd", "https://user:pass@shop.example/", "https://shop.example:8443/", "https://localhost/", "https://[::1]/", ""]) expect((await shop({ url })).status, url).toBe(400);
+    expect((await shop({ url: `https://shop.example/${"x".repeat(11_000)}` })).status).toBe(413);
+    expect((await shop("{")).status).toBe(400);
+  });
+
+  it("answer with the finding or a clear reason", async () => {
+    const finding = { name: "Hoodie", pictures: [], variants: [] };
+    vi.mocked(lookUpShop).mockResolvedValueOnce(finding as never);
+    expect(await answer(await shop({ url: "shop.example/p" }))).toEqual({ status: 200, body: finding });
+    expect(vi.mocked(lookUpShop).mock.lastCall?.slice(0, 2)).toEqual([a.id, "https://shop.example/p"]);
+    vi.mocked(lookUpShop).mockRejectedValueOnce(new ShopError("limit"));
+    expect((await shop({ url: "https://shop.example/p" })).status).toBe(429);
+  });
+});
+
+describe("product search", () => {
+  it("stores what it found for this person only", async () => {
+    vi.mocked(findProducts).mockResolvedValueOnce({ products: [{ url: "https://shop.example/hoodie", name: "Hoodie", brand: null, color: null }], sources: [], images: [] });
+    vi.mocked(readShop).mockResolvedValueOnce({ name: "Hoodie Schwarz", brand: "Laufgut", material: null, priceCents: 4990, color: null, sku: null, gtin: null, imageUrls: [], variants: [] } as never);
+    const found = await answer(await search({ query: "Laufgut Hoodie", itemId: itemA }));
+    expect(found).toMatchObject({ status: 200, body: { candidates: [{ name: "Hoodie Schwarz", host: "shop.example" }] } });
+    const searchId = found.body.id;
+    expect(await answer(await judge({ searchId, itemId: itemA }))).toMatchObject({ status: 200, body: { candidates: [{ url: "https://shop.example/hoodie" }] } });
+    expect((await judge({ searchId, itemId: itemA, photo: picture })).status).toBe(200);
+    expect((await judge({ searchId, itemId: itemB }, b)).status).toBe(404);
+    expect((await judge({ searchId, itemId: itemB })).status).toBe(404); // the own search, but a foreign photo
+    expect((await judge({ searchId: "x", itemId: itemA })).status).toBe(400);
+    expect((await judge({ searchId, itemId: itemA, photo: Buffer.from("no picture") })).status).toBe(422);
+    await usePictureLimit();
+    expect((await judge({ searchId, itemId: itemA })).status).toBe(429);
+    expect((await search({ query: "anderes Teil" })).status).toBe(429);
+  });
+
+  it("refuses unusable questions and providers that cannot search", async () => {
+    expect((await search({ query: "x" })).status).toBe(400);
+    expect((await search("{")).status).toBe(400);
+    expect((await search({ query: "x".repeat(6_000) })).status).toBe(413);
+    expect((await search({ query: "Hoodie grau" })).status).toBe(502);
+  });
+});
+
+describe("photo storage", () => {
+  const files = () => readdirSync(process.env.MEDIA_ROOT!).sort();
+  const show = (mediaId: string) => call(route("media/[id]/route.ts"), `${BASE}/api/media/${mediaId}?variant=full`, { cookie: b.cookie });
+
+  it("says that the storage is full and keeps nothing", async () => {
+    const before = files();
+    const quota = env().mediaQuotaBytes;
+    env().mediaQuotaBytes = 1;
+    try {
+      expect((await upload(b.cookie, picture)).status).toBe(507);
+    } finally {
+      env().mediaQuotaBytes = quota;
+    }
+    expect(files()).toEqual(before);
+  });
+
+  it("refuses a file that was changed on the disk, and treats a lost one as missing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { itemId } = await (await upload(b.cookie, picture)).json();
+    const mediaId = await mediaOf(itemId);
+    const { rows } = await asAdmin((c) => c.query("SELECT file_name FROM app.media_variants WHERE media_id = $1 AND variant = 'full'", [mediaId]));
+    const file = path.join(process.env.MEDIA_ROOT!, rows[0].file_name);
+    expect((await show(mediaId)).status).toBe(200);
+    writeFileSync(file, Buffer.alloc(500, 7));
+    const broken = await show(mediaId);
+    expect([broken.status, await broken.text()]).toEqual([500, ""]);
+    rmSync(file);
+    expect((await show(mediaId)).status).toBe(404);
+    log.mockRestore();
+  });
+});

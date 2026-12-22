@@ -10,7 +10,7 @@ export const OCCASIONS = {
   sport: { label: "Draußen aktiv", formality: 1 },
 } as const;
 export type OccasionId = keyof typeof OCCASIONS;
-export const isOccasion = (value: string): value is OccasionId => value in OCCASIONS;
+export const isOccasion = (value: string): value is OccasionId => Object.hasOwn(OCCASIONS, value);
 
 export type Commute = "bike" | "walk" | "transit" | "car";
 

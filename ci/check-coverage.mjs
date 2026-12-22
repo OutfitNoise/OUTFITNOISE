@@ -9,7 +9,7 @@ export const TARGETS = { statements: 85, branches: 80, functions: 85, lines: 85 
 export const DIFF_TARGET = 90;
 /** Code where a gap costs most. Lines, in percent. */
 export const GROUPS = {
-  critical: { target: 95, files: ["lib/auth/**", "lib/crypto/**", "lib/env.ts", "lib/db/user-transaction.ts", "lib/db/pools.ts", "lib/server/guard.ts", "lib/server/upload.ts", "lib/ai/credentials.ts", "lib/ai/safe-fetch.ts", "lib/ai/address-policy.ts", "lib/media/store.ts", "lib/media/process.ts", "app/api/**", "proxy.ts", "scripts/migrate.mjs"] },
+  critical: { target: 95, files: ["lib/auth/**", "lib/crypto/**", "lib/env.ts", "lib/db/user-transaction.ts", "lib/db/pools.ts", "lib/server/guard.ts", "lib/server/upload.ts", "lib/ai/credentials.ts", "lib/ai/safe-fetch.ts", "lib/ai/address-policy.ts", "lib/media/store.ts", "lib/media/process.ts", "app/api/**", "app/actions/**", "proxy.ts", "scripts/migrate.mjs", "scripts/reset-password.mjs"] },
   aiAnswers: { target: 90, files: ["lib/ai/schemas.ts", "lib/ai/merge-analysis.ts", "lib/ai/provider-errors.ts", "lib/ai/generate.ts"] },
 };
 const BASELINE = "ci/coverage-baseline.json";

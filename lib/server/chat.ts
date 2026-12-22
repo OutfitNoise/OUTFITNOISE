@@ -12,6 +12,7 @@ import { blockOf, checkLook } from "@/lib/domain/rules";
 import { loadDayContext, type DayContext } from "@/lib/server/day-context";
 import { blockText, pieceView, toLook, type PieceView } from "@/lib/server/day-view";
 import { MAX_MEMORIES } from "@/lib/server/memory";
+import { getProfile } from "@/lib/server/profile";
 import { ratingContext } from "@/lib/server/rating-context";
 import { swapOptions } from "@/lib/server/ratings";
 import { loadWardrobe, type WardrobeItem } from "@/lib/server/wardrobe";
@@ -109,6 +110,7 @@ async function prepare(tx: Tx, context: DayContext, question: Question) {
 export async function converse(userId: string, question: Question, signal?: AbortSignal): Promise<ChatView> {
   const { requestKey } = question;
   const started = await runAsUser(userId, async (tx) => {
+    await getProfile(tx, userId); // messages belong to a profile, and this may be the first thing a new person does
     const [mine] = await tx.insert(chatMessages).values({ userId, requestKey, role: "person", text: question.text }).onConflictDoNothing().returning({ id: chatMessages.id });
     // A problem found here rolls the question back.
     return mine ? { ...await prepare(tx, await loadDayContext(tx, userId, "today"), question), id: mine.id } : null;

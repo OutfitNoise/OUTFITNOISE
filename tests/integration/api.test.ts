@@ -1,77 +1,16 @@
 // Every route handler, called with real requests against a throw-away database: sign-in, foreign sites, foreign accounts, uploads, export.
 import { randomUUID } from "node:crypto";
-import { readdirSync } from "node:fs";
-import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { createWardrobe } from "@/demo/wardrobe";
-import { renderPhoto } from "@/demo/render";
-import { hashToken, newToken, registerAccount } from "@/lib/auth/register";
+import { registerAccount } from "@/lib/auth/register";
 import { asAdmin } from "../support/users";
 
-// Route handlers read the request through next/headers. Here it is the request of the current call.
-let current = new Headers();
-vi.mock("next/headers", () => ({
-  headers: async () => current,
-  cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {}, delete: () => {}, has: () => false }),
-}));
+vi.mock("next/headers", async () => (await import("../support/request")).nextHeaders);
+const { BASE, call, invitation, mediaOf, ORIGIN, PASSWORD, photo, route, routes, signIn, upload } = await import("../support/http");
 const { auth } = await import("@/lib/auth/auth");
-
-type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
-type Route = { file: string; url: string; methods: Record<string, Handler> };
-
-const BASE = process.env.BETTER_AUTH_URL!;
-const ORIGIN = new URL(BASE).origin;
-const ID = "00000000-0000-4000-8000-000000000001";
-const PASSWORD = "correct horse battery staple"; // words, so that the secret scan does not take it for a key
-const routes: Route[] = [];
-for (const file of readdirSync("app/api", { recursive: true, encoding: "utf8" }).filter((f) => /route\.ts$/.test(f)).map((f) => f.replaceAll("\\", "/"))) {
-  if (file.startsWith("auth/")) continue;
-  const handlers = (await import(/* @vite-ignore */ path.resolve("app/api", file))) as Record<string, Handler>;
-  const methods = Object.fromEntries(["GET", "POST", "PUT", "PATCH", "DELETE"].filter((m) => typeof handlers[m] === "function").map((m) => [m, handlers[m]]));
-  routes.push({ file, url: `${BASE}/api/${path.posix.dirname(file).replaceAll("[id]", ID)}`, methods });
-}
 const writes = routes.flatMap((r) => Object.entries(r.methods).filter(([m]) => m !== "GET").map(([method, handler]) => ({ ...r, method, handler })));
-const route = (file: string, method = "GET") => routes.find((r) => r.file === file)!.methods[method];
-
-async function call(handler: Handler, url: string, init: Omit<RequestInit, "body"> & { body?: string | FormData; cookie?: string; origin?: string | null } = {}) {
-  const headers = new Headers(init.headers);
-  if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
-  if (init.cookie) headers.set("cookie", init.cookie);
-  let body: Buffer | undefined;
-  if (init.body instanceof FormData) {
-    const encoded = new Response(init.body);
-    headers.set("content-type", encoded.headers.get("content-type")!);
-    body = Buffer.from(await encoded.arrayBuffer());
-  } else if (init.body !== undefined) body = Buffer.from(init.body);
-  if (body && !headers.has("content-length")) headers.set("content-length", String(body.length));
-  const request = new Request(url, { method: init.method ?? "GET", headers, body: body ? new Uint8Array(body) : undefined });
-  current = request.headers;
-  return handler(request, { params: Promise.resolve({ id: new URL(url).pathname.split("/")[3] ?? ID }) });
-}
 
 const people = { a: { email: "a@api.test", password: "correct horse battery" }, b: { email: "b@api.test", password: "staple battery horse" } };
 const cookies: Record<string, string> = {};
-async function invitation(expires = "now() + interval '1 day'", revoked = false) {
-  const token = newToken();
-  await asAdmin((c) => c.query(`INSERT INTO auth.invitation (token_hash, expires_at, revoked_at) VALUES ($1, ${expires}, ${revoked ? "now()" : "NULL"})`, [hashToken(token)]));
-  return token;
-}
-async function signIn(who: { email: string; password: string }) {
-  const response = await auth().handler(new Request(`${BASE}/api/auth/sign-in/email`, {
-    method: "POST", headers: { "content-type": "application/json", origin: ORIGIN }, body: JSON.stringify(who),
-  }));
-  expect(response.status).toBe(200);
-  return response.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-}
-const photo = async (index = 0) => renderPhoto(createWardrobe(20, 3)[index]);
-async function upload(cookie: string, picture: Buffer | string, extra: Record<string, string> = {}) {
-  const form = new FormData();
-  form.set("uploadKey", extra.uploadKey ?? randomUUID());
-  form.set("category", "top");
-  form.set("photo", new Blob([typeof picture === "string" ? picture : new Uint8Array(picture)], { type: "image/jpeg" }), "photo.jpg");
-  return call(route("items/route.ts", "POST"), `${BASE}/api/items`, { method: "POST", cookie, body: form });
-}
-const mediaOf = (itemId: string) => asAdmin(async (c) => (await c.query("SELECT id FROM app.media WHERE item_id = $1", [itemId])).rows[0].id as string);
 
 beforeAll(async () => {
   expect((await registerAccount({ admission: { kind: "setup", code: process.env.SETUP_TOKEN! }, name: "A", ...people.a })).ok).toBe(true);

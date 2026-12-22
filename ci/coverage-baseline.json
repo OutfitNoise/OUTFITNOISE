@@ -1,13 +1,13 @@
 {
   "note": "Measured lower bounds while the code is below the targets of CI.md. Only ever raised (node ci/check-coverage.mjs --raise), never lowered.",
   "totals": {
-    "statements": 72,
-    "branches": 67,
-    "functions": 69,
-    "lines": 74
+    "statements": 90,
+    "branches": 82,
+    "functions": 88,
+    "lines": 92
   },
   "groups": {
-    "critical": 71,
-    "aiAnswers": 94
+    "critical": 97,
+    "aiAnswers": 95
   }
 }

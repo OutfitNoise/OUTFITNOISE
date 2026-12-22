@@ -14,7 +14,7 @@ export const FEEDBACK_REASONS = {
   comfortable: { verdict: 1, label: "Bequem", learn: {} },
 } as const;
 export type FeedbackReason = keyof typeof FEEDBACK_REASONS;
-export const isFeedbackReason = (value: string): value is FeedbackReason => value in FEEDBACK_REASONS;
+export const isFeedbackReason = (value: string): value is FeedbackReason => Object.hasOwn(FEEDBACK_REASONS, value);
 
 /** About what Noise AI said, not about a look. Nothing is learned from it; the next prompts read it. */
 export const ANSWER_REASONS = {
