@@ -105,24 +105,34 @@ describe("rights and supply chain in every workflow", () => {
     for (const file of files) {
       for (const [id, job] of Object.entries(read(file).jobs as Record<string, Job>)) {
         const rights = JSON.stringify(job.permissions ?? {});
-        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(release\.yml:publish|weekly\.yml:report)$/);
+        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(publish\.yml:publish|weekly\.yml:report)$/);
       }
     }
     expect(JSON.stringify(ci)).not.toMatch(/secrets\.|packages: write|id-token/);
   });
 
-  it("publishes only after the full pipeline of the same run, behind an approval, never from a pull request", () => {
+  it("tests a tag completely and publishes nothing with it", () => {
     const release = read("release.yml");
     expect(Object.keys(release.on)).toEqual(["push", "workflow_dispatch"]);
     expect(release.on.push.tags.every((t: string) => t.startsWith("v[0-9]"))).toBe(true);
     expect(release.on.push.branches).toBeUndefined();
+    expect(Object.keys(release.jobs)).toEqual(["resolve", "ci"]);
     expect(release.jobs.ci.uses).toBe("./.github/workflows/ci.yml");
     expect(release.jobs.ci.with.extended).toBe(true);
-    expect(release.jobs.publish.needs).toEqual(["resolve", "ci"]);
-    expect(release.jobs.publish.environment).toBe("release");
-    expect(release.jobs.deploy.if).toContain("vars.COOLIFY_DEPLOY == 'true'");
-    expect(release.concurrency["cancel-in-progress"]).toBe(false);
-    for (const file of files.filter((f) => f !== "release.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
+    expect(release.jobs.ci.with.version).toContain("needs.resolve.outputs.version");
+  });
+
+  it("publishes only when started by hand with a version, with the image of the tested run", () => {
+    const publish = read("publish.yml");
+    expect(Object.keys(publish.on)).toEqual(["workflow_dispatch"]);
+    expect(publish.on.workflow_dispatch.inputs.version.required).toBe(true);
+    expect(publish.concurrency).toEqual({ group: "release", "cancel-in-progress": false });
+    expect(publish.jobs.publish.needs).toEqual(["resolve"]);
+    const steps: Step[] = publish.jobs.publish.steps;
+    expect(steps.find((s) => s.uses?.startsWith("actions/checkout"))?.with?.ref).toBe("${{ needs.resolve.outputs.sha }}");
+    expect(steps.find((s) => s.uses?.startsWith("actions/download-artifact"))?.with).toMatchObject({ name: "image-artifact", "run-id": "${{ needs.resolve.outputs.run }}" });
+    expect(publish.jobs.deploy.if).toContain("vars.COOLIFY_DEPLOY == 'true'");
+    for (const file of files.filter((f) => f !== "publish.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
   });
 });
 

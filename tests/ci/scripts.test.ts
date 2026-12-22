@@ -14,6 +14,8 @@ import { checkBrand, checkClientBorder, checkDesign, checkLanguages } from "@/ci
 import { judgeAdvisories, judgeLicences } from "@/ci/check-security.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { judge as judgeScan } from "@/ci/scan.mjs";
+// @ts-expect-error plain JavaScript module without types
+import { checkArtifact, isMissing, movesLatest, pickRun, resolveTag } from "@/ci/release.mjs";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
 const exception = { tool: "dependencies", id: "GHSA-aaaa-bbbb-cccc", component: "left-pad", reason: "Only reachable in a development script, fix announced", owner: "panic-Patrick", ticket: "https://github.com/x/y/issues/1", expires: "2027-01-31" };
@@ -172,5 +174,49 @@ describe("frozen coverage values", () => {
     expect(lowered({ totals: { lines: 73 }, groups: { critical: 71 } }, "base", before).join()).toMatch(/lines wurde von 74 % auf 73 % gesenkt/);
     expect(lowered({ totals: { lines: 74 }, groups: {} }, "base", before).join()).toMatch(/critical/);
     expect(lowered({ totals: {} }, "base", () => { throw new Error("missing"); })).toEqual([]);
+  });
+});
+
+describe("release version", () => {
+  const SHA = "a".repeat(40);
+  const repo = (tags: Record<string, string>, onMaster = true) => (...args: string[]) => {
+    if (args[0] === "rev-parse") { const sha = tags[args[2].replace(/^refs\/tags\/|\^\{commit\}$/g, "")]; if (!sha) throw new Error("unknown"); return sha; }
+    if (!onMaster) throw new Error("not an ancestor");
+    return "";
+  };
+  const run = { id: 7, path: ".github/workflows/release.yml", head_branch: "v1.2.3", head_sha: SHA, status: "completed", conclusion: "success", event: "push" };
+
+  it("takes only an existing tag on master", () => {
+    expect(resolveTag("1.2.3", repo({ "v1.2.3": SHA }))).toEqual({ version: "1.2.3", sha: SHA, stable: true });
+    expect(resolveTag("1.2.3-rc.1", repo({ "v1.2.3-rc.1": SHA })).stable).toBe(false);
+    expect(() => resolveTag("1.2.4", repo({ "v1.2.3": SHA }))).toThrow(/gibt es nicht/);
+    expect(() => resolveTag("1.2.3", repo({ "v1.2.3": SHA }, false))).toThrow(/nicht zur Historie/);
+    for (const bad of ["", "1.2", "latest", "1.2.3; id", "--help", "1.2.3\nstable=true"]) expect(() => resolveTag(bad, repo({})), bad).toThrow(/keine Version/);
+  });
+
+  it("publishes only from a green release run of the same tag and commit", () => {
+    const wanted = { version: "1.2.3", sha: SHA };
+    expect(pickRun([run, { ...run, id: 9 }, { ...run, id: 11, conclusion: "failure" }], wanted)).toBe(9);
+    for (const change of [{ conclusion: "failure" }, { conclusion: "cancelled" }, { status: "in_progress", conclusion: null }, { head_sha: "b".repeat(40) }, { head_branch: "master" },
+      { head_branch: "v1.2.4" }, { path: ".github/workflows/ci.yml" }, { event: "pull_request" }]) {
+      expect(() => pickRun([{ ...run, ...change }], wanted), JSON.stringify(change)).toThrow(/keinen vollständig grünen Lauf/);
+    }
+    expect(() => pickRun([], wanted)).toThrow(/nichts veröffentlicht/);
+  });
+
+  it("takes only a clear answer of the registry as missing", () => {
+    expect(isMissing("GET https://ghcr.io/v2/x/manifests/1.2.3: MANIFEST_UNKNOWN: manifest unknown")).toBe(true);
+    for (const error of ["dial tcp: i/o timeout", "UNAUTHORIZED: authentication required", "DENIED: denied", "unexpected status code 503", ""]) expect(isMissing(error), error).toBe(false);
+  });
+
+  it("moves latest only forward", () => {
+    for (const [version, current] of [["1.2.10", "1.2.9"], ["2.0.0", "1.9.9"], ["1.0.0", null], ["1.0.0", "master"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(true);
+    for (const [version, current] of [["1.2.9", "1.2.10"], ["1.2.3", "1.2.3"], ["1.9.9", "2.0.0"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(false);
+  });
+
+  it("says so when the tested image is gone", () => {
+    expect(() => checkArtifact([{ name: "image-artifact", expired: false }])).not.toThrow();
+    expect(() => checkArtifact([{ name: "image-artifact", expired: true }])).toThrow(/abgelaufen/);
+    expect(() => checkArtifact([{ name: "app-artifact", expired: false }])).toThrow(/abgelaufen/);
   });
 });

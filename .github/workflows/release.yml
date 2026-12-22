@@ -1,14 +1,12 @@
-# Publishes a release image. Only a protected SemVer tag (v1.2.3, v1.2.3-rc.1) starts it, or a manual run started on such a tag.
-# The full pipeline with the extended browser matrix runs again for exactly this commit; only its tested archive is published.
-# Publishing waits for the approval of the environment "release". Deploying to Coolify is off unless vars.COOLIFY_DEPLOY is "true".
-name: Release
+# Tests a release candidate. A SemVer tag (v1.2.3, v1.2.3-rc.1) runs the full pipeline with the extended browser matrix for exactly its
+# commit and keeps the tested image. This publishes nothing: publish.yml does that, started by hand with the version number.
+name: Release prüfen
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
   workflow_dispatch:
 concurrency:
-  # One release at a time, never cancelled, so that an older run cannot finish after a newer one unnoticed.
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -19,25 +17,13 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.tag.outputs.version }}
-      sha: ${{ steps.tag.outputs.sha }}
-      stable: ${{ steps.tag.outputs.stable }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - id: tag
-        env:
-          REF: ${{ github.ref }}
-          SHA: ${{ github.sha }}
-        run: |
-          case "$REF" in refs/tags/v*) ;; *) echo "Ein Release startet nur von einem Tag v1.2.3, nicht von $REF." >&2; exit 1 ;; esac
-          tag=${REF#refs/tags/}
-          echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || { echo "$tag ist keine SemVer-Version." >&2; exit 1; }
-          [ "$(git rev-parse "$tag^{commit}")" = "$SHA" ] || { echo "Der Tag zeigt nicht auf den Commit dieses Laufs." >&2; exit 1; }
-          git merge-base --is-ancestor "$SHA" origin/master || { echo "Der Commit gehört nicht zur Historie von master." >&2; exit 1; }
-          version=${tag#v}
-          { echo "version=$version"; echo "sha=$SHA"; case "$version" in *-*) echo "stable=false" ;; *) echo "stable=true" ;; esac; } >> "$GITHUB_OUTPUT"
+        run: node ci/release.mjs tag
 
   ci:
     needs: resolve
@@ -45,73 +31,3 @@ jobs:
     with:
       extended: true
       version: ${{ needs.resolve.outputs.version }}
-
-  publish:
-    name: Image veröffentlichen
-    needs: [resolve, ci]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: release
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-    outputs:
-      reference: ${{ steps.push.outputs.reference }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: image-artifact
-          path: .data/ci/image
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - id: push
-        env:
-          SHA: ${{ needs.resolve.outputs.sha }}
-          VERSION: ${{ needs.resolve.outputs.version }}
-          STABLE: ${{ needs.resolve.outputs.stable }}
-          DIGEST: ${{ needs.ci.outputs.digest }}
-        run: node ci/publish.mjs
-      - if: vars.OUTFITNOISE_ATTEST == 'true'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ${{ steps.push.outputs.repository }}
-          subject-digest: ${{ needs.ci.outputs.digest }}
-          push-to-registry: true
-
-  deploy:
-    name: Coolify aktualisieren
-    needs: [resolve, publish]
-    if: vars.COOLIFY_DEPLOY == 'true' && needs.resolve.outputs.stable == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: production
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    steps:
-      - env:
-          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
-          COOLIFY_SERVICE: ${{ vars.COOLIFY_SERVICE_UUID }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
-          REFERENCE: ${{ needs.publish.outputs.reference }}
-        run: |
-          set -eu
-          api() { curl --fail-with-body -sS -H "Authorization: Bearer $COOLIFY_TOKEN" -H "Content-Type: application/json" "$@"; }
-          # The image is set by digest, so a restart can never pull anything else.
-          api -X PATCH "$COOLIFY_URL/api/v1/services/$COOLIFY_SERVICE/envs" -d "{\"key\":\"GARDEROBE_IMAGE\",\"value\":\"$REFERENCE\"}" > /dev/null
-          api "$COOLIFY_URL/api/v1/deploy?uuid=$COOLIFY_SERVICE&force=false" > /dev/null
-          for _ in $(seq 1 60); do
-            if curl -fsS "$PUBLIC_URL/api/health" | grep -q '"ok":true'; then echo "Gesund: $REFERENCE" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-            sleep 10
-          done
-          echo "Die App wurde nicht gesund. Rückweg: docs/ci.md, Abschnitt Rollback. Es wurde nichts automatisch zurückgesetzt." >&2
-          exit 1

@@ -102,15 +102,20 @@ Ein Befund, der bleiben darf, steht in `ci/exceptions.json`, mit Werkzeug, Regel
 Ein Push auf `master` prüft nur und veröffentlicht nichts. Ein Image entsteht durch einen Release:
 
 1. Auf einem Commit von `master`, dessen Pipeline grün ist: `git tag v1.2.3 && git push origin v1.2.3`.
-2. `release.yml` prüft, dass der Tag auf `master` liegt, und lässt die ganze Pipeline mit erweiterter Matrix laufen.
-3. Der Job „Image veröffentlichen“ wartet auf die Freigabe der Umgebung `release`. Dann schiebt er genau das geprüfte Image nach `ghcr.io/<konto>/<repository>` mit den Tags `1.2.3` und `sha-<commit>`. Tags werden nie überschrieben. `latest` rückt nur bei stabilen Versionen und nur vorwärts.
-4. Die Ausgabe nennt die Referenz mit Digest. Diese trägst du als `GARDEROBE_IMAGE` ein.
+2. Der Workflow „Release prüfen“ (`release.yml`) prüft, dass der Tag auf `master` liegt, und lässt die ganze Pipeline mit erweiterter Matrix laufen. Er veröffentlicht nichts und hebt das geprüfte Image 3 Tage auf.
+3. Ist der Lauf grün: in GitHub **Actions → Release veröffentlichen → Run workflow**, Branch `master`, die Version ohne `v` eintragen (`1.2.3`). Dieser Start ist deine Freigabe.
+4. `publish.yml` sucht den grünen Lauf genau dieses Tags und Commits und schiebt dessen Image unverändert nach `ghcr.io/<konto>/<repository>` mit den Tags `1.2.3` und `sha-<commit>`. Es baut nichts neu. Ohne grünen Lauf bricht es ab. Tags werden nie überschrieben. `latest` rückt nur bei stabilen Versionen und nur vorwärts.
+5. Die Zusammenfassung des Laufs nennt den Digest. `ghcr.io/<konto>/<repository>@sha256:…` trägst du als `GARDEROBE_IMAGE` ein.
+
+Sind die 3 Tage vorbei, startest du den Lauf des Tags mit „Re-run all jobs“ neu und veröffentlichst danach. Die Freigabe ist ein eigener Workflow, weil GitHub Prüfer für Umgebungen in privaten Repositories nur mit Enterprise anbietet ([GitHub-Dokumentation](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)). Wer Schreibrechte im Repository hat, kann veröffentlichen.
+
+### Rollback
 
 Zurück zu einer alten Version: deren Referenz eintragen, wie in den Installationsanleitungen beschrieben. Es wird nichts neu gebaut.
 
 ## Ausliefern an Coolify
 
-Ist aus, solange `COOLIFY_DEPLOY` nicht `true` ist. Eingeschaltet setzt der Job nach der Freigabe der Umgebung `production` bei stabilen Versionen `GARDEROBE_IMAGE` per Coolify-API auf die Referenz mit Digest, startet das Deployment und wartet, bis `PUBLIC_URL/api/health` antwortet. Der Deploy-Aufruf ist noch nicht gegen eine echte Coolify-Instanz geprüft.
+Ist aus, solange `COOLIFY_DEPLOY` nicht `true` ist. Eingeschaltet setzt der letzte Job von „Release veröffentlichen“ bei stabilen Versionen `GARDEROBE_IMAGE` per Coolify-API auf die Referenz mit Digest, startet das Deployment und wartet, bis `PUBLIC_URL/api/health` antwortet. Der Deploy-Aufruf ist noch nicht gegen eine echte Coolify-Instanz geprüft.
 
 ## Einstellungen in GitHub
 
@@ -119,10 +124,9 @@ Nichts davon hat die Einrichtung selbst geändert.
 | Einstellung | Wert |
 | --- | --- |
 | Ruleset für `master` | Vorlage `.github/rulesets/master.json`: kein Löschen, kein Force-Push, lineare Historie, nur über Pull Request, Konversationen gelöst, Pflichtcheck „OUTFITNOISE Merge Gate“. Für private Repositories eines persönlichen Kontos braucht das GitHub Pro (oder Team/Enterprise) |
-| Umgebung `release` | Mit dir als Prüfer, nur Tags `v*` |
-| Umgebung `production` | Mit dir als Prüfer, nur Tags `v*`. Secret `COOLIFY_TOKEN`; Variablen `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `PUBLIC_URL` |
+| Umgebung `production` | Nur für die automatische Auslieferung: Secret `COOLIFY_TOKEN`; Variablen `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `PUBLIC_URL`; nur Branch `master`. Secrets und Branch-Regeln einer Umgebung brauchen in einem privaten Repository GitHub Pro oder Team. Mit GitHub Free legst du Secret und Variablen direkt am Repository an |
 | Repository-Variablen | `COOLIFY_DEPLOY=true` nur, wenn automatisch ausgeliefert werden soll. `OUTFITNOISE_ATTEST=true` nur mit einem Plan, der Attestierungen für private Repositories erlaubt (Enterprise Cloud) |
-| Actions | Workflow-Rechte „read“ als Standard. Die Pipeline braucht nur in `release` und im wöchentlichen Bericht mehr |
+| Actions | Workflow-Rechte „read“ als Standard. Mehr brauchen nur `publish.yml` und der wöchentliche Bericht |
 | Dependabot | Version Updates aktivieren; Updates kommen als Pull Request mit 7 Tagen Wartezeit |
 | Coolify | Automatisches Deployment bei Git-Pushes für diesen Dienst ausschalten |
 

@@ -48,7 +48,7 @@ Bei beiden: Nach dem ersten Konto sofort die beiden Schlüssel (Fotos und API-Ke
 
 ## Image
 
-Ein Push auf `master` prüft alles, veröffentlicht aber kein Image. Images entstehen nur aus einem Release-Tag wie `v1.2.3`, nach der ganzen Pipeline und deiner Freigabe, als `ghcr.io/<konto>/<repository>:1.2.3` mit Digest. Ablauf, Pipeline und nötige GitHub-Einstellungen: [docs/ci.md](docs/ci.md).
+Ein Push auf `master` prüft alles, veröffentlicht aber kein Image. Ein Release-Tag wie `v1.2.3` startet die ganze Pipeline. Ist sie grün, veröffentlichst du das geprüfte Image von Hand unter Actions → „Release veröffentlichen“, als `ghcr.io/<konto>/<repository>:1.2.3` mit Digest. Ablauf, Pipeline und nötige GitHub-Einstellungen: [docs/ci.md](docs/ci.md).
 
 Für ein privates Image auf dem Server einmal `docker login ghcr.io` mit einem GitHub-Token, das nur `read:packages` darf. Nimm im Betrieb eine feste Version oder den Digest, nicht `:latest`.
 
