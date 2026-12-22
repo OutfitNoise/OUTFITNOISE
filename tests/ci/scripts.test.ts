@@ -15,7 +15,7 @@ import { judgeAdvisories, judgeLicences } from "@/ci/check-security.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { judge as judgeScan } from "@/ci/scan.mjs";
 // @ts-expect-error plain JavaScript module without types
-import { checkArtifact, isMissing, movesLatest, pickRun, releaseTags, resolveTag } from "@/ci/release.mjs";
+import { checkArtifact, isMissing, movesLatest, pickRun, releaseNotes, releaseTags, resolveTag } from "@/ci/release.mjs";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
 const exception = { tool: "dependencies", id: "GHSA-aaaa-bbbb-cccc", component: "left-pad", reason: "Only reachable in a development script, fix announced", owner: "panic-Patrick", ticket: "https://github.com/x/y/issues/1", expires: "2027-01-31" };
@@ -218,6 +218,22 @@ describe("release version", () => {
     const sha = "3c7c44e0e0ca467dec31acd66575374a3141aa76";
     expect(releaseTags("1.2.3", sha)).toEqual(["1.2.3", "sha-3c7c44e0e0ca"]);
     expect(releaseTags("1.2.3-rc.1", sha)).toEqual(["1.2.3-rc.1", "sha-3c7c44e0e0ca-rc.1"]);
+  });
+
+  it("lists the changes since the last stable version, or all of them for the first release", () => {
+    const asked: string[][] = [];
+    const run = (previous: string | null) => (...args: string[]) => {
+      asked.push(args);
+      if (args[0] !== "describe") return "- Fix a fault (abc1234)";
+      if (!previous) throw new Error("no tag");
+      return previous;
+    };
+    const notes = releaseNotes("1.2.4", "ghcr.io/x/y@sha256:1", run("v1.2.3"));
+    expect(notes).toContain("ghcr.io/x/y@sha256:1");
+    expect(notes).toContain("Änderungen seit v1.2.3\n\n- Fix a fault (abc1234)");
+    expect(asked[1].at(-1)).toBe("v1.2.3..v1.2.4");
+    expect(releaseNotes("1.0.0", "r", run(null))).toContain("## Änderungen\n");
+    expect(asked[3].at(-1)).toBe("v1.0.0");
   });
 
   it("says so when the tested image is gone", () => {

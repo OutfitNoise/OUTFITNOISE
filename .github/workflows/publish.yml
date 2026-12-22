@@ -81,6 +81,31 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
+  release_page:
+    name: GitHub-Release anlegen
+    needs: [resolve, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          STABLE: ${{ needs.resolve.outputs.stable }}
+          REFERENCE: ${{ needs.publish.outputs.reference }}
+        run: |
+          set -eu
+          # A repeated run keeps an existing page, because its text may have been edited by hand.
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "Das Release v$VERSION gibt es schon."; exit 0; fi
+          node ci/release.mjs notes
+          if [ "$STABLE" = true ]; then set --; else set -- --prerelease; fi
+          gh release create "v$VERSION" --verify-tag --title "OUTFITNOISE $VERSION" --notes-file release-notes.md "$@"
+
   deploy:
     name: Coolify aktualisieren
     needs: [resolve, publish]

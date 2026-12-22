@@ -105,7 +105,7 @@ describe("rights and supply chain in every workflow", () => {
     for (const file of files) {
       for (const [id, job] of Object.entries(read(file).jobs as Record<string, Job>)) {
         const rights = JSON.stringify(job.permissions ?? {});
-        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(publish\.yml:publish|weekly\.yml:report)$/);
+        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(publish\.yml:(publish|release_page)|weekly\.yml:report)$/);
       }
     }
     expect(JSON.stringify(ci)).not.toMatch(/secrets\.|packages: write|id-token/);
@@ -131,6 +131,9 @@ describe("rights and supply chain in every workflow", () => {
     const steps: Step[] = publish.jobs.publish.steps;
     expect(steps.find((s) => s.uses?.startsWith("actions/checkout"))?.with?.ref).toBe("${{ needs.resolve.outputs.sha }}");
     expect(steps.find((s) => s.uses?.startsWith("actions/download-artifact"))?.with).toMatchObject({ name: "image-artifact", "run-id": "${{ needs.resolve.outputs.run }}" });
+    // The release page appears only after the image is in the registry, and its job cannot write packages.
+    expect(publish.jobs.release_page.needs).toEqual(["resolve", "publish"]);
+    expect(publish.jobs.release_page.permissions).toEqual({ contents: "write" });
     expect(publish.jobs.deploy.if).toContain("vars.COOLIFY_DEPLOY == 'true'");
     for (const file of files.filter((f) => f !== "publish.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
   });
