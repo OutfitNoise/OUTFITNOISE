@@ -76,7 +76,7 @@ export function Choice<T extends string>({ legend, hideLegend, options, value, o
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label key={o.value} className="relative inline-flex min-h-11 items-center border border-control px-3 font-condensed text-action font-semibold hover:bg-hover has-checked:border-ink has-checked:bg-ink has-checked:text-background has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
             {o.label}
           </label>
         ))}

@@ -1,6 +1,7 @@
 // Helpers for the specs that do not depend on the long serial story in garderobe.spec.ts. Each spec makes its own account.
 import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
+import { settled } from "../support/settled";
 import { testStack } from "./global-setup";
 
 export type Person = { name: string; email: string; password: string };
@@ -31,19 +32,30 @@ export async function signIn(page: Page, who: Person) {
   await page.getByRole("button", { name: "Anmelden" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/anmelden"));
 }
+/** Puts the style questions off and waits for the page that follows. */
+export async function skipQuestions(page: Page) {
+  await page.getByRole("button", { name: "Später" }).click();
+  await expect(page.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
+  await settled(page);
+}
 /** One photo through the normal upload, sorted into a category by its visible label. */
 export async function addPhoto(page: Page, name: string, category: RegExp) {
   const before = Number(sql("SELECT count(*) FROM app.items"));
   await page.goto("/schrank?neu=1");
+  await settled(page);
   await page.getByTestId("photos").setInputFiles(file(name));
   await page.locator("label").filter({ hasText: category }).first().click();
   await expect.poll(() => Number(sql("SELECT count(*) FROM app.items"))).toBe(before + 1);
+  // The app refreshes the closet after the upload. Opening the next page before that is over breaks one of the two in WebKit.
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await settled(page);
 }
 /** A person with the three garments of a first look, the style questions put off. */
 export async function personWithLook(page: Page, tag: string) {
   const who = person(tag);
   await join(page, who);
-  await page.getByRole("button", { name: "Später" }).click();
+  await skipQuestions(page);
   await addPhoto(page, "pullover-offwhite", /^Oberteil$/);
   await addPhoto(page, "hose-dunkelblau", /^Hose$/);
   await addPhoto(page, "schuhe-schwarz", /^Schuhe$/);

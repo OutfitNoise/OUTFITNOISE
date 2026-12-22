@@ -2,7 +2,7 @@
 import { expect, test, type Cookie, type Page } from "@playwright/test";
 import { settled } from "../support/settled";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
-import { addPhoto, file, join, person, signIn, sql, type Person } from "./support";
+import { addPhoto, file, join, person, signIn, skipQuestions, sql, type Person } from "./support";
 
 test.describe.configure({ mode: "serial" });
 // page.route cannot see requests that the service worker answers (WebKit). Offline use is tested in garderobe.spec.ts and the smoke test.
@@ -20,8 +20,7 @@ test.afterAll(async () => { await mock?.close(); });
 
 test("an invited person signs up, signs out and signs in again", async ({ page }) => {
   await join(page, who);
-  await page.getByRole("button", { name: "Später" }).click();
-  await expect(page.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
+  await skipQuestions(page);
   await page.context().clearCookies();
   await page.goto("/");
   await expect(page).toHaveURL(/anmelden/);

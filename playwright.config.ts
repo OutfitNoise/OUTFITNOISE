@@ -27,12 +27,14 @@ const projects: Project[] = [
   { name: "a11y-desktop", testMatch: "a11y.spec.ts", use: { ...devices["Desktop Chrome"], ...desktop } },
   { name: "performance", testMatch: "performance.spec.ts", use: { ...devices["Desktop Chrome"] } },
 ];
-// Nightly and before a release: every engine on more sizes, portrait and landscape.
+// Every week and before a release: every engine on more sizes, portrait and landscape.
+// Sign-up is limited to 10 in ten minutes per address. Each project is another visitor, so it brings its own address, as the proxy would report it.
+// The film strip of the trace slows WebKit down from 1 to 18 seconds per page in a large window, so its trace goes without. Failures still have a screenshot.
 if (extended) {
   const sizes = [[375, 812], [412, 915], [430, 932], [1280, 800], [1920, 1080], [844, 390]] as const;
   for (const [engine, device] of [["chromium", "Desktop Chrome"], ["firefox", "Desktop Firefox"], ["webkit", "Desktop Safari"]] as const) {
     for (const [w, h] of sizes) {
-      projects.push({ name: `extended-${engine}-${w}x${h}`, testMatch: ["layout.spec.ts", "critical.spec.ts"], dependencies: ["phone"], use: { ...devices[device], ...size(w, h) } });
+      projects.push({ name: `extended-${engine}-${w}x${h}`, testMatch: ["layout.spec.ts", "critical.spec.ts"], dependencies: ["phone"], use: { ...devices[device], ...size(w, h), extraHTTPHeaders: { "x-forwarded-for": `10.0.0.${projects.length}` }, ...(engine === "webkit" ? { trace: { mode: "retain-on-failure" as const, screenshots: false } } : {}) } });
     }
   }
 }

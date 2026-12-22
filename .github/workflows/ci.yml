@@ -12,7 +12,7 @@ on:
   workflow_call:
     inputs:
       extended:
-        description: Browser matrix of the nightly run and the release
+        description: Browser matrix of the weekly run and the release
         type: boolean
         default: false
       version:

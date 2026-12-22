@@ -2,7 +2,7 @@
 import { AudioLines, CalendarPlus, Layers, Link2, ScanLine, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, type MouseEvent } from "react";
 import { ActionRow } from "@/components/action-row";
 import { Sheet } from "@/components/ui";
 import { Upload } from "@/components/wardrobe/upload";
@@ -16,9 +16,10 @@ let pushed = false;
 /** The control that opened the sheet. The dialog has no trigger of its own, so it gets the focus back from here. */
 let opener: { element: HTMLElement; path: string } | null = null;
 /** The sheet lives in the address, so the back gesture of the phone closes it. */
-export function openAddSheet() {
+export function openAddSheet(event: MouseEvent<HTMLElement>) {
   if (new URLSearchParams(window.location.search).get("neu") === "1") return;
-  opener = document.activeElement instanceof HTMLElement ? { element: document.activeElement, path: window.location.pathname } : null;
+  // From the event, not document.activeElement: Safari does not focus a button that is clicked.
+  opener = { element: event.currentTarget, path: window.location.pathname };
   pushed = true;
   window.history.pushState(null, "", here("1"));
 }

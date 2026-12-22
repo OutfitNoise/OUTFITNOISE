@@ -69,7 +69,7 @@ Solange der Bestand unter dem Ziel liegt, gilt die gemessene Untergrenze aus `ci
 | Sprachdateien | `ci/check-code.mjs` | Die App ist nur deutsch; der Vergleich greift, sobald es Sprachdateien gibt |
 | KI-Einrichtung vor dem Onboarding | – | offen: als Abnahmefall in CI.md genannt, in der App nicht als eigener Ablauf vorhanden |
 
-Erweiterte Matrix (nachts und vor einem Release, `CI_EXTENDED=1`): die kritischen Wege in Chromium, Firefox und WebKit auf 375×812, 412×915, 430×932, 1280×800, 1920×1080 und 844×390.
+Erweiterte Matrix (sonntags um 02:17 UTC mit `weekly.yml` und vor jedem Release, `CI_EXTENDED=1`): die kritischen Wege in Chromium, Firefox und WebKit auf 375×812, 412×915, 430×932, 1280×800, 1920×1080 und 844×390. `CI.md` sieht das jede Nacht vor; wegen der Actions-Minuten läuft es bewusst einmal pro Woche (entschieden am 2026-12-22).
 
 ## Leistung
 
@@ -122,11 +122,11 @@ Nichts davon hat die Einrichtung selbst geändert.
 | Umgebung `release` | Mit dir als Prüfer, nur Tags `v*` |
 | Umgebung `production` | Mit dir als Prüfer, nur Tags `v*`. Secret `COOLIFY_TOKEN`; Variablen `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `PUBLIC_URL` |
 | Repository-Variablen | `COOLIFY_DEPLOY=true` nur, wenn automatisch ausgeliefert werden soll. `OUTFITNOISE_ATTEST=true` nur mit einem Plan, der Attestierungen für private Repositories erlaubt (Enterprise Cloud) |
-| Actions | Workflow-Rechte „read“ als Standard. Die Pipeline braucht nur in `release` und im nächtlichen Bericht mehr |
+| Actions | Workflow-Rechte „read“ als Standard. Die Pipeline braucht nur in `release` und im wöchentlichen Bericht mehr |
 | Dependabot | Version Updates aktivieren; Updates kommen als Pull Request mit 7 Tagen Wartezeit |
 | Coolify | Automatisches Deployment bei Git-Pushes für diesen Dienst ausschalten |
 
-Jeder Lauf startet 16 Jobs und verbraucht Actions-Minuten. Die Dauer in GitHub ist noch nicht gemessen; prüfe das Kontingent deines Plans.
+Jeder Lauf startet 16 Jobs und verbraucht Actions-Minuten. Gemessen am 2026-12-22: 20 Minuten Dauer, etwa 45 abgerechnete Minuten, weil GitHub jeden Job aufrundet. Der wöchentliche Lauf braucht wegen der erweiterten Matrix mehr. Prüfe das Kontingent deines Plans.
 
 ## Aufbewahrung
 

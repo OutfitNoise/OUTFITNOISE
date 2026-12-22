@@ -105,7 +105,7 @@ describe("rights and supply chain in every workflow", () => {
     for (const file of files) {
       for (const [id, job] of Object.entries(read(file).jobs as Record<string, Job>)) {
         const rights = JSON.stringify(job.permissions ?? {});
-        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(release\.yml:publish|nightly\.yml:report)$/);
+        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(release\.yml:publish|weekly\.yml:report)$/);
       }
     }
     expect(JSON.stringify(ci)).not.toMatch(/secrets\.|packages: write|id-token/);

@@ -1,11 +1,12 @@
-# Full pipeline with every browser and size on the default branch, every night. Publishes nothing.
-name: Nightly
+# Full pipeline with every browser and size on the default branch, every Sunday. Publishes nothing.
+# CI.md asks for every night; once a week was chosen on 2026-12-22 because of the Actions minutes. Every release runs the same matrix.
+name: Weekly
 on:
   schedule:
-    - cron: "17 2 * * *"
+    - cron: "17 2 * * 0"
   workflow_dispatch:
 concurrency:
-  group: nightly
+  group: weekly
   cancel-in-progress: false
 permissions:
   contents: read
@@ -23,13 +24,13 @@ jobs:
     permissions:
       issues: write
     steps:
-      # One open issue collects repeated failures instead of one issue per night.
+      # One open issue collects repeated failures instead of one issue per run.
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Nächtliche Prüfung fehlgeschlagen"
+          title="Wöchentliche Prüfung fehlgeschlagen"
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
           if [ -n "$number" ]; then gh issue comment "$number" --body "Wieder fehlgeschlagen: $RUN"
           else gh issue create --title "$title" --body "Lauf: $RUN"; fi
