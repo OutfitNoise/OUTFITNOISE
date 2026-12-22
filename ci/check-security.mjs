@@ -11,6 +11,11 @@ export const ALLOWED_LICENCES = new Set([
   "MIT", "MIT-0", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "BlueOak-1.0.0", "CC0-1.0", "CC-BY-4.0", "Python-2.0", "MPL-2.0",
   "(MIT OR CC0-1.0)", "(AFL-2.1 OR BSD-3-Clause)", "Apache-2.0 AND LGPL-3.0-or-later",
 ]);
+/**
+ * Licences that are fine for named packages only. libvips is a separate shared library that sharp loads, unchanged. Linux and macOS get
+ * it as its own package, on Windows it is inside @img/sharp-win32-x64 ("Apache-2.0 AND LGPL-3.0-or-later" above).
+ */
+const ALLOWED_FOR = { "LGPL-3.0-or-later": /^@img\/sharp-libvips-[a-z0-9-]+$/ };
 const SEVERITIES = ["low", "moderate", "high", "critical"];
 const BLOCKING = new Set(["high", "critical"]);
 
@@ -22,7 +27,7 @@ export function judgeAdvisories(advisories) {
 }
 
 export function judgeLicences(byLicence) {
-  return Object.entries(byLicence).filter(([licence]) => !ALLOWED_LICENCES.has(licence)).flatMap(([licence, packages]) => packages.map((p) => ({ id: licence, component: p.name, text: `${p.name}: Lizenz ${licence} ist nicht freigegeben` })));
+  return Object.entries(byLicence).filter(([licence]) => !ALLOWED_LICENCES.has(licence)).flatMap(([licence, packages]) => packages.filter((p) => !ALLOWED_FOR[licence]?.test(p.name)).map((p) => ({ id: licence, component: p.name, text: `${p.name}: Lizenz ${licence} ist nicht freigegeben` })));
 }
 
 const checks = {

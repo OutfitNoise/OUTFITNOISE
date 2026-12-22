@@ -83,6 +83,10 @@ describe("dependency, licence and image findings", () => {
   it("names every package under a licence that is not on the list", () => {
     expect(judgeLicences({ MIT: [{ name: "a" }], "GPL-3.0": [{ name: "b" }] })).toEqual([expect.objectContaining({ id: "GPL-3.0", component: "b" })]);
   });
+  it("accepts the LGPL only for the libvips packages of sharp", () => {
+    const names = ["@img/sharp-libvips-linux-x64", "@img/sharp-libvips-linuxmusl-x64", "other", "x@img/sharp-libvips-linux-x64"];
+    expect(judgeLicences({ "LGPL-3.0-or-later": names.map((name) => ({ name })) }).map((f: { component: string }) => f.component)).toEqual(["other", "x@img/sharp-libvips-linux-x64"]);
+  });
   it("calls an image scan without OS or npm packages incomplete", () => {
     expect(() => judgeScan({ Results: [{ Class: "lang-pkgs" }] })).toThrow(/unvollständig/);
     expect(judgeScan({ Results: [{ Class: "os-pkgs", Vulnerabilities: [{ VulnerabilityID: "CVE-1", PkgName: "busybox", Severity: "HIGH", InstalledVersion: "1" }] }, { Class: "lang-pkgs" }] })).toEqual([expect.objectContaining({ id: "CVE-1", severity: "HIGH" })]);

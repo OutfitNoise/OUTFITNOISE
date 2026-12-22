@@ -11,9 +11,9 @@ Eine Liste von Befehlen für GitHub Actions und für deinen Rechner: `ci/run.mjs
 | validate | – | Konfliktmarker, Zeilenenden, YAML und JSON, ausgeschaltete Tests, veröffentlichte Migrationen, Versionen, Ausnahmen, PR-Titel, beide Compose-Dateien, actionlint, ShellCheck, Hadolint, Testlisten |
 | quality | validate | ESLint ohne Warnung, Routentypen, TypeScript, knip, Client-Grenze, Design Tokens, Logo |
 | security | validate | gitleaks (Commits und Dateien), `pnpm audit`, Lizenzen, Semgrep |
-| unit, database, integration | validate | Vitest mit Coverage, JUnit-Bericht, Mindestzahl an Tests, keine Skips |
+| unit, database, integration | quality, security | Vitest mit Coverage, JUnit-Bericht, Mindestzahl an Tests, keine Skips |
 | coverage | unit, database, integration | Zusammengeführte Rohdaten, Gesamtwerte, kritische Gruppen, geänderte Zeilen |
-| build | quality, security, unit, database, integration, coverage | Ein Produktionsbuild als OCI-Artefakt mit Manifest (SHA, Lockfile, Prüfsummen, Dateibaum) |
+| build | unit, database, integration, coverage | Ein Produktionsbuild als OCI-Artefakt mit Manifest (SHA, Lockfile, Prüfsummen, Dateibaum) |
 | e2e, visual, a11y, performance | build | Playwright gegen genau dieses Artefakt |
 | image | e2e, visual, a11y, performance | Laufzeit-Image aus demselben Artefakt, ohne neuen Build |
 | smoke | image | Beide Compose-Dateien, Erstkonto, Neustart, kaputte Migration, Betriebsübung |
