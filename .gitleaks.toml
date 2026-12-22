@@ -1,0 +1,8 @@
+# Secret scan for ci/check-security.mjs. The default rules of gitleaks stay complete; only folders that Git never stores and the checksum file are left out.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Not part of the repository, or checksums only"
+# ci/migrations.json holds only SHA-256 checksums of the committed migrations, no secret.
+paths = ['''(^|/)ci/migrations\.json$''', '''(^|/)(node_modules|\.next|\.data|\.git|dist|reports|test-results|playwright-report|coverage)/''', '''(^|/)\.env\.local$''', '''(^|/)tsconfig\.tsbuildinfo$''']

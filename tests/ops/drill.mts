@@ -1,4 +1,4 @@
-// Operations drill on throw-away stacks made from compose.coolify.yaml:  pnpm test:ops
+// Operations drill on throw-away stacks made from docker-compose.coolify.yml:  pnpm test:ops
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";

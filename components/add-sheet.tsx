@@ -13,9 +13,12 @@ const here = (neu: string | null) => {
   return `${window.location.pathname}${next.size ? `?${next}` : ""}`;
 };
 let pushed = false;
+/** The control that opened the sheet. The dialog has no trigger of its own, so it gets the focus back from here. */
+let opener: { element: HTMLElement; path: string } | null = null;
 /** The sheet lives in the address, so the back gesture of the phone closes it. */
 export function openAddSheet() {
   if (new URLSearchParams(window.location.search).get("neu") === "1") return;
+  opener = document.activeElement instanceof HTMLElement ? { element: document.activeElement, path: window.location.pathname } : null;
   pushed = true;
   window.history.pushState(null, "", here("1"));
 }
@@ -26,7 +29,13 @@ function close() {
 
 export function AddSheet({ canRead, canSearch }: { /** An AI provider that understands pictures is set up. */ canRead: boolean; /** It can search the web, and the person wants that. */ canSearch: boolean }) {
   const open = useSearchParams().get("neu") === "1";
-  useEffect(() => { if (!open) pushed = false; }, [open]);
+  useEffect(() => {
+    if (open) return;
+    pushed = false;
+    // Only on the same page: after a link inside the sheet the new page decides about the focus.
+    if (opener?.element.isConnected && opener.path === window.location.pathname) opener.element.focus();
+    opener = null;
+  }, [open]);
   return (
     <Sheet open={open} onOpenChange={(o) => !o && close()} title="Neu" description="Für ein Teil genügen ein Foto und die Kategorie.">
       <Upload onDone={close} />

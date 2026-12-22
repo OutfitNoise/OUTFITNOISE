@@ -44,7 +44,7 @@ describe("editPicture", () => {
   beforeEach(() => mock.setMode("ok"));
   const used: unknown[] = [];
   const ask = (dialect: "openai" | "openrouter", imageModel = "bild") =>
-    editPicture({ ...createAiClient({ baseUrl: mock.baseUrl, visionModel: "v", textModel: "t", imageModel, apiKey: "sk-test-0123456789" }, openPolicy), onUsage: async (...n) => { used.push(n); } }, dialect, "Regeln", photo);
+    editPicture({ ...createAiClient({ baseUrl: mock.baseUrl, visionModel: "v", textModel: "t", imageModel, apiKey: "test-key" }, openPolicy), onUsage: async (...n) => { used.push(n); } }, dialect, "Regeln", photo);
   const url = `data:image/jpeg;base64,${photo.toString("base64")}`;
 
   it("asks each provider in its own wording and takes pictures larger than a normal answer", async () => {

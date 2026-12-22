@@ -16,7 +16,7 @@
     "build": "next build && node scripts/build-sw.mjs",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
@@ -24,11 +24,16 @@
     "test:perf": "tsx tests/perf/run.mts",
     "test:compare": "node --import ./scripts/outside-next.mjs --import tsx tests/experiments/run.mts",
     "prototypes": "node --import ./scripts/outside-next.mjs --import tsx prototypes/build.mts",
-    "demo": "tsx demo/two-mornings.mts"
+    "demo": "tsx demo/two-mornings.mts",
+    "test:integration": "vitest run --project integration",
+    "test:smoke": "tsx tests/ops/smoke.mts",
+    "setup": "sh scripts/setup.sh",
+    "ci:quick": "node ci/run.mjs quick",
+    "ci:full": "node ci/run.mjs full",
+    "ci": "node ci/run.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",
-    "@hookform/resolvers": "7.0.22",
     "ai": "7.1.5",
     "better-auth": "1.7.30",
     "class-variance-authority": "0.7.1",
@@ -60,14 +65,18 @@
     "@types/pg": "8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "fast-check": "5.0.1",
+    "knip": "6.57.0",
+    "lighthouse": "13.9.1",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

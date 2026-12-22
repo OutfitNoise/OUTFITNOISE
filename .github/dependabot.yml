@@ -1,0 +1,30 @@
+# Updates arrive as pull requests and pass the full pipeline. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # the same wait as minimumReleaseAge in pnpm-workspace.yaml
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # Major versions come one by one, each in its own pull request.
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # the same wait as minimumReleaseAge in pnpm-workspace.yaml
+    groups:
+      base-images:
+        update-types: [minor, patch, digest]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # the same wait as minimumReleaseAge in pnpm-workspace.yaml
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # the same wait as minimumReleaseAge in pnpm-workspace.yaml
+    groups:
+      actions:
+        update-types: [minor, patch]

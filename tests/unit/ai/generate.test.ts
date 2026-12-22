@@ -12,7 +12,7 @@ import { startMockProvider, type MockMode, type MockProvider } from "@/tests/sup
 import { garment } from "@/tests/support/wardrobe";
 import { openPolicy } from "./open-policy";
 
-const SECRET = "sk-test-very-secret-0123456789";
+const SECRET = "test-key-test-key-test-key";
 const MARKER = "Geheimer Anlass mit Dr. Muster";
 
 let mock: MockProvider;

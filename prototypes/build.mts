@@ -70,5 +70,5 @@ function end(){state=null;app.innerHTML="<h1>Danke</h1><p>Diese Werte bleiben au
 app.innerHTML="<h1>Drei Wege zum Outfit</h1><p>Aufgabe: Du fährst mit dem Rad zu einem Kundentermin, abends in eine Ausstellung. Such dir etwas aus, <b>tausche die Schuhe</b> und bestätige mit „Heute getragen“.</p><p>Das machst du dreimal, jedes Mal sieht es etwas anders aus.</p><p class='small'>Person "+person+", Reihenfolge "+order.join(", ")+"</p><button class='main' id='go'>Los</button>";
 document.getElementById("go").onclick=e=>{e.stopPropagation();next()};
 </script></html>`;
-writeFileSync("prototypes/konzepte.html", page);
+writeFileSync("prototypes/konzepte.html", page.endsWith("\n") ? page : `${page}\n`);
 console.log(`prototypes/konzepte.html, ${Math.round(page.length / 1024)} KB, ${looks.length} looks, ${looks.map((l) => l.shoes.length)} shoe options`);

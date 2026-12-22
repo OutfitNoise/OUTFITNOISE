@@ -1,0 +1,167 @@
+// Contract of the pipeline itself: graph, triggers, rights, pinned actions, and the decision of the merge gate on synthetic results.
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { JOBS as LOCAL } from "@/ci/run.mjs";
+import { JOBS as BROWSER } from "@/ci/browser.mjs";
+
+type Job = { name?: string; needs?: string[] | string; if?: string; permissions?: unknown; "timeout-minutes"?: number | string; steps?: Step[]; uses?: string; environment?: unknown; "continue-on-error"?: unknown };
+type Step = { uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string>; if?: string; "continue-on-error"?: unknown };
+const read = (name: string) => parse(readFileSync(`.github/workflows/${name}`, "utf8"));
+const ci = read("ci.yml");
+const jobs: Record<string, Job> = ci.jobs;
+const needs = (id: string) => [jobs[id].needs ?? []].flat();
+
+const GRAPH: Record<string, string[]> = {
+  validate: [], quality: ["validate"], security: ["validate"], unit: ["quality", "security"], database: ["quality", "security"], integration: ["quality", "security"],
+  coverage: ["unit", "database", "integration"], build: ["unit", "database", "integration", "coverage"], e2e: ["build"], visual: ["build"], a11y: ["build"], performance: ["build"],
+  image: ["e2e", "visual", "a11y", "performance"], smoke: ["image"], scan: ["image"],
+};
+const REQUIRED = Object.keys(GRAPH);
+const ancestors = (id: string): Set<string> => new Set(needs(id).flatMap((n) => [n, ...ancestors(n)]));
+
+describe("graph of ci.yml", () => {
+  it("has exactly the 15 jobs of CI.md and the gate, with the direct predecessors of the table", () => {
+    expect(Object.keys(jobs).sort()).toEqual([...REQUIRED, "merge_gate"].sort());
+    for (const [id, predecessors] of Object.entries(GRAPH)) expect(needs(id).sort(), id).toEqual([...predecessors].sort());
+  });
+
+  it("lets the gate wait for every required job, and its own list matches", () => {
+    expect(needs("merge_gate").sort()).toEqual([...REQUIRED].sort());
+    expect(jobs.merge_gate.name).toBe("OUTFITNOISE Merge Gate");
+    expect(jobs.merge_gate.if).toBe("${{ always() }}");
+    expect(jobs.merge_gate.permissions).toEqual({});
+    expect(jobs.merge_gate.steps!.some((s) => s.uses)).toBe(false);
+    const list = jobs.merge_gate.steps![0].run!.match(/const expected = '([^']+)'/)![1].split(" ");
+    expect(list.sort()).toEqual([...REQUIRED].sort());
+  });
+
+  it("builds only after every test that needs no build, and the image only after every browser job", () => {
+    for (const before of ["validate", "quality", "security", "unit", "database", "integration", "coverage"]) expect(ancestors("build").has(before), before).toBe(true);
+    for (const before of ["e2e", "visual", "a11y", "performance", "build"]) expect(ancestors("image").has(before), before).toBe(true);
+    for (const after of ["smoke", "scan"]) expect(ancestors(after).has("image")).toBe(true);
+  });
+
+  it("uses plain success conditions in every job and step, and no silent exceptions", () => {
+    const text = readFileSync(".github/workflows/ci.yml", "utf8");
+    expect(text).not.toMatch(/continue-on-error|\|\| true|--passWithNoTests|--update-snapshots|-u\b/);
+    for (const id of REQUIRED) {
+      expect(jobs[id].if, id).toBeUndefined();
+      for (const step of jobs[id].steps!) if (step.if) expect(["success()", "failure()"], `${id}: ${step.if}`).toContain(step.if);
+    }
+  });
+
+  it("runs the same command as locally in every job", () => {
+    for (const id of REQUIRED) {
+      expect(jobs[id].steps!.map((s) => s.run).filter(Boolean)).toContain(`node ci/run.mjs ${id}`);
+      expect(LOCAL[id as keyof typeof LOCAL], id).toBeTruthy();
+    }
+    expect(Object.keys(LOCAL)).toEqual(REQUIRED);
+  });
+
+  it("has timeouts of the agreed size", () => {
+    for (const id of ["validate", "quality", "security"]) expect(jobs[id]["timeout-minutes"], id).toBe(10);
+    for (const id of ["unit", "database", "integration", "coverage", "build"]) expect(jobs[id]["timeout-minutes"], id).toBe(20);
+    for (const id of ["visual", "a11y", "performance", "image", "smoke", "scan"]) expect(jobs[id]["timeout-minutes"], id).toBe(30);
+  });
+
+  it("starts for pull requests, pushes, merge groups and by hand, without path filters", () => {
+    expect(ci.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "synchronize", "reopened", "ready_for_review", "edited"]));
+    expect(ci.on.push.branches).toEqual(["master"]);
+    expect(ci.on.merge_group.types).toEqual(["checks_requested"]);
+    expect(ci.on).toHaveProperty("workflow_dispatch");
+    expect(JSON.stringify(ci.on)).not.toMatch(/paths/);
+    expect(ci.concurrency["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' }}");
+  });
+
+  it("checks every browser project of the job against its report", () => {
+    for (const job of ["e2e", "visual", "a11y", "performance"]) expect(LOCAL[job as keyof typeof LOCAL]).toEqual([`node ci/browser.mjs ${job}`]);
+    expect(Object.keys(BROWSER).sort()).toEqual(["a11y", "e2e", "performance", "visual"]);
+  });
+});
+
+describe("rights and supply chain in every workflow", () => {
+  const files = readdirSync(".github/workflows");
+  it.each(files)("%s reads only, pins every action and keeps no Git credentials", (file) => {
+    const workflow = read(file);
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    for (const [id, job] of Object.entries(workflow.jobs as Record<string, Job>)) {
+      expect(job["continue-on-error"], id).toBeUndefined();
+      for (const step of job.steps ?? []) {
+        if (step.uses) expect(step.uses, `${file} ${id}`).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
+        if (step.uses?.startsWith("actions/checkout")) expect(step.with?.["persist-credentials"], `${file} ${id}`).toBe(false);
+        // Untrusted text such as a pull request title only reaches scripts through the environment.
+        if (step.run) expect(step.run, `${file} ${id}`).not.toMatch(/\$\{\{\s*github\.(event\.(pull_request|issue|comment|head_commit)|head_ref)/);
+      }
+    }
+    const text = readFileSync(`.github/workflows/${file}`, "utf8");
+    for (const line of text.split("\n").filter((l) => /uses: \S+@[0-9a-f]{40}/.test(l))) expect(line, file).toMatch(/# v\d/);
+  });
+
+  it("gives write rights only to the release jobs that need them", () => {
+    for (const file of files) {
+      for (const [id, job] of Object.entries(read(file).jobs as Record<string, Job>)) {
+        const rights = JSON.stringify(job.permissions ?? {});
+        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(release\.yml:publish|nightly\.yml:report)$/);
+      }
+    }
+    expect(JSON.stringify(ci)).not.toMatch(/secrets\.|packages: write|id-token/);
+  });
+
+  it("publishes only after the full pipeline of the same run, behind an approval, never from a pull request", () => {
+    const release = read("release.yml");
+    expect(Object.keys(release.on)).toEqual(["push", "workflow_dispatch"]);
+    expect(release.on.push.tags.every((t: string) => t.startsWith("v[0-9]"))).toBe(true);
+    expect(release.on.push.branches).toBeUndefined();
+    expect(release.jobs.ci.uses).toBe("./.github/workflows/ci.yml");
+    expect(release.jobs.ci.with.extended).toBe(true);
+    expect(release.jobs.publish.needs).toEqual(["resolve", "ci"]);
+    expect(release.jobs.publish.environment).toBe("release");
+    expect(release.jobs.deploy.if).toContain("vars.COOLIFY_DEPLOY == 'true'");
+    expect(release.concurrency["cancel-in-progress"]).toBe(false);
+    for (const file of files.filter((f) => f !== "release.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
+  });
+});
+
+/** Runs the real script of the gate with synthetic results, as GitHub would hand them over. */
+function gate(results: Record<string, string>) {
+  const script = jobs.merge_gate.steps![0].run!.replace(/^node <<'NODE'\n/, "").replace(/\nNODE\n?$/, "");
+  const summary = path.join(mkdtempSync(path.join(os.tmpdir(), "gate-")), "summary.md");
+  const needsContext = Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { result, outputs: {} }]));
+  const run = spawnSync(process.execPath, ["-e", script], { env: { ...process.env, JOBS: JSON.stringify(needsContext), GITHUB_STEP_SUMMARY: summary }, encoding: "utf8" });
+  return { passed: run.status === 0, summary: readFileSync(summary, "utf8") };
+}
+const allGreen = () => Object.fromEntries(REQUIRED.map((id) => [id, "success"]));
+
+describe("decision of the merge gate", () => {
+  it("passes when every required job succeeded", () => {
+    const result = gate(allGreen());
+    expect(result.passed).toBe(true);
+    expect(result.summary).toContain("| scan | success |");
+  });
+  it.each(["failure", "cancelled", "skipped", "neutral"])("blocks when one job reports %s", (status) => {
+    for (const id of REQUIRED) expect(gate({ ...allGreen(), [id]: status }).passed, `${id} ${status}`).toBe(false);
+  });
+  it("blocks when a job is missing or an unknown one appears", () => {
+    const { smoke, ...rest } = allGreen();
+    void smoke;
+    const missing = gate(rest);
+    expect(missing.passed).toBe(false);
+    expect(missing.summary).toContain("| smoke | missing |");
+    expect(gate({ ...allGreen(), deploy: "success" }).passed).toBe(false);
+  });
+});
+
+describe("ruleset template", () => {
+  it("requires the gate under its exact name, from GitHub Actions, on the current target branch", () => {
+    const ruleset = JSON.parse(readFileSync(".github/rulesets/master.json", "utf8"));
+    const checks = ruleset.rules.find((r: { type: string }) => r.type === "required_status_checks").parameters;
+    expect(checks.required_status_checks).toEqual([{ context: jobs.merge_gate.name, integration_id: 15368 }]);
+    expect(checks.strict_required_status_checks_policy).toBe(true);
+    expect(ruleset.rules.map((r: { type: string }) => r.type)).toEqual(expect.arrayContaining(["deletion", "non_fast_forward", "pull_request"]));
+    expect(ruleset.bypass_actors).toEqual([]);
+  });
+});

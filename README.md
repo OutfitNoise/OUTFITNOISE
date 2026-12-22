@@ -37,46 +37,28 @@ Unter **Noise AI** fragst du nach einem Look, tauschst einzelne Teile oder spric
 - **Feedback** gibt es zu Looks, einzelnen Teilen und Antworten. Einmal Gesagtes zählt halb und verblasst mit einer Halbwertszeit von einem halben Jahr, bis du es bestätigst.
 - Gespeichert werden die letzten 200 Nachrichten. „Neu beginnen“ löscht das Gespräch. Höchstens 60 Nachrichten je Stunde und 250 am Tag.
 
-## Auf Coolify starten
+## Installieren
 
-> `compose.coolify.yaml` ist eine **Vorlage**. Baue zuerst ein Image und lege es in eine Registry, die dein Coolify erreicht (siehe [Image bauen](#image-bauen)).
+Zwei gleichwertige Wege mit demselben Image:
 
-1. **Services → Docker Compose Empty** wählen und den Inhalt von `compose.coolify.yaml` einfügen.
-2. `GARDEROBE_IMAGE` auf dein Image mit Version oder Digest setzen.
-3. Nur dem Dienst `garderobe` eine HTTPS-Domain geben. Die Datenbank bekommt keinen Port.
-4. **Deploy**. Der Job `migrate` richtet Rollen und Tabellen ein und beendet sich. Danach wird `garderobe` grün.
-5. Unter den Umgebungsvariablen `SERVICE_PASSWORD_64_SETUP` ansehen, die Domain öffnen und damit das erste Konto anlegen. Der Code gilt einmal.
-6. **Jetzt gleich** `SERVICE_REALBASE64_32_AIKEY` und `SERVICE_REALBASE64_32_MEDIAKEY` in deinen Passwortmanager kopieren. Ohne sie sind Fotos und API-Keys auch mit Backup verloren.
+- **Coolify:** `docker-compose.coolify.yml` als Docker Compose Empty. Anleitung: [docs/installation-coolify.md](docs/installation-coolify.md).
+- **Docker Compose ohne Plattform:** `docker-compose.yml` mit `scripts/setup.sh` (Windows: `scripts/setup.ps1`), das alle Geheimnisse einmal erzeugt und nie überschreibt. Anleitung: [docs/installation-docker-compose.md](docs/installation-docker-compose.md).
 
-Stimmen Links in Einladungen oder Passwort-Mails nicht, prüfe `BETTER_AUTH_URL` in der laufenden App. Dort muss genau die Adresse aus dem Browser stehen, ohne `:3000`, zum Beispiel `https://kleider.example.org`. Coolify leitet den Wert aus der Domain ab; trag ihn in der Compose-Datei notfalls fest ein.
+Bei beiden: Nach dem ersten Konto sofort die beiden Schlüssel (Fotos und API-Keys) in den Passwortmanager kopieren. Ohne sie sind die Daten auch mit Backup verloren.
 
-`exclude_from_hc: true` beim Job `migrate` stammt aus der mitgelieferten Vorlage. In der Coolify-Dokumentation haben wir die Option nicht gefunden. Zeigt Coolify den Dienst trotz laufender App als ungesund, ist das der erste Verdächtige. Auf einer echten Coolify-Instanz ist diese Datei noch nicht geprüft.
+## Image
 
-## Image bauen
+Ein Push auf `master` prüft alles, veröffentlicht aber kein Image. Images entstehen nur aus einem Release-Tag wie `v1.2.3`, nach der ganzen Pipeline und deiner Freigabe, als `ghcr.io/<konto>/<repository>:1.2.3` mit Digest. Ablauf, Pipeline und nötige GitHub-Einstellungen: [docs/ci.md](docs/ci.md).
 
-**Automatisch mit GitHub Actions:** Jeder Push auf `master` baut das Image neu und legt es in die Registry von GitHub (`.github/workflows/image.yml`). Es ist so privat wie das Repository. Für Coolify:
+Für ein privates Image auf dem Server einmal `docker login ghcr.io` mit einem GitHub-Token, das nur `read:packages` darf. Nimm im Betrieb eine feste Version oder den Digest, nicht `:latest`.
 
-1. `GARDEROBE_IMAGE` auf `ghcr.io/<konto>/<repository>:sha-<commit>` setzen, alles kleingeschrieben. Für eine feste Version einen Git-Tag wie `v0.1.0` pushen, dann gibt es auch `:0.1.0`.
-2. Auf dem Server einmal `docker login ghcr.io` ausführen, mit einem GitHub-Token, das nur `read:packages` darf. Sonst darf Coolify das private Image nicht laden.
-
-`:latest` zeigt immer auf den neuesten Stand. Nimm für den Betrieb lieber eine feste Version, damit ein Neustart nichts unbemerkt ändert.
-
-**Von Hand:**
+**Von Hand** (nur zum Ausprobieren, ungeprüft):
 
 ```sh
 docker build -t garderobe:0.1.0 .
-docker image inspect garderobe:0.1.0 --format '{{.Id}}'
 ```
 
-Es braucht keine Build-Argumente und enthält keine Secrets. Beim Bauen lädt Next.js die fünf Schriften einmal von Google Fonts; ohne Internet bricht der Build ab. Die fertige App liefert sie selbst aus. In eine Registry kommt es so (veröffentlicht das Image, also bewusst ausführen):
-
-```sh
-docker tag garderobe:0.1.0 registry.example.org/garderobe:0.1.0
-docker login registry.example.org
-docker push registry.example.org/garderobe:0.1.0
-```
-
-Server mit anderer Architektur: `docker buildx build --platform linux/amd64,linux/arm64 -t … --push .` Geprüft ist bisher nur `linux/amd64`.
+Es braucht keine Build-Argumente und enthält keine Secrets. Beim Bauen lädt Next.js die Schriften einmal von Google Fonts; ohne Internet bricht der Build ab. Geprüft ist bisher nur `linux/amd64`.
 
 ## Lokal entwickeln
 
@@ -102,6 +84,10 @@ pnpm dev          # http://localhost:3200
 | `pnpm test:compare` | Auswahlverfahren im Vergleich |
 | `pnpm demo` | derselbe Morgen zweimal, Bilder in `docs/evidence` |
 | `node ops/stack.mjs up` | Coolify-Datei lokal auf http://localhost:3300, mit `down` wieder weg |
+| `pnpm test:integration` | API-Verträge, beide Installationen, Setup-Skripte und die Pipeline selbst |
+| `pnpm test:smoke` | Beide Compose-Dateien mit einem fertigen Image (`GARDEROBE_IMAGE`) |
+| `pnpm ci:quick` | Schnelle Prüfung der eigenen Änderung vor einem Push |
+| `pnpm ci:full` | Alle 15 Jobs der Pipeline wie in GitHub, siehe [docs/ci.md](docs/ci.md) |
 
 Die Tests ab `test:e2e` brauchen das gebaute Image `garderobe:0.1.0`.
 
@@ -131,7 +117,7 @@ Das ergibt `database.dump`, `media.tar` und Prüfsummen. Kopiere den Ordner **au
 
 Wiederherstellen auf einem neuen Server:
 
-1. Neuen Dienst anlegen und `SERVICE_REALBASE64_32_AIKEY`, `SERVICE_REALBASE64_32_MEDIAKEY` sowie die Versionsvariablen auf die **alten Werte** setzen. Datenbankpasswörter dürfen neu sein.
+1. Neuen Dienst anlegen (Docker Compose: die gesicherte `.env` verwenden, nicht `setup.sh`) und `SERVICE_REALBASE64_32_AIKEY`, `SERVICE_REALBASE64_32_MEDIAKEY` sowie die Versionsvariablen auf die **alten Werte** setzen. Datenbankpasswörter dürfen neu sein.
 2. Einmal starten, bis `garderobe` gesund ist.
 3. `ops/restore.sh <web-container> <postgres-container> /sicherung/2026-12-19`
 4. Anmelden und ein Foto öffnen.
@@ -209,3 +195,4 @@ Du siehst vorher und nachher nebeneinander, gespeichert wird erst mit deinem Ja.
 
 - [docs/STATUS.md](docs/STATUS.md): was erreicht, verfehlt oder ungeprüft ist, mit Beleg
 - [docs/TESTPLAN.md](docs/TESTPLAN.md): fertige Skripte für Tests mit Menschen und Geräten
+- [docs/ci.md](docs/ci.md): Pipeline, Coverage, Leistungswerte und Ausnahmen

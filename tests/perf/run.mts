@@ -11,6 +11,7 @@ import os from "node:os";
 import { chromium } from "@playwright/test";
 import { stack } from "../../ops/stack.mjs";
 import { startWithDevData } from "../support/copy-dev-data.mts";
+import { settled } from "../support/settled";
 
 const RUNS = Number(process.env.RUNS ?? 100);
 const [email, password] = readFileSync(".data/demo/perf.txt", "utf8").trim().split("\n");
@@ -64,7 +65,7 @@ let failed = 0;
 for (let i = 0; i < RUNS; i++) {
   await page.goto(`${s.url}/schrank`);
   await page.locator("[data-item]").first().waitFor();
-  await page.waitForTimeout(400);
+  await settled(page);
   newDay();
   await page.evaluate(() => document.querySelector("nav li a[href='/']")!.addEventListener("click", () => { (window as unknown as { tapped: number }).tapped = performance.now(); }, { capture: true, once: true }));
   await page.locator("nav li a[href='/']").first().click();
@@ -95,7 +96,7 @@ for (let i = 0; i < Math.min(RUNS, 100); i++) {
     (button as HTMLElement).click();
     requestAnimationFrame(look);
   })));
-  await page.waitForTimeout(700);
+  await settled(page);
 }
 
 const cold: number[] = [];

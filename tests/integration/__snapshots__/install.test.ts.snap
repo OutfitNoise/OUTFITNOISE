@@ -1,0 +1,42 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the two Compose files > keep the variable names of existing installations 1`] = `
+[
+  [
+    "BETTER_AUTH_URL",
+    "SERVICE_URL_GARDEROBE_3000",
+  ],
+  [
+    "BETTER_AUTH_SECRET",
+    "SERVICE_PASSWORD_64_AUTHSECRET",
+  ],
+  [
+    "SETUP_TOKEN",
+    "SERVICE_PASSWORD_64_SETUP",
+  ],
+  [
+    "ENCRYPTION_KEY",
+    "SERVICE_REALBASE64_32_AIKEY",
+  ],
+  [
+    "MEDIA_ENCRYPTION_KEY",
+    "SERVICE_REALBASE64_32_MEDIAKEY",
+  ],
+  [
+    "DB_PASSWORD",
+    "SERVICE_PASSWORD_64_APPDB",
+  ],
+  [
+    "AUTH_DB_PASSWORD",
+    "SERVICE_PASSWORD_64_AUTHDB",
+  ],
+  [
+    "POSTGRES_USER",
+    "SERVICE_USER_POSTGRES",
+  ],
+  [
+    "POSTGRES_PASSWORD",
+    "SERVICE_PASSWORD_64_PGADMIN",
+  ],
+]
+`;

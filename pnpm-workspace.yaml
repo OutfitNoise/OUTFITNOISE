@@ -6,4 +6,12 @@ allowBuilds:
   esbuild-wasm: false
   unrs-resolver: true
 saveExact: true
+minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+# Checked on 2026-12-21, exact versions only. Both lost their provenance without a takeover:
+# chromium-bidi now comes from the release account of Chrome DevTools, the resolver is the old 3.x line that eslint-config-next needs.
+trustPolicyExclude:
+  - chromium-bidi@157.0.8090-0
+  - eslint-import-resolver-typescript@3.10.1

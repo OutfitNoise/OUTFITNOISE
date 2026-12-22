@@ -1,9 +1,10 @@
-// Runs the real compose.coolify.yaml locally, with two changes in a test copy: the Coolify-only option exclude_from_hc is
+// Runs the real docker-compose.coolify.yml locally, with two changes in a test copy: the Coolify-only option exclude_from_hc is
 // removed and the web port is published on this machine. Values that Coolify generates are random test values here.
 //   node ops/stack.mjs up|down|env [project] [port]
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { COOLIFY, normaliseCoolify } from "../ci/compose-check.mjs";
 
 export function stack(project = "garderobe-test", port = 3300, image = process.env.GARDEROBE_IMAGE ?? "garderobe:0.1.0") {
   const dir = `.data/stack/${project}`;
@@ -12,11 +13,10 @@ export function stack(project = "garderobe-test", port = 3300, image = process.e
   const write = (values) => writeFileSync(envFile, Object.entries(values).map(([k, v]) => `${k}=${v}`).join("\n") + "\n", { mode: 0o600 });
   const prepare = (values = {}) => {
     mkdirSync(dir, { recursive: true });
-    const source = readFileSync("compose.coolify.yaml", "utf8");
-    const copy = source.replace(/^\s*exclude_from_hc: true\r?\n/m, "")
+    const copy = normaliseCoolify(readFileSync(COOLIFY, "utf8"))
       .replace(/    expose:\r?\n      - "3000"\r?\n/, `    ports:\n      - "127.0.0.1:${port}:3000"\n    extra_hosts:\n      - "host.docker.internal:host-gateway"\n`)
       .replace("      MEDIA_ROOT: /data/media\n", '      MEDIA_ROOT: /data/media\n      WEATHER_URL: "${WEATHER_URL:-}"\n      GEOCODING_URL: "${GEOCODING_URL:-}"\n');
-    if (copy.includes("exclude_from_hc: true") || !copy.includes("ports:") || !copy.includes("WEATHER_URL")) throw new Error("compose.coolify.yaml no longer matches the test copy");
+    if (!copy.includes("ports:") || !copy.includes("WEATHER_URL")) throw new Error(`${COOLIFY} no longer matches the test copy`);
     writeFileSync(file, copy);
     const secret = () => randomBytes(32).toString("hex");
     const key = () => randomBytes(32).toString("base64");

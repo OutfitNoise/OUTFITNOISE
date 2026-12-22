@@ -43,3 +43,23 @@ splash screens or app icons.
 Follow the defined proportions, colors, typography and
 responsive behavior. Reuse existing SVG assets and the
 central BrandLogo component.
+## CI/CD and installation
+
+Read CI.md (specification) and docs/ci.md (what is implemented) before changing
+workflows, Dockerfiles, Compose files, migrations, test configuration or ci/.
+
+- One command list for GitHub and local runs: `node ci/run.mjs <job>`. Before a
+  push run `pnpm ci:quick`; for pipeline changes run the touched jobs locally.
+- Never add `continue-on-error`, `|| true`, path filters, `.only`/`.skip`, fixed
+  waits or automatic snapshot updates. Never lower a limit in
+  `ci/coverage-baseline.json` or `ci/performance-budgets.json`. Accepted findings
+  go only into `ci/exceptions.json`, narrow and with an end date.
+- `docker-compose.yml` and `docker-compose.coolify.yml` describe the same
+  installation. Change both together; `node ci/compose-check.mjs` must pass.
+- Never rename services, volumes, database roles or environment variables
+  without a migration path. Setup scripts must never regenerate existing keys
+  or database passwords.
+- Published migrations are locked by checksum (`ci/migrations.json`). Add a new
+  numbered file and run `node ci/check-repo.mjs --migrations`.
+- Do not publish images or releases, change environments or rulesets, or deploy
+  without an explicit request.

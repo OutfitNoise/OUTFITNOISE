@@ -1,9 +1,9 @@
-# Garderobe | VORLAGE für Coolify → Services → Docker Compose Empty
-# Solange kein Image veröffentlicht ist, lässt sich diese Datei nicht deployen.
-# Voraussetzung: ein für Coolify abrufbares Garderobe-Image, siehe README, Abschnitt „Image bauen“.
-# GARDEROBE_IMAGE auf die reale Image-Referenz mit Version oder Digest setzen.
+# OUTFITNOISE (technisch: Garderobe) | Installation mit Coolify → Services → Docker Compose Empty
+# Anleitung: docs/installation-coolify.md. Ohne Coolify nimmst du docker-compose.yml.
+# GARDEROBE_IMAGE auf die Image-Referenz mit Version oder Digest setzen. Coolify muss das Image laden können.
 # Nur der App eine HTTPS-Domain zuweisen. Keine Datenbank-Ports veröffentlichen.
 # SERVICE_* wird von Coolify aufgelöst. Die Schlüssel getrennt von den Volumes sichern.
+# Beide Compose-Dateien beschreiben dieselbe Installation. ci/compose-check.mjs vergleicht sie.
 
 services:
   garderobe:

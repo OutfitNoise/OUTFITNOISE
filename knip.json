@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.mjs", "sw/sw.ts", "demo/*.{ts,mts}", "prototypes/*.mts", "ci/*.mjs", "ops/*.mjs", "tests/**/*.{ts,mts}"],
+  "project": ["**/*.{ts,tsx,mts,mjs}"],
+  "ignore": ["**/*.d.mts"],
+  "ignoreBinaries": ["icacls"],
+  "ignoreDependencies": ["tailwindcss"],
+  "rules": { "exports": "off", "types": "off", "nsExports": "off", "nsTypes": "off", "enumMembers": "off", "duplicates": "off" }
+}

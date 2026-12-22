@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { startMockWeather } from "../support/mock-weather";
+import { settled } from "../support/settled";
 import { testStack } from "./global-setup";
 
 test.describe.configure({ mode: "serial" });
@@ -57,7 +58,7 @@ test("the setup code opens the first account exactly once", async ({ browser }) 
   const other = await phone(browser);
   await other.goto("/einrichten");
   await expect(other).toHaveURL(/anmelden/);
-  const direct = await other.request.post("/api/auth/sign-up/email", { data: { name: "x", email: "x@garderobe.test", password: "0123456789abc" }, headers: { origin: testStack().url } });
+  const direct = await other.request.post("/api/auth/sign-up/email", { data: { name: "x", email: "x@garderobe.test", password: A.password }, headers: { origin: testStack().url } });
   expect(direct.ok()).toBe(false);
   await other.context().close();
 });
@@ -168,8 +169,7 @@ test("undo brings back garment and daily preference; ten quick changes end with 
     await option.click();
   }
   const shown = await photo.getAttribute("src");
-  await a.waitForLoadState("networkidle");
-  await a.waitForTimeout(500);
+  await settled(a);
   expect(await photo.getAttribute("src")).toBe(shown);
   await a.reload();
   expect(await photo.getAttribute("src")).toBe(shown);
@@ -373,7 +373,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await expect(a.getByRole("group", { name: "Hose, dunkelblau", exact: true }).getByText(/^Der Bildvergleich meint: Es ist „/)).toBeVisible({ timeout: 30_000 });
   expect(mock.requests.filter((r) => JSON.stringify(r.body).includes("vergleichen")).length).toBe(1);
 
-  await a.waitForTimeout(400);
+  await settled(a);
   await a.screenshot({ path: ".data/e2e/outfit-found.png" });
 
   // Closing the sheet and visiting another page keeps the result, decisions included, without a second request.
@@ -462,7 +462,7 @@ test("a shop link becomes a garment, warns about a second one and adds to an own
     return route.fulfill({ json: { name: "Hoodie Cursed", brand: "Bandshop", material: "Baumwolle", priceCents: 5990, color: isRed ? "Rot" : "Schwarz", sku: isRed ? "H-R" : "H-S", gtin: null, variants, pictures: isRed ? [red] : [front, back] } });
   });
   const axe = async () => {
-    await a.waitForTimeout(350);
+    await settled(a);
     expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
   };
 
@@ -566,7 +566,7 @@ test("an online search offers results, compares them, and only the person choose
     return route.fulfill({ json: { name: "Hoodie Cursed Backprint", brand: "Bandshop", material: "Baumwolle", priceCents: 5990, color: "Schwarz", sku: "CB-1", gtin: null, variants: [], pictures: [candidates[1].picture] } });
   });
   const axe = async () => {
-    await a.waitForTimeout(350);
+    await settled(a);
     expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
   };
   const before = sql("SELECT count(*) FROM app.items");
@@ -689,7 +689,7 @@ test("a background goes away without AI where it is even, and with AI only on re
   await expect(a.getByRole("button", { name: /KI/ })).toHaveCount(0);
   expect(variants()).toBe("cardfalse,fullfalse,thumbfalse");
   await a.getByRole("heading", { name: "Hintergrund entfernen" }).scrollIntoViewIfNeeded();
-  await a.waitForTimeout(350);
+  await settled(a);
   expect((await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
   await a.screenshot({ path: ".data/e2e/cutout.png" });
   await a.setViewportSize({ width: 1440, height: 900 });
@@ -1058,7 +1058,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`no accessibility violations (${scheme})`, async () => {
     await a.emulateMedia({ colorScheme: scheme });
     const check = async (name: string) => {
-      await a.waitForTimeout(350);
+      await settled(a);
       const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     };

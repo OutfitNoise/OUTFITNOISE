@@ -1,0 +1,4 @@
+{
+  "from": "0002_app",
+  "reason": "First schema that installations ran with (commit of 2026-12-18). No version is published yet, so every installation must be able to upgrade from here. After the first release, move this to the last migration of the oldest supported release."
+}

@@ -1,0 +1,11 @@
+# Pipeline, tests, baselines, lockfile and exceptions need the review of the maintainer. Effective only with the ruleset in
+# .github/rulesets/master.json ("Require review from Code Owners"); on its own this file enforces nothing.
+/.github/                 @panic-Patrick
+/ci/                      @panic-Patrick
+/tests/                   @panic-Patrick
+/pnpm-lock.yaml           @panic-Patrick
+/pnpm-workspace.yaml      @panic-Patrick
+/Dockerfile               @panic-Patrick
+/docker-compose.yml       @panic-Patrick
+/docker-compose.coolify.yml @panic-Patrick
+/db/migrations/           @panic-Patrick

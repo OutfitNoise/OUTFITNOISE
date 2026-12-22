@@ -1,0 +1,114 @@
+# OUTFITNOISE (technisch: Garderobe) | Installation mit Docker Compose, ohne weitere Plattform
+#   sh scripts/setup.sh --image <Image mit Version oder Digest>     (Windows: scripts\setup.ps1)
+#   docker compose up -d --wait
+# Anleitung: docs/installation-docker-compose.md. Für Coolify gibt es docker-compose.coolify.yml.
+# Pflichtwerte stehen in .env. Fehlt einer, startet nichts. Es gibt keine Standardpasswörter.
+# Beide Compose-Dateien beschreiben dieselbe Installation. ci/compose-check.mjs vergleicht sie.
+
+services:
+  garderobe:
+    image: "${GARDEROBE_IMAGE:?fehlt, siehe docs/installation-docker-compose.md}"
+    restart: unless-stopped
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL:?fehlt in .env}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?fehlt in .env}"
+      SETUP_TOKEN: "${SETUP_TOKEN:?fehlt in .env}"
+      ENCRYPTION_KEY: "${ENCRYPTION_KEY:?fehlt in .env}"
+      MEDIA_ENCRYPTION_KEY: "${MEDIA_ENCRYPTION_KEY:?fehlt in .env}"
+      # Nur für einen Schlüsselwechsel, siehe README. Normalerweise leer.
+      ENCRYPTION_KEY_VERSION: "${ENCRYPTION_KEY_VERSION:-1}"
+      ENCRYPTION_KEY_PREVIOUS: "${ENCRYPTION_KEY_PREVIOUS:-}"
+      MEDIA_ENCRYPTION_KEY_VERSION: "${MEDIA_ENCRYPTION_KEY_VERSION:-1}"
+      MEDIA_ENCRYPTION_KEY_PREVIOUS: "${MEDIA_ENCRYPTION_KEY_PREVIOUS:-}"
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+      TZ: "${TZ:-Europe/Berlin}"
+      DB_HOST: postgresql
+      DB_PORT: "5432"
+      DB_NAME: garderobe
+      DB_USER: garderobe_app
+      DB_PASSWORD: "${DB_PASSWORD:?fehlt in .env}"
+      AUTH_DB_USER: garderobe_auth
+      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:?fehlt in .env}"
+      MEDIA_ROOT: /data/media
+      AI_ALLOWED_PRIVATE_HOSTS: "${AI_ALLOWED_PRIVATE_HOSTS:-}"
+      SMTP_URL: "${SMTP_URL:-}"
+      MAIL_FROM: "${MAIL_FROM:-}"
+      MEDIA_QUOTA_MB: "${MEDIA_QUOTA_MB:-2048}"
+      DEFAULT_AI_ENABLED: "${DEFAULT_AI_ENABLED:-false}"
+      DEFAULT_AI_BASE_URL: "${DEFAULT_AI_BASE_URL:-}"
+      DEFAULT_AI_API_KEY: "${DEFAULT_AI_API_KEY:-}"
+      DEFAULT_AI_VISION_MODEL: "${DEFAULT_AI_VISION_MODEL:-}"
+      DEFAULT_AI_TEXT_MODEL: "${DEFAULT_AI_TEXT_MODEL:-}"
+    volumes:
+      - garderobe-media:/data/media
+    ports:
+      - "${GARDEROBE_BIND:-127.0.0.1}:${GARDEROBE_PORT:-3000}:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  # Kurzlebiger Job aus demselben Image. Nur er richtet Rollen und Tabellen ein.
+  migrate:
+    image: "${GARDEROBE_IMAGE:?fehlt, siehe docs/installation-docker-compose.md}"
+    restart: "no"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    entrypoint: ["node", "/app/scripts/migrate.mjs"]
+    environment:
+      DB_HOST: postgresql
+      DB_PORT: "5432"
+      DB_NAME: garderobe
+      DB_ADMIN_USER: "${POSTGRES_USER:?fehlt in .env}"
+      DB_ADMIN_PASSWORD: "${POSTGRES_PASSWORD:?fehlt in .env}"
+      DB_USER: garderobe_app
+      DB_PASSWORD: "${DB_PASSWORD:?fehlt in .env}"
+      AUTH_DB_USER: garderobe_auth
+      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:?fehlt in .env}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      disable: true
+
+  postgresql:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: garderobe
+      POSTGRES_USER: "${POSTGRES_USER:?fehlt in .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?fehlt in .env}"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - postgresql-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"'
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+volumes:
+  postgresql-data:
+  garderobe-media:
