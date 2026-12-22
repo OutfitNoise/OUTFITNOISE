@@ -29,6 +29,15 @@ export function checkArtifact(artifacts) {
   if (!image || image.expired) throw new Error("Das geprüfte Image dieses Laufs ist abgelaufen (3 Tage). Starte in GitHub den Lauf des Tags mit „Re-run all jobs“ neu.");
 }
 
+/**
+ * The fixed tags of a release: version and commit. The version is a label inside the image, so a pre-release and the
+ * stable version of the same commit have different digests. A pre-release therefore keeps its suffix in the commit tag.
+ */
+export function releaseTags(version, sha) {
+  const suffix = version.includes("-") ? version.slice(version.indexOf("-")) : "";
+  return [version, `sha-${sha.slice(0, 12)}${suffix}`];
+}
+
 /** The registry answered, and the tag or the repository does not exist. */
 export const isMissing = (error) => /MANIFEST_UNKNOWN|NAME_UNKNOWN/.test(error);
 

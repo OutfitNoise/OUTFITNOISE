@@ -15,7 +15,7 @@ import { judgeAdvisories, judgeLicences } from "@/ci/check-security.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { judge as judgeScan } from "@/ci/scan.mjs";
 // @ts-expect-error plain JavaScript module without types
-import { checkArtifact, isMissing, movesLatest, pickRun, resolveTag } from "@/ci/release.mjs";
+import { checkArtifact, isMissing, movesLatest, pickRun, releaseTags, resolveTag } from "@/ci/release.mjs";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
 const exception = { tool: "dependencies", id: "GHSA-aaaa-bbbb-cccc", component: "left-pad", reason: "Only reachable in a development script, fix announced", owner: "panic-Patrick", ticket: "https://github.com/x/y/issues/1", expires: "2027-01-31" };
@@ -212,6 +212,12 @@ describe("release version", () => {
   it("moves latest only forward", () => {
     for (const [version, current] of [["1.2.10", "1.2.9"], ["2.0.0", "1.9.9"], ["1.0.0", null], ["1.0.0", "master"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(true);
     for (const [version, current] of [["1.2.9", "1.2.10"], ["1.2.3", "1.2.3"], ["1.9.9", "2.0.0"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(false);
+  });
+
+  it("lets a pre-release and the stable version of one commit exist side by side", () => {
+    const sha = "3c7c44e0e0ca467dec31acd66575374a3141aa76";
+    expect(releaseTags("1.2.3", sha)).toEqual(["1.2.3", "sha-3c7c44e0e0ca"]);
+    expect(releaseTags("1.2.3-rc.1", sha)).toEqual(["1.2.3-rc.1", "sha-3c7c44e0e0ca-rc.1"]);
   });
 
   it("says so when the tested image is gone", () => {

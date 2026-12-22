@@ -1,11 +1,11 @@
 // Release job: pushes the tested image archive unchanged and checks the digest before and after. Runs only in publish.yml.
-// Tags never move: 1.2.3 and sha-<commit> are written once. "latest" only moves forward, and only for stable versions.
+// Tags never move: the version and the commit tag are written once. "latest" only moves forward, and only for stable versions.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { load } from "./artifact.mjs";
-import { isMissing, movesLatest } from "./release.mjs";
+import { isMissing, movesLatest, releaseTags } from "./release.mjs";
 import { IMAGES } from "./util.mjs";
 
 const { SHA, VERSION, STABLE, GITHUB_REPOSITORY, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
@@ -32,10 +32,12 @@ if (manifest.version !== VERSION) throw new Error("Das Archiv trägt eine andere
 const DIGEST = manifest.ociManifest;
 mkdirSync(".data/ci/image-layout", { recursive: true });
 
-for (const tag of [VERSION, `sha-${SHA.slice(0, 12)}`]) {
-  const ref = `${repository}:${tag}`;
-  const existing = digestOf(ref);
+// All tags are checked before the first push, so a conflict never leaves half a release behind.
+const tags = releaseTags(VERSION, SHA).map((tag) => `${repository}:${tag}`).map((ref) => ({ ref, existing: digestOf(ref) }));
+for (const { ref, existing } of tags) {
   if (existing && existing !== DIGEST) throw new Error(`${ref} gibt es schon mit einem anderen Inhalt. Tags werden nie überschrieben.`);
+}
+for (const { ref, existing } of tags) {
   if (!existing) {
     const push = crane("push", "/ci/image-layout", ref);
     if (!push.ok) throw new Error(`Push von ${ref} fehlgeschlagen: ${push.err.slice(0, 300)}`);
