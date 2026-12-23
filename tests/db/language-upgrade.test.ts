@@ -39,6 +39,7 @@ beforeAll(async () => {
   await query("INSERT INTO app.sightings (user_id, verdict, facts) VALUES ($1, 'ignore', $2)", [A, { colorName: "offwhite", pattern: "gestreift", subcategory: "Schal" }]);
   await query("INSERT INTO app.outfit_ratings (user_id, request_key, occasion, status, provider_host, model, result) VALUES ($1, gen_random_uuid(), 'casual', 'done', 'ai.example', 'v', $2), ($1, gen_random_uuid(), 'casual', 'done', 'ai.example', 'v', '{\"overall\": 7}')",
     [A, { overall: 6, summary: "Schwarz passt.", omit: ["Noten"], detections: [{ status: "new_item", itemId: null, candidateIds: [], found }] }]);
+  await query("INSERT INTO app.ai_settings (user_id, base_url, text_model, rerank_enabled) VALUES ($1, 'https://ai.example/v1', 't', true), ($2, 'https://ai.example/v1', 't', false)", [A, B]);
   await migrate({ connection: db.connection, roles, migrationsDir: path.resolve("db/migrations"), log: () => {} });
 }, 120_000);
 afterAll(() => { db?.stop(); });
@@ -77,4 +78,9 @@ it("keeps what was learned, seen and rated", async () => {
 it("protects the tables again and leaves no helper behind", async () => {
   expect(await query("SELECT relname FROM pg_class WHERE relnamespace = 'app'::regnamespace AND relname IN ('profiles', 'items', 'learned_preferences', 'sightings', 'outfit_ratings') AND NOT relforcerowsecurity")).toEqual([]);
   expect(await query("SELECT to_regclass('app.word_ids') AS t, (SELECT count(*)::int FROM pg_proc WHERE proname IN ('word_id', 'answer_ids', 'color_ids', 'found_ids')) AS f")).toEqual([{ t: null, f: 0 }]);
+});
+
+it("asks again before the AI gets more data than the earlier switch named, and changes nothing else", async () => {
+  expect(await query("SELECT base_url, text_model, rerank_enabled FROM app.ai_settings")).toEqual(Array(2).fill({ base_url: "https://ai.example/v1", text_model: "t", rerank_enabled: false }));
+  expect(await query("SELECT relforcerowsecurity AS forced FROM pg_class WHERE oid = 'app.ai_settings'::regclass")).toEqual([{ forced: true }]);
 });
