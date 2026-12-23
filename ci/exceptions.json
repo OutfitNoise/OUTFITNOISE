@@ -1,11 +1,1 @@
-[
-  {
-    "tool": "sast",
-    "id": "package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age",
-    "component": "pnpm-workspace.yaml:9",
-    "reason": "minimumReleaseAge is 1440 (1 day), the rule wants 10080 (7 days). The lock file holds Next.js 16.5.3 and 44 other packages from 2026-12-15 to 2026-12-17, so 7 days blocks the frozen install now. Raise to 10080 when 'pnpm install --frozen-lockfile --config.minimum-release-age=10080' passes, then delete this entry.",
-    "owner": "panic-Patrick",
-    "ticket": "docs/ci.md#exceptions",
-    "expires": "2027-01-15"
-  }
-]
+[]

@@ -9,7 +9,7 @@ const MAX_DAYS = 366;
 export function checkExceptions(list, now = new Date()) {
   if (!Array.isArray(list)) return ["ci/exceptions.json: expected a list"];
   return list.flatMap((entry, i) => {
-    const where = `ci/exceptions.json, Eintrag ${i + 1}`;
+    const where = `ci/exceptions.json, entry ${i + 1}`;
     const problems = FIELDS.filter((f) => typeof entry[f] !== "string" || !entry[f].trim()).map((f) => `${where}: ${f} is missing`);
     if (problems.length) return problems;
     if (!TOOLS.includes(entry.tool)) problems.push(`${where}: tool is unknown`);

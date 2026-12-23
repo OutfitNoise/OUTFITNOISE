@@ -114,9 +114,9 @@ axe finds only a part of the problems. Before a larger release, also check: scre
 
 A finding that may stay is in `ci/exceptions.json`, with tool, rule, exactly one place, reason, responsible person, reference and end date (one year at most). Placeholders such as `*` or `high` are forbidden. An expired entry blocks.
 
-| Tool | Rule | Place | Reason | End |
-| --- | --- | --- | --- | --- |
-| sast | pnpm-minimum-release-age | `pnpm-workspace.yaml:9` | 1 instead of 7 days waiting time: Next.js 16.5.3 and 44 more packages in the lockfile are younger than 7 days. Raise to 10080 as soon as `pnpm install --frozen-lockfile --config.minimum-release-age=10080` succeeds | 2027-01-15 |
+There is no exception at the moment.
+
+A new package must be 7 days old before it can be installed (`minimumReleaseAge` in `pnpm-workspace.yaml`). The list `minimumReleaseAgeExclude` there names the exact versions that were in the lockfile before this rule. From 2026-12-27 on they are all old enough, and the list can be deleted. If it stays, it does no harm, because it allows no other version.
 
 ## Publishing
 
