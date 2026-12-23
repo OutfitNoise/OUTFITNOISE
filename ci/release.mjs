@@ -50,17 +50,20 @@ export function movesLatest(version, current) {
   return false;
 }
 
-/** The text of the GitHub release: how to install this image, and the commits since the last stable version. */
-export function releaseNotes(version, reference, run = git) {
-  let previous = null;
-  try { previous = run("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", "*-*", `v${version}^`); } catch { /* The first release has no earlier version. */ }
+/**
+ * The text of the GitHub release: how to install this image, and the commits since the last stable version that people
+ * could install. A tag that was never published does not count. `published` are the tags of the existing releases.
+ */
+export function releaseNotes(version, reference, published, run = git) {
+  const earlier = run("tag", "--merged", `v${version}`, "--sort=-v:refname").split("\n");
+  const previous = earlier.find((tag) => /^v\d+\.\d+\.\d+$/.test(tag) && tag !== `v${version}` && published.includes(tag));
   const changes = run("log", "--no-merges", "--format=- %s (%h)", previous ? `${previous}..v${version}` : `v${version}`);
   return `## Installation\n\nSet \`GARDEROBE_IMAGE\` to:\n\n\`\`\`\n${reference}\n\`\`\`\n\n## Changes${previous ? ` since ${previous}` : ""}\n\n${changes}\n`;
 }
 
 async function api(path) {
   const { GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
-  const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/${path}`, { headers: { authorization: `Bearer ${GH_TOKEN}`, accept: "application/vnd.github+json" } });
+  const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/${path}`, { headers: { authorization: `Bearer ${GH_TOKEN}`, accept: "application/vnd.github+json" } });
   if (!response.ok) throw new Error(`GitHub answers ${response.status} for ${path.split("?")[0]}.`);
   return response.json();
 }
@@ -71,7 +74,8 @@ async function main(mode) {
   if (mode === "notes") {
     const { version } = resolveTag(process.env.VERSION ?? "");
     if (!/@sha256:[0-9a-f]{64}$/.test(process.env.REFERENCE ?? "")) throw new Error("REFERENCE names no digest.");
-    return writeFileSync("release-notes.md", releaseNotes(version, process.env.REFERENCE));
+    const published = (await api("releases?per_page=100")).filter((r) => !r.draft).map((r) => r.tag_name);
+    return writeFileSync("release-notes.md", releaseNotes(version, process.env.REFERENCE, published));
   }
   if (mode === "tag") {
     if (!GITHUB_REF?.startsWith("refs/tags/v")) throw new Error(`A release starts only from a tag such as v1.2.3, not from ${GITHUB_REF}.`);
@@ -81,9 +85,9 @@ async function main(mode) {
     // The workflow and its checks come from master, never from another branch.
     if (GITHUB_REF !== "refs/heads/master") throw new Error("Releases are published from master only.");
     result = resolveTag((process.env.VERSION ?? "").trim().replace(/^v/, ""));
-    const { workflow_runs: runs } = await api(`workflows/release.yml/runs?head_sha=${result.sha}&per_page=100`);
+    const { workflow_runs: runs } = await api(`actions/workflows/release.yml/runs?head_sha=${result.sha}&per_page=100`);
     result.run = pickRun(runs, result);
-    checkArtifact((await api(`runs/${result.run}/artifacts?per_page=100`)).artifacts);
+    checkArtifact((await api(`actions/runs/${result.run}/artifacts?per_page=100`)).artifacts);
   } else throw new Error("node ci/release.mjs tag|run|notes");
   appendFileSync(GITHUB_OUTPUT, Object.entries(result).map(([k, v]) => `${k}=${v}\n`).join(""));
   console.log(`v${result.version}, commit ${result.sha.slice(0, 12)}${result.run ? `, tested in run ${result.run}` : ""}`);

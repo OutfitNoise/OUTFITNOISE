@@ -218,20 +218,19 @@ describe("release version", () => {
     expect(releaseTags("1.2.3-rc.1", sha)).toEqual(["1.2.3-rc.1", "sha-3c7c44e0e0ca-rc.1"]);
   });
 
-  it("lists the changes since the last stable version, or all of them for the first release", () => {
-    const asked: string[][] = [];
-    const run = (previous: string | null) => (...args: string[]) => {
-      asked.push(args);
-      if (args[0] !== "describe") return "- Fix a fault (abc1234)";
-      if (!previous) throw new Error("no tag");
-      return previous;
+  it("lists the changes since the last published stable version, or all of them for the first release", () => {
+    const ranges: string[] = [];
+    // Newest first, as git sorts them: a pre-release, a tag whose tests failed, and a published version.
+    const run = (...args: string[]) => {
+      if (args[0] === "tag") return ["v1.3.1", "v1.3.1-rc.1", "v1.3.0", "v1.2.3", "v1.2.2"].join("\n");
+      ranges.push(args.at(-1)!);
+      return "- Fix a fault (abc1234)";
     };
-    const notes = releaseNotes("1.2.4", "ghcr.io/x/y@sha256:1", run("v1.2.3"));
+    const notes = releaseNotes("1.3.1", "ghcr.io/x/y@sha256:1", ["v1.3.1", "v1.3.1-rc.1", "v1.2.3", "v1.2.2"], run);
     expect(notes).toContain("ghcr.io/x/y@sha256:1");
     expect(notes).toContain("Changes since v1.2.3\n\n- Fix a fault (abc1234)");
-    expect(asked[1].at(-1)).toBe("v1.2.3..v1.2.4");
-    expect(releaseNotes("1.0.0", "r", run(null))).toContain("## Changes\n");
-    expect(asked[3].at(-1)).toBe("v1.0.0");
+    expect(releaseNotes("1.3.1", "r", [], run)).toContain("## Changes\n");
+    expect(ranges).toEqual(["v1.2.3..v1.3.1", "v1.3.1"]);
   });
 
   it("says so when the tested image is gone", () => {
