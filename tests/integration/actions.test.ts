@@ -44,7 +44,7 @@ const of = { top: "", pants: "", shoes: "", photo: "", wear: "", outfit: "", mem
 const look = () => [of.top, of.pants, of.shoes];
 const edit = (more: object = {}) => ({
   name: "Neu", category: "top" as const, layer: "base" as const, subcategory: null, colorName: null, colorHex: null, pattern: null, material: null, warmth: null, formality: null, waterproof: null, length: null,
-  seasons: [], styleTags: [], detail: null, lettering: null, brand: null, size: null, shopUrl: null, priceCents: null, neverWear: false, ...more,
+  secondaryColors: [], printColors: [], fit: null, notes: null, seasons: [], styleTags: [], detail: null, lettering: null, brand: null, size: null, shopUrl: null, priceCents: null, neverWear: false, ...more,
 });
 const profile = (more: object = {}) => ({ neverTerms: ["Neon"], commute: "bike" as const, defaultOccasion: "work", storeRatingPhotos: false, place: { name: "Berlin", latitude: 52.52, longitude: 13.41, timezone: "Europe/Berlin" }, ...more });
 const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, productSearch: true, searchUsed: false, searchCountry: "DE" as const, apiKey: "words-instead-of-a-key", ...more });
@@ -216,6 +216,14 @@ describe("own things", () => {
     const id = await createTestItem(c.id);
     const row = () => one("SELECT * FROM app.items WHERE id = $1", [id]);
     expect(await wardrobe.updateItemAction(id, edit({ name: "Hemd", material: "Leinen" }))).toEqual({ ok: true });
+    // Base colour, further fabric colours and the colours of a print stay apart.
+    const looks = { colorName: "schwarz", colorHex: "#1c1c1e", secondaryColors: [{ name: "white", hex: "#ffffff" }], printColors: [{ name: "Blutrot", hex: "#8a0303" }], pattern: "striped", fit: "boxy", notes: "Geschenk" };
+    expect(await wardrobe.updateItemAction(id, edit({ name: "Hemd", material: "Leinen", ...looks }))).toEqual({ ok: true });
+    expect(await row()).toMatchObject({
+      color_name: "black", secondary_colors: looks.secondaryColors, print_colors: looks.printColors, pattern: "striped", fit: "Boxy", notes: "Geschenk",
+      provenance: { color: "confirmed", secondaryColors: "confirmed", printColors: "confirmed", fit: "confirmed" },
+    });
+    expect(await wardrobe.updateItemAction(id, edit({ printColors: [{ name: "x", hex: "url(evil)" }] }))).toMatchObject({ ok: false });
     await wardrobe.confirmItemAction(id);
     await wardrobe.setAvailabilityAction(id, "lent");
     await wardrobe.setCropAction(id, { x: 0, y: 0, width: 0.5, height: 0.5 });

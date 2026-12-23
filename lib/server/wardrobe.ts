@@ -6,7 +6,7 @@ import type { Crop, Garment } from "@/lib/domain/types";
 
 type ItemRow = typeof items.$inferSelect;
 export type WardrobeItem = Garment &
-  Pick<ItemRow, "detail" | "brand" | "shopUrl" | "lettering" | "size" | "product" | "secondaryColors" | "priceCents" | "analysisStatus" | "analysisError" | "version"> & {
+  Pick<ItemRow, "detail" | "brand" | "shopUrl" | "lettering" | "size" | "product" | "secondaryColors" | "printColors" | "fit" | "notes" | "priceCents" | "analysisStatus" | "analysisError" | "version"> & {
     crop: Crop | null;
     mediaId: string | null;
     hasCutout: boolean;
@@ -21,7 +21,7 @@ export type WardrobeItem = Garment &
 export async function loadWardrobe(tx: Tx): Promise<WardrobeItem[]> {
   const { rows } = await tx.execute<Record<string, unknown>>(sql`
     SELECT i.id, i.name, i.category, i.layer, i.subcategory, i.color_name AS "colorName", i.color_hex AS "colorHex",
-      i.secondary_colors AS "secondaryColors", i.pattern, i.material, i.warmth, i.formality, i.waterproof, i.length,
+      i.secondary_colors AS "secondaryColors", i.print_colors AS "printColors", i.fit, i.notes, i.pattern, i.material, i.warmth, i.formality, i.waterproof, i.length,
       i.seasons, i.style_tags AS "styleTags", i.detail, i.brand, i.shop_url AS "shopUrl", i.lettering, i.size, i.product, i.provenance, i.crop, i.availability, i.never_wear AS "neverWear",
       i.price_cents AS "priceCents", i.analysis_status AS "analysisStatus", i.analysis_error AS "analysisError", i.version,
       i.created_at AS "createdAt", m.id AS "mediaId",

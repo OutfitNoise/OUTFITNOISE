@@ -171,7 +171,9 @@
     "done": "Done",
     "next": "Next",
     "back": "Back",
-    "failedAgain": "That did not work. Try again."
+    "failedAgain": "That did not work. Try again.",
+    "ownWord": "{label}: in your own words",
+    "typeHere": "Type it here"
   },
   "day": {
     "weather": {
@@ -615,15 +617,24 @@
       "offline": "No connection. Your photo was not rated.",
       "failed": "The rating did not work.",
       "what": "What are you wearing this for?",
-      "privacy": "The photo, a list of free pieces, your style profile, your memory entries and your feedback go to <strong>{receiver}</strong>. If pieces are unclear, a second request follows with crops from the photo and pictures of similar pieces from your closet. That provider decides what happens with them there. {keep, select, true {OUTFITNOISE keeps the photo encrypted.} other {OUTFITNOISE does not store the photo, only the rating.}} <change>Change</change>",
+      "privacy": "The photo, the occasion and what you wrote about it, a list of free pieces, your style profile, your memory entries and your feedback go to <strong>{receiver}</strong>. If pieces are unclear, a second request follows with crops from the photo and pictures of similar pieces from your closet. That provider decides what happens with them there. {keep, select, true {OUTFITNOISE keeps the photo encrypted.} other {OUTFITNOISE does not store the photo, only the rating.}} <change>Change</change>",
       "sending": "Rating …",
       "send": "Send and rate",
       "forOccasion": "For: {occasion}",
       "rating": "Rating",
       "older": "Earlier ratings",
       "needsAi": "For this, OUTFITNOISE needs an AI provider that understands pictures. You choose it yourself and enter your own access.",
-      "aborted": "Cancelled. Your provider can still count what it has already computed."
-    }
+      "aborted": "Cancelled. Your provider can still count what it has already computed.",
+      "own": "Something else",
+      "whatHint": "The rating looks at whether the outfit suits this. Choose one or describe your own.",
+      "ownLabel": "Your occasion",
+      "ownHint": "A few words are enough.",
+      "ownExample": "Metalcore concert",
+      "note": "What else matters?",
+      "noteHint": "Optional. People, place, dress code or what comes afterwards.",
+      "noteExample": "Christmas party with colleagues, then drinks with friends"
+    },
+    "intro": "Saved and worn looks. Build one yourself from your pieces, or let the AI rate a photo of what you are wearing."
   },
   "products": {
     "match": {
@@ -761,7 +772,10 @@
       "whichShopPicture": "Which shop picture?",
       "change": "Change details and picture",
       "otherPicture": "Choose another picture",
-      "otherPictureFor": "Choose another picture for {name}"
+      "otherPictureFor": "Choose another picture for {name}",
+      "printIn": "print in {colors}",
+      "noFacts": "Colour and pattern unknown",
+      "changeText": "The AI filled these in from the photo. Correct what is wrong and add what is missing before you save."
     },
     "check": {
       "title": "Wardrobe Check",
@@ -837,11 +851,13 @@
       "neverHint": "Colours, types, materials or patterns, separated by commas. We do not suggest pieces that match.",
       "neverExample": "yellow, turtleneck",
       "keepPhotos": "Keep rating photos",
-      "keepPhotosHint": "When off, only the rating stays and the photo is never stored."
+      "keepPhotosHint": "When off, only the rating stays and the photo is never stored.",
+      "commuteHint": "Decides how much your look has to handle rain and wind. One answer.",
+      "occasionHint": "Your looks start with this. You can choose another one for each day."
     },
     "ai": {
       "title": "AI provider",
-      "intro": "Optional. With it, OUTFITNOISE reads colour and type from photos and rates outfit photos. Suggestions, swaps and closet work without it.",
+      "intro": "Optional. With it, OUTFITNOISE puts your looks together, reads colour and type from photos, rates outfit photos and answers in Noise AI. Closet and builder work without it.",
       "provider": "Provider",
       "offer": "Provided by the operator",
       "own": "Own address",
@@ -853,7 +869,7 @@
       "keyNew": "Stored encrypted and never shown again.",
       "visionModel": "Model for pictures",
       "textModel": "Model for text",
-      "textModelHint": "Can be the same.",
+      "textModelHint": "Puts looks together and answers in Noise AI. Can be the same.",
       "imageModel": "Model for background removal",
       "imageModelHint": "Optional, only with OpenAI and OpenRouter. Removes backgrounds when you ask for it on a piece. It must be able to make transparent pictures, for example {model}. Costs money per picture. Empty: no AI edits your pictures.",
       "ideas": "Outfits for today and tomorrow from the AI",
@@ -870,7 +886,7 @@
         "country": "Search in"
       },
       "models": "Load models",
-      "modelsLoaded": "{count, plural, one {# model} other {# models}} loaded. Choose one or write the name yourself.",
+      "modelsLoaded": "{count, plural, one {# model} other {# models}} loaded. Choose from the lists.",
       "test": "Test connection",
       "testText": "Text",
       "testVision": "Picture",
@@ -879,7 +895,14 @@
       "remove": "Remove",
       "removed": "Provider and key are deleted.",
       "usage": "Used in the last 30 days, as reported by your provider: {input} tokens sent, {output} received. Your provider shows what this costs.",
-      "usageSearches": "Used in the last 30 days, as reported by your provider: {input} tokens sent, {output} received, {searches} web searches. Your provider shows what this costs."
+      "usageSearches": "Used in the last 30 days, as reported by your provider: {input} tokens sent, {output} received, {searches} web searches. Your provider shows what this costs.",
+      "modelsTitle": "Models",
+      "modelsText": "A model is the version of the AI that does the work. Load the list of your provider, then choose from it.",
+      "modelsPick": "Choose from the lists below, then save.",
+      "modelsAgain": "Load models again",
+      "visionModelHint": "Reads your photos and rates outfits. It must understand pictures.",
+      "noModel": "No model",
+      "otherModel": "Another model …"
     },
     "invitations": {
       "title": "Invitations",
@@ -951,7 +974,8 @@
       "forgetTitle": "Forget everything?",
       "forget": "Forget",
       "forgetText": "All entries, everything learned, your conversation with Noise AI and your answers from the Wardrobe Check disappear. Your style profile and your closet stay."
-    }
+    },
+    "intro": "What you set here changes your suggestions, your ratings and what Noise AI may know. You can change everything at any time."
   },
   "start": {
     "step": "Setup {step} of {steps}",
@@ -975,48 +999,59 @@
     "steps": {
       "du": {
         "title": "About you",
-        "intro": "Everything is optional. Height, weight, age and gender stay on your server unless you share them below."
+        "intro": "Everything is optional. Height, weight, age and gender stay on your server unless you share them below.",
+        "effect": "Your name appears in the app. Sizes and body details help with fit, and only if you share them."
       },
       "stil": {
         "title": "Your style",
-        "intro": "Several directions can go together. Pick a mark above, then tap the styles."
+        "intro": "Hardly anybody has only one style. Say how strongly each one is yours.",
+        "effect": "Looks and ratings follow your main styles first, then the others. Styles that are not for you are avoided."
       },
       "farben": {
         "title": "Your colours",
-        "intro": "Colours without a mark count as neutral."
+        "intro": "Think of what you like to put on, not of what suits you by the book. Colours without a mark count as neutral.",
+        "effect": "Favourites come up more often in your looks, avoided colours and patterns less often."
       },
       "schnitt": {
         "title": "Fit and clothes",
-        "intro": "We suggest what you avoid less often. What you never wear is listed in the settings."
+        "intro": "We suggest what you avoid less often. What you never wear is listed in the settings.",
+        "effect": "Decides which cuts and clothes are combined. Top and bottom count separately, for example oversized tops with straight trousers."
       },
       "accessoires": {
         "title": "Accessories",
-        "intro": "What you like to wear and what you don’t."
+        "intro": "What you like to wear and what you don’t.",
+        "effect": "Decides whether looks and ratings suggest jewellery, belts or caps, and how many."
       },
       "kultur": {
         "title": "Music and culture",
-        "intro": "Just one possible influence on your style. We draw no conclusions about you from it."
+        "intro": "Just one possible influence on your style. We draw no conclusions about you from it.",
+        "effect": "Noise AI can pick up references, for example band shirts. It stays a hint, not a rule."
       },
       "alltag": {
         "title": "Your everyday life",
-        "intro": "So that suggestions fit your days."
+        "intro": "So that suggestions fit your days.",
+        "effect": "Looks fit what you really do: warmer if you get cold easily, neater if work asks for it."
       },
       "ziele": {
         "title": "Your goals",
-        "intro": "What would you like to change?"
+        "intro": "What would you like to change? Choose one main goal and as many others as you like.",
+        "effect": "Ratings and tips work towards your most important goal."
       },
       "einkauf": {
         "title": "Shopping",
-        "intro": "Suggestions always come from your closet first."
+        "intro": "Suggestions always come from your closet first.",
+        "effect": "Only with your permission does Noise AI name things you could buy. Brands and price then set the frame."
       },
       "ki": {
         "title": "How Noise AI talks",
-        "intro": "Applies once you have set up an AI provider."
+        "intro": "Applies once you have set up an AI provider.",
+        "effect": "Changes how answers and ratings sound, not which clothes you own or see."
       }
     },
     "questions": {
       "displayName": {
-        "label": "What is your name?"
+        "label": "What is your name?",
+        "hint": "Used to greet you. The AI never gets it."
       },
       "sizes": {
         "label": "Your sizes",
@@ -1078,13 +1113,16 @@
           "often": "Often",
           "some": "Sometimes",
           "avoid": "Not for me"
-        }
+        },
+        "hint": "For example Metalcore and Streetwear as main styles, Skate often, Business not for you."
       },
       "styleText": {
-        "label": "How you dress today"
+        "label": "How you dress today",
+        "hint": "In your own words, for example “black jeans, band shirts, chunky boots”."
       },
       "direction": {
-        "label": "Where you want your style to go"
+        "label": "Where you want your style to go",
+        "hint": "For example “a bit more grown-up, but still alternative”."
       },
       "colors": {
         "label": "Colours",
@@ -1093,7 +1131,8 @@
           "often": "I wear these often",
           "some": "Now and then",
           "avoid": "I avoid"
-        }
+        },
+        "hint": "For example black as a favourite, olive now and then, yellow avoided."
       },
       "contrast": {
         "label": "Colours together",
@@ -1103,7 +1142,8 @@
           "2": "Strong contrasts",
           "-2": "Almost only tone on tone",
           "-1": "Rather calm"
-        }
+        },
+        "hint": "Tone on tone is navy with blue, high contrast is black with white."
       },
       "patterns": {
         "label": "Patterns",
@@ -1111,7 +1151,8 @@
           "like": "I like",
           "some": "Now and then",
           "avoid": "I avoid"
-        }
+        },
+        "hint": "For example stripes liked, floral avoided."
       },
       "palette": {
         "label": "You prefer",
@@ -1119,7 +1160,8 @@
           "one_color": "One colour",
           "few_colors": "A few colours",
           "colorful": "Colourful"
-        }
+        },
+        "hint": "How many colours may meet in one outfit."
       },
       "newColors": {
         "label": "New colours",
@@ -1127,22 +1169,16 @@
           "rather_not": "Rather not",
           "as_accent": "As an accent",
           "gladly": "Gladly"
-        }
+        },
+        "hint": "May suggestions use colours that you have not worn so far?"
       },
       "accents": {
-        "label": "Accent colours"
+        "label": "Accent colours",
+        "hint": "Small touches such as socks, a cap or a print."
       },
       "colorCombos": {
         "label": "Favourite combinations",
         "placeholder": "Black with olive"
-      },
-      "fits": {
-        "label": "Fit",
-        "marks": {
-          "like": "I like",
-          "some": "Now and then",
-          "avoid": "I avoid"
-        }
       },
       "garments": {
         "label": "Clothes",
@@ -1171,8 +1207,26 @@
           "skirts": "Skirts",
           "dresses": "Dresses",
           "sneakers": "Trainers",
-          "boots": "Boots"
-        }
+          "boots": "Boots",
+          "long_sleeves": "Long sleeves",
+          "tank_tops": "Tank tops",
+          "polo_shirts": "Polo shirts",
+          "turtlenecks": "Turtlenecks",
+          "cardigans": "Cardigans",
+          "blazers": "Blazers",
+          "denim_jackets": "Denim jackets",
+          "leather_jackets": "Leather jackets",
+          "bomber_jackets": "Bomber jackets",
+          "puffer_jackets": "Puffer jackets",
+          "parkas": "Parkas",
+          "joggers": "Joggers",
+          "leggings": "Leggings",
+          "loafers": "Loafers",
+          "dress_shoes": "Dress shoes",
+          "heels": "Heels",
+          "sandals": "Sandals"
+        },
+        "hint": "What you like to reach for, even if you do not own it yet."
       },
       "materials": {
         "label": "Materials",
@@ -1180,7 +1234,8 @@
           "like": "I like",
           "some": "Now and then",
           "avoid": "I avoid"
-        }
+        },
+        "hint": "For example wool avoided because it scratches."
       },
       "fabricWeight": {
         "label": "Fabric weight",
@@ -1188,7 +1243,8 @@
           "light": "Light",
           "medium": "Medium",
           "heavy": "Heavy"
-        }
+        },
+        "hint": "Light is a summer shirt, heavy is a thick hoodie."
       },
       "layering": {
         "label": "Layers",
@@ -1196,7 +1252,8 @@
           "few": "Rather few",
           "sometimes": "Sometimes",
           "several": "Several, gladly"
-        }
+        },
+        "hint": "Several layers are a T-shirt, an open shirt and a jacket."
       },
       "trouserLength": {
         "label": "Trouser length",
@@ -1205,7 +1262,8 @@
           "ankle": "Ankle length",
           "regular": "Regular",
           "stacked": "Long and stacked"
-        }
+        },
+        "hint": "Where your trousers may end."
       },
       "silhouettes": {
         "label": "Silhouettes",
@@ -1215,7 +1273,8 @@
           "wide_bottom": "Slim on top, wide below",
           "wide": "Wide all over",
           "waisted": "Fitted at the waist"
-        }
+        },
+        "hint": "The outline of the whole outfit."
       },
       "emphasize": {
         "label": "You like to emphasise"
@@ -1246,7 +1305,8 @@
           "backpacks": "Backpacks",
           "scarves": "Scarves",
           "socks": "Socks"
-        }
+        },
+        "hint": "For example rings liked, watches now and then."
       },
       "metals": {
         "label": "Material",
@@ -1258,7 +1318,8 @@
           "leather": "Leather",
           "wood": "Wood",
           "pearls": "Pearls"
-        }
+        },
+        "hint": "For jewellery, buckles and watches."
       },
       "jewelry": {
         "label": "Jewellery",
@@ -1266,7 +1327,8 @@
           "subtle": "Subtle",
           "mixed": "A bit of both",
           "bold": "Bold"
-        }
+        },
+        "hint": "Subtle is a thin chain, bold is several chunky ones."
       },
       "chainWidth": {
         "label": "Chain thickness",
@@ -1274,7 +1336,8 @@
           "fine": "Fine",
           "medium": "Medium",
           "chunky": "Chunky"
-        }
+        },
+        "hint": "For necklaces and bracelets."
       },
       "chainLength": {
         "label": "Chain length",
@@ -1282,14 +1345,16 @@
           "choker": "Close to the neck",
           "collarbone": "Collarbone",
           "chest": "Chest"
-        }
+        },
+        "hint": "Where a necklace may sit."
       },
       "accessoryCount": {
         "label": "At the same time",
         "options": {
           "none": "None",
           "5_plus": "5 or more"
-        }
+        },
+        "hint": "How many you wear with one outfit."
       },
       "accessoryCombos": {
         "label": "Favourite combinations"
@@ -1297,14 +1362,29 @@
       "genres": {
         "label": "Music",
         "options": {
-          "Classical": "Classical"
-        }
+          "Classical": "Classical",
+          "Soundtracks": "Soundtracks",
+          "heavy_metal": "Heavy Metal",
+          "thrash_metal": "Thrash Metal",
+          "death_metal": "Death Metal",
+          "black_metal": "Black Metal",
+          "doom_metal": "Doom Metal",
+          "nu_metal": "Nu Metal",
+          "progressive_metal": "Progressive Metal",
+          "classic_rock": "Classic Rock",
+          "hard_rock": "Hard Rock",
+          "new_wave": "New Wave",
+          "drum_and_bass": "Drum and Bass"
+        },
+        "hint": "What you listen to and like to show."
       },
       "artists": {
-        "label": "Bands and artists"
+        "label": "Bands and artists",
+        "hint": "Separate several with commas."
       },
       "icons": {
-        "label": "Style icons and inspiration"
+        "label": "Style icons and inspiration",
+        "hint": "People, films or accounts whose look you like."
       },
       "subcultures": {
         "label": "Subcultures"
@@ -1334,7 +1414,8 @@
           "dates": "Dates",
           "travel": "Travel",
           "outdoors": "Active outdoors"
-        }
+        },
+        "hint": "For example office often, concerts sometimes."
       },
       "commute": {
         "label": "How you usually get around",
@@ -1343,7 +1424,8 @@
           "walk": "On foot",
           "transit": "Public transport",
           "car": "By car"
-        }
+        },
+        "hint": "Decides how much your look has to handle rain and wind."
       },
       "temperature": {
         "label": "You easily feel",
@@ -1351,7 +1433,8 @@
           "cold": "Cold",
           "normal": "Neither",
           "warm": "Warm"
-        }
+        },
+        "hint": "Makes suggestions warmer or lighter than usual."
       },
       "dresscode": {
         "label": "Dress code at work",
@@ -1361,10 +1444,12 @@
           "neat": "Smart",
           "formal": "Formal",
           "workwear": "Work clothes"
-        }
+        },
+        "hint": "Take all that happen, for example casual and sometimes formal."
       },
       "job": {
-        "label": "Your working day"
+        "label": "Your working day",
+        "hint": "For example “much standing, customers in the afternoon”."
       },
       "movement": {
         "label": "Freedom of movement",
@@ -1372,7 +1457,8 @@
           "any": "Doesn’t matter",
           "important": "Important",
           "very_important": "Very important"
-        }
+        },
+        "hint": "For example for cycling, children or physical work."
       },
       "comfortPriority": {
         "label": "Comfortable or smart?",
@@ -1382,7 +1468,8 @@
           "3": "Both",
           "4": "Rather smart",
           "5": "Smart first"
-        }
+        },
+        "hint": "What wins when both do not work together."
       },
       "morning": {
         "label": "Time in the morning",
@@ -1390,7 +1477,8 @@
           "under_2": "Under 2 minutes",
           "about_5": "About 5 minutes",
           "take_time": "I take my time"
-        }
+        },
+        "hint": "Little time means simple looks without many layers."
       },
       "changes": {
         "label": "Changing during the day",
@@ -1398,7 +1486,8 @@
           "never": "Never",
           "sometimes": "Sometimes",
           "often": "Often"
-        }
+        },
+        "hint": "If never, one look has to last from morning to evening."
       },
       "goals": {
         "label": "Goals",
@@ -1422,7 +1511,8 @@
           "signature_look": "Signature look",
           "more_confident": "Appear more confident",
           "fewer_mistakes": "Avoid buying the wrong things"
-        }
+        },
+        "hint": "For example “make better use of what I own”."
       },
       "shopping": {
         "label": "Allow shopping ideas",
@@ -1433,7 +1523,8 @@
         "marks": {
           "like": "I like",
           "avoid": "I reject"
-        }
+        },
+        "hint": "Type a brand and add it."
       },
       "price": {
         "label": "Price range",
@@ -1442,7 +1533,8 @@
           "medium": "Mid-range",
           "high": "High-end",
           "luxury": "Luxury"
-        }
+        },
+        "hint": "What you usually spend on a piece."
       },
       "budget": {
         "label": "Monthly budget"
@@ -1453,7 +1545,8 @@
           "no": "No",
           "also": "Also",
           "preferred": "Preferred"
-        }
+        },
+        "hint": "Whether ideas may include used clothes."
       },
       "sustainability": {
         "label": "Sustainability",
@@ -1461,7 +1554,8 @@
           "any": "Doesn’t matter",
           "important": "Important",
           "very_important": "Very important"
-        }
+        },
+        "hint": "How much it counts for shopping ideas."
       },
       "quality": {
         "label": "Quality",
@@ -1469,7 +1563,8 @@
           "cheap": "As long as it’s cheap",
           "balanced": "Good value",
           "lasting": "Should last for years"
-        }
+        },
+        "hint": "What counts more for you when you buy."
       },
       "frequency": {
         "label": "You buy clothes",
@@ -1477,14 +1572,16 @@
           "rarely": "Rarely",
           "yearly": "A few times a year",
           "monthly": "Every month"
-        }
+        },
+        "hint": "A rough answer is enough."
       },
       "newBrands": {
         "label": "New brands",
         "options": {
           "familiar": "I prefer what I know",
           "gladly": "Gladly"
-        }
+        },
+        "hint": "Whether ideas may name brands you do not know."
       },
       "tone": {
         "label": "Tone",
@@ -1496,7 +1593,8 @@
           "critical": "Critical",
           "relaxed": "Relaxed",
           "professional": "Professional"
-        }
+        },
+        "hint": "For example direct and relaxed together."
       },
       "length": {
         "label": "Length",
@@ -1504,7 +1602,8 @@
           "short": "Short",
           "normal": "Normal",
           "detailed": "Detailed"
-        }
+        },
+        "hint": "How much you want to read."
       },
       "experiment": {
         "label": "How bold may suggestions be?",
@@ -1514,7 +1613,8 @@
           "3": "Open to new things",
           "4": "Very adventurous",
           "5": "Surprise me"
-        }
+        },
+        "hint": "Low stays with what you wear, high tries unusual combinations."
       },
       "focus": {
         "label": "Focus",
@@ -1522,7 +1622,8 @@
           "whole": "The whole outfit",
           "pieces": "Each piece on its own",
           "both": "Both"
-        }
+        },
+        "hint": "What a rating looks at first."
       },
       "omit": {
         "label": "Leave out",
@@ -1541,6 +1642,24 @@
       "newStyles": {
         "label": "Suggest new styles",
         "hint": "Including looks you have not named as your style yet."
+      },
+      "fitsTop": {
+        "hint": "Shirts, sweaters and jackets. Boxy is wide and short, longline goes over the hips.",
+        "label": "Fit for the upper body",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        }
+      },
+      "fitsBottom": {
+        "hint": "Trousers and skirts. Tapered gets narrower downwards, flared gets wider.",
+        "label": "Fit for the lower body",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        }
       }
     },
     "yes": "Yes",
@@ -1556,10 +1675,9 @@
       "liked": "I like this"
     },
     "dna": {
-      "mainStyle": "Main style",
+      "mainStyle": "{count, plural, one {Main style} other {Main styles}}",
       "sideStyles": "Side styles",
       "colors": "Colours",
-      "fit": "Fit",
       "accessories": "Accessories",
       "music": "Music",
       "experiments": "Experiments",
@@ -1568,13 +1686,18 @@
       "baseAndMore": "Your base is {main}, plus {styles}.",
       "between": "You move between {styles}.",
       "favoriteColors": "You like wearing {colors} best.",
-      "cut": "For the cut, you like {fits}.",
       "jewelry": {
         "subtle": "Your jewellery is subtle.",
         "bold": "Your jewellery is bold."
       },
       "avoided": "Not for you: {names}.",
-      "goalsSentence": "You want to: {goals}."
+      "goalsSentence": "You want to: {goals}.",
+      "fitTop": "Fit on top",
+      "fitBottom": "Fit below",
+      "cutTop": "On top, you like {fits}.",
+      "cutBottom": "Below, you like {fits}.",
+      "avoided_fitsTop": "{fit} on top",
+      "avoided_fitsBottom": "{fit} below"
     },
     "input": {
       "ownEntry": "Own entry",
@@ -1590,7 +1713,12 @@
       "removeSize": "Remove brand size",
       "addSize": "Size at one brand",
       "clear": "Remove answer",
-      "clearFor": "{label}: remove answer"
+      "clearFor": "{label}: remove answer",
+      "several": "Several possible.",
+      "single": "Choose one.",
+      "first": "1. Choose what you want to say",
+      "then": "2. Now tap everything that belongs to “{mark}”. Tap again to undo.",
+      "thenOwn": "2. Now add everything that belongs to “{mark}”."
     },
     "wizard": {
       "step": "Step {step} of {steps}",
@@ -1603,7 +1731,8 @@
       "idle": "Saves by itself",
       "saving": "Saving …",
       "saved": "Saved",
-      "skip": "Skip"
+      "skip": "Skip",
+      "effect": "What this changes:"
     },
     "page": {
       "made": "Put together from your answers, without AI.",
@@ -1829,7 +1958,14 @@
       "pink": "pink",
       "purple": "purple",
       "orange": "orange",
-      "yellow": "yellow"
+      "yellow": "yellow",
+      "mustard": "mustard",
+      "coral": "coral",
+      "lilac": "lilac",
+      "turquoise": "turquoise",
+      "mint": "mint",
+      "silver": "silver",
+      "gold": "gold"
     },
     "patterns": {
       "plain": "plain",
@@ -1839,7 +1975,14 @@
       "floral": "floral",
       "print": "print",
       "camouflage": "camouflage",
-      "tie_dye": "tie-dye"
+      "tie_dye": "tie-dye",
+      "houndstooth": "houndstooth",
+      "color_block": "colour block",
+      "gradient": "gradient",
+      "graphic": "graphic",
+      "animal": "animal print",
+      "abstract": "abstract",
+      "multicolored": "multicoloured"
     },
     "materials": {
       "cotton": "cotton",
@@ -1853,7 +1996,19 @@
       "corduroy": "corduroy",
       "fleece": "fleece",
       "polyester": "polyester",
-      "viscose": "viscose"
+      "viscose": "viscose",
+      "suede": "suede",
+      "knit": "knit",
+      "jersey": "jersey",
+      "flannel": "flannel",
+      "velvet": "velvet",
+      "satin": "satin",
+      "mesh": "mesh",
+      "nylon": "nylon",
+      "softshell": "softshell",
+      "canvas": "canvas",
+      "metal": "metal",
+      "rubber": "rubber"
     },
     "seasons": {
       "spring": "spring",
@@ -1953,7 +2108,6 @@
       "notDone": "That did not work. Check your connection.",
       "facts": {
         "type": "Type",
-        "color": "Colour",
         "material": "Material",
         "pattern": "Pattern",
         "lettering": "Lettering",
@@ -1962,7 +2116,9 @@
         "rain": "Rain",
         "shopColor": "Colour in the shop",
         "sku": "Item number",
-        "shopPrice": "Price in the shop"
+        "shopPrice": "Price in the shop",
+        "fit": "Fit",
+        "style": "Style"
       },
       "waterproof": "waterproof",
       "notWaterproof": "not waterproof",
@@ -1979,7 +2135,6 @@
       "colorMissing": "Your photo is saved. The colour is still missing.",
       "wearToday": "Wear it today",
       "build": "Build a look with it",
-      "pickColor": "Choose a colour",
       "analyze": "Analyse photo",
       "analyzeAgain": "Analyse again",
       "confirm": "Details are right",
@@ -1999,7 +2154,10 @@
       "originalBack": "You see your photo again.",
       "remove": "Delete piece",
       "removeText": "Delete {name} and its photo? Looks with it disappear too. This cannot be undone.",
-      "removeFinal": "Delete for good"
+      "removeFinal": "Delete for good",
+      "confirmText": "Some details are only estimated. “Details are right” keeps them. If something is wrong, change it.",
+      "placeText": "Only pieces that are ready to wear are suggested.",
+      "toolsText": "More data or a better picture for this piece:"
     },
     "form": {
       "certainty": {
@@ -2021,8 +2179,6 @@
       "long": "Long",
       "type": "Type",
       "typeExample": "for example rain jacket",
-      "color": "Colour",
-      "colorName": "Name of the colour",
       "pattern": "Pattern",
       "material": "Material",
       "warmth": "Warmth",
@@ -2043,7 +2199,24 @@
       "shopUrl": "Link to the shop",
       "price": "Purchase price in €",
       "priceHint": "What you paid, for the cost per wear. Optional.",
-      "neverWear": "I never wear this. Do not suggest it anymore."
+      "neverWear": "I never wear this. Do not suggest it anymore.",
+      "fit": "Fit",
+      "fitHint": "How it is cut. Optional.",
+      "other": "Something else …",
+      "patternHint": "What the colours do together. “Graphic” is one picture or logo, “print” covers the whole fabric.",
+      "notes": "Your notes",
+      "notesHint": "Only for you. They are never sent to the AI.",
+      "notesExample": "Gift from Mia, wash at 30°",
+      "styleExample": "streetwear, band merch",
+      "more": "More details",
+      "sections": {
+        "look": "Colours and pattern",
+        "lookText": "Suggestions check these to see what goes together.",
+        "use": "Material and use",
+        "useText": "Decides for which weather and which occasion the piece is suggested.",
+        "own": "Yours",
+        "ownText": "Helps you to tell pieces apart. All of it is optional."
+      }
     },
     "photo": {
       "none": "No photo",
@@ -2061,7 +2234,11 @@
       "saving": "Saving …",
       "saved": "{category} saved",
       "again": "Again",
-      "retry": "Repeat only the {count} that failed"
+      "retry": "Repeat only the {count} that failed",
+      "whatText": "One tap saves the photo. Colour, material and the rest you can check and change afterwards.",
+      "details": "Enter details first",
+      "detailsText": "What you leave open is read from the photo by your AI provider, if you have set one up. What you enter stays.",
+      "view": "View and change details"
     },
     "crop": {
       "left": "Trim left",
@@ -2112,6 +2289,24 @@
       "noPrice": "{count, plural, one {# piece has no purchase price.} other {# pieces have no purchase price.}}",
       "paidUnworn": "Paid for, but never worn",
       "showAll": "Show all {count}"
+    },
+    "colors": {
+      "title": "Colours",
+      "color": "Base colour",
+      "colorHint": "The fabric itself, the largest area. Not the print on it.",
+      "secondaryColors": "Further fabric colours",
+      "secondaryColorsHint": "For example the white of black-and-white stripes, the colours of a check or contrasting sleeves.",
+      "printColors": "Print colours",
+      "printColorsHint": "Only what is printed or stitched on, for example a red logo on a black shirt.",
+      "add": "{part}: add",
+      "change": "{part}: change",
+      "toBase": "Make {color} the base colour",
+      "remove": "{part}: remove {color}",
+      "otherHint": "Not in the list? Pick the exact shade and give it a word of your own.",
+      "shade": "Exact shade",
+      "shadeName": "Word for the shade",
+      "addShade": "Add this shade",
+      "preview": "This is how OUTFITNOISE understands colours and pattern."
     }
   }
 }

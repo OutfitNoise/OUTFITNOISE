@@ -3,7 +3,7 @@ import { z } from "zod";
 import { MATCHES } from "@/lib/domain/product-search";
 import { canonical } from "@/lib/domain/vocabulary";
 import type { VocabularyKind } from "@/lib/domain/words";
-import { ITEM_CATEGORIES, MIN_CROP, SEASONS, type Crop } from "@/lib/domain/types";
+import { ITEM_CATEGORIES, knownFit, MAX_COLORS, MIN_CROP, SEASONS, type Crop } from "@/lib/domain/types";
 
 // Every schema accepts plain JSON types and cleans up in transforms, so its input side can be sent as a JSON schema.
 
@@ -57,10 +57,13 @@ const attributes = {
   subcategory: attribute(text(60)),
   color: attribute(color),
   /** An empty list is an answer here: there are no further colours. */
-  secondaryColors: attribute(z.array(color).transform((list) => list.slice(0, 4))),
+  secondaryColors: attribute(z.array(color).transform((list) => list.slice(0, MAX_COLORS))),
+  /** Only what is printed, embroidered or sewn on. */
+  printColors: attribute(z.array(color).transform((list) => list.slice(0, MAX_COLORS))),
   pattern: attribute(term("patterns", 40)),
   // Neither the fabric nor a membrane can be proven by a photo.
   material: attribute(term("materials", 60), "estimated"),
+  fit: attribute(text(40).transform(knownFit)),
   warmth: attribute(scale(5)),
   formality: attribute(scale(5)),
   waterproof: attribute(z.boolean(), "estimated"),
@@ -97,7 +100,7 @@ export function toCrop(box: { left: number; top: number; right: number; bottom: 
 }
 
 const edge = z.number();
-export const MAX_SCANNED = 12;
+export const MAX_SCANNED = 16;
 const scanned = z
   .object({
     ...attributes,

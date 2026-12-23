@@ -6,7 +6,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { rateAnswerAction } from "@/app/actions/chat";
 import { Feedback } from "@/components/feedback";
 import { GarmentPicture } from "@/components/garment-picture";
-import { Button, buttonStyle, Choice, Message } from "@/components/ui";
+import { Area, Button, buttonStyle, Choice, Field, Input, Message } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import { say, saidOf, Told, type Said } from "@/i18n/said";
 import { checkDraft } from "@/components/wardrobe/outfit-draft";
@@ -18,7 +18,7 @@ import type { PieceView } from "@/lib/server/day-view";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { WardrobeCheck } from "./wardrobe-check";
 
-export type RatingView = { id: string; date: string; occasion: string; result: StoredRating; feedback: AnswerFeedback | null; pieces: Record<string, PieceView> };
+export type RatingView = { id: string; date: string; occasion: string; note: string | null; result: StoredRating; feedback: AnswerFeedback | null; pieces: Record<string, PieceView> };
 const list = "list-disc space-y-1 pl-5";
 
 function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Change; /** The most effective one. */ main?: boolean; rating: RatingView }) {
@@ -108,10 +108,13 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
 export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings, items }: { /** A text model is set up. */ chat: boolean; canSearch: boolean; owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
   const t = useT();
   const { monthDay } = useFormat();
-  const occasions = OCCASION_IDS.map((value) => ({ value, label: occasionLabel(t, value) }));
+  const occasions = [...OCCASION_IDS.map((value) => ({ value, label: occasionLabel(t, value) })), { value: "own" as const, label: t("outfits.critique.own") }];
   const router = useRouter();
   const [photo, setPhoto] = useState<{ file: File; url: string; key: string } | null>(null);
-  const [occasion, setOccasion] = useState<OccasionId | null>(null);
+  const [occasion, setOccasion] = useState<OccasionId | "own" | null>(null);
+  const [own, setOwn] = useState("");
+  const [note, setNote] = useState("");
+  const ready = occasion !== null && (occasion !== "own" || own.trim() !== "");
   const [state, setState] = useState<"idle" | "sending">("idle");
   const [error, setError] = useState<Said>("");
   const { ratingId: latest, photo: checked } = checkDraft.useDraft(owner);
@@ -133,14 +136,16 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
     router.refresh();
   }
   async function send() {
-    if (!photo || !occasion) return;
+    if (!photo || !ready) return;
     setState("sending");
     setError("");
     const { signal } = (running.current = new AbortController());
     try {
       const body = new FormData();
       body.set("requestKey", photo.key);
-      body.set("occasion", occasion);
+      if (occasion === "own") body.set("ownOccasion", own);
+      else body.set("occasion", occasion);
+      body.set("note", note);
       body.set("keepPhoto", String(keepPhoto));
       body.set("photo", await shrinkPhoto(photo.file), "photo");
       const response = await fetch("/api/ratings", { method: "POST", body, signal }).catch(() => {
@@ -177,19 +182,22 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
         </label>
         {photo && (
           <>
-            <Choice legend={t("outfits.critique.what")} options={occasions} value={occasion} onChange={setOccasion} />
+            <Choice legend={t("outfits.critique.what")} options={occasions} value={occasion} onChange={setOccasion} hint={t("outfits.critique.whatHint")} />
+            {occasion === "own" && <Field label={t("outfits.critique.ownLabel")} hint={t("outfits.critique.ownHint")}><Input autoFocus maxLength={120} value={own} placeholder={t("outfits.critique.ownExample")} onChange={(e) => setOwn(e.target.value)} /></Field>}
+            <Field label={t("outfits.critique.note")} hint={t("outfits.critique.noteHint")}><Area maxLength={300} value={note} placeholder={t("outfits.critique.noteExample")} onChange={(e) => setNote(e.target.value)} /></Field>
             <p className="text-small text-muted">
               {t.rich("outfits.critique.privacy", {
                 receiver, keep: String(keepPhoto), strong: (text) => <strong className="font-medium text-ink">{text}</strong>, change: (text) => <Link href="/einstellungen#stil" className="link">{text}</Link>,
               })}
             </p>
-            <Button look="primary" size="tall" className="w-full" disabled={!occasion} busy={state === "sending"} onClick={send}>{t(state === "sending" ? "outfits.critique.sending" : "outfits.critique.send")}</Button>
+            <Button look="primary" size="tall" className="w-full" disabled={!ready} busy={state === "sending"} onClick={send}>{t(state === "sending" ? "outfits.critique.sending" : "outfits.critique.send")}</Button>
             {state === "sending" && <Button look="plain" className="w-full" onClick={() => running.current?.abort()}>{t("common.cancel")}</Button>}
           </>
         )}
         <div aria-live="polite">{error && <Message tone="error">{say(t, error)}</Message>}</div>
       </div>
       <h2 ref={result} tabIndex={-1} className={current ? "outline-none" : "sr-only"}>{current ? t("outfits.critique.forOccasion", { occasion: current.occasion }) : t("outfits.critique.rating")}</h2>
+      {current?.note && <p className="text-small text-muted">{current.note}</p>}
       {current && <Result rating={current} chat={chat} canSearch={canSearch} owner={owner} items={checked ? items : null} />}
       {older.length > 0 && (
         <section>
@@ -197,7 +205,7 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
           {older.map((r) => (
             <details key={r.id} className="border-b border-line">
               <summary className="min-h-11 py-3">{r.occasion}, {monthDay(r.date)}</summary>
-              <div className="pb-6 pt-2"><Result rating={r} chat={chat} canSearch={canSearch} owner={owner} items={null} /></div>
+              <div className="pb-6 pt-2">{r.note && <p className="mb-3 text-small text-muted">{r.note}</p>}<Result rating={r} chat={chat} canSearch={canSearch} owner={owner} items={null} /></div>
             </details>
           ))}
         </section>

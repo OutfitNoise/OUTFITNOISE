@@ -10,7 +10,7 @@ import { startDatabase } from "../support/test-database";
 const roles = [{ name: "garderobe_app", password: "app", schema: "app" }, { name: "garderobe_auth", password: "auth", schema: "auth" }];
 const A = "language-user-a", B = "language-user-b";
 const style = {
-  fits: { Oversized: "like", Hauteng: "avoid", "Wie bei Opa": "like" }, colors: ["Dunkelblau", "Mauve"], metals: ["Silber"], goals: ["Weniger kaufen", "Barfuß gehen"],
+  fitsTop: { Oversized: "like", Hauteng: "avoid", "Wie bei Opa": "like" }, fitsBottom: { Hauteng: "avoid", "Wie bei Opa": "like" }, colors: ["Dunkelblau", "Mauve"], metals: ["Silber"], goals: ["Weniger kaufen", "Barfuß gehen"],
   tone: "Direkt und ehrlich", omit: ["Noten"], sizes: [{ kind: "Schuhe", value: "44" }, { kind: "Hut", value: "58" }], budget: 120, neverText: "keine Rüschen",
 };
 const found = {
@@ -49,8 +49,8 @@ it("keeps everybody in German and turns their answers into ids", async () => {
   expect(a).toEqual({
     locale: "de", formats: {}, favorite_colors: ["blue", "Mauve"],
     style: {
-      fits: { Oversized: "like", Hauteng: "avoid", "Wie bei Opa": "like" }, colors: ["navy", "Mauve"], metals: ["silver"], goals: ["buy_less", "Barfuß gehen"],
-      tone: "direct", omit: ["scores"], sizes: [{ kind: "shoes", value: "44" }, { kind: "Hut", value: "58" }], budget: 120, neverText: "keine Rüschen",
+      fitsTop: { Oversized: "like", Hauteng: "avoid", "Wie bei Opa": "like" }, fitsBottom: { Hauteng: "avoid", "Wie bei Opa": "like" }, colors: ["navy", "Mauve"], metals: ["silver"], goals: ["buy_less", "Barfuß gehen"],
+      tone: ["direct"], omit: ["scores"], sizes: [{ kind: "shoes", value: "44" }, { kind: "Hut", value: "58" }], budget: 120, neverText: "keine Rüschen",
     },
   });
   expect(b).toMatchObject({ locale: "de", style: {} });

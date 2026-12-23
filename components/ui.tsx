@@ -1,6 +1,6 @@
 "use client";
 import type { VariantProps } from "class-variance-authority";
-import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { Check, Circle, CircleDot, LoaderCircle, Square, SquareCheck, TriangleAlert, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { buttonStyle, cn } from "@/components/style";
@@ -71,18 +71,26 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
   );
 }
 
-/** One choice out of a few, as native radio buttons. */
-export function Choice<T extends string>({ legend, hideLegend, options, value, onChange, className }: {
-  legend: string; hideLegend?: boolean; options: readonly { value: T; label: string }[]; value: T | null; onChange: (value: T) => void; className?: string;
+/** Shows how a chip works before it is tapped: round for one of several, square for as many as you like. */
+export function PickSign({ many, on }: { many?: boolean; on?: boolean }) {
+  if (many) return on ? <SquareCheck aria-hidden className="size-5 shrink-0" /> : <Square aria-hidden className="size-5 shrink-0" />;
+  return <><Circle aria-hidden className="size-5 shrink-0 group-has-checked:hidden" /><CircleDot aria-hidden className="hidden size-5 shrink-0 group-has-checked:block" /></>;
+}
+
+/** One choice out of a few, as native radio buttons. The round sign says "one of these"; where several count, the sign is square. */
+export function Choice<T extends string>({ legend, hideLegend, hint, options, value, onChange, className }: {
+  legend: ReactNode; hideLegend?: boolean; hint?: ReactNode; options: readonly { value: T; label: string }[]; value: T | null; onChange: (value: T) => void; className?: string;
 }) {
   const name = useId();
   return (
     <fieldset className={className}>
       <legend className={hideLegend ? "sr-only" : "mb-2 text-small font-medium text-secondary"}>{legend}</legend>
+      {hint && <p className="mb-2 text-small text-muted">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o.value} className="relative inline-flex min-h-11 items-center rounded-button border border-control px-3 type-label text-action hover:bg-hover has-checked:border-selected has-checked:bg-selected has-checked:text-on-selected has-focus-visible:focus-ring">
+          <label key={o.value} className="group relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 type-label text-action hover:bg-hover has-checked:border-selected has-checked:bg-selected has-checked:text-on-selected has-focus-visible:focus-ring">
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+            <PickSign />
             {o.label}
           </label>
         ))}

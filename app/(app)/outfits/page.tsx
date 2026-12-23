@@ -26,6 +26,7 @@ export default async function Outfits() {
   return (
     <div className="page max-w-7xl">
       <h1 className="ornament">{t("navigation.outfits")}</h1>
+      <p className="mt-2 max-w-prose text-secondary">{t("outfits.intro")}</p>
       <p className="meta mt-1 text-muted">{t("outfits.looks", { count: cards.length })}</p>
       <div className="mt-5 grid gap-3 sm:flex">
         <Link href="/outfits/neu" className={buttonStyle({ look: "primary", size: "tall" })}>{t("metadata.builder")}</Link>

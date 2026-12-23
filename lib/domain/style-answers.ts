@@ -17,7 +17,7 @@ function schemaOf(q: Question): z.ZodType<Answer> {
     case "scale": return z.enum(q.options);
     case "many": return z.array(q.own ? own(q) : z.enum(q.options)).max(60);
     case "marks": return z.record(q.own ? own(q) : z.string().refine((name) => q.options.includes(name)), z.enum(q.marks))
-      .refine((marks) => Object.keys(marks).length <= 80 && (!q.single || Object.values(marks).filter((m) => m === q.single).length <= 1));
+      .refine((marks) => Object.keys(marks).length <= 80);
     case "sizes": return z.array(z.object({ kind: z.enum(SIZE_KINDS), size: z.string().trim().min(1).max(20), brand: z.string().trim().max(40) })).max(40);
   }
 }

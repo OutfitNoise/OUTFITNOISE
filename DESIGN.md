@@ -980,6 +980,13 @@ Icon button:
 - Error message below the field
 - No placeholder as the only label
 
+### Choices
+
+- One answer: chips with a round sign (`Choice`). Several answers: chips with a square check mark (`PickSign many`)
+- The sign is always visible, also before the first tap. Colour is never the only sign of a selection
+- A question says "Choose one" or "Several possible", what it is for, and gives an example
+- Long lists use a normal select field. An entry for own words opens a text field (`SelectOrOwn`). No search-as-you-type lists, because phones do not show them reliably
+
 ### Badges
 
 - Rectangular

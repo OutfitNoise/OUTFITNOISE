@@ -74,7 +74,7 @@ Which functions work depends on the model. The provider can charge you.
 
 ## Bring your own API key
 
-Each person enters their own provider, key and models under Settings → AI provider. The key is encrypted and bound to the person **and** the address. A new address discards it. The browser never gets the key back, only its last four characters.
+Each person enters their own provider, key and models under Settings → AI provider. **Load models** gets the list of the provider, and you choose the models from a list or type another name. The key is encrypted and bound to the person **and** the address. A new address discards it. The browser never gets the key back, only its last four characters.
 
 For an AI server in your own network, the operator allows the address with `AI_ALLOWED_PRIVATE_HOSTS=host:port`. Without this, only public HTTPS addresses are possible. The operator can also offer one provider to everybody (`DEFAULT_AI_*`). Each person switches it on themselves and sees where their data goes.
 
@@ -86,7 +86,7 @@ Settings → Invitations → choose the language of the invitation → **Create 
 
 ## Personal style profiles
 
-After the first sign-in, a short setup asks for the language, the design and your own AI provider (optional). Then OUTFITNOISE asks in ten steps about style, colours, fit and daily life. Everything is optional, **Later** remembers the position. The result is under **Settings → Style DNA**, and you can change each entry.
+After the first sign-in, a short setup asks for the language, the design and your own AI provider (optional). Then OUTFITNOISE asks in ten steps about style, colours, fit and daily life. Each step says what it changes, and each question says if one or several answers count. The fit of the upper and of the lower body are separate questions. Everything is optional, **Later** remembers the position. The result is under **Settings → Style DNA**, and you can change each entry.
 
 - **Without an AI provider**, or when its outfits are switched off, styles, colours, patterns, materials, garments, contrast, feeling for warmth and your way to work affect the suggestions.
 - **The AI provider** gets the profile only for ratings, conversations and the outfits for today and tomorrow. Sizes, age, gender and everything about the body stay on the server until the person shares them. The name is never sent.
@@ -99,12 +99,13 @@ The questions are in one place, `lib/domain/style-questions.ts`.
 
 - **Add → photo:** a photo and the category are enough for one piece.
 - **Add → All pieces from an outfit photo:** nothing is stored before you save, and after that only the crop with the piece.
+- **Before you save and afterwards** you can change everything the AI read: name, category, type, brand, size, fit, material, pattern, tags and notes. The base colour of the fabric, further fabric colours and the colours of a print are separate, each with a list and a free colour picker. Your notes stay in the app and never go to the AI. For a single photo, **Enter details first** opens the same fields before the upload.
 - **Remove background:** the server removes a plain background, for example in shop pictures, itself, without AI and without cost. For other photos, an image model of your provider can help. For this, enter a "Model for background removal" that creates transparent pictures. Such a picture costs much more than an analysis and can take two minutes. The limit is 15 per hour and 40 per day.
 - You see before and after side by side, and nothing is stored without your yes. AI can change details, so such pictures are marked. Your photo stays: **Show original photo** brings it back.
 
 ## Outfit ratings
 
-An outfit photo goes to your provider with profile, memory, learned preferences, weather, occasion, last looks and a selection of available pieces. You get a first impression, grades, the changes with the most effect, and the pieces in the photo.
+You choose an occasion or describe your own, for example "Metalcore concert", and can add what else matters, for example people, place or dress code. An outfit photo goes to your provider with profile, memory, learned preferences, weather, occasion, last looks and a selection of available pieces. You get a first impression, grades, the changes with the most effect, and the pieces in the photo.
 
 The **Wardrobe Check** compares these pieces with the closet by colour, type, pattern, brand and fit. It assigns a piece automatically only if you confirmed it once before and no similar piece is close to it. In all other cases OUTFITNOISE asks. Nothing gets into the closet unless you save it.
 
@@ -132,7 +133,7 @@ What can leave your server:
 | Recipient | What | When |
 | --- | --- | --- |
 | Open-Meteo | Coordinates rounded to about 1 km, search text of the place search | Only with a selected place |
-| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo, inspiration sheet, description of available pieces, occasion, note and weather, style profile, memory, feedback and recently worn looks, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
+| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo with your words about the occasion, inspiration sheet, description of available pieces, occasion, note and weather, style profile, memory, feedback and recently worn looks, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
 | A shop | Request for the page and picture whose link you enter or that an online search found. The shop sees the address of your server, not you | Only if you have the page read or search online |
 | Your mail server | Address and link | Only with SMTP |
 
@@ -278,6 +279,8 @@ With a wrong photo key the app runs but shows no pictures. It never creates a ne
 1. Make a backup.
 2. Set `GARDEROBE_IMAGE` to the new version and deploy again. `migrate` runs before the app, each migration in its own transaction. If one fails, the job stops with an error and the database stays in the last good state.
 3. To go back: enter the old version and deploy again. If the new version changed the database, also restore the backup of step 1.
+
+**From 0.4.0 or older:** migration `0015_real_world_details` splits the answer about fit into upper and lower body and turns some answers of the style profile into lists. Nothing is lost. To go back to 0.4.0 you need the backup.
 
 **From 0.2.1 or older:** migration `0011_languages` changes stored words such as colours and materials from German to language-independent values. Existing accounts stay in German. To go back to 0.2.1 you need the backup.
 

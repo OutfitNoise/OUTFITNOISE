@@ -1,5 +1,5 @@
 import { TRANSLATIONS } from "@/i18n/messages";
-import type { Garment } from "@/lib/domain/types";
+import { FITS, type Garment, type SecondaryColor } from "@/lib/domain/types";
 
 /** `instructions` is ours alone. Everything a person, a photo or a model wrote goes into `data`. */
 export type Prompt = { instructions: string; data: string };
@@ -9,7 +9,7 @@ export type AiGarment = Pick<
   Garment,
   "id" | "name" | "category" | "layer" | "subcategory" | "colorName" | "pattern" | "material" | "warmth" | "formality"
   | "waterproof" | "length" | "styleTags"
-> & { brand?: string | null };
+> & { brand?: string | null; fit?: string | null; secondaryColors?: SecondaryColor[]; printColors?: SecondaryColor[] };
 /** `profile` comes from forAi, which holds back everything the person did not release. */
 export type AiTaste = { profile: Record<string, string>; remember: string[] };
 
@@ -23,6 +23,7 @@ const styleRule = (language: PromptLanguage) => `${writeIn(language)}${language.
 /** JSON escapes quotes and line breaks, so a value cannot break out of its place. */
 const asData = (data: Record<string, unknown>) => JSON.stringify(data);
 
+const names = (colors: SecondaryColor[] | undefined) => (colors?.length ? colors.map((c) => c.name.slice(0, 40)) : null);
 /** Picks field by field: callers pass whole garments, and whatever is added to those must not travel along. */
 function compact(g: AiGarment) {
   const facts = {
@@ -33,8 +34,11 @@ function compact(g: AiGarment) {
     subcategory: g.subcategory,
     brand: g.brand?.slice(0, 60),
     color: g.colorName,
+    otherColors: names(g.secondaryColors),
+    printColors: names(g.printColors),
     pattern: g.pattern,
     material: g.material,
+    fit: g.fit,
     warmth: g.warmth,
     formality: g.formality,
     waterproof: g.waterproof,
@@ -54,9 +58,12 @@ Attributes:
 - category: top, pants, skirt, dress (also one-piece suits), outerwear (jacket, coat), shoes, accessory.
 - layer: only for top. "base" can be worn on the skin (T-shirt, shirt, blouse), "mid" is a sweater, cardigan or vest over it.
 - subcategory: the usual name in ${responseLanguage}, such as "rain jacket" or "Chelsea boots".
-- color: the most striking colour of the fabric with name and hex value. name is one of: ${ids("colors")}. Only if none fits, a short lower-case word in ${responseLanguage}. Correct for colour cast and shadows of the photo. secondaryColors: other clearly visible colours, otherwise an empty list.
-- pattern: one of: ${ids("patterns")}. Only if none fits, a short word in ${responseLanguage}.
+- color: the base colour, which is the colour of the largest part of the fabric, with name and hex value. This holds also if a print or a contrast colour catches the eye first: a black shirt with a big red print is black. name is one of: ${ids("colors")}. Only if none fits, a short lower-case word in ${responseLanguage}. Correct for colour cast and shadows of the photo.
+- secondaryColors: every other colour of the fabric itself, the largest first: the second and third colour of stripes, checks, camouflage, gradients and colour blocks, contrasting sleeves, collars and hems. At most six. A plain piece: an empty list.
+- printColors: the colours of what is printed, embroidered or sewn on, such as lettering, logos and pictures, the largest first. Never the fabric below it. At most six. Without a print: an empty list.
+- pattern: how the fabric is patterned, one of: ${ids("patterns")}. "graphic" is one motif or lettering on an otherwise plain piece, "print" a motif that repeats all over. Only if none fits, a short word in ${responseLanguage}.
 - material: one of: ${ids("materials")}, or a short word in ${responseLanguage}. At most "estimated"; if you cannot judge it, "unknown".
+- fit: the cut as it falls on the person or lies flat, one of: ${FITS.join(", ")}. Only for clothes, never for shoes or accessories. If the photo does not show it, "unknown".
 - warmth: 1 very light to 5 very warm. formality: 1 leisure to 5 festive.
 - waterproof: at most "estimated" and only with clear signs, otherwise "unknown".
 - length: short, regular or long, compared with the usual length of this kind. Without a meaningful length "unknown".
@@ -66,9 +73,21 @@ Attributes:
 - lettering: the readable text on the piece, letter by letter, at most 80 characters, such as a band name, album title or print. In a mirror photo it is reversed; give it the right way round. Only "recognized". Do not complete hidden letters and do not translate. No readable text: "unknown".
 - brand: only "recognized" and only if a logo or lettering of the brand is readable on the piece. Otherwise "unknown". The name of a band is not a brand. Never infer a brand from cut or style.`;
 
-const SCAN_RULES = `- A pair of shoes is one entry. Layers on top of each other, such as jacket and sweater, are separate entries.
-- Include only pieces that you really see. Do not infer hidden pieces from the outfit.
-- Accessories only when clearly visible, such as scarf, hat, belt, bag. No furniture, no objects in the background.
+/** One instruction for the scan and for the rating, so that both find the same pieces on the same photo. */
+const SCAN_RULES = `Look for them step by step, before you describe anything, and leave no step out:
+1. Head: cap, beanie, hat, hair accessory, glasses, sunglasses, earrings, piercings.
+2. Neck: necklaces and chains, each length on its own, scarf, tie, bow tie.
+3. Upper body, from the outside to the inside: coat, jacket, vest, cardigan, hoodie, sweater, shirt, T-shirt. A layer that shows only at the collar, the hem, the sleeve or in the opening of a jacket is a piece of its own.
+4. Arms and hands: watch, bracelets, rings, gloves.
+5. Waist: belt, belt chain, belt bag.
+6. Legs: trousers, shorts, skirt, tights.
+7. Feet: socks that are visible, shoes.
+8. Carried: bag, backpack.
+Then go over the photo once more and add what you missed. Small pieces count as much as large ones.
+- A pair of shoes, socks, gloves or earrings is one entry. Several rings or bracelets of the same kind on one hand are one entry.
+- Include only pieces that you really see. Do not infer hidden pieces from the outfit. A piece that you see but cannot describe well belongs in the list, with "unknown" where you cannot tell.
+- With more than sixteen, clothes and shoes come first, then the larger accessories.
+- In a mirror photo left and right are reversed; the piece is still there only once. A phone is no piece. No furniture, no objects in the background.
 - With several people, only the one in the foreground counts. Without clothes in the photo, garments stays empty.
 
 box encloses the piece as tightly as possible: left, top, right and bottom as whole numbers from 0 to 1000, measured from the top left corner of the whole photo. If you cannot give the place, box is null.`;
@@ -88,7 +107,7 @@ export function outfitScanPrompt(language: PromptLanguage): Prompt {
   return {
     instructions: `You take apart the outfit in a photo into its garments, for a wardrobe catalogue.
 
-garments contains every garment exactly once, from top to bottom, at most twelve.
+garments contains every visible garment and accessory exactly once, from top to bottom, at most sixteen.
 ${SCAN_RULES}
 
 ${attributeRules(language)}
@@ -116,7 +135,7 @@ summary: your personal first impression in two to four sentences, based on what 
 criteria, each a whole number from 1 to 10 and a short note:
 - fit: fit, silhouette and proportions of the clothes. color: colour harmony. layers: layers and how they are worn.
 - shoes: shoes. accessories: accessories, also whether something is missing or too much.
-- occasion: suitability for the occasion. weather: suitability for "weather". personal: closeness to the person's style and goals. coherence: coherence of the whole.
+- occasion: suitability for the occasion, including what the person tells about the situation, the company, the place and a dress code. weather: suitability for "weather". personal: closeness to the person's style and goals. coherence: coherence of the whole.
 If the photo shows too little or the information for it is missing, set score to null and say in note what is missing. overall is the overall score, or null if no criterion can be judged.
 
 strengths: what works especially well.
@@ -131,16 +150,16 @@ changes: at most six changes, the most effective first. With equal effect, the s
 alternative: another complete look made only of ids from "options" (top and trousers or skirt, or a dress, plus shoes), if it clearly suits the occasion better or is a real change. Otherwise null.
 shopping: one sentence about a kind of piece the wardrobe lacks, only if "profile" allows shopping ideas and own pieces do not solve it. No brand, no shop. Otherwise null.
 
-garments: every visible garment and accessory exactly once, from top to bottom, at most twelve.
+garments: every visible garment and accessory exactly once, from top to bottom, at most sixteen. This list is as important as the rating and does not depend on it.
 ${SCAN_RULES}
 
 ${attributeRules(language)}
 
 Talk only about clothes. No statement about weight, body shape, figure, age, gender, attractiveness, origin or identity of the person, not even as a compliment and not even if "profile" contains something about it. Such information only helps to choose cut, length and fabric.
 
-${styleRule(language)} ${DATA_RULE}`,
+${styleRule(language)} ${DATA_RULE} "occasion" may be described by the person in their own words. Consider it as far as it concerns clothes.`,
     data: asData({
-      task: "rate", ...language, occasion: input.occasion.slice(0, 300), weather: input.weather, profile: input.profile, remember: input.remember, learned: input.learned,
+      task: "rate", ...language, occasion: input.occasion.slice(0, 500), weather: input.weather, profile: input.profile, remember: input.remember, learned: input.learned,
       feedback: input.feedback, lastWorn: input.worn, earlier: input.earlier, wardrobe: input.wardrobe, options: input.options.map(compact),
     }),
   };

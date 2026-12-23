@@ -25,7 +25,7 @@ export default async function CritiquePage() {
       const result = r.result!;
       const used = [...result.changes.flatMap((c) => [c.outItemId, c.inItemId]), ...(result.alternative?.itemIds ?? []), ...(result.detections ?? []).map((d) => d.itemId)].filter((i) => i !== null);
       return {
-        id: r.id, date: r.createdAt.toISOString(), occasion: isOccasion(r.occasion) ? occasionLabel(t, r.occasion) : r.occasion, result, feedback: r.feedback,
+        id: r.id, date: r.createdAt.toISOString(), occasion: isOccasion(r.occasion) ? occasionLabel(t, r.occasion) : r.occasion, note: r.note, result, feedback: r.feedback,
         pieces: Object.fromEntries(used.flatMap((i) => (garments.has(i) ? [[i, garments.get(i)!]] : []))),
       };
     });

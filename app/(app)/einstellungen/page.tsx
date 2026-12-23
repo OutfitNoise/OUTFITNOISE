@@ -36,7 +36,7 @@ export default async function SettingsPage() {
   return (
     <Localized use={["settings", "auth", "aiErrors"]}>
     <div className="page max-w-2xl space-y-14">
-      <h1 className="ornament">{t("settings.title")}</h1>
+      <header><h1 className="ornament">{t("settings.title")}</h1><p className="mt-2 max-w-prose text-secondary">{t("settings.intro")}</p></header>
       <section id="erscheinungsbild" aria-label={t("appearance.title")} className="border-t border-line">
         <ActionRow href="/einstellungen/erscheinungsbild" Icon={Palette} title={t("appearance.title")} text={t("appearance.currentTheme", { theme: THEMES[appearance.theme].name, mode: t(`appearance.mode.${appearance.mode}`) })} />
       </section>

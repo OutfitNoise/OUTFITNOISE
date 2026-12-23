@@ -46,7 +46,7 @@ describe("agreed findings from pictures", () => {
     expect(await accept(input)).toEqual({ ok: true });
     expect(await profile(a)).toMatchObject({ style: { styles: { Punk: "main", Rock: "some" } }, favoriteColors: ["oliv"] });
     expect((await as(a, (tx) => tx.select().from(memories))).map((m) => m.text)).toEqual(["Mag weite Hosen."]);
-    expect(await accept({ ...input, chosen: [{ feature: "fits", value: "Erfunden" }], notes: ["Neu"] })).toMatchObject({ ok: false });
+    expect(await accept({ ...input, chosen: [{ feature: "silhouettes", value: "Erfunden" }], notes: ["Neu"] })).toMatchObject({ ok: false });
     expect(await as(a, (tx) => tx.$count(memories))).toBe(1);
     expect((await profile(b)).style).toEqual({});
   });

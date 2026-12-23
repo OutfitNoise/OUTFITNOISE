@@ -277,6 +277,20 @@ describe("garments of another person", () => {
     expect(sent).not.toContain(itemA);
   });
 
+  it("can be rated for an occasion in the person's own words, with what else matters", async () => {
+    const { id } = await (await rate({ occasion: "", ownOccasion: "x" })).json().catch(() => ({ id: undefined }));
+    expect(id).toBeUndefined();
+    const own = form({ requestKey: randomUUID(), ownOccasion: "  Metalcore-\nKonzert ", note: "mit Freunden, danach Bar", keepPhoto: "false", photo: picture });
+    const response = await call(route("ratings/route.ts", "POST"), `${BASE}/api/ratings`, { method: "POST", cookie: a.cookie, body: own });
+    expect(response.status).toBe(200);
+    const row = await asAdmin(async (c) => (await c.query("SELECT occasion, note FROM app.outfit_ratings WHERE id = $1", [""+(await response.json()).id])).rows[0]);
+    expect(row).toEqual({ occasion: "Metalcore- Konzert", note: "mit Freunden, danach Bar" });
+    const sent = JSON.stringify(mock.requests.map((r) => r.body));
+    expect(sent).toContain("Metalcore- Konzert");
+    expect(sent).toContain("danach Bar");
+    expect((await rate({ occasion: "casual", note: "x".repeat(301) })).status).toBe(400);
+  });
+
   it("keep their rating to themselves", async () => {
     const { id } = await (await rate()).json();
     const state = () => asAdmin(async (c) => (await c.query("SELECT result FROM app.outfit_ratings WHERE id = $1", [id])).rows[0].result);

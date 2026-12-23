@@ -1,10 +1,10 @@
 "use client";
 import { AudioLines, CalendarPlus, Layers, Link2, ScanLine, Search } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, type MouseEvent } from "react";
 import { ActionRow } from "@/components/action-row";
 import { Sheet } from "@/components/ui";
+import { setAddress, useQuery } from "@/components/use-query";
 import { Upload } from "@/components/wardrobe/upload";
 import { useT } from "@/i18n/client";
 
@@ -22,16 +22,16 @@ export function openAddSheet(event: MouseEvent<HTMLElement>) {
   // From the event, not document.activeElement: Safari does not focus a button that is clicked.
   opener = { element: event.currentTarget, path: window.location.pathname };
   pushed = true;
-  window.history.pushState(null, "", here("1"));
+  setAddress("push", here("1"));
 }
 function close() {
-  if (pushed) window.history.back(); else window.history.replaceState(null, "", here(null));
+  if (pushed) window.history.back(); else setAddress("replace", here(null));
   pushed = false;
 }
 
 export function AddSheet({ canRead, canSearch }: { /** An AI provider that understands pictures is set up. */ canRead: boolean; /** It can search the web, and the person wants that. */ canSearch: boolean }) {
   const t = useT();
-  const open = useSearchParams().get("neu") === "1";
+  const open = useQuery().get("neu") === "1";
   useEffect(() => {
     if (open) return;
     pushed = false;

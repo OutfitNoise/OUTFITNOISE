@@ -74,7 +74,7 @@ Welche Funktionen gehen, hängt vom Modell ab. Beim Anbieter können Kosten ents
 
 ## Eigener API-Key
 
-Jede Person trägt unter Einstellungen → KI-Anbieter ihren eigenen Anbieter, Key und ihre Modelle ein. Der Key wird verschlüsselt und an Person **und** Adresse gebunden. Eine neue Adresse verwirft ihn. Der Browser bekommt den Key nie zurück, nur die letzten vier Zeichen.
+Jede Person trägt unter Einstellungen → KI-Anbieter ihren eigenen Anbieter, Key und ihre Modelle ein. **Modelle laden** holt die Liste des Anbieters, und du wählst die Modelle aus einer Liste oder trägst einen anderen Namen ein. Der Key wird verschlüsselt und an Person **und** Adresse gebunden. Eine neue Adresse verwirft ihn. Der Browser bekommt den Key nie zurück, nur die letzten vier Zeichen.
 
 Für einen KI-Server im eigenen Netz gibt der Betreiber die Adresse mit `AI_ALLOWED_PRIVATE_HOSTS=host:port` frei. Sonst sind nur öffentliche HTTPS-Adressen möglich. Der Betreiber kann auch allen einen Anbieter anbieten (`DEFAULT_AI_*`). Jede Person schaltet ihn selbst ein und sieht, wohin ihre Daten gehen.
 
@@ -86,7 +86,7 @@ Einstellungen → Einladungen → Sprache der Einladung wählen → **Link erste
 
 ## Persönliches Stilprofil
 
-Nach dem ersten Anmelden fragt eine kurze Einrichtung nach der Sprache, dem Design und dem eigenen KI-Anbieter (freiwillig). Danach fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Alles ist freiwillig, **Später** merkt sich die Stelle. Das Ergebnis steht unter **Einstellungen → Style DNA**, jede Angabe lässt sich ändern.
+Nach dem ersten Anmelden fragt eine kurze Einrichtung nach der Sprache, dem Design und dem eigenen KI-Anbieter (freiwillig). Danach fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Jeder Schritt sagt, was er verändert, und jede Frage, ob eine oder mehrere Antworten zählen. Die Passform oben und unten sind getrennte Fragen. Alles ist freiwillig, **Später** merkt sich die Stelle. Das Ergebnis steht unter **Einstellungen → Style DNA**, jede Angabe lässt sich ändern.
 
 - **Ohne KI-Anbieter**, oder wenn seine Outfits ausgeschaltet sind, wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und dein Weg zur Arbeit auf die Vorschläge.
 - **An den KI-Anbieter** geht das Profil nur für Bewertungen, Gespräche und die Outfits für heute und morgen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
@@ -99,12 +99,13 @@ Die Fragen stehen an einer Stelle, `lib/domain/style-questions.ts`.
 
 - **Neu → Foto:** Für ein Teil reichen ein Foto und die Kategorie.
 - **Neu → Alle Teile aus einem Outfit-Foto:** Vor deinem Speichern wird nichts abgelegt, danach nur der Ausschnitt mit dem Teil.
+- **Vor dem Speichern und danach** kannst du alles ändern, was die KI gelesen hat: Name, Kategorie, Art, Marke, Größe, Passform, Material, Muster, Stichworte und Notizen. Die Grundfarbe des Stoffs, weitere Stofffarben und die Farben im Aufdruck sind getrennt, jeweils mit Liste und freier Farbwahl. Deine Notizen bleiben in der App und gehen nie an die KI. Bei einem einzelnen Foto öffnet **Erst Angaben machen** dieselben Felder vor dem Hochladen.
 - **Hintergrund entfernen:** Einen einfarbigen Hintergrund, etwa auf Shopbildern, entfernt der Server selbst, ohne KI und ohne Kosten. Bei anderen Fotos kann ein Bildmodell deines Anbieters helfen. Dafür trägst du ein „Modell zum Freistellen“ ein, das transparente Bilder erzeugt. Ein solches Bild kostet deutlich mehr als eine Analyse und kann zwei Minuten dauern. Möglich sind 15 pro Stunde und 40 pro Tag.
 - Du siehst vorher und nachher nebeneinander, gespeichert wird erst mit deinem Ja. Eine KI kann Einzelheiten verändern, deshalb sind solche Bilder gekennzeichnet. Dein Foto bleibt: **Originalfoto zeigen** holt es zurück.
 
 ## Outfits bewerten
 
-Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, letzten Looks und einer Auswahl freier Teile an deinen Anbieter. Zurück kommen Ersteindruck, Noten, die wirksamsten Änderungen und die Teile auf dem Foto.
+Du wählst einen Anlass oder beschreibst einen eigenen, zum Beispiel „Metalcore-Konzert“, und kannst ergänzen, was sonst wichtig ist, etwa Leute, Ort oder Dresscode. Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, letzten Looks und einer Auswahl freier Teile an deinen Anbieter. Zurück kommen Ersteindruck, Noten, die wirksamsten Änderungen und die Teile auf dem Foto.
 
 Der **Wardrobe Check** vergleicht diese Teile mit dem Closet, nach Farbe, Art, Muster, Marke und Schnitt. Automatisch zugeordnet wird ein Teil erst, wenn du es einmal bestätigt hast und kein ähnliches daneben liegt. Sonst fragt OUTFITNOISE. Nichts landet ohne dein Speichern im Closet.
 
@@ -132,7 +133,7 @@ Was deinen Server verlassen kann:
 | Empfänger | Was | Wann |
 | --- | --- | --- |
 | Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | Nur mit gewähltem Ort |
-| Dein KI-Anbieter | Foto eines Teils (auch zum Freistellen, wenn du es verlangst), Outfit-Foto, Bewertungsfoto, Bogen mit Inspirationsbildern, Beschreibung freier Teile, Anlass, Notiz und Wetter, Stilprofil, Memory, Feedback und zuletzt getragene Looks, Chatnachrichten, Suchworte und Region der Online-Suche, deine Sprache. Nie Name, E-Mail-Adresse oder Ort | Nur wenn du ihn einrichtest |
+| Dein KI-Anbieter | Foto eines Teils (auch zum Freistellen, wenn du es verlangst), Outfit-Foto, Bewertungsfoto mit deinen Worten zum Anlass, Bogen mit Inspirationsbildern, Beschreibung freier Teile, Anlass, Notiz und Wetter, Stilprofil, Memory, Feedback und zuletzt getragene Looks, Chatnachrichten, Suchworte und Region der Online-Suche, deine Sprache. Nie Name, E-Mail-Adresse oder Ort | Nur wenn du ihn einrichtest |
 | Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst oder die eine Online-Suche gefunden hat. Der Shop sieht die Adresse deines Servers, nicht dich | Nur wenn du die Seite lesen lässt oder online suchst |
 | Dein Mailserver | Adresse und Link | Nur mit SMTP |
 
@@ -278,6 +279,8 @@ Mit einem falschen Fotoschlüssel läuft die App, zeigt aber keine Bilder. Sie e
 1. Sichern.
 2. `GARDEROBE_IMAGE` auf die neue Version setzen und neu deployen. `migrate` läuft vor der App, jede Migration in einer eigenen Transaktion. Scheitert eine, beendet sich der Job mit Fehler und die Datenbank bleibt auf dem letzten guten Stand.
 3. Zurück: alte Version eintragen und neu deployen. Hat die neue Version die Datenbank geändert, stelle zusätzlich das Backup aus Schritt 1 wieder her.
+
+**Von 0.4.0 oder älter:** Die Migration `0015_real_world_details` teilt die Antwort zur Passform in oben und unten und macht aus einigen Antworten des Stilprofils Listen. Nichts geht verloren. Für den Weg zurück zu 0.4.0 brauchst du die Sicherung.
 
 **Von 0.2.1 oder älter:** Die Migration `0011_languages` ändert gespeicherte Wörter wie Farben und Materialien von Deutsch in sprachunabhängige Werte. Bestehende Konten bleiben auf Deutsch. Für den Weg zurück zu 0.2.1 brauchst du das Backup.
 

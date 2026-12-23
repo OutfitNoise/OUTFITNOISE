@@ -1,5 +1,6 @@
 "use client";
 import { Camera, Check, Images } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, buttonStyle, Choice, Message, Select } from "@/components/ui";
@@ -7,8 +8,9 @@ import { useT } from "@/i18n/client";
 import { say, saidOf, Told, type Said } from "@/i18n/said";
 import { CATEGORIES, categoryLabel } from "@/lib/domain/labels";
 import type { Crop, ItemCategory } from "@/lib/domain/types";
+import { ItemFields, NO_VALUES, toEdit, type ItemValues } from "./item-fields";
 
-type Row = { key: string; file: File; url: string; category: ItemCategory | null; state: "choose" | "sending" | "done" | "failed"; error?: Said };
+type Row = { key: string; file: File; url: string; category: ItemCategory | null; state: "choose" | "sending" | "done" | "failed"; error?: Said; /** Typed before saving. */ details?: ItemValues; itemId?: string };
 const MAX_EDGE = 1600;
 
 /** Upright, at most 1600 px, only the chosen part and without metadata, before anything leaves the device. */
@@ -30,14 +32,17 @@ export async function shrinkPhoto(file: Blob, part: Crop = { x: 0, y: 0, width: 
   return blob;
 }
 
-async function send(row: Row, category: ItemCategory): Promise<void> {
+async function send(row: Row, category: ItemCategory): Promise<string> {
   const body = new FormData();
   body.set("uploadKey", row.key);
   body.set("category", category);
   body.set("photo", await shrinkPhoto(row.file), "photo");
+  if (row.details) body.set("found", JSON.stringify(toEdit(row.details)));
   const response = await fetch("/api/items", { method: "POST", body }).catch(() => null);
   if (!response) throw new Told({ key: "wardrobe.photo.offline" });
-  if (!response.ok) throw new Told(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? { key: "wardrobe.photo.notSaved" });
+  const answer = (await response.json().catch(() => null)) as { itemId?: string; error?: string } | null;
+  if (!response.ok || !answer?.itemId) throw new Told(answer?.error ?? { key: "wardrobe.photo.notSaved" });
+  return answer.itemId;
 }
 
 export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: string }) {
@@ -52,8 +57,8 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
   async function start(row: Row, category: ItemCategory) {
     patch(row.key, { category, state: "sending", error: undefined });
     try {
-      await send(row, category);
-      patch(row.key, { state: "done" });
+      const itemId = await send(row, category);
+      patch(row.key, { state: "done", itemId });
       router.refresh();
     } catch (error) {
       patch(row.key, { state: "failed", error: saidOf(error, { key: "wardrobe.photo.notSaved" }) });
@@ -88,7 +93,19 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
       {rows.length === 1 && open.length === 1 ? (
         <div className="space-y-4">
           <img src={open[0].url} alt={t("wardrobe.photo.yours")} className="mx-auto max-h-72" />
-          <Choice legend={t("wardrobe.photo.what")} options={categories} value={null} onChange={(c) => void start(open[0], c)} />
+          {open[0].details ? (
+            <>
+              <ItemFields values={open[0].details} set={(change) => patch(open[0].key, { details: { ...open[0].details!, ...change } })} />
+              <p className="text-small text-muted">{t("wardrobe.photo.detailsText")}</p>
+              <Button look="primary" size="tall" className="w-full" disabled={!open[0].details.category} onClick={() => void start(open[0], open[0].details!.category as ItemCategory)}>{t("common.save")}</Button>
+            </>
+          ) : (
+            <>
+              <Choice legend={t("wardrobe.photo.what")} options={categories} value={null} onChange={(c) => void start(open[0], c)} />
+              <p className="text-small text-muted">{t("wardrobe.photo.whatText")}</p>
+              <Button className="w-full" onClick={() => patch(open[0].key, { details: NO_VALUES })}>{t("wardrobe.photo.details")}</Button>
+            </>
+          )}
         </div>
       ) : (
         <>
@@ -111,6 +128,7 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
                   )}
                   {r.state === "sending" && <p className="text-muted">{t("wardrobe.photo.saving")}</p>}
                   {r.state === "done" && <p className="flex items-center gap-2 text-ok"><Check aria-hidden className="size-5" />{t("wardrobe.photo.saved", { category: categoryLabel(t, r.category!) })}</p>}
+                  {r.itemId && <Link replace href={`/schrank?teil=${r.itemId}`} className="inline-flex min-h-11 items-center text-small link">{t("wardrobe.photo.view")}</Link>}
                   {r.state === "failed" && <Message tone="error">{say(t, r.error ?? "")}</Message>}
                 </div>
                 {r.state === "failed" && <Button size="small" onClick={() => void start(r, r.category!)}>{t("wardrobe.photo.again")}</Button>}

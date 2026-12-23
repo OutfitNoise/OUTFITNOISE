@@ -8,7 +8,7 @@ import { canonical } from "@/lib/domain/vocabulary";
 
 /** The questions of the style profile that a picture can answer, and the mark an agreed answer gets. Lists have no marks. */
 const FEATURES: Record<string, Record<Kind, string> | null> = {
-  styles: { worn: "often", liked: "some" }, colors: { worn: "often", liked: "like" }, patterns: { worn: "like", liked: "like" }, fits: { worn: "like", liked: "like" },
+  styles: { worn: "often", liked: "some" }, colors: { worn: "often", liked: "like" }, patterns: { worn: "like", liked: "like" }, fitsTop: { worn: "like", liked: "like" }, fitsBottom: { worn: "like", liked: "like" },
   garments: { worn: "like", liked: "like" }, accessories: { worn: "like", liked: "like" }, metals: null, silhouettes: null,
 };
 type Listed = Extract<Question, { kind: "marks" | "many" }>;

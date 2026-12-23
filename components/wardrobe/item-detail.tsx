@@ -21,6 +21,7 @@ import { ItemForm } from "./item-form";
 import { LinkImport } from "./link-import";
 import { ProductSearch } from "./product-search";
 
+const COLOR_PARTS = ["color", "secondaryColors", "printColors"] as const;
 const PLACES = ["available", "laundry", "lent"] as const satisfies Availability[];
 
 export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: { canSearch: boolean; /** A picture model may remove backgrounds. */ canEdit: boolean; item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
@@ -55,8 +56,8 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
   const active = item.analysisStatus === "queued" || item.analysisStatus === "running";
   const estimated = Object.values(item.provenance).some((c) => c !== "confirmed");
   const facts = ([
-    ["type", item.subcategory ?? categoryLabel(t, item.category)], ["color", item.colorName && wordFor(t, "colors", item.colorName)], ["material", item.material && wordFor(t, "materials", item.material)],
-    ["pattern", item.pattern && wordFor(t, "patterns", item.pattern)], ["lettering", item.lettering], ["size", item.size],
+    ["type", item.subcategory ?? categoryLabel(t, item.category)], ["fit", item.fit], ["material", item.material && wordFor(t, "materials", item.material)],
+    ["pattern", item.pattern && wordFor(t, "patterns", item.pattern)], ["lettering", item.lettering], ["size", item.size], ["style", item.styleTags.join(", ")],
     ["seasons", item.seasons.map((s) => wordFor(t, "seasons", s)).join(", ")], ["rain", item.waterproof === null ? null : t(item.waterproof ? "wardrobe.detail.waterproof" : "wardrobe.detail.notWaterproof")],
     ["shopColor", item.product?.color], ["sku", item.product?.sku],
     ["shopPrice", item.product?.priceCents ? t("wardrobe.detail.priceOn", { price: format.price(item.product.priceCents), date: format.day(item.product.readAt) }) : null],
@@ -64,7 +65,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
   const cost = item.priceCents === null ? null : item.wearCount === 0 ? t("wardrobe.detail.noCost") : t("wardrobe.detail.cost", { price: format.price(item.priceCents / item.wearCount) });
   return (
     <article className="mx-auto max-w-xl px-4 pb-32 lg:pb-10">
-      <header className="sticky top-0 z-10 -mx-4 flex items-center gap-1 border-b border-line bg-background px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-10 -mx-4 flex items-center gap-1 border-b border-line bg-background px-2 pb-1 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <IconButton label={t("wardrobe.detail.back")} onClick={onClose} autoFocus><ArrowLeft aria-hidden className="size-6" /></IconButton>
         <h2 id="teil-titel" className="min-w-0 truncate text-sub">{label}</h2>
       </header>
@@ -79,7 +80,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
           </div>
         )}
         {item.aiCutout && <p className="text-small text-muted">{t("wardrobe.detail.aiCutout")}</p>}
-        {(item.brand || item.detail) && <div>{item.brand && <p className="meta text-muted">{item.brand}</p>}{item.detail && <p>{item.detail}</p>}</div>}
+        {(item.brand || item.detail || item.notes) && <div>{item.brand && <p className="meta text-muted">{item.brand}</p>}{item.detail && <p>{item.detail}</p>}{item.notes && <p className="whitespace-pre-wrap text-secondary">{item.notes}</p>}</div>}
 
         {item.shopUrl && <a href={item.shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 link">{t("wardrobe.detail.inShop", { host: new URL(item.shopUrl).hostname.replace(/^www\./, "") })}<ExternalLink aria-hidden className="size-4" /></a>}
 
@@ -94,11 +95,12 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
           <div className="flex flex-wrap gap-3">
             <Button look="primary" onClick={() => start(async () => { try { await changePlanAction("today", { pinnedItemId: item.id }); router.push("/"); } catch { setNote({ tone: "error", text: t("wardrobe.detail.notDone") }); } })} busy={busy}>{t("wardrobe.detail.wearToday")}</Button>
             <Link href={`/outfits/neu?teile=${item.id}`} className={buttonStyle()}>{t("wardrobe.detail.build")}</Link>
-            {item.analysisStatus === "failed" && !item.colorName && <Button onClick={() => setMode("edit")}>{t("wardrobe.detail.pickColor")}</Button>}
             {hasAi && !active && <Button onClick={() => attempt(() => analyzeItemAction(item.id))}>{t(item.analysisStatus === "none" ? "wardrobe.detail.analyze" : "wardrobe.detail.analyzeAgain")}</Button>}
             {estimated && !active && <Button onClick={() => attempt(() => confirmItemAction(item.id), t("wardrobe.detail.confirmed"))}>{t("wardrobe.detail.confirm")}</Button>}
+            <Button onClick={() => { setNote(null); setMode("edit"); }}>{t("wardrobe.detail.edit")}</Button>
           </div>
         )}
+        {mode === "view" && estimated && !active && <p className="text-small text-muted">{t("wardrobe.detail.confirmText")}</p>}
         <div aria-live="polite">{note && <Message tone={note.tone}>{note.text}</Message>}</div>
 
         {mode === "edit" ? <ItemForm item={item} onSaved={() => { setMode("view"); setNote({ tone: "ok", text: t("common.saved") }); router.refresh(); }} /> : mode === "shop" ? (
@@ -114,9 +116,18 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
         ) : mode === "cutout" ? null : (
           <>
             <dl className="border-t border-line">
+              {COLOR_PARTS.map((part) => {
+                const list = part === "color" ? (item.colorName ? [{ name: item.colorName, hex: item.colorHex ?? "" }] : []) : item[part];
+                return list.length > 0 && (
+                  <div key={part} className="flex justify-between gap-4 border-b border-line py-2.5">
+                    <dt className="meta pt-0.5 text-muted">{t(`wardrobe.colors.${part}`)}</dt>
+                    <dd className="text-right text-small">{list.map((c) => <span key={c.name} className="ml-2 inline-flex items-center gap-1.5"><span aria-hidden className="size-4 rounded-[min(var(--radius-badge),0.375rem)] bg-tile ring-1 ring-inset ring-control" style={c.hex ? { background: c.hex } : undefined} />{wordFor(t, "colors", c.name)}</span>)}</dd>
+                  </div>
+                );
+              })}
               {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{t(`wardrobe.detail.facts.${name}`)}</dt><dd className="text-right text-small">{value}</dd></div>)}
             </dl>
-            <Choice<Availability> legend={t("wardrobe.detail.place")} options={PLACES.map((p) => ({ value: p, label: t(`wardrobe.places.${p}`) }))} value={availability} onChange={(v) => { setLocal(v); attempt(() => setAvailabilityAction(item.id, v)); }} />
+            <Choice<Availability> legend={t("wardrobe.detail.place")} options={PLACES.map((p) => ({ value: p, label: t(`wardrobe.places.${p}`) }))} value={availability} onChange={(v) => { setLocal(v); attempt(() => setAvailabilityAction(item.id, v)); }} hint={t("wardrobe.detail.placeText")} />
             <section>
               <h3>{t("wardrobe.detail.worn")}</h3>
               {history === null ? <p className="text-muted">{t("wardrobe.detail.loading")}</p> : history.length === 0 ? <p className="text-muted">{t("wardrobe.detail.noEntry")}</p> : (
@@ -125,7 +136,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
               {cost && <p className="text-small text-muted">{cost}</p>}
             </section>
             <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-              <Button onClick={() => setMode("edit")}>{t("wardrobe.detail.edit")}</Button>
+              <p className="w-full text-small text-muted">{t("wardrobe.detail.toolsText")}</p>
               <Button onClick={() => { setNote(null); setChosen(undefined); setMode("shop"); }}>{t("wardrobe.detail.fromShop")}</Button>
               {canSearch && <Button onClick={() => { setNote(null); setMode("search"); }}>{t("wardrobe.detail.search")}</Button>}
               {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => setMode("crop")}>{t("wardrobe.detail.crop")}</Button>}

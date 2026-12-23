@@ -15,6 +15,19 @@ export function hexToLch(hex: string): Lch {
   return { l: okL, c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 };
 }
 
+/** Distance in OKLab. Photos of one garment in different light stay well below the distance of neighbouring colours. */
+export function colorGap(a: string, b: string): number {
+  const [p, q] = [a, b].map((value) => {
+    const { l, c, h } = hexToLch(value);
+    const angle = (h * Math.PI) / 180;
+    return [l, c * Math.cos(angle), c * Math.sin(angle)];
+  });
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+/** The name in the list whose shade comes closest. */
+export const nearestColor = (hex: string, list: readonly (readonly [name: string, hex: string])[]): string =>
+  list.reduce((best, entry) => (colorGap(hex, entry[1]) < colorGap(hex, best[1]) ? entry : best))[0];
+
 export const isNeutral = (color: Lch) => color.c < 0.045 || (color.l < 0.36 && color.c < 0.08);
 export const hueDistance = (a: Lch, b: Lch) => {
   const d = Math.abs(a.h - b.h) % 360;

@@ -36,6 +36,8 @@ export const MOCK_ANALYSIS = {
   subcategory: known("Strickpullover"),
   color: known({ name: "Dunkelgrün", hex: "#1F4D3A" }),
   secondaryColors: known([]),
+  printColors: known([]),
+  fit: known("Regular", "estimated"),
   pattern: known("uni"),
   material: known("Wolle"),
   warmth: known(4, "estimated"),
@@ -120,8 +122,8 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
   }
   if (data.task === "inspiration") return JSON.stringify({
     findings: [
-      { feature: "fits", value: "oversized", pictures: 99 }, { feature: "colors", value: "Schwarz", pictures: 2 }, { feature: "styles", value: "Punk", pictures: 1 },
-      { feature: "fits", value: "Erfunden", pictures: 1 }, { feature: "weight", value: "80 kg", pictures: 1 },
+      { feature: "fitsTop", value: "oversized", pictures: 99 }, { feature: "colors", value: "Schwarz", pictures: 2 }, { feature: "styles", value: "Punk", pictures: 1 },
+      { feature: "silhouettes", value: "Erfunden", pictures: 1 }, { feature: "weight", value: "80 kg", pictures: 1 },
     ],
     notes: ["Mag weite Hosen zu kurzen Jacken."],
   });

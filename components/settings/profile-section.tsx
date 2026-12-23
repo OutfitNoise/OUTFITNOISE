@@ -50,8 +50,8 @@ export function ProfileSection({ profile }: { profile: Profile }) {
         ))}
         <p className="mt-1 text-small text-muted">{t("settings.profile.placePrivacy")}</p>
       </div>
-      <Choice legend={t("settings.profile.commute")} options={COMMUTE.map((value) => ({ value, label: t(`settings.profile.commutes.${value}`) }))} value={draft.commute} onChange={(commute) => set({ commute })} />
-      <Field label={t("settings.profile.occasion")}><Select value={draft.defaultOccasion} onChange={(e) => set({ defaultOccasion: e.target.value })}>{OCCASION_IDS.map((id) => <option key={id} value={id}>{occasionLabel(t, id)}</option>)}</Select></Field>
+      <Choice legend={t("settings.profile.commute")} hint={t("settings.profile.commuteHint")} options={COMMUTE.map((value) => ({ value, label: t(`settings.profile.commutes.${value}`) }))} value={draft.commute} onChange={(commute) => set({ commute })} />
+      <Field label={t("settings.profile.occasion")} hint={t("settings.profile.occasionHint")}><Select value={draft.defaultOccasion} onChange={(e) => set({ defaultOccasion: e.target.value })}>{OCCASION_IDS.map((id) => <option key={id} value={id}>{occasionLabel(t, id)}</option>)}</Select></Field>
 
       <h2 id="stil" className="pt-6">{t("settings.profile.style")}</h2>
       <div className="border-t border-line">

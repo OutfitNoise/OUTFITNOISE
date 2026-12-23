@@ -1,4 +1,5 @@
 import "server-only";
+import { isDeepStrictEqual } from "node:util";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { enqueueAnalysis, type EnqueueResult } from "@/lib/ai/analysis-worker";
@@ -8,7 +9,7 @@ import { items, learnedPreferences, media } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { COLORS } from "@/lib/domain/labels";
 import { shopUrl } from "@/lib/domain/shop-url";
-import { ATTRIBUTES, ITEM_CATEGORIES, SEASONS, type Attribute, type Provenance } from "@/lib/domain/types";
+import { ATTRIBUTES, ITEM_CATEGORIES, knownFit, MAX_COLORS, SEASONS, type Attribute, type Provenance } from "@/lib/domain/types";
 import { canonical } from "@/lib/domain/vocabulary";
 import type { VocabularyKind } from "@/lib/domain/words";
 import { processPhoto } from "@/lib/media/process";
@@ -27,6 +28,7 @@ const shopLink = z.string().trim().max(2000).nullable().transform((typed, contex
   if (!url) context.addIssue({ code: "custom", message: "shop_url" });
   return url;
 });
+const colors = z.array(z.object({ name: z.string().trim().min(1).max(40).transform((word) => canonical("colors", word)), hex })).max(MAX_COLORS);
 const tags = z.array(z.string().trim().min(1).max(30)).max(12);
 
 export const itemEditSchema = z.object({
@@ -36,8 +38,11 @@ export const itemEditSchema = z.object({
   subcategory: optionalText(60),
   colorName: term("colors", 40),
   colorHex: hex.nullable(),
+  secondaryColors: colors,
+  printColors: colors,
   pattern: term("patterns", 40),
   material: term("materials", 60),
+  fit: optionalText(40).transform((word) => word && knownFit(word)),
   warmth: scale,
   formality: scale,
   waterproof: z.boolean().nullable(),
@@ -46,6 +51,7 @@ export const itemEditSchema = z.object({
   styleTags: tags,
   detail: optionalText(80),
   lettering: optionalText(80),
+  notes: optionalText(600),
   brand: optionalText(60),
   size: optionalText(20),
   shopUrl: shopLink,
@@ -59,37 +65,25 @@ const product = z.object({
   name: optionalText(80), sku: optionalText(60), gtin: z.string().regex(/^\d{8,14}$/).nullable(), color: optionalText(80), priceCents: price,
 }).transform((facts) => ({ ...facts, readAt: new Date().toISOString() })).nullable();
 
-/** What a person decided about a garment, next to what a model or a shop said about it. Without `analysis` the photo is still to be read. */
-export const foundItemSchema = z.object({
+/**
+ * What a person decided about a new garment, next to what a model or a shop said about it. A value that is missing here is
+ * left to the analysis, null means that the person emptied it. Without `analysis` the photo is still to be read.
+ */
+export const foundItemSchema = itemEditSchema.omit({ category: true }).partial().extend({
   analysis: itemAnalysisSchema.nullable().default(null),
-  name: z.string().trim().max(80),
-  layer: z.enum(["base", "mid"]).nullable(),
-  subcategory: optionalText(60),
-  material: term("materials", 60),
-  brand: optionalText(60),
-  size: optionalText(20).default(null),
-  shopUrl: shopLink,
   product: product.default(null),
-  priceCents: price,
 });
 export type FoundItem = z.output<typeof foundItemSchema>;
 
 function foundColumns(category: (typeof ITEM_CATEGORIES)[number], found: FoundItem): Partial<typeof items.$inferInsert> {
-  const { analysis, name, brand, size, shopUrl, product, priceCents } = found;
-  const columns = analysis ? mergeAnalysis({ category, provenance: {}, brand: null }, analysis) : {};
-  const provenance: Provenance = { ...columns.provenance };
-  const layer = category === "top" ? (found.layer ?? "base") : null;
-  for (const [attribute, value] of [["layer", layer], ["subcategory", found.subcategory], ["material", found.material]] as const) {
-    if (value === (columns[attribute] ?? null) || (attribute === "layer" && !analysis && !found.layer)) continue;
-    if (value === null) delete provenance[attribute];
-    else provenance[attribute] = "confirmed";
-  }
-  const color = columns.colorName ? {} : shopColor(product?.color);
+  const { analysis, product, layer: chosenLayer, ...decided } = found;
+  const read = analysis ? mergeAnalysis({ category, provenance: {}, brand: null }, analysis) : {};
+  const layer = category === "top" ? (chosenLayer ?? read.layer ?? "base") : null;
+  // Without an analysis or an answer the layer stays open for the analysis to find out.
+  const provenance = decidedBy({ ...read, layer: read.layer ?? null }, { ...decided, ...((analysis || chosenLayer) && { layer }) }, read.provenance ?? {});
+  const color = read.colorName || decided.colorName ? {} : shopColor(product?.color);
   if (color.colorName) provenance.color = "confirmed";
-  return {
-    ...columns, ...color, layer, subcategory: found.subcategory, material: found.material, provenance, name, brand, size, shopUrl, product, priceCents,
-    ...(analysis && { analysisStatus: "done" as const }),
-  };
+  return { ...read, ...decided, ...color, layer, provenance, product, ...(analysis && { analysisStatus: "done" as const }) };
 }
 
 /** Only a colour with a known shade is of use here. "Black/White" stays with the facts of the shop. */
@@ -137,22 +131,29 @@ export async function connectProduct(userId: string, itemId: string, facts: Shop
 }
 
 const COLUMN_ATTRIBUTE: Partial<Record<keyof ItemEdit, Attribute>> = {
-  layer: "layer", subcategory: "subcategory", colorName: "color", colorHex: "color", pattern: "pattern", material: "material",
+  layer: "layer", subcategory: "subcategory", colorName: "color", colorHex: "color", secondaryColors: "secondaryColors", printColors: "printColors",
+  pattern: "pattern", material: "material", fit: "fit",
   warmth: "warmth", formality: "formality", waterproof: "waterproof", length: "length", seasons: "seasons", styleTags: "styleTags",
   detail: "detail", lettering: "lettering",
 };
 
 /** Changed values count as confirmed by hand, emptied ones as unknown again. Untouched guesses stay guesses. */
+function decidedBy(before: Partial<Record<keyof ItemEdit, unknown>>, after: Partial<ItemEdit>, known: Provenance): Provenance {
+  const provenance = { ...known };
+  for (const [column, attribute] of Object.entries(COLUMN_ATTRIBUTE) as [keyof ItemEdit, Attribute][]) {
+    const [old, now] = [before[column], after[column]];
+    const empty = now === null || (Array.isArray(now) && now.length === 0);
+    if (now === undefined || isDeepStrictEqual(old, now) || (empty && (old === undefined || old === null))) continue;
+    if (empty) delete provenance[attribute];
+    else provenance[attribute] = "confirmed";
+  }
+  return provenance;
+}
+
 export async function updateItem(tx: Tx, itemId: string, edit: ItemEdit): Promise<boolean> {
   const [row] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
   if (!row) return false;
-  const provenance: Provenance = { ...row.provenance };
-  for (const [column, attribute] of Object.entries(COLUMN_ATTRIBUTE) as [keyof ItemEdit, Attribute][]) {
-    const [before, after] = [row[column], edit[column]];
-    if (JSON.stringify(before) === JSON.stringify(after)) continue;
-    if (after === null || (Array.isArray(after) && after.length === 0)) delete provenance[attribute];
-    else provenance[attribute] = "confirmed";
-  }
+  const provenance = decidedBy(row, edit, row.provenance);
   const layer = edit.category === "top" ? (edit.layer ?? "base") : null;
   await tx.update(items).set({ ...edit, layer, provenance, ...(edit.shopUrl !== row.shopUrl && { product: null }), version: sql`${items.version} + 1`, updatedAt: new Date() }).where(eq(items.id, itemId));
   return true;

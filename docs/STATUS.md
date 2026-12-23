@@ -179,6 +179,20 @@ Migration `0010_cutouts`.
 | Error fixed: the check for transparency read the red channel | reached, with a test |
 | The limit applies before foreign pictures are loaded | reached (note from the security check) |
 
+## Issues from real-world testing
+
+Migration `0015_real_world_details`.
+
+| Target | Status |
+| --- | --- |
+| Other pieces open again after one was edited and saved | reached, with a test in Chromium and WebKit. Cause: after a refresh and a step back, Next.js no longer follows `history.pushState`. `components/use-query.ts` reads the address itself |
+| All details can be changed before and after saving | reached for a photo, a shop link and an outfit photo |
+| Base colour, further fabric colours and print colours apart, more patterns | reached |
+| Scan and rating find the same pieces | same instructions and same picture size (1536 px) for both, tested against a replica. Quality with a real model **not yet tested** |
+| Models from a normal list | reached |
+| Own occasion and context for a rating | reached |
+| Fit of upper and lower body apart, several answers, visible type of choice | reached. Whether people understand the texts is **not yet tested** |
+
 ## Open
 
 - `querformat.png` and `konzepte.jpg` still show the old design

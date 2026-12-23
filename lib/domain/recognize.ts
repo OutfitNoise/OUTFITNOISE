@@ -1,18 +1,18 @@
-import { hexToLch } from "@/lib/domain/color";
+import { colorGap } from "@/lib/domain/color";
 import type { ScannedGarment } from "@/lib/ai/schemas";
 import type { Garment, SecondaryColor } from "@/lib/domain/types";
 
 /** What can be compared between a photo and the wardrobe. null = nobody knows. */
 export type Facts = Pick<Garment, "category" | "subcategory" | "colorName" | "colorHex" | "pattern" | "length" | "layer"> & { secondary: string[]; brand: string | null; /** Missing in answers kept before it was read. */ lettering?: string | null };
 
-export const itemFacts = (g: Garment & { secondaryColors: SecondaryColor[]; brand: string | null; lettering: string | null }): Facts => ({
-  category: g.category, subcategory: g.subcategory, colorName: g.colorName, colorHex: g.colorHex, secondary: g.secondaryColors.map((c) => c.hex).slice(0, 4),
+export const itemFacts = (g: Garment & { secondaryColors: SecondaryColor[]; printColors: SecondaryColor[]; brand: string | null; lettering: string | null }): Facts => ({
+  category: g.category, subcategory: g.subcategory, colorName: g.colorName, colorHex: g.colorHex, secondary: [...g.secondaryColors, ...g.printColors].map((c) => c.hex),
   pattern: g.pattern, brand: g.brand, length: g.length, layer: g.layer, lettering: g.lettering,
 });
-/** null when the model could not even name the kind of garment. Ratings stored before migration 0008 have no lettering. */
+/** null when the model could not even name the kind of garment. Ratings stored by older versions lack lettering and print colours. */
 export const foundFacts = (g: ScannedGarment): Facts | null => g.category.value && {
   category: g.category.value, subcategory: g.subcategory.value, colorName: g.color.value?.name ?? null, colorHex: g.color.value?.hex ?? null,
-  secondary: (g.secondaryColors.value ?? []).map((c) => c.hex).slice(0, 4), pattern: g.pattern.value, brand: g.brand.value, length: g.length.value, layer: g.layer.value, lettering: g.lettering?.value ?? null,
+  secondary: [...(g.secondaryColors.value ?? []), ...(g.printColors?.value ?? [])].map((c) => c.hex), pattern: g.pattern.value, brand: g.brand.value, length: g.length.value, layer: g.layer.value, lettering: g.lettering?.value ?? null,
 };
 
 /** First values, to be checked against real photos. */
@@ -37,15 +37,6 @@ function sameLettering(a: string, b: string): boolean {
 }
 const partOf = (a: string, b: string) => a === b || a.endsWith(b) || b.endsWith(a);
 
-/** Distance in OKLab. Photos of one garment in different light stay well below the distance of neighbouring colours. */
-function colorGap(a: string, b: string): number {
-  const [p, q] = [a, b].map((value) => {
-    const { l, c, h } = hexToLch(value);
-    const angle = (h * Math.PI) / 180;
-    return [l, c * Math.cos(angle), c * Math.sin(angle)];
-  });
-  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-}
 const colorLikeness = (a: string, b: string) => Math.max(0, Math.min(1, 1 - (colorGap(a, b) - 0.05) / 0.15));
 
 /** 0 to 1 from comparable facts only, null when there is nothing to compare. What a model thinks of its own certainty plays no part. */

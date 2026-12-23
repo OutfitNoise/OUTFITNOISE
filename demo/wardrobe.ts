@@ -401,7 +401,7 @@ const PROVENANCE_WEIGHTS: Record<string, readonly (readonly [Certainty, number])
   soft: [["estimated", 50], ["confirmed", 30], ["recognized", 20]],
 };
 const ATTRIBUTE_GROUP: Record<Attribute, keyof typeof PROVENANCE_WEIGHTS> = {
-  subcategory: "visual", color: "visual", secondaryColors: "visual", pattern: "visual", layer: "visual", length: "visual", detail: "visual", lettering: "visual",
+  subcategory: "visual", color: "visual", secondaryColors: "visual", printColors: "visual", fit: "visual", pattern: "visual", layer: "visual", length: "visual", detail: "visual", lettering: "visual",
   material: "material", warmth: "rating", formality: "rating", waterproof: "waterproof", seasons: "soft", styleTags: "soft",
 };
 
@@ -556,7 +556,7 @@ function generate(kind: Kind, r: Rng, index: number, overrides: { colour?: Colou
   // Unknown values: null, and no provenance entry for them.
   const unknown = (p: number) => chance(r, p);
   const known = {
-    subcategory: !unknown(0.04), color: !unknown(0.02), secondaryColors: secondary.length > 0 && !unknown(0.1), pattern: !unknown(0.06),
+    subcategory: !unknown(0.04), color: !unknown(0.02), secondaryColors: secondary.length > 0 && !unknown(0.1), printColors: false, fit: false, pattern: !unknown(0.06),
     material: !unknown(0.09), warmth: !unknown(0.06), formality: !unknown(0.07), waterproof: waterproof !== null,
     length: length !== null && !unknown(0.1), seasons: !unknown(0.1), styleTags: !unknown(0.12), layer: spec.layer !== null, detail: !unknown(0.08), lettering: false,
   } satisfies Record<Attribute, boolean>;

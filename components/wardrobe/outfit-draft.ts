@@ -2,8 +2,9 @@
 import { useSyncExternalStore } from "react";
 import { Told, type Said } from "@/i18n/said";
 import type { ScannedGarment } from "@/lib/ai/schemas";
-import type { Crop, ItemCategory } from "@/lib/domain/types";
+import type { Crop } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
+import type { ItemValues } from "./item-fields";
 import type { SearchState } from "./product-search";
 import type { ShopFacts } from "./shop-product";
 
@@ -14,7 +15,7 @@ export type Piece = {
   verdict: "new" | "owned" | "skip" | "never" | null;
   /** Wardrobe check only: place in the rating, and which own garment it is. */
   index: number; ownedId: string | null; /** What the comparison of pictures said; `match` null: none of the lookalikes. */ hint?: { match: WardrobeItem | null };
-  category: ItemCategory | null; layer: "base" | "mid"; subcategory: string; brand: string; link: string; crop: Crop;
+  /** What the person changed about the garment. Everything else comes from the photo and the shop. */ edits: Partial<ItemValues>; link: string; crop: Crop;
   source: Source; shopPictures: Picture[]; /** The chosen one of them. */ shopPicture: Picture | null; ownPicture: Picture | null; shop: ShopFacts | null;
   /** Online search for this garment. It goes on while the sheet is closed. */ search: SearchState | null;
   asking: boolean; note: { tone: "error" | "ok" | "warn"; text: Said } | null;

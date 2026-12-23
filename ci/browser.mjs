@@ -7,7 +7,7 @@ import { verify } from "./artifact.mjs";
 import { isMain, IMAGES } from "./util.mjs";
 
 export const JOBS = {
-  e2e: ["phone", "critical-chromium-desktop", "critical-firefox-desktop", "critical-webkit-phone", "critical-chromium-phone-en", "language", "themes"],
+  e2e: ["phone", "critical-chromium-desktop", "critical-firefox-desktop", "critical-webkit-phone", "critical-chromium-phone-en", "language", "themes", "everyday-chromium-phone", "everyday-webkit-phone"],
   visual: ["theme-visual-phone", "theme-visual-desktop-en", "visual-phone", "visual-desktop", "visual-phone-en", "visual-desktop-en", "layout-320x568", "layout-768x1024", "layout-1024x768", "layout-320x568-en", "layout-430x932-en", "layout-768x1024-en", "layout-1440x900-en"],
   a11y: ["a11y-phone", "a11y-desktop", "a11y-phone-en", "a11y-desktop-en", "theme-a11y-phone", "theme-a11y-desktop-en"],
   performance: ["performance"],

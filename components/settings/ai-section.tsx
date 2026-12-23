@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteAiAction, listModelsAction, saveAiAction, testAiAction } from "@/app/actions/settings";
+import { SelectOrOwn } from "@/components/select-or-own";
 import { Button, Field, Input, Message, Select, Toggle } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import { countryName } from "@/i18n/format";
@@ -40,11 +41,11 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
     router.refresh();
     return true;
   }
-  const run = async (what: "save" | "models" | "test", work?: () => Promise<Note[]>) => {
+  const run = async (what: "save" | "models" | "test", work: () => Promise<Note[]>) => {
     setBusy(what);
     setNotes([]);
     // Both checks work on what is stored, so the fields are saved first. The key never comes back to the browser.
-    if (await save()) setNotes(work ? await work() : [{ tone: "ok", text: t("common.saved") }]);
+    if (await save()) setNotes(await work());
     setBusy(null);
   };
   const loadModels = async (): Promise<Note[]> => {
@@ -62,6 +63,11 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       return code === "ok" ? { tone: "ok", text: t("settings.ai.works", { part }) } : { tone: "error", text: t("settings.ai.fails", { part, reason: t(`aiErrors.${code as AiErrorCode}`) }) };
     });
   };
+  const model = (field: "visionModel" | "textModel" | "imageModel", label: string, hint: string) => (
+    <SelectOrOwn label={label} hint={hint} options={models.map((id) => ({ value: id, label: id }))} value={draft[field]} onChange={(id) => setDraft({ ...draft, [field]: id })} maxLength={200} empty={t("settings.ai.noModel")} own={t("settings.ai.otherModel")} />
+  );
+  /** The list belongs to one provider. */
+  const goTo = (next: Partial<typeof draft>) => { setModels([]); setDraft({ ...draft, ...next }); };
   return (
     <section id="ki" aria-labelledby="ki-titel" className="space-y-5">
       <div>
@@ -70,22 +76,26 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       </div>
       <Field label={t("settings.ai.provider")}>
         <Select value={preset} onChange={(e) => {
-          if (e.target.value === "offer" && offer) setDraft({ ...draft, ...offer });
-          else setDraft({ ...draft, baseUrl: e.target.value === "own" ? "" : e.target.value });
+          if (e.target.value === "offer" && offer) goTo(offer);
+          else goTo({ baseUrl: e.target.value === "own" ? "" : e.target.value });
         }}>
           {offer && <option value="offer">{t("settings.ai.offer")}</option>}
           {PRESETS.map(([name, url]) => <option key={url} value={url}>{name}</option>)}
           <option value="own">{t("settings.ai.own")}</option>
         </Select>
       </Field>
-      <Field label={t("settings.ai.baseUrl")}><Input type="url" inputMode="url" autoComplete="off" value={draft.baseUrl} placeholder="https://…/v1" onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })} /></Field>
+      <Field label={t("settings.ai.baseUrl")}><Input type="url" inputMode="url" autoComplete="off" value={draft.baseUrl} placeholder="https://…/v1" onChange={(e) => goTo({ baseUrl: e.target.value })} /></Field>
       <Field label={t("settings.ai.apiKey")} hint={keyStays ? (settings.keyLast4 ? t("settings.ai.keySetLast4", { last4: settings.keyLast4 }) : t("settings.ai.keySet")) : settings?.hasKey ? t("settings.ai.keyGoes") : t("settings.ai.keyNew")}>
         <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
       </Field>
-      <datalist id="modelle">{models.map((m) => <option key={m} value={m} />)}</datalist>
-      <Field label={t("settings.ai.visionModel")}><Input list="modelle" autoComplete="off" value={draft.visionModel} onChange={(e) => setDraft({ ...draft, visionModel: e.target.value })} /></Field>
-      <Field label={t("settings.ai.textModel")} hint={t("settings.ai.textModelHint")}><Input list="modelle" autoComplete="off" value={draft.textModel} onChange={(e) => setDraft({ ...draft, textModel: e.target.value })} /></Field>
-      {(!draft.baseUrl || searchDialect(draft.baseUrl) || draft.imageModel) && <Field label={t("settings.ai.imageModel")} hint={t("settings.ai.imageModelHint", { model: searchDialect(draft.baseUrl) === "openrouter" ? "openai/gpt-image-2.6-flare" : "gpt-image-2.6-flare" })}><Input list="modelle" autoComplete="off" value={draft.imageModel} onChange={(e) => setDraft({ ...draft, imageModel: e.target.value })} /></Field>}
+      <div className="space-y-3 border-t border-line pt-5">
+        <h3>{t("settings.ai.modelsTitle")}</h3>
+        <p className="text-small text-muted">{t(models.length ? "settings.ai.modelsPick" : "settings.ai.modelsText")}</p>
+        <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "models"} onClick={() => run("models", loadModels)}>{t(models.length ? "settings.ai.modelsAgain" : "settings.ai.models")}</Button>
+      </div>
+      {model("visionModel", t("settings.ai.visionModel"), t("settings.ai.visionModelHint"))}
+      {model("textModel", t("settings.ai.textModel"), t("settings.ai.textModelHint"))}
+      {(!draft.baseUrl || searchDialect(draft.baseUrl) || draft.imageModel) && model("imageModel", t("settings.ai.imageModel"), t("settings.ai.imageModelHint", { model: searchDialect(draft.baseUrl) === "openrouter" ? "openai/gpt-image-2.6-flare" : "gpt-image-2.6-flare" }))}
       <Toggle label={t("settings.ai.ideas")} hint={t("settings.ai.ideasHint")} checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
       <fieldset className="space-y-3 border-t border-line pt-5">
         <legend className="float-left mb-2 w-full"><h3>{t("settings.ai.search.title")}</h3></legend>
@@ -99,8 +109,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
         )}
       </fieldset>
       <div className="flex flex-wrap gap-3">
-        <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save")}>{t("common.save")}</Button>
-        <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "models"} onClick={() => run("models", loadModels)}>{t("settings.ai.models")}</Button>
+        <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save", async () => { if (!models.length) await loadModels(); return [{ tone: "ok", text: t("common.saved") }]; })}>{t("common.save")}</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>{t("settings.ai.test")}</Button>
         {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", imageModel: "", rerankEnabled: true, ...searchOf(null) }); setNotes([{ tone: "ok", text: t("settings.ai.removed") }]); router.refresh(); }}>{t("settings.ai.remove")}</Button>}
       </div>

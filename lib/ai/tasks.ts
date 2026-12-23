@@ -24,6 +24,9 @@ import type { Kind } from "@/lib/domain/inspiration-kinds";
 
 // Order in every task: settings (free), picture (free), limit (committed), provider call.
 
+/** An outfit photo is read larger than one garment, so that rings and chains can still be seen. The same for the scan and the rating. */
+const OUTFIT_EDGE = 1536;
+
 /** Upper bounds for what one prompt may contain, whatever the caller passes. */
 const MAX_GARMENTS = 80;
 /** The looks of a day are built from the wardrobe as a whole. */
@@ -41,12 +44,12 @@ export async function analyzeItemPhoto(userId: string, photo: Buffer): Promise<I
 export async function scanOutfit(userId: string, photo: Buffer): Promise<ScannedGarment[]> {
   const client = await getUserAiClient(userId);
   client.model("vision");
-  const image = await prepareImage(photo);
+  const image = await prepareImage(photo, OUTFIT_EDGE);
   await consumeAiLimit(userId, "scan");
   const { garments } = await generateStructured({
     client, kind: "vision", prompt: outfitScanPrompt(await languageOf(userId)), image, schema: outfitScanSchema,
-    // Up to twelve full descriptions in one answer.
-    timeoutMs: 100_000, maxOutputTokens: 12_000,
+    // Up to sixteen full descriptions in one answer.
+    timeoutMs: 120_000, maxOutputTokens: 16_000,
   });
   return garments;
 }
@@ -55,11 +58,11 @@ export async function scanOutfit(userId: string, photo: Buffer): Promise<Scanned
 export async function rateOutfit(userId: string, input: { image: Buffer; context: RatingContext; signal?: AbortSignal }): Promise<RatingAnswer> {
   const client = await getUserAiClient(userId);
   client.model("vision");
-  const image = await prepareImage(input.image);
+  const image = await prepareImage(input.image, OUTFIT_EDGE);
   await consumeAiLimit(userId, "rating");
   const prompt = ratingPrompt({ ...input.context, options: input.context.options.slice(0, MAX_GARMENTS) }, await languageOf(userId));
-  // The rating and up to twelve full descriptions in one answer.
-  return generateStructured({ client, kind: "vision", prompt, image, schema: ratingAnswerSchema, signal: input.signal, timeoutMs: 120_000, maxOutputTokens: 14_000 });
+  // The rating and up to sixteen full descriptions in one answer.
+  return generateStructured({ client, kind: "vision", prompt, image, schema: ratingAnswerSchema, signal: input.signal, timeoutMs: 120_000, maxOutputTokens: 16_000 });
 }
 
 export async function compareGarments(userId: string, input: { sheet: Buffer; candidates: number[]; signal?: AbortSignal }): Promise<Comparison["rows"]> {

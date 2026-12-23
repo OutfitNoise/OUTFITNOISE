@@ -1,11 +1,12 @@
 "use client";
 import { AudioLines, CalendarCheck, ChartNoAxesColumn, Layers, Plus, Settings, Shirt, type LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { openAddSheet } from "@/components/add-sheet";
 import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/components/ui";
+import { useQuery } from "@/components/use-query";
 import { useT } from "@/i18n/client";
 
 const TABS = [
@@ -25,7 +26,7 @@ function Marker({ on }: { on: boolean }) {
 export function Nav({ userName }: { userName: string }) {
   const t = useT();
   const path = usePathname();
-  const adding = useSearchParams().get("neu") === "1";
+  const adding = useQuery().get("neu") === "1";
   const current = tabOf(path);
   // Every tab keeps its place. Back and forward stay with the browser.
   const places = useRef(new Map<string, number>());

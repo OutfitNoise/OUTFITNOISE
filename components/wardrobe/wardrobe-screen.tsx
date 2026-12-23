@@ -1,11 +1,12 @@
 "use client";
 import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { openAddSheet } from "@/components/add-sheet";
 import { GarmentCard } from "@/components/garment-card";
 import { Button, Choice, cn, Input, Sheet } from "@/components/ui";
+import { setAddress, useQuery } from "@/components/use-query";
 import { useT } from "@/i18n/client";
 import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES, categoryLabel } from "@/lib/domain/labels";
@@ -45,7 +46,7 @@ const Tile = memo(function Tile({ item, selected, onOpen }: { item: WardrobeItem
 export function WardrobeScreen({ owner, items, receiver, canSearch, canEdit }: { canSearch: boolean; canEdit: boolean; owner: string; items: WardrobeItem[]; /** Host of the AI provider that looks at photos. */ receiver: string | null }) {
   const t = useT();
   const router = useRouter();
-  const params = useSearchParams();
+  const params = useQuery();
   const wide = useWide();
   const pushed = useRef(false);
   const [filters, setFilters] = useState(false);
@@ -64,14 +65,14 @@ export function WardrobeScreen({ owner, items, receiver, canSearch, canEdit }: {
     for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
     return `${window.location.pathname}${next.size ? `?${next}` : ""}`;
   }, []);
-  const filter = (change: Record<string, string>) => window.history.replaceState(null, "", href(change));
+  const filter = (change: Record<string, string>) => setAddress("replace", href(change));
   const openItem = useCallback((id: string) => {
-    if (new URLSearchParams(window.location.search).has("teil")) window.history.replaceState(null, "", href({ teil: id }));
-    else { pushed.current = true; window.history.pushState(null, "", href({ teil: id })); }
+    if (new URLSearchParams(window.location.search).has("teil")) setAddress("replace", href({ teil: id }));
+    else { pushed.current = true; setAddress("push", href({ teil: id })); }
   }, [href]);
   const close = () => {
     if (pushed.current) window.history.back();
-    else window.history.replaceState(null, "", href({ teil: "", neu: "" }));
+    else setAddress("replace", href({ teil: "", neu: "" }));
     pushed.current = false;
   };
   // Whichever way the detail closes, focus goes back to the garment it came from.

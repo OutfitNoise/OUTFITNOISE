@@ -165,6 +165,10 @@ test("undo brings back garment and daily preference; ten quick changes end with 
   await expect(photo).toHaveAttribute("src", old!);
   await a.waitForLoadState("networkidle");
   expect(sql("SELECT count(*) FROM app.daily_exclusions")).toBe("1");
+  // A reload drops a change that is still on its way. That is not what this test is about, so it waits for the last answer.
+  let open = 0;
+  const [sent, answered] = [() => { open++; }, () => { open--; }];
+  a.on("request", sent).on("requestfinished", answered).on("requestfailed", answered);
   for (let i = 0; i < 10; i++) {
     await shoes.click();
     const option = a.getByRole("dialog").getByRole("listitem").getByRole("button").first();
@@ -173,6 +177,8 @@ test("undo brings back garment and daily preference; ten quick changes end with 
   }
   const shown = await photo.getAttribute("src");
   await settled(a);
+  await expect.poll(() => open).toBeLessThanOrEqual(0);
+  a.off("request", sent).off("requestfinished", answered).off("requestfailed", answered);
   expect(await photo.getAttribute("src")).toBe(shown);
   await a.reload();
   expect(await photo.getAttribute("src")).toBe(shown);
@@ -248,6 +254,11 @@ test("the style profile resumes, finishes once and stays editable", async () => 
   await a.goto("/stil");
   await a.getByRole("link", { name: /^Hauptstil/ }).click();
   await a.getByRole("button", { name: "Grunge", exact: true }).click();
+  await a.getByRole("button", { name: "Fertig" }).click();
+  await expect(a.getByText("Deine Basis ist Punk und Grunge.", { exact: false })).toBeVisible();
+  // A second tap takes one of the main styles back.
+  await a.getByRole("link", { name: /^Hauptstile/ }).click();
+  await a.getByRole("button", { name: "Punk, Hauptstil" }).click();
   await a.getByRole("button", { name: "Fertig" }).click();
   await expect(a.getByText("Deine Basis ist Grunge.", { exact: false })).toBeVisible();
   await a.getByRole("link", { name: /^Über dich/ }).click();
@@ -382,13 +393,13 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
 
   // Closing the sheet and visiting another page keeps the result, decisions included, without a second request.
   const requests = mock.requests.length;
-  await a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel("Marke").fill("Strickwerk");
+  await a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel(/^Marke/).fill("Strickwerk");
   await a.getByRole("button", { name: "Schließen" }).click();
   await a.getByRole("link", { name: "Outfits", exact: true }).click();
   await expect(a).toHaveURL(/outfits/);
   await a.getByRole("link", { name: "Closet", exact: true }).click();
   await a.getByRole("button", { name: "Outfit-Foto: noch 3 Teile offen" }).click();
-  await expect(a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel("Marke")).toHaveValue("Strickwerk");
+  await expect(a.getByRole("group", { name: "Strickpullover, offwhite", exact: true }).getByLabel(/^Marke/)).toHaveValue("Strickwerk");
   expect(mock.requests.length).toBe(requests);
 
   // Trousers and shoes in the wardrobe could be these, so the app asks instead of adding them twice.
@@ -399,10 +410,10 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await card("Strickpullover, offwhite").getByText("Habe ich schon", { exact: true }).click();
   const trousers = a.getByRole("group", { name: "Hose, dunkelblau", exact: true });
   await trousers.getByText("Neu", { exact: true }).click();
-  await trousers.getByLabel("Art").fill("Chino");
+  await trousers.getByLabel(/^Art/).fill("Chino");
   const chino = card("Chino, dunkelblau");
   await card("Sneaker, rot").getByText("Neu", { exact: true }).click();
-  await chino.getByLabel("Marke").fill("Hosenhaus");
+  await chino.getByLabel(/^Marke/).fill("Hosenhaus");
 
   // The server itself refuses the inside of the network; the answer of a public shop is played back.
   expect(await a.evaluate(async () => (await fetch("/api/shop", { method: "POST", body: JSON.stringify({ url: "https://host.docker.internal/x" }) })).status)).toBe(502);
@@ -411,10 +422,10 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await chino.getByLabel("Link zum Shop").fill("shop.example/chino-7");
   await chino.getByRole("button", { name: "Bild und Daten vom Shop holen" }).click();
   await expect(chino.getByRole("radio", { name: "Shopbild" })).toBeChecked();
-  await expect(chino.getByLabel("Marke")).toHaveValue("Hosenhaus");
+  await expect(chino.getByLabel(/^Marke/)).toHaveValue("Hosenhaus");
   // A brand that was read from the garment is shown, not asked for.
   await card("Sneaker, rot").getByText("Angaben und Bild ändern").click();
-  await expect(card("Sneaker, rot").getByLabel("Marke")).toHaveValue("Laufgut");
+  await expect(card("Sneaker, rot").getByLabel(/^Marke/)).toHaveValue("Laufgut");
 
   const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
@@ -481,7 +492,7 @@ test("a shop link becomes a garment, warns about a second one and adds to an own
   await expect(sheet.getByRole("button", { name: "Teil speichern" })).toBeDisabled();
   closed = false;
   await sheet.getByRole("button", { name: "Noch einmal lesen" }).click();
-  await expect(sheet.getByLabel("Name")).toHaveValue("Hoodie Cursed");
+  await expect(sheet.getByLabel(/^Name/)).toHaveValue("Hoodie Cursed");
   await expect(sheet.getByLabel("Deine Größe")).toHaveValue("L");
   await expect(sheet.getByRole("radio", { name: "Shopbild 1" })).toBeChecked();
   await sheet.getByText("Oberteil", { exact: true }).click();
@@ -593,7 +604,7 @@ test("an online search offers results, compares them, and only the person choose
   await axe();
   await sheet.getByRole("button", { name: /^Das ist es: Hoodie Cursed/ }).click();
   const link = a.getByRole("dialog", { name: "Teil aus einem Shop-Link" });
-  await expect(link.getByLabel("Name")).toHaveValue("Hoodie Cursed Backprint");
+  await expect(link.getByLabel(/^Name/)).toHaveValue("Hoodie Cursed Backprint");
   expect(read).toEqual([candidates[1].url]);
   expect(sql("SELECT count(*) FROM app.items")).toBe(before);
 
@@ -915,10 +926,10 @@ test("inspiration pictures suggest preferences, and only agreed ones reach the p
   await expect(a).toHaveURL(/\/noise$/);
   await a.goBack();
   await a.getByRole("button", { name: /^Punk/ }).click();
-  expect(styleOf("fits")).not.toContain("Oversized");
+  expect(styleOf("fitsTop")).not.toContain("Oversized");
   await a.getByRole("button", { name: /Angaben? übernehmen$/ }).click();
   await expect(a.getByText(/jetzt in deinem Profil/)).toBeVisible();
-  expect(styleOf("fits")).toContain("Oversized");
+  expect(styleOf("fitsTop")).toContain("Oversized");
   expect(styleOf("styles")).not.toContain("Punk");
   expect(sql("SELECT count(*) FROM app.memories WHERE text LIKE 'Mag weite Hosen%'")).toBe("1");
 });
@@ -1093,8 +1104,11 @@ for (const scheme of ["light", "dark"] as const) {
     await a.emulateMedia({ colorScheme: scheme });
     const check = async (name: string) => {
       await settled(a);
+      // The whole page at once. Otherwise a target counts as too small when the bar at the bottom covers half of it by chance.
+      await a.setViewportSize({ width: 390, height: Math.max(844, await a.evaluate(() => document.documentElement.scrollHeight)) });
       const { violations } = await new AxeBuilder({ page: a }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+      await a.setViewportSize({ width: 390, height: 844 });
     };
     for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);

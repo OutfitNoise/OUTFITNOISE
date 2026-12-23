@@ -14,7 +14,7 @@ const body: Answers = { height: 181, weight: 80, gender: "other", sizes: [{ kind
 
 describe("what the AI provider gets", () => {
   it("holds back everything about the body until the person allows it", () => {
-    const answers = toAnswers({ ...columns, style: { ...body, fits: { Oversized: "like" } } });
+    const answers = toAnswers({ ...columns, style: { ...body, fitsTop: { Oversized: "like" } } });
     const held = JSON.stringify(forAi(t, answers));
     expect(held).toContain("Oversized");
     expect(held).not.toMatch(/181|80|Anders|43|Wollallergie|Person/);
@@ -30,17 +30,24 @@ describe("what the AI provider gets", () => {
 });
 
 describe("answers", () => {
-  it("refuse invented options, a second main style and numbers out of range", () => {
+  it("keep upper and lower body apart, also in what the AI reads", () => {
+    const answers = answersPatch.parse({ fitsTop: { Oversized: "like", Slim: "avoid" }, fitsBottom: { Straight: "like" }, dresscode: ["casual", "formal"] }) as Answers;
+    expect(forAi(t, answers)).toEqual({ "Passform oben": "Mag ich: Oversized · Meide ich: Slim", "Passform unten": "Mag ich: Straight", "Dresscode bei der Arbeit": "Leger, Förmlich" });
+    const { rows, summary } = styleDna(t, answers);
+    expect(rows.map((r) => [r.label, r.value])).toEqual([["Schnitt oben", "Oversized"], ["Schnitt unten", "Straight"]]);
+    expect(summary).toBe("Oben magst du Oversized. Unten magst du Straight. Nicht deins: Slim oben.");
+  });
+  it("refuse invented options and numbers out of range", () => {
     const ok = (patch: unknown) => answersPatch.safeParse(patch).success;
     expect(ok({ styles: { Punk: "main", Eigenes: "often" }, height: null })).toBe(true);
-    expect(ok({ styles: { Punk: "main", Rock: "main" } })).toBe(false);
+    expect(ok({ styles: { Punk: "main", Rock: "main" } })).toBe(true);
     expect(ok({ styles: { Punk: "whatever" } })).toBe(false);
-    expect(ok({ patterns: { "<b>": "like" } })).toBe(false);
+    expect(ok({ silhouettes: ["<b>"] })).toBe(false);
     expect(ok({ height: 999 })).toBe(false);
     expect(answersPatch.parse({ userId: "x" })).toEqual({});
   });
   it("store the same id for a word of any language and keep own words", () => {
-    expect(answersPatch.parse({ colors: { Schwarz: "like", "light blue": "avoid", Mint: "some" } })).toEqual({ colors: { black: "like", light_blue: "avoid", Mint: "some" } });
+    expect(answersPatch.parse({ colors: { Schwarz: "like", "light blue": "avoid", Pistazie: "some" } })).toEqual({ colors: { black: "like", light_blue: "avoid", Pistazie: "some" } });
   });
   it("survive the way into the columns and back, also settings from before the profile existed", () => {
     const { columns: changed, style } = toColumns({ styles: { Punk: "main", Business: "avoid" }, colors: { black: "like", yellow: "avoid" }, contrast: "2" });
@@ -58,6 +65,9 @@ it("the summary says nothing the person did not say", () => {
   expect(styleDna(t, toAnswers({ ...columns, style: {} }))).toEqual({ rows: [], summary: "" });
   const { rows, summary } = styleDna(t, { styles: { Punk: "main" }, colors: { yellow: "avoid" } });
   expect(rows).toEqual([{ step: "stil", label: "Hauptstil", value: "Punk" }]);
+  const two = styleDna(t, { styles: { Punk: "main", Rock: "main", Skate: "often" } });
+  expect(two.rows[0]).toEqual({ step: "stil", label: "Hauptstile", value: "Punk / Rock" });
+  expect(two.summary).toBe("Deine Basis ist Punk und Rock, dazu kommt Skate.");
   expect(summary).toBe("Deine Basis ist Punk. Nicht deins: gelb.");
 });
 

@@ -1,7 +1,7 @@
 "use client";
 import { Plus, X } from "lucide-react";
 import { useId, useState, type CSSProperties } from "react";
-import { Area, Button, Choice, cn, Field, IconButton, Input, Select, Toggle } from "@/components/ui";
+import { Area, Button, Choice, cn, Field, IconButton, Input, PickSign, Select, Toggle } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import type { T } from "@/i18n/types";
 import { COLORS } from "@/lib/domain/labels";
@@ -15,24 +15,31 @@ const HEX = new Map(COLORS);
 const stripes = (angle: number) => `repeating-linear-gradient(${angle}deg, transparent 0 4px, var(--image-foreground) 4px 6px)`;
 const PATTERN: Record<string, CSSProperties> = {
   plain: {}, striped: { backgroundImage: stripes(90) }, checked: { backgroundImage: `${stripes(0)}, ${stripes(90)}` },
+  color_block: { backgroundImage: "linear-gradient(90deg, var(--image-foreground) 50%, transparent 50%)" }, gradient: { backgroundImage: "linear-gradient(var(--image-foreground), transparent)" },
   dotted: { backgroundImage: "radial-gradient(var(--image-foreground) 25%, transparent 28%)", backgroundSize: "8px 8px" },
 };
-/** Width and length of the top, width of one leg. A drawing of cuts, not of bodies. */
-const CUT: Record<string, [top: number, length: number, leg: number]> = {
-  Slim: [12, 14, 4], Regular: [15, 14, 5.5], Straight: [15, 14, 6.5], Relaxed: [18, 15, 7], Oversized: [23, 18, 6], Baggy: [17, 14, 10], Cropped: [17, 9, 7], Tailored: [14, 15, 5],
+/** Half the width and the length of a top. Drawings of cuts, not of bodies. */
+const TOP_CUT: Record<string, [half: number, length: number]> = {
+  Slim: [6.5, 20], Regular: [8, 20], Relaxed: [9.5, 21], Oversized: [12, 24], Boxy: [11.5, 17], Cropped: [8.5, 13], Longline: [8, 28], Tailored: [7.5, 21],
 };
-function Cut({ name }: { name: string }) {
-  if (!CUT[name]) return null;
-  const [w, l, leg] = CUT[name];
-  return (
-    <svg aria-hidden viewBox="0 0 32 40" className="h-10 w-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
-      <path d={`M${16 - w / 2} 3 h${w} l3 8 h-3 v${l - 8} h${-w} v${8 - l} h-3 z`} />
-      <path d={`M${16 - leg} ${3 + l} h${leg * 2} v${34 - l} h${1 - leg} l-1 ${l - 28} l-1 ${28 - l} h${1 - leg} z`} />
-    </svg>
-  );
+/** Half the width of a leg at the thigh and at the hem, and its length. */
+const LEG_CUT: Record<string, [thigh: number, hem: number, length: number]> = {
+  Skinny: [2.5, 1.5, 32], Slim: [3, 2.25, 32], Straight: [3.5, 3.5, 32], Regular: [3.75, 3, 32], Relaxed: [4.5, 4, 32], Wide: [5, 6, 32], Baggy: [6, 5.5, 33], Tapered: [5, 2.25, 31], Flared: [3, 6, 33], Cropped: [3.75, 3.25, 23], Tailored: [3.5, 2.75, 31],
+};
+function Cut({ look, name }: { look: "fitTop" | "fitBottom"; name: string }) {
+  let path = "";
+  if (look === "fitTop" && TOP_CUT[name]) {
+    const [w, l] = TOP_CUT[name];
+    path = `M12 4 L${16 - w} 6 L${11 - w} 15 L${15 - w} 17 L${16 - w} 14 V${4 + l} H${16 + w} V14 L${17 + w} 17 L${21 + w} 15 L${16 + w} 6 L20 4 Q16 8 12 4 Z`;
+  } else if (look === "fitBottom" && LEG_CUT[name]) {
+    const [thigh, hem, l] = LEG_CUT[name];
+    const [left, right, end] = [16 - thigh - 0.5, 16 + thigh + 0.5, 4 + l];
+    path = `M10 4 H22 L${right + thigh} 14 L${right + hem} ${end} H${right - hem} L16 15 L${left + hem} ${end} H${left - hem} L${left - thigh} 14 Z`;
+  }
+  return path ? <svg aria-hidden viewBox="0 0 32 40" className="h-10 w-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"><path d={path} /></svg> : null;
 }
 function Look({ look, name }: { look: Of<"marks">["look"]; name: string }) {
-  if (look === "fit") return <Cut name={name} />;
+  if (look === "fitTop" || look === "fitBottom") return <Cut look={look} name={name} />;
   const style = look === "color" ? HEX.has(name) && { background: HEX.get(name) } : look === "pattern" && PATTERN[name];
   return style ? <span aria-hidden style={style} className="size-6 shrink-0 rounded-[min(var(--radius-badge),0.375rem)] bg-tile ring-1 ring-inset ring-control" /> : null;
 }
@@ -55,6 +62,18 @@ const legend = "text-small font-medium text-secondary";
 const chip = "relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 py-1 text-left type-label text-action hover:bg-hover active:bg-active";
 const chosen = "border-selected bg-selected text-on-selected hover:bg-selected active:bg-selected";
 
+/** Name of a question, how many answers it takes and what they are good for. */
+function About({ q, many }: { q: Question; many: boolean }) {
+  const t = useT();
+  const hint = questionHint(t, q);
+  return (
+    <>
+      <span className="block text-body font-medium text-ink">{questionLabel(t, q)}</span>
+      <span className="block text-small font-normal text-muted">{hint} {t(many ? "styleProfile.input.several" : "styleProfile.input.single")}</span>
+    </>
+  );
+}
+
 function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onChange: Change }) {
   const t = useT();
   const label = questionLabel(t, q);
@@ -63,17 +82,16 @@ function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onCh
   function tap(name: string, added = false) {
     const next = { ...value };
     if (next[name] === mark && !added) delete next[name];
-    else {
-      if (mark === q.single) for (const other of Object.keys(next)) if (next[other] === mark) delete next[other];
-      next[name] = mark;
-    }
+    else next[name] = mark;
     onChange(next);
   }
   return (
     <div role="group" aria-label={label}>
-      <Choice legend={label} options={q.marks.map((m) => ({ value: m, label: markLabel(t, q, m) }))} value={mark} onChange={setMark} />
+      <div className="mb-3"><About q={q} many /></div>
+      <Choice legend={t("styleProfile.input.first")} options={q.marks.map((m) => ({ value: m, label: markLabel(t, q, m) }))} value={mark} onChange={setMark} />
+      <p className="mt-4 text-small font-medium text-secondary">{t(names.length ? "styleProfile.input.then" : "styleProfile.input.thenOwn", { mark: markLabel(t, q, mark) })}</p>
       {names.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2 border-l border-line-strong pl-3">
+        <ul className="mt-2 flex flex-wrap gap-2 border-l border-line-strong pl-3">
           {names.map((name) => {
             const at = q.marks.indexOf(value[name]);
             const word = at >= 0 && markLabel(t, q, value[name]);
@@ -82,7 +100,8 @@ function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onCh
             return (
               <li key={name}>
                 <button type="button" aria-label={word ? t("styleProfile.input.marked", { name: shown, mark: word }) : shown} aria-pressed={at >= 0} onClick={() => tap(name)}
-                  className={cn(chip, at === 0 && chosen, at > 0 && "border-ink", avoid && "text-muted")}>
+                  className={cn(chip, at === 0 && chosen, at > 0 && "border-selected bg-active", avoid && "text-muted")}>
+                  <PickSign many on={at >= 0} />
                   <Look look={q.look} name={name} />
                   <span><span className={cn("block", avoid && "line-through")}>{shown}</span>{" "}{word && <span className="block font-body text-small font-normal">{word}</span>}</span>
                 </button>
@@ -101,11 +120,11 @@ function ManyInput({ q, value, onChange }: { q: Of<"many">; value: string[]; onC
   const names = [...q.options, ...value.filter((name) => !q.options.includes(name))];
   return (
     <fieldset>
-      <legend className={cn(legend, "mb-2")}>{questionLabel(t, q)}</legend>
+      <legend className="mb-2"><About q={q} many /></legend>
       <div className="flex flex-wrap gap-2">
         {names.map((name) => {
           const on = value.includes(name);
-          return <button key={name} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((v) => v !== name) : [...value, name])} className={cn(chip, on && chosen)}><Look look="color" name={name} />{optionLabel(t, q, name)}</button>;
+          return <button key={name} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((v) => v !== name) : [...value, name])} className={cn(chip, on && chosen)}><PickSign many on={on} />{q.words === "colors" && <Look look="color" name={name} />}{optionLabel(t, q, name)}</button>;
         })}
       </div>
       {q.own && <OwnEntry label={questionLabel(t, q)} onAdd={(name) => { const entry = known(t, q, names, name); if (!value.includes(entry)) onChange([...value, entry]); }} />}
@@ -119,7 +138,7 @@ function ScaleInput({ q, value, onChange }: { q: Of<"scale">; value: string | nu
   const name = useId();
   return (
     <fieldset>
-      <legend className={cn(legend, "mb-2")}>{questionLabel(t, q)}</legend>
+      <legend className="mb-2"><About q={q} many={false} /></legend>
       <div className="flex max-w-md overflow-clip rounded-input border border-control">
         {q.options.map((v, i) => (
           <label key={v} className="relative h-12 flex-1 border-l border-control first:border-l-0 hover:bg-hover has-checked:bg-selected has-focus-visible:focus-ring">
@@ -200,7 +219,7 @@ export function QuestionInput({ q, value, onChange }: { q: Question; value: Answ
     case "scale": return <ScaleInput q={q} value={value as string | null} onChange={onChange} />;
     case "one": return (
       <div>
-        <Choice legend={label} options={q.options.map((v) => ({ value: v, label: optionLabel(t, q, v) }))} value={value as string | null} onChange={onChange} />
+        <Choice legend={<About q={q} many={false} />} options={q.options.map((v) => ({ value: v, label: optionLabel(t, q, v) }))} value={value as string | null} onChange={onChange} />
         {/* The way to work always has a value, because the suggestions need one. */}
         {value && q.key !== "commute" && <button type="button" aria-label={t("styleProfile.input.clearFor", { label })} className="min-h-11 text-small text-muted underline underline-offset-4 hover:text-ink" onClick={() => onChange(null)}>{t("styleProfile.input.clear")}</button>}
       </div>

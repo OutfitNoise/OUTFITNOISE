@@ -1,12 +1,13 @@
 "use client";
 import { ArrowLeft } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { closeOnboardingAction, saveAnswersAction } from "@/app/actions/style";
 import { BrandLogo } from "@/components/brand-logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { QuestionInput } from "@/components/style-profile/question";
 import { Button, cn } from "@/components/ui";
+import { setAddress, useQuery } from "@/components/use-query";
 import { useT } from "@/i18n/client";
 import { isEmpty, stepText, type Answer, type Answers, type AnswersPatch } from "@/lib/domain/style-profile";
 import { STEPS, type Question } from "@/lib/domain/style-questions";
@@ -17,7 +18,7 @@ const SAVE_AFTER_MS = 500;
 export function Questions({ initial, startAt, only }: { initial: Answers; startAt: number; only: boolean }) {
   const t = useT();
   const router = useRouter();
-  const wanted = useSearchParams().get("schritt");
+  const wanted = useQuery().get("schritt");
   const index = wanted === null ? startAt : Math.max(0, STEPS.findIndex((s) => s.id === wanted));
   const step = STEPS[index];
   const [answers, setAnswers] = useState(initial);
@@ -63,7 +64,7 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
     timer.current = setTimeout(() => void save(), SAVE_AFTER_MS);
   }
   async function go(to: number) {
-    if (await save(to)) window.history.pushState(null, "", `?schritt=${STEPS[to].id}`);
+    if (await save(to)) setAddress("push", `?schritt=${STEPS[to].id}`);
   }
   async function leave(how: "later" | "done" | "edited") {
     setLeaving(true);
@@ -97,7 +98,8 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
       </header>
       <main id="inhalt" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-10 pt-8">
         <h1 ref={title} tabIndex={-1} className="outline-none">{stepText(t, step.id, "title")}</h1>
-        <p className="mb-8 mt-3 max-w-prose text-secondary">{stepText(t, step.id, "intro")}</p>
+        <p className="mt-3 max-w-prose text-secondary">{stepText(t, step.id, "intro")}</p>
+        <p className="mb-8 mt-4 max-w-prose border-l-2 border-line-strong pl-3 text-small text-secondary"><strong className="font-medium text-ink">{t("styleProfile.wizard.effect")}</strong> {stepText(t, step.id, "effect")}</p>
         <div key={step.id}>
           {list(step.questions.filter((q) => !q.more))}
           {more.length > 0 && (

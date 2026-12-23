@@ -81,6 +81,7 @@ All targets are reached. In addition, the measured lower limit from `ci/coverage
 | The pipeline itself | `tests/ci` | implemented |
 | Critical paths in Chromium, Firefox, WebKit | `tests/e2e/critical.spec.ts` | implemented in German in all three, in English in Chromium on a phone |
 | English interface and language switch | `tests/e2e/language.spec.ts` | implemented |
+| Closet, details before saving, model list, own occasion, style questions | `tests/e2e/everyday.spec.ts` | implemented in German in Chromium and WebKit on a phone |
 | Screenshots | `tests/e2e/visual.spec.ts` | implemented in both languages, references in `tests/e2e/__screenshots__` |
 | Themes: contract, contrast, fonts, texts | `ci/check-themes.mjs`, `tests/unit/themes.test.ts` | implemented, part of `quality`, blocks the merge gate |
 | Themes: choosing, saving, separation of accounts | `tests/e2e/themes.spec.ts` | implemented |

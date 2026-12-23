@@ -9,9 +9,9 @@ import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES, categoryLabel } from "@/lib/domain/labels";
 import { sameProduct } from "@/lib/domain/product";
 import { shopUrl } from "@/lib/domain/shop-url";
-import type { ItemCategory } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import type { ShopFinding } from "@/lib/shop/look-up";
+import { ItemFields, NO_VALUES, toEdit, type ItemValues } from "./item-fields";
 import { openPicture, type Picture } from "./outfit-draft";
 import { fileButton, post } from "./piece-review";
 import { openShopPictures, PictureChoice, ShopSummary, toProduct, VariantChoice, type ShopFacts } from "./shop-product";
@@ -31,8 +31,8 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
   const [shopPictures, setShopPictures] = useState<Picture[]>([]);
   const [own, setOwn] = useState<Picture | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
-  const [category, setCategory] = useState<ItemCategory | null>(null);
-  const [text, setText] = useState({ name: "", brand: "", size: "" });
+  /** What the person typed. It stays when another link is read, what a shop said does not. */
+  const [edits, setEdits] = useState<Partial<ItemValues>>({});
   const [busy, setBusy] = useState<"ask" | "save" | null>(null);
   const [error, setError] = useState<Said>("");
   const urls = useRef<string[]>([]);
@@ -43,6 +43,8 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
     return opened;
   };
 
+  const values: ItemValues = { ...NO_VALUES, name: shop?.name ?? "", brand: shop?.brand ?? "", material: shop?.material ?? "", ...edits, shopUrl: link };
+  const set = (change: Partial<ItemValues>) => setEdits((before) => ({ ...before, ...change }));
   const url = shopUrl(link);
   const twin = url && items.find((g) => g.id !== item?.id && sameProduct(g, { shopUrl: url, product: asked === url ? shop : null }));
 
@@ -56,13 +58,6 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
       setShopPictures(opened);
       // An own picture that is already there stays the choice of the person.
       setPicture((now) => (now && now === own) || item ? (now === own ? now : null) : (opened[0] ?? null));
-      const before = shop;
-      // Only what the shop itself had filled in follows to the next product.
-      setText((now) => ({
-        ...now,
-        name: !now.name || now.name === before?.name ? (facts.name ?? "") : now.name,
-        brand: !now.brand || now.brand === before?.brand ? (facts.brand ?? "") : now.brand,
-      }));
       setLink(target);
     } catch (e) {
       // The answer of an earlier link must not end up at this one.
@@ -96,8 +91,8 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
         await post(`/api/items/${item.id}/product`, body, "common.offline.unchanged");
       } else {
         body.set("uploadKey", uploadKey);
-        body.set("category", category!);
-        body.set("found", JSON.stringify({ ...text, layer: null, subcategory: null, material: shop?.material ?? null, shopUrl: link, product, priceCents: null }));
+        body.set("category", values.category);
+        body.set("found", JSON.stringify({ ...toEdit(values), product }));
         await post("/api/items", body, "products.itemOffline");
       }
       router.refresh();
@@ -110,7 +105,7 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
   const pictures = [...shopPictures.map((p, i) => ({ picture: p, label: t("products.shopPictureNo", { number: i + 1 }) })), ...(own ? [{ picture: own, label: t("products.ownPicture") }] : [])];
   const current = asked !== "" && asked === url;
   const problem = item ? (shop ? "" : t("products.link.noData"))
-    : !picture ? t("products.link.noPicture") : !category ? t("products.link.noCategory") : "";
+    : !picture ? t("products.link.noPicture") : !values.category ? t("products.link.noCategory") : "";
   return (
     <div className="space-y-5">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (url && !busy) void ask(url); }}>
@@ -144,12 +139,16 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
           {shopPictures.length > 0 && <p className="text-small text-muted">{t("products.link.rights")}</p>}
           {item ? <p className="text-small text-muted">{t("products.link.fills")}</p> : (
             <>
-              <Choice legend={t("wardrobe.photo.what")} options={CATEGORIES.map((value) => ({ value, label: categoryLabel(t, value) }))} value={category} onChange={setCategory} />
-              <Field label={t("products.link.name")}><Input maxLength={80} value={text.name} onChange={(e) => setText({ ...text, name: e.target.value })} /></Field>
+              <Choice legend={t("wardrobe.photo.what")} options={CATEGORIES.map((value) => ({ value, label: categoryLabel(t, value) }))} value={values.category || null} onChange={(category) => set({ category })} />
+              <Field label={t("products.link.name")}><Input maxLength={80} value={values.name} onChange={(e) => set({ name: e.target.value })} /></Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label={t("wardrobe.form.brand")}><Input maxLength={60} value={text.brand} onChange={(e) => setText({ ...text, brand: e.target.value })} /></Field>
-                <Field label={t("products.link.size")}><Input maxLength={20} value={text.size} placeholder={t("products.optional")} onChange={(e) => setText({ ...text, size: e.target.value })} /></Field>
+                <Field label={t("wardrobe.form.brand")}><Input maxLength={60} value={values.brand} onChange={(e) => set({ brand: e.target.value })} /></Field>
+                <Field label={t("products.link.size")}><Input maxLength={20} value={values.size} placeholder={t("products.optional")} onChange={(e) => set({ size: e.target.value })} /></Field>
               </div>
+              <details className="border-y border-line">
+                <summary className="min-h-11 py-2.5">{t("wardrobe.form.more")}</summary>
+                <div className="pb-4 pt-1"><ItemFields values={values} set={set} omit={["name", "category", "brand", "size", "shopUrl"]} /></div>
+              </details>
             </>
           )}
           {problem && <p role="status" className="text-small">{problem}</p>}

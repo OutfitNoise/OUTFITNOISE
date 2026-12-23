@@ -7,7 +7,7 @@ import { readAiSettings } from "@/lib/ai/credentials";
 import { rateOutfit } from "@/lib/ai/tasks";
 import { outfitRatings } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
-import { occasionLabel, type OccasionId } from "@/lib/domain/day";
+import { isOccasion, occasionLabel } from "@/lib/domain/day";
 import { checkedRating } from "@/lib/domain/rating";
 import { blockOf, checkLook } from "@/lib/domain/rules";
 import { createScorer, scoreGarment } from "@/lib/domain/score";
@@ -45,7 +45,7 @@ export function swapOptions(context: DayContext, perSlotLimit = PER_SLOT, access
  * answer instead of paying twice.
  */
 export async function createRating(
-  userId: string, input: { requestKey: string; occasion: OccasionId; keepPhoto: boolean; photo: Buffer; signal?: AbortSignal },
+  userId: string, input: { requestKey: string; /** An id of ours or own words. */ occasion: string; note?: string | null; keepPhoto: boolean; photo: Buffer; signal?: AbortSignal },
 ): Promise<RatingRow> {
   const client = await getUserAiClient(userId);
   client.model("vision");
@@ -55,10 +55,10 @@ export async function createRating(
     const context = await loadDayContext(tx, userId, "today");
     const model = (await readAiSettings(tx, userId))?.visionModel ?? "";
     const [created] = await tx.insert(outfitRatings)
-      .values({ userId, requestKey: input.requestKey, occasion: input.occasion, providerHost: new URL(client.baseUrl).host, model })
+      .values({ userId, requestKey: input.requestKey, occasion: input.occasion, note: input.note, providerHost: new URL(client.baseUrl).host, model })
       .onConflictDoNothing().returning();
     if (!created) return null;
-    return { id: created.id, ai: await ratingContext(tx, context, occasionLabel(translatorFor("en"), input.occasion), swapOptions(context)) };
+    return { id: created.id, ai: await ratingContext(tx, context, [isOccasion(input.occasion) ? occasionLabel(translatorFor("en"), input.occasion) : input.occasion, input.note].filter(Boolean).join(". "), swapOptions(context)) };
   });
   if (!started) return runAsUser(userId, (tx) => byKey(tx, input.requestKey));
   const { id } = started;

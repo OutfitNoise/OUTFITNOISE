@@ -29,6 +29,9 @@ const projects: Project[] = [
   { name: "critical-chromium-phone-en", testMatch: "critical.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...english(201) } },
   { name: "language", testMatch: "language.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...english(202) } },
   { name: "themes", testMatch: "themes.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...visitor(207) } },
+  // Closet, details, occasions and style questions on both phone engines. Going back works differently in each of them.
+  { name: "everyday-chromium-phone", testMatch: "everyday.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...visitor(221) } },
+  { name: "everyday-webkit-phone", testMatch: "everyday.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Safari"], ...phone, ...visitor(222) } },
   // Six themes, light and dark: German on the phone, English on the desktop. The weekly run adds the other half and more sizes.
   { name: "theme-visual-phone", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...phone, ...container, ...visitor(208) } },
   { name: "theme-visual-desktop-en", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...desktop, ...container, ...english(209) } },

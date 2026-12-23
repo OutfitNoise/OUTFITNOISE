@@ -16,15 +16,20 @@ import { foundFacts, itemFacts, recognize } from "@/lib/domain/recognize";
 import { SEARCH_LIMITS, searchWords } from "@/lib/domain/product-search";
 import { shopUrl } from "@/lib/domain/shop-url";
 import type { ItemCategory } from "@/lib/domain/types";
+import { wordFor } from "@/lib/domain/words";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import type { ShopFinding } from "@/lib/shop/look-up";
+import { FabricSwatch } from "./colors";
 import { CropSliders, FULL } from "./crop-editor";
+import { foundCertainty, foundValues, ItemFields, toEdit, type ItemValues } from "./item-fields";
 import type { Draft, DraftStore, Picture, Piece, Source } from "./outfit-draft";
 import { newSearch, runSearch, SearchPanel, type SearchState } from "./product-search";
 import { openShopPictures, PictureChoice, ShopSummary, toProduct, VariantChoice } from "./shop-product";
 import { shrinkPhoto } from "./upload";
 
 const VERDICTS = ["new", "owned", "skip"] as const;
+/** Fields of the form that a card asks for itself. */
+const SHOWN = ["name", "category", "subcategory", "brand", "shopUrl"] as const;
 const CHECK_VERDICTS = [...VERDICTS, "never"] as const;
 const SOURCE = { photo: "products.yourPhoto", shop: "products.shopPicture", own: "products.ownPicture" } as const satisfies Record<Source, MessageKey>;
 export const fileButton = "cursor-pointer has-focus-visible:focus-ring";
@@ -45,13 +50,20 @@ export const toPiece = (found: ScannedGarment, items: WardrobeItem[], index: num
     key: crypto.randomUUID(), index, found, matches, ownedId: null,
     // With a lookalike in the wardrobe only the person can tell, so nothing is chosen for them.
     verdict: matches.length ? null : "new",
-    category: found.category.value, layer: found.layer.value ?? "base", subcategory: found.subcategory.value ?? "", brand: found.brand.value ?? "", link: "",
+    edits: {}, link: "",
     crop: found.crop ?? FULL, source: "photo", shopPictures: [], shopPicture: null, ownPicture: null, shop: null, search: null, asking: false, note: null, saving: "no",
   };
 };
 
-const wordsOf = (t: T, { brand, subcategory, category, found }: Piece) =>
-  searchWords(t, { brand: brand || null, lettering: found.lettering?.value ?? null, detail: found.detail.value, subcategory: subcategory || null, colorName: found.color.value?.name ?? null, category });
+/** What the photo shows, then what the shop says, and above all what the person says. */
+function valuesOf({ found, shop, link, edits }: Piece): ItemValues {
+  const seen = foundValues(found);
+  return { ...seen, name: shop?.name ?? "", material: shop?.material ?? seen.material, brand: seen.brand || (shop?.brand ?? ""), shopUrl: link, ...edits };
+}
+function wordsOf(t: T, piece: Piece) {
+  const { brand, lettering, detail, subcategory, color, category } = valuesOf(piece);
+  return searchWords(t, { brand: brand || null, lettering: lettering || null, detail: detail || null, subcategory: subcategory || null, colorName: color?.name ?? null, category: category || null });
+}
 /** Only the garment itself is compared, never the whole photo. */
 const cutOf = (photo: Picture, piece: Piece) => () => shrinkPhoto(photo.file, piece.crop);
 /** Two at a time: quick enough, and the provider is not flooded. */
@@ -77,7 +89,6 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
       const twin = items.find((g) => sameProduct(g, { shopUrl: shopUrl(link), product: shop }));
       store.patch(piece.key, (p) => ({
         asking: false, link, shop, shopPictures, shopPicture, source: shopPicture ? "shop" : p.source === "shop" ? "photo" : p.source,
-        brand: p.brand || (shop.brand ?? ""),
         note: twin ? { tone: "warn", text: { key: "products.twin", values: { name: garmentLabel(t, twin) } } } : shopPicture ? null : { tone: "ok", text: { key: "products.review.noShopPicture" } },
       }));
     } catch (e) {
@@ -119,14 +130,12 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
         if (piece.verdict === "new") {
           const body = new FormData();
           body.set("uploadKey", piece.key);
-          body.set("category", piece.category!);
+          const values = valuesOf(piece);
+          body.set("category", values.category);
           // The cut happens here, so nothing but the garment is stored: no face, no room.
           const picture = { photo, shop: piece.shopPicture, own: piece.ownPicture }[piece.source] ?? photo;
           body.set("photo", await shrinkPhoto(picture.file, piece.source === "photo" ? piece.crop : undefined), "photo");
-          body.set("found", JSON.stringify({
-            analysis: piece.found, name: piece.shop?.name ?? "", layer: piece.category === "top" ? piece.layer : null, subcategory: piece.subcategory,
-            material: piece.shop?.material ?? piece.found.material.value, brand: piece.brand, shopUrl: piece.link, product: piece.shop && toProduct(piece.shop), priceCents: null,
-          }));
+          body.set("found", JSON.stringify({ ...toEdit(values), analysis: piece.found, product: piece.shop && toProduct(piece.shop) }));
           ({ itemId } = await post<{ itemId: string }>("/api/items", body, "products.review.itemOffline"));
         }
         if (ratingId) {
@@ -147,7 +156,7 @@ export function PieceReview({ store, draft, items, canSearch, onDone }: { canSea
   const missing = ratingId ? 0 : pieces.filter((p) => p.verdict === null).length;
   const unsaved = waiting.filter((p) => p.verdict === "new");
   const problem = missing ? t("products.review.undecided", { count: missing })
-    : unsaved.some((p) => !p.category) ? t("products.review.noCategory")
+    : unsaved.some((p) => !valuesOf(p).category) ? t("products.review.noCategory")
     : ratingId && waiting.some((p) => p.verdict === "owned" && !p.ownedId) ? t("products.review.whichOwn")
     : unsaved.some((p) => p.link.trim() && !shopUrl(p.link)) ? t("products.review.badLink") : "";
   return (
@@ -207,21 +216,28 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, o
 }) {
   const t = useT();
   const { found, search } = piece;
-  const title = garmentLabel(t, { name: "", subcategory: piece.subcategory.trim() || null, colorName: found.color.value?.name ?? null, category: piece.category ?? "accessory", layer: piece.layer });
-  const label = piece.category || piece.subcategory.trim() ? title : t("products.review.unknown");
+  const values = valuesOf(piece);
+  const set = (edits: Partial<ItemValues>) => change({ edits: { ...piece.edits, ...edits } });
+  const kind = values.subcategory.trim();
+  // The name of a shop is long and says little here, so only a name the person typed replaces type and colour.
+  const title = garmentLabel(t, { name: piece.edits.name ?? "", subcategory: kind || null, colorName: values.color?.name ?? null, category: values.category || "accessory", layer: null });
+  const label = values.category || kind || piece.edits.name?.trim() ? title : t("products.review.unknown");
+  const summary = [values.color, ...values.secondaryColors].flatMap((c) => (c ? [wordFor(t, "colors", c.name)] : [])).join(", ");
   const picture = { photo, shop: piece.shopPicture, own: piece.ownPicture }[piece.source] ?? photo;
   const sources = (["photo", "shop", "own"] as const).filter((s) => s === "photo" || (s === "shop" ? piece.shopPicture : piece.ownPicture));
+  // What the person changed no longer comes from the photo.
+  const certainty = { ...foundCertainty(found), ...Object.fromEntries(Object.keys(piece.edits).map((field) => [field, "confirmed" as const])) };
   const [typeKnown, brandKnown] = [found.subcategory.value !== null, found.brand.value !== null];
   const category = (
     <Field label={t("wardrobe.form.category")}>
-      <Select value={piece.category ?? ""} onChange={(e) => change({ category: e.target.value as ItemCategory })}>
+      <Select value={values.category} onChange={(e) => set({ category: e.target.value as ItemCategory })}>
         <option value="" disabled>{t("wardrobe.photo.what")}</option>
         {CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(t, c)}</option>)}
       </Select>
     </Field>
   );
-  const type = <Field label={t("wardrobe.form.type")}><Input maxLength={60} value={piece.subcategory} placeholder={t("wardrobe.form.typeExample")} onChange={(e) => change({ subcategory: e.target.value })} /></Field>;
-  const brand = <Field label={t("wardrobe.form.brand")} hint={brandKnown ? t("products.review.readOnPhoto") : undefined}><Input maxLength={60} value={piece.brand} placeholder={t("products.optional")} onChange={(e) => change({ brand: e.target.value })} /></Field>;
+  const type = <Field label={t("wardrobe.form.type")}><Input maxLength={60} value={values.subcategory} placeholder={t("wardrobe.form.typeExample")} onChange={(e) => set({ subcategory: e.target.value })} /></Field>;
+  const brand = <Field label={t("wardrobe.form.brand")} hint={brandKnown ? t("products.review.readOnPhoto") : undefined}><Input maxLength={60} value={values.brand} placeholder={t("products.optional")} onChange={(e) => set({ brand: e.target.value })} /></Field>;
   return (
     <li className="py-5">
       <fieldset disabled={locked} className="min-w-0">
@@ -275,6 +291,11 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, o
         )}
         {piece.verdict === "new" && piece.saving !== "done" && (
           <div className="mt-4 space-y-4">
+            <p className="flex items-center gap-3 text-small text-muted">
+              <FabricSwatch color={values.color?.hex ?? null} secondaryColors={values.secondaryColors} printColors={values.printColors} pattern={values.pattern || null} className="size-11" />
+              <span>{[summary, values.pattern && wordFor(t, "patterns", values.pattern), values.printColors.length > 0 && t("products.review.printIn", { colors: values.printColors.map((c) => wordFor(t, "colors", c.name)).join(", ") }), values.material && wordFor(t, "materials", values.material)].filter(Boolean).join(" · ") || t("products.review.noFacts")}</span>
+            </p>
+            <Field label={t("wardrobe.form.name")} hint={t("wardrobe.form.nameHint")}><Input maxLength={80} value={values.name} placeholder={t("products.optional")} onChange={(e) => set({ name: e.target.value })} /></Field>
             {!found.category.value && category}
             {!typeKnown && type}
             {!brandKnown && brand}
@@ -295,10 +316,11 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, o
             <details>
               <summary className="min-h-11 py-2.5 text-small">{t("products.review.change")}</summary>
               <div className="space-y-4 pb-2">
+                <p className="text-small text-muted">{t("products.review.changeText")}</p>
                 {found.category.value && category}
-                {piece.category === "top" && <Field label={t("wardrobe.form.layer")}><Select value={piece.layer} onChange={(e) => change({ layer: e.target.value as "base" | "mid" })}><option value="base">{t("wardrobe.form.base")}</option><option value="mid">{t("wardrobe.form.mid")}</option></Select></Field>}
                 {typeKnown && type}
                 {brandKnown && brand}
+                <ItemFields values={values} set={set} certainty={certainty} omit={SHOWN} />
                 {piece.source === "photo" && <CropSliders crop={piece.crop} onChange={(crop) => change({ crop })} />}
                 <label className={buttonStyle({ look: "quiet", className: `relative ${fileButton}` })}>
                   <ImageUp aria-hidden className="size-5" />{t("products.review.otherPicture")}

@@ -21,6 +21,8 @@ export function mergeAnalysis(item: Pick<Item, "category" | "provenance" | "bran
   take("subcategory", analysis.subcategory, (subcategory) => ({ subcategory }));
   take("color", analysis.color, ({ name, hex }) => ({ colorName: name, colorHex: hex }));
   take("secondaryColors", analysis.secondaryColors, (secondaryColors) => ({ secondaryColors }));
+  take("printColors", analysis.printColors, (printColors) => ({ printColors }));
+  take("fit", analysis.fit, (fit) => ({ fit }));
   take("pattern", analysis.pattern, (pattern) => ({ pattern }));
   take("material", analysis.material, (material) => ({ material }));
   take("warmth", analysis.warmth, (warmth) => ({ warmth }));
