@@ -1063,8 +1063,9 @@ test("leaving an unfinished outfit asks first", async () => {
   await leaving;
 });
 
-test("nothing is cut off or covered on any screen size", async () => {
-  for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
+// One test per size: all of them together need almost as long as one test may take.
+for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
+  test(`nothing is cut off or covered at ${width} x ${height}`, async () => {
     await a.setViewportSize({ width, height });
     for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
@@ -1083,9 +1084,9 @@ test("nothing is cut off or covered on any screen size", async () => {
       });
       expect(covered, at).toBeNull();
     }
-  }
-  await a.setViewportSize({ width: 390, height: 844 });
-});
+    await a.setViewportSize({ width: 390, height: 844 });
+  });
+}
 
 for (const scheme of ["light", "dark"] as const) {
   test(`no accessibility violations (${scheme})`, async () => {
