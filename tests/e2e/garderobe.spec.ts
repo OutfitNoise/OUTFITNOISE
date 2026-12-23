@@ -942,13 +942,42 @@ test("an outfit photo that is still being read survives closing the sheet, and c
   await a.unroute("**/api/outfit-scan");
 });
 
-test("a silent provider never delays the look", async () => {
-  mock.setMode("slow");
-  const started = Date.now();
+test("the AI puts the looks of the day together, once a day, and the app steps in only when asked", async () => {
+  const asked = () => mock.requests.filter((r) => /task\W+looks/.test(JSON.stringify(r.body))).length;
+  const showsIdea = async (n: number) => {
+    await a.getByRole("button", { name: "Warum?" }).click({ timeout: 30_000 });
+    await expect(a.getByRole("dialog").getByText(`Die Farben passen zusammen, Idee ${n}.`)).toBeVisible();
+    await expect(a.getByRole("dialog").getByText("Meinung deines KI-Anbieters", { exact: false })).toBeVisible();
+    await a.keyboard.press("Escape");
+    await expect(a.getByRole("dialog")).toHaveCount(0);
+  };
+  sql("UPDATE app.ai_settings SET rerank_enabled = true");
+  sql("UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL");
+  // Without an answer the person decides what happens next. Nothing pretends to be the AI.
+  mock.setMode("500");
   await a.goto("/");
+  await expect(a.getByRole("heading", { name: "Noise AI hat gerade keinen Look" })).toBeVisible({ timeout: 30_000 });
+  await expect(a.getByRole("list", { name: "Dein Look" })).toHaveCount(0);
+  await a.getByRole("button", { name: "Ohne KI vorschlagen" }).click();
   await expect(a.getByRole("list", { name: "Dein Look" })).toBeVisible();
-  expect(Date.now() - started).toBeLessThan(3_000);
+  await expect(a.getByRole("button", { name: "Neue Vorschläge" })).toHaveCount(0);
+
   mock.setMode("ok");
+  const before = asked();
+  await a.reload();
+  await showsIdea(1);
+  await a.reload();
+  await showsIdea(1);
+  expect(asked()).toBe(before + 1);
+
+  await a.getByRole("button", { name: "Neue Vorschläge" }).click();
+  await expect.poll(asked).toBe(before + 2);
+  await expect(a.getByRole("button", { name: "Neue Vorschläge" })).toBeEnabled();
+  await showsIdea(2);
+  // Tomorrow is a day of its own.
+  await a.goto("/?tag=morgen");
+  await showsIdea(1);
+  expect(asked()).toBe(before + 3);
 });
 
 test("the five parts of the app, the quick action and the way back", async () => {

@@ -19,6 +19,8 @@ import { storedForecast } from "@/lib/server/weather";
 export type DayChoice = "today" | "tomorrow";
 export type WeatherSource = { kind: "manual" } | { kind: "forecast"; fetchedAt: string; place: string | null } | { kind: "none" };
 
+export type AiLook = { itemIds: string[]; title: string; reason: string };
+
 export type DayContext = {
   /** In the language of the profile. */
   t: T;
@@ -27,7 +29,7 @@ export type DayContext = {
   profile: Profile;
   wardrobe: WardrobeItem[];
   byId: Map<string, WardrobeItem>;
-  plan: { occasion: OccasionId; eveningOccasion: OccasionId | null; note: string; pinnedId: string | null; currentLook: string[] | null; manual: boolean };
+  plan: { occasion: OccasionId; eveningOccasion: OccasionId | null; note: string; pinnedId: string | null; currentLook: string[] | null; /** Null: the provider has not been asked for this day and occasion. */ aiLooks: AiLook[] | null; manual: boolean };
   needs: DayNeeds;
   weather: DayWeather | null;
   weatherSource: WeatherSource;
@@ -71,7 +73,7 @@ export async function loadDayContext(tx: Tx, userId: string, choice: DayChoice):
   const pinnedId = plan?.pinnedItemId ?? null;
   return {
     t: translatorFor(resolveLocale({ saved: profile.locale })), degrees: formatterFor(profile).degrees, day, profile, wardrobe, byId: new Map(wardrobe.map((g) => [g.id, g])),
-    plan: { occasion, eveningOccasion, note: plan?.note ?? "", pinnedId, currentLook: plan?.currentLook ?? null, manual: !!plan?.manualWeather },
+    plan: { occasion, eveningOccasion, note: plan?.note ?? "", pinnedId, currentLook: plan?.currentLook ?? null, aiLooks: plan?.aiLooks ?? null, manual: !!plan?.manualWeather },
     needs, weather, weatherSource, pairs: new PairBook(pairFacts),
     search: {
       garments: wardrobe,

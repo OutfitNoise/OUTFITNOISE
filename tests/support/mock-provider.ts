@@ -99,16 +99,23 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     });
   }
   if (data.task === "compare") return JSON.stringify({ rows: data.candidates.map((_: number, i: number) => ({ row: i + 1, same: i ? null : 1, certain: !i })) });
-  if (data.task === "rerank") {
-    const looks = data.looks.slice(0, 3).map((itemIds: string[]) => ({ itemIds, title: "Ruhig und klar", reason: "Die Farben passen zusammen." }));
-    // One idea of its own: the first look with another shirt and other shoes.
-    const spare = (old: { category: string; layer: string | null }) => data.pieces.find((t: { id: string; category: string; layer: string | null }) => t.category === old.category && t.layer === old.layer && !data.looks.flat().includes(t.id))?.id;
-    const own = data.looks[0]?.map((id: string) => {
-      const old = data.pieces.find((t: { id: string }) => t.id === id);
-      return old && ["top", "shoes"].includes(old.category) ? (spare(old) ?? id) : id;
-    });
-    if (mode === "ok" && data.looks.length === 3 && own.join() !== data.looks[0].join()) looks[2] = { itemIds: own, title: "Neu gemischt", reason: "Ruhige Farben mit einem helleren Hemd." };
-    if (mode === "invented_ids") looks.unshift({ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." });
+  if (data.task === "looks") {
+    type Piece = { id: string; category: string; layer?: string };
+    const pieces = data.pieces as Piece[];
+    const pinned = pieces.find((p) => p.id === data.pinned);
+    // Pieces of one position. A pinned piece is the only one there. A pullover is worn alone if no other top is free.
+    const of = (category: string) => {
+      if (pinned?.category === category) return [pinned];
+      const all = pieces.filter((p) => p.category === category), base = all.filter((p) => p.layer !== "mid");
+      return base.length ? base : all;
+    };
+    const [tops, bottoms, shoes, outer] = [of("top"), of("pants"), of("shoes"), of("outerwear")];
+    // The next round goes on where the last one stopped.
+    const looks = [0, 1, 2].map((n) => n + data.shown.length).map((n) => ({
+      itemIds: [tops, bottoms, shoes, ...(data.needsOuter ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : [])),
+      title: ["Ruhig und klar", "Neu gemischt", "Mal lauter"][n % 3], reason: `Die Farben passen zusammen, Idee ${n + 1}.`,
+    }));
+    if (mode === "invented_ids") return JSON.stringify({ looks: [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });
     return JSON.stringify({ looks });
   }
   if (data.task === "inspiration") return JSON.stringify({

@@ -553,8 +553,8 @@
       "rateText": "Was funktioniert und welche eine Änderung am meisten bringt",
       "scanText": "Ein Foto, mehrere neue Einträge im Closet",
       "lookToday": "Look für heute",
-      "withAi": "Mit einer zusätzlichen Idee der KI",
-      "withoutAi": "Nach deinen Regeln, ohne KI",
+      "withAi": "Von der KI für dich zusammengestellt",
+      "withoutAi": "Nach den Regeln der App, ohne KI",
       "dnaText": "Dein Stilprofil ansehen und ändern",
       "memoryText": "Was Noise AI sich merkt und was es gelernt hat",
       "provider": "KI-Anbieter",
@@ -856,8 +856,8 @@
       "textModelHint": "Darf dasselbe sein.",
       "imageModel": "Modell zum Freistellen",
       "imageModelHint": "Freiwillig, nur mit OpenAI und OpenRouter. Entfernt Hintergründe, wenn du es an einem Teil verlangst. Es muss transparente Bilder erzeugen können, zum Beispiel {model}. Kostet pro Bild. Leer: keine KI bearbeitet deine Bilder.",
-      "ideas": "Zusätzliche Outfit-Ideen",
-      "ideasHint": "Schickt Merkmale passender Teile, dein Stilprofil, deine Memory-Einträge und den Anlass an den Anbieter. Keine Fotos, keinen Ort. Die Idee kommt dazu und ersetzt keinen Vorschlag.",
+      "ideas": "Outfits für heute und morgen von der KI",
+      "ideasHint": "Die KI stellt deine Looks zusammen, nicht mehr die Regeln der App. An den Anbieter gehen Angaben zu deinen freien Teilen, Stilprofil, Memory, Gelerntes, Feedback, zuletzt Getragenes, Wetter, Anlass und Notiz. Keine Fotos, kein Ort. Eine Anfrage pro Tag und eine weitere bei jeder Änderung.",
       "search": {
         "title": "Produkte online suchen",
         "intro": "Findet die Produktseite zu Kleidung, die du schon hast. Jede Suche startest du selbst.",
@@ -1690,7 +1690,7 @@
       "evening": "Abends"
     },
     "role": {
-      "idea": "Idee der KI",
+      "idea": "Noise AI",
       "favorite": "Vertraut",
       "surprise": "Mal anders",
       "practical": "Praktisch",
@@ -1796,6 +1796,14 @@
       "title": "Choose your vibe",
       "text": "Sechs Designs, hell und dunkel",
       "close": "Dieses Design behalten"
+    },
+    "ai": {
+      "composing": "Noise AI stellt deine Looks zusammen …",
+      "patience": "Das kann einen Moment dauern. Danach bleiben die Looks für den Tag gespeichert.",
+      "again": "Neue Vorschläge",
+      "failed": "Noise AI hat gerade keinen Look",
+      "without": "Ohne KI vorschlagen",
+      "retry": "Nochmal versuchen"
     }
   },
   "vocabulary": {

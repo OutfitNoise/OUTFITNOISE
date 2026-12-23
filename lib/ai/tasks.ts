@@ -8,17 +8,17 @@ import { prepareImage, probeImage } from "@/lib/ai/image";
 import { editPicture } from "@/lib/ai/image-edit";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, rerankPrompt, textProbe, type AiGarment, type AiTaste, type ChatContext, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, looksPrompt, textProbe, type AiGarment, type LooksBrief, type ChatContext, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
-  type FoundProduct, type ProductVerdict, type RatingAnswer, type RerankResult, type ScannedGarment,
+  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
+  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
-import { slotOf, type Look } from "@/lib/domain/types";
+import { lookKey, slotOf, type Look } from "@/lib/domain/types";
 import { featureOptions } from "@/lib/domain/inspiration";
 import type { Kind } from "@/lib/domain/inspiration-kinds";
 
@@ -26,7 +26,8 @@ import type { Kind } from "@/lib/domain/inspiration-kinds";
 
 /** Upper bounds for what one prompt may contain, whatever the caller passes. */
 const MAX_GARMENTS = 80;
-const MAX_LOOKS = 24;
+/** The looks of a day are built from the wardrobe as a whole. */
+const MAX_WARDROBE = 180;
 
 export async function analyzeItemPhoto(userId: string, photo: Buffer): Promise<ItemAnalysis> {
   const client = await getUserAiClient(userId);
@@ -124,28 +125,30 @@ export async function answerChat(userId: string, context: ChatContext, signal?: 
 
 export type RankedLook = { look: Look; title: string; reason: string };
 
-/** `check` is checkLook with the caller's current context; an empty list means allowed. */
-export async function rerank(
-  userId: string,
-  input: {
-    candidates: { garments: AiGarment[]; looks: Look[] };
-    taste: AiTaste;
-    occasion: string;
-    check: (look: Look) => Violation[];
-  },
-): Promise<RankedLook[]> {
-  const garments = input.candidates.garments.slice(0, MAX_GARMENTS);
-  const looks = input.candidates.looks.slice(0, MAX_LOOKS);
+/** The looks of a day, put together by the provider. What cannot be worn is dropped, and if nothing is left, asked once more with the reasons. */
+export async function suggestLooks(userId: string, input: { brief: LooksBrief; check: (look: Look) => Violation[]; /** Keys of looks the person already saw. */ known: ReadonlySet<string> }): Promise<RankedLook[]> {
+  const brief = { ...input.brief, options: input.brief.options.slice(0, MAX_WARDROBE) };
   const client = await getUserAiClient(userId);
   client.model("text");
-  await consumeAiLimit(userId, "rerank");
-  const prompt = rerankPrompt({ occasion: input.occasion, taste: input.taste, garments, looks }, await languageOf(userId));
-  const result = await generateStructured({ client, kind: "text", prompt, schema: rerankResultSchema });
-  return acceptLooks(result, garments, input.check);
+  await consumeAiLimit(userId, "looks");
+  const language = await languageOf(userId);
+  const ids = new Map(brief.options.map((garment) => [garment.id, garment]));
+  const rejected: { itemIds: string[]; problems: string[] }[] = [];
+  for (let round = 0; round < 2; round++) {
+    const answer = await generateStructured({ client, kind: "text", prompt: looksPrompt(brief, rejected, language), schema: looksAnswerSchema, timeoutMs: 45_000 });
+    const accepted = acceptLooks(answer, brief.options, input.check).filter(({ look }) => !input.known.has(lookKey(look)));
+    if (accepted.length > 0) return accepted;
+    for (const { itemIds } of answer.looks) {
+      const look = itemIds.flatMap((itemId) => (ids.has(itemId) ? [{ slot: slotOf(ids.get(itemId)!), itemId }] : []));
+      const problems = input.check(look).map((v) => ("slot" in v ? `${v.kind}: ${v.slot}` : v.kind));
+      rejected.push({ itemIds, problems: look.length < itemIds.length ? ["unknown_item", ...problems] : problems.length ? problems : ["already_shown"] });
+    }
+  }
+  return [];
 }
 
 /** Only looks made of known garments that pass the rules and differ enough from those already accepted. */
-export function acceptLooks(result: RerankResult, garments: AiGarment[], check: (look: Look) => Violation[]): RankedLook[] {
+export function acceptLooks(result: LooksAnswer, garments: AiGarment[], check: (look: Look) => Violation[]): RankedLook[] {
   const byId = new Map(garments.map((garment) => [garment.id, garment]));
   const accepted: RankedLook[] = [];
   for (const { itemIds, title, reason } of result.looks) {

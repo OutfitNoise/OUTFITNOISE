@@ -5,7 +5,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
-import { asAdmin } from "../support/users";
+import { asAdmin, createTestItem } from "../support/users";
 
 vi.mock("next/headers", async () => (await import("../support/request")).nextHeaders);
 // Production can never reach loopback, where the mock provider listens.
@@ -36,6 +36,9 @@ const { ChatProblem, converse } = await import("@/lib/server/chat");
 const { previewCutout } = await import("@/lib/server/cutout");
 const { searchProducts } = await import("@/lib/server/product-search");
 const { getProfile } = await import("@/lib/server/profile");
+const { changePlan } = await import("@/lib/server/day-commands");
+const { dayView, loadDayPage } = await import("@/lib/server/day-page");
+const { setAvailability } = await import("@/lib/server/items");
 const { lookUpShop, readShop, ShopError } = await import("@/lib/shop/look-up");
 
 const KEY = "words-instead-of-a-key";
@@ -186,6 +189,74 @@ describe("AI routes", () => {
   it("tell the person when a chat answer is still on its way", async () => {
     vi.mocked(converse).mockRejectedValueOnce(new ChatProblem("still_answering", "Noise AI antwortet noch."));
     expect(await answer(await chat(question()))).toEqual({ status: 409, body: { error: "Noise AI antwortet noch.", code: "still_answering" } });
+  });
+});
+
+describe("looks of the day by the AI", () => {
+  const looks = (more: object = {}, who = c) => sendJson("looks/route.ts", "looks", { day: "today", ...more }, who);
+  const ids = (body: { looks: { pieces: { id: string }[] }[] }) => body.looks.map((l) => l.pieces.map((p) => p.id).sort().join("+"));
+  const view = (day: "today" | "tomorrow" = "today") => loadDayPage(c.id, day);
+  const settings = (rerankEnabled: boolean) => runAsUser(c.id, (tx) => saveAiSettings(tx, c.id, { baseUrl: mock.baseUrl, visionModel: "", textModel: "mock-text", imageModel: "", rerankEnabled, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  let c: Person;
+  const own: string[] = [];
+  beforeAll(async () => {
+    c = await member("c");
+    await runAsUser(c.id, (tx) => getProfile(tx, c.id, "de"));
+    for (let i = 0; i < 4; i++) for (const category of ["top", "pants", "shoes"] as const) own.push(await createTestItem(c.id, { category, layer: category === "top" ? "base" : null, name: `${category} ${i}` }));
+    await settings(true);
+  });
+  const asks = () => mock.requests.filter((r) => /task\W+looks/.test(JSON.stringify(r.body)));
+
+  it("ask once for the day, also from two tabs, and send only own pieces", async () => {
+    expect(await view()).toMatchObject({ byAi: true, ask: true, looks: [] });
+    const [first, second] = (await Promise.all([looks(), looks()].map(async (r) => answer(await r)))) as { status: number; body: never }[];
+    expect(first.status).toBe(200);
+    expect(ids(first.body)).toHaveLength(3);
+    expect(ids(second.body)).toEqual(ids(first.body));
+    expect(asks()).toHaveLength(1);
+    const sent = JSON.stringify(asks()[0].body);
+    for (const id of own) expect(sent).toContain(id);
+    expect(sent).not.toContain(itemA);
+    const later = await view();
+    expect(later.ask).toBe(false);
+    expect(ids(later)).toEqual(ids(first.body));
+    expect(later.looks[0]).toMatchObject({ role: "idea", title: "Ruhig und klar" });
+    expect(asks()).toHaveLength(1);
+  });
+  it("give other ones on request and keep the old ones when that fails", async () => {
+    const before = ids(await view());
+    mock.setMode("500");
+    expect((await looks({ again: true })).status).toBe(502);
+    expect(ids(await view())).toEqual(before);
+    mock.setMode("ok");
+    const { body } = await answer(await looks({ again: true }));
+    expect(ids(body)).not.toEqual(before);
+    expect(ids(await view())).toEqual(ids(body));
+  });
+  it("drop a look whose piece is in the laundry, and are asked again for another occasion", async () => {
+    const [look] = (await view()).looks;
+    await runAsUser(c.id, (tx) => setAvailability(tx, look.pieces[0].id, "laundry"));
+    expect(ids(await view())).not.toContain(look.key);
+    await runAsUser(c.id, (tx) => changePlan(tx, c.id, "today", { occasion: "client" }));
+    expect((await view()).ask).toBe(true);
+  });
+  it("say so when the provider invents pieces, after one more try, and store nothing", async () => {
+    mock.setMode("invented_ids");
+    const before = asks().length;
+    expect(await answer(await looks())).toMatchObject({ status: 502, body: { code: "invalid_output" } });
+    expect(asks().length - before).toBe(2);
+    expect((await view()).ask).toBe(true);
+    // The way out: the looks of the app, only because the person asks for them.
+    expect((await runAsUser(c.id, (tx) => dayView(tx, c.id, "today", { withoutAi: true }))).looks.length).toBeGreaterThan(0);
+  });
+  it("send nothing while the person has not switched them on, and need a sign-in and a valid question", async () => {
+    await settings(false);
+    const before = asks().length;
+    expect(await answer(await looks())).toMatchObject({ status: 502, body: { code: "not_configured" } });
+    expect(await view()).toMatchObject({ byAi: false, ask: false });
+    expect(asks()).toHaveLength(before);
+    expect((await looks({ day: "yesterday" })).status).toBe(400);
+    expect((await looks({}, { ...c, cookie: "" })).status).toBe(401);
   });
 });
 

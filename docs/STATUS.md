@@ -53,7 +53,7 @@ Limits:
 | A real AI model respects profile and memory | **not yet tested** | only tested against a test provider |
 | The outfit rating uses profile and memory | **reached** | `tests/db/wardrobe-check.test.ts` |
 
-Limits: the export contains no photos. Fit, goals, music and accessories affect only the idea of the AI, not the selection without AI. The times above are from before the style profile.
+Limits: the export contains no photos. Fit, goals, music and accessories affect only the looks of the AI, not the selection without AI. The times above are from before the style profile.
 
 ## Rating and Wardrobe Check, phase 2
 

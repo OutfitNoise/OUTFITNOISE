@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeAnalysis } from "@/lib/ai/merge-analysis";
-import { itemAnalysisSchema, MAX_SCANNED, outfitScanSchema, ratingAnswerSchema, rerankResultSchema, toCrop } from "@/lib/ai/schemas";
+import { itemAnalysisSchema, MAX_SCANNED, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, toCrop } from "@/lib/ai/schemas";
 import { acceptLooks } from "@/lib/ai/tasks";
 import { checkedRating, CRITERIA } from "@/lib/domain/rating";
 import type { Match } from "@/lib/domain/recognize";
@@ -117,7 +117,7 @@ describe("acceptLooks", () => {
   };
   const accept = (...looks: string[][]) =>
     acceptLooks(
-      rerankResultSchema.parse({ looks: looks.map((itemIds) => ({ itemIds, title: "t", reason: "r" })) }),
+      looksAnswerSchema.parse({ looks: looks.map((itemIds) => ({ itemIds, title: "t", reason: "r" })) }),
       garments,
       (look) => checkLook(look, context),
     ).map(({ look }) => look.map((worn) => worn.itemId).join(""));

@@ -9,9 +9,9 @@ import {
   answerFit, changePlan, giveFeedback, rateItem, releaseItem, saveOutfit, swapPiece, undoSwap, undoWear, unsaveOutfit,
   wearLook,
 } from "@/lib/server/day-commands";
-import { findIdea } from "@/lib/server/idea";
 import { loadDayContext } from "@/lib/server/day-context";
-import { buildDayView, type DayView } from "@/lib/server/day-view";
+import { dayView } from "@/lib/server/day-page";
+import type { DayView } from "@/lib/server/day-view";
 import { refreshForecast, searchPlaces } from "@/lib/server/weather";
 
 const choice = z.enum(["today", "tomorrow"]);
@@ -19,9 +19,9 @@ const ids = z.array(z.uuid()).min(1).max(12);
 const occasion = z.string().refine(isOccasion).transform((v) => v as OccasionId);
 const degrees = z.number().min(-40).max(50);
 
-export async function loadDayAction(day: "today" | "tomorrow", waiveOuter = false): Promise<DayView> {
+export async function loadDayAction(day: "today" | "tomorrow", waiveOuter = false, withoutAi = false): Promise<DayView> {
   const parsed = choice.parse(day);
-  return withUserTransaction(async (tx, userId) => buildDayView(tx, await loadDayContext(tx, userId, parsed), { waiveOuter: waiveOuter === true }));
+  return withUserTransaction(async (tx, userId) => dayView(tx, userId, parsed, { waiveOuter: waiveOuter === true, withoutAi: withoutAi === true }));
 }
 
 const planSchema = z.object({
@@ -101,10 +101,4 @@ export async function searchPlacesAction(query: string) {
   await requireUserId();
   const text = z.string().trim().min(2).max(80).parse(query);
   return searchPlaces(text, await getLocale()).catch(() => null);
-}
-
-/** Null whenever the provider is silent, slow or wrong; the local looks do not depend on it. */
-export async function aiIdeaAction(day: "today" | "tomorrow", shown: string[][]) {
-  const request = { choice: choice.parse(day), shown: z.array(ids).max(4).parse(shown) };
-  return findIdea(await requireUserId(), request);
 }

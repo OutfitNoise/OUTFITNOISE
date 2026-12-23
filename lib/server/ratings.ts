@@ -25,7 +25,7 @@ const PER_SLOT = 10;
 const MAX_ACCESSORIES = 16;
 
 /** Own, free garments that suit the occasion; the model may only swap towards these. */
-export function swapOptions(context: DayContext) {
+export function swapOptions(context: DayContext, perSlotLimit = PER_SLOT, accessories = MAX_ACCESSORIES) {
   const scorer = createScorer({ needs: context.needs, taste: context.search.taste, history: context.search.history, pairs: context.pairs });
   const perSlot = new Map<string, number>();
   return context.wardrobe
@@ -35,7 +35,7 @@ export function swapOptions(context: DayContext) {
     .filter(({ g }) => {
       const n = perSlot.get(slotOf(g)) ?? 0;
       perSlot.set(slotOf(g), n + 1);
-      return n < (slotOf(g) === "accessory" ? MAX_ACCESSORIES : PER_SLOT);
+      return n < (slotOf(g) === "accessory" ? accessories : perSlotLimit);
     })
     .map(({ g }) => g);
 }

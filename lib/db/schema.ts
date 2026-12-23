@@ -206,6 +206,7 @@ export const dayPlans = app.table("day_plans", {
   pinnedItemId: uuid("pinned_item_id"),
   manualWeather: jsonb("manual_weather").$type<ManualWeather>(),
   currentLook: uuid("current_look").array(),
+  aiLooks: jsonb("ai_looks").$type<{ itemIds: string[]; title: string; reason: string }[]>(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.day] })]);
 export const dailyExclusions = app.table("daily_exclusions", {

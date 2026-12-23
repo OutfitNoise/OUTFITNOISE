@@ -553,8 +553,8 @@
       "rateText": "What works and which one change helps most",
       "scanText": "One photo, several new entries in the closet",
       "lookToday": "Look for today",
-      "withAi": "With an extra idea from the AI",
-      "withoutAi": "By your rules, without AI",
+      "withAi": "Put together for you by the AI",
+      "withoutAi": "By the rules of the app, without AI",
       "dnaText": "View and change your style profile",
       "memoryText": "What Noise AI remembers and what it has learned",
       "provider": "AI provider",
@@ -856,8 +856,8 @@
       "textModelHint": "Can be the same.",
       "imageModel": "Model for background removal",
       "imageModelHint": "Optional, only with OpenAI and OpenRouter. Removes backgrounds when you ask for it on a piece. It must be able to make transparent pictures, for example {model}. Costs money per picture. Empty: no AI edits your pictures.",
-      "ideas": "Extra outfit ideas",
-      "ideasHint": "Sends features of matching pieces, your style profile, your memory entries and the occasion to the provider. No photos, no place. The idea is added and replaces no suggestion.",
+      "ideas": "Outfits for today and tomorrow from the AI",
+      "ideasHint": "The AI puts your looks together instead of the rules of the app. The provider gets the details of your available pieces, style profile, memory, what was learned, feedback, what you wore last, weather, occasion and note. No photos, no place. One request per day and one more for each change.",
       "search": {
         "title": "Search for products online",
         "intro": "Finds the product page for clothes you already own. You start every search yourself.",
@@ -1690,7 +1690,7 @@
       "evening": "Evening"
     },
     "role": {
-      "idea": "AI idea",
+      "idea": "Noise AI",
       "favorite": "Familiar",
       "surprise": "Something new",
       "practical": "Practical",
@@ -1796,6 +1796,14 @@
       "title": "Choose your vibe",
       "text": "Six designs, light and dark",
       "close": "Keep this design"
+    },
+    "ai": {
+      "composing": "Noise AI is putting your looks together …",
+      "patience": "This can take a moment. After that, the looks are saved for the day.",
+      "again": "New suggestions",
+      "failed": "Noise AI has no look right now",
+      "without": "Suggest without AI",
+      "retry": "Try again"
     }
   },
   "vocabulary": {

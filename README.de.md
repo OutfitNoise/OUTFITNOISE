@@ -41,11 +41,13 @@ Alles davon ist freiwillig und nutzt deinen eigenen KI-Anbieter. Antworten komme
 | Outfit bewerten | Bildmodell | Ersteindruck, Noten, die besten Änderungen und die Teile auf dem Foto |
 | Wardrobe Check | Bildmodell | Vergleicht die Teile auf einem Foto mit deinem Closet. Höchstens eine weitere Anfrage, nur bei unklaren Teilen |
 | Mit Noise AI sprechen | Textmodell | Look vorschlagen, Teile tauschen, über eine Bewertung sprechen |
-| Zusätzliche Outfit-Ideen | Textmodell | Ergänzt Ideen zum Look des Tages |
+| Outfits für heute und morgen | Textmodell | Stellt bis zu drei Looks aus deinen freien Teilen zusammen, nach Stilprofil, Memory, Feedback, Wetter und Anlass |
 | Aus Bildern ableiten | Bildmodell | Schlägt aus bis zu sechs Bildern Einträge für Style DNA vor |
 | Produkte online suchen | Textmodell mit Werkzeugen, OpenAI oder OpenRouter | Findet die Produktseite zu einem Teil, das du hast |
 | Hintergrund entfernen | Modell für Bilder, OpenAI oder OpenRouter | Nur wenn der Server es ohne KI nicht kann |
 
+- **Outfits für heute und morgen** brauchen eine Anfrage pro Tag, und eine weitere nach einer Änderung von Anlass, Wetter, Notiz oder gesetztem Teil oder mit **Neue Vorschläge**. Die App behält die Looks für den Tag. Antwortet der Anbieter nicht, siehst du den Grund und kannst einen Look ohne KI verlangen. An- und ausschalten lässt sich das unter Einstellungen → KI-Anbieter. Ohne sie wählen die Regeln der App die Looks.
+- Tauschst du ein einzelnes Teil, bietet die App die Alternativen selbst an, ohne Anfrage.
 - Der Server streicht jedes vorgeschlagene Teil, das dir nicht gehört, das es nicht gibt oder das gerade nicht frei ist.
 - **Behalten** fixiert ein Teil im Gespräch. Der Server lehnt jeden Vorschlag ab, der es weglässt.
 - Memory-Vorschläge und Marken aus einem Gespräch zählen erst, wenn du zustimmst.
@@ -86,8 +88,8 @@ Einstellungen → Einladungen → Sprache der Einladung wählen → **Link erste
 
 Nach dem ersten Anmelden fragt eine kurze Einrichtung nach der Sprache, dem Design und dem eigenen KI-Anbieter (freiwillig). Danach fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Alles ist freiwillig, **Später** merkt sich die Stelle. Das Ergebnis steht unter **Einstellungen → Style DNA**, jede Angabe lässt sich ändern.
 
-- **Ohne KI** wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und dein Weg zur Arbeit auf die Vorschläge.
-- **An den KI-Anbieter** geht das Profil nur für Bewertungen, Gespräche und zusätzliche Ideen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
+- **Ohne KI-Anbieter**, oder wenn seine Outfits ausgeschaltet sind, wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und dein Weg zur Arbeit auf die Vorschläge.
+- **An den KI-Anbieter** geht das Profil nur für Bewertungen, Gespräche und die Outfits für heute und morgen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
 - **Noise AI Memory** hält Sätze fest, auf Wunsch mit Ablaufdatum, und zeigt, was die App aus Feedback gelernt hat. Alles lässt sich ausschalten, löschen und zurücksetzen. Einmal gegebenes Feedback zählt halb und verblasst mit einer Halbwertszeit von einem halben Jahr, bis du es bestätigst.
 - **Aus Bildern ableiten** (unter Style DNA) liest bis zu sechs Lieblingsoutfits, Inspirationsbilder oder Moodboards. Der Browser legt sie verkleinert und ohne Metadaten auf einen Bogen, der in einer Anfrage an deinen Anbieter geht. OUTFITNOISE speichert die Bilder nicht. Übernommen wird nur, was du markierst.
 
@@ -130,7 +132,7 @@ Was deinen Server verlassen kann:
 | Empfänger | Was | Wann |
 | --- | --- | --- |
 | Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | Nur mit gewähltem Ort |
-| Dein KI-Anbieter | Foto eines Teils (auch zum Freistellen, wenn du es verlangst), Outfit-Foto, Bewertungsfoto, Bogen mit Inspirationsbildern, Beschreibung freier Teile und Anlass, Stilprofil und Memory, Chatnachrichten, Suchworte und Region der Online-Suche, deine Sprache. Nie Name, E-Mail-Adresse oder Ort | Nur wenn du ihn einrichtest |
+| Dein KI-Anbieter | Foto eines Teils (auch zum Freistellen, wenn du es verlangst), Outfit-Foto, Bewertungsfoto, Bogen mit Inspirationsbildern, Beschreibung freier Teile, Anlass, Notiz und Wetter, Stilprofil, Memory, Feedback und zuletzt getragene Looks, Chatnachrichten, Suchworte und Region der Online-Suche, deine Sprache. Nie Name, E-Mail-Adresse oder Ort | Nur wenn du ihn einrichtest |
 | Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst oder die eine Online-Suche gefunden hat. Der Shop sieht die Adresse deines Servers, nicht dich | Nur wenn du die Seite lesen lässt oder online suchst |
 | Dein Mailserver | Adresse und Link | Nur mit SMTP |
 

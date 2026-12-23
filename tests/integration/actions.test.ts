@@ -69,7 +69,6 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   releaseItemAction: () => day.releaseItemAction("today", of.pants),
   refreshWeatherAction: () => day.refreshWeatherAction(),
   searchPlacesAction: () => day.searchPlacesAction("Berlin"),
-  aiIdeaAction: () => day.aiIdeaAction("today", [look()]),
   rejectProductsAction: () => products.rejectProductsAction(of.search),
   decideAction: () => rating.decideAction({ ratingId: of.rating, index: 0, decision: "never", itemId: of.top }),
   forgetIgnoredAction: () => rating.forgetIgnoredAction(of.sighting),

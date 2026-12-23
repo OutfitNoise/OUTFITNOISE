@@ -18,7 +18,7 @@ export const AI_LIMITS = {
   pictures: { hour: 120, day: 500 },
   inspiration: { hour: 10, day: 30 },
   chat: { hour: 60, day: 250 },
-  rerank: { hour: 60, day: 300 },
+  looks: { hour: 60, day: 300 },
   /** Not a provider call, but the same protection: our server asks a foreign page on behalf of the user. */
   shop: { hour: 60, day: 200 },
   settings: { hour: 40, day: 200 },

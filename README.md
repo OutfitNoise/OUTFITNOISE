@@ -41,11 +41,13 @@ All of this is optional and uses your own AI provider. Answers come in the langu
 | Rate an outfit | Vision model | First impression, grades, the best changes, and the pieces in the photo |
 | Wardrobe Check | Vision model | Compares the pieces in a photo with your closet. At most one more request, only for uncertain pieces |
 | Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
-| Extra outfit ideas | Text model | Adds ideas to the look of the day |
+| Outfits for today and tomorrow | Text model | Puts together up to three looks from your available pieces, by your style profile, memory, feedback, weather and occasion |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
 | Search for products online | Text model with tools, OpenAI or OpenRouter | Finds the product page of a piece that you own |
 | Remove background | Image model, OpenAI or OpenRouter | Only if the server cannot do it without AI |
 
+- **Outfits for today and tomorrow** need one request per day, and one more after a change of occasion, weather, note or fixed piece, or with **New suggestions**. The app keeps the looks for the day. If the provider does not answer, you see the reason, and you can ask for a look without AI. You switch this on or off under Settings → AI provider. Without it, the rules of the app choose the looks.
+- When you swap one piece, the app offers the replacements itself, without a request.
 - The server removes every suggested piece that is not yours, does not exist, or is not available at the moment.
 - **Keep** fixes a piece in the conversation. The server refuses every suggestion that leaves it out.
 - Memory suggestions and brands from a conversation count only after you agree.
@@ -86,8 +88,8 @@ Settings → Invitations → choose the language of the invitation → **Create 
 
 After the first sign-in, a short setup asks for the language, the design and your own AI provider (optional). Then OUTFITNOISE asks in ten steps about style, colours, fit and daily life. Everything is optional, **Later** remembers the position. The result is under **Settings → Style DNA**, and you can change each entry.
 
-- **Without AI**, styles, colours, patterns, materials, garments, contrast, feeling for warmth and your way to work affect the suggestions.
-- **The AI provider** gets the profile only for ratings, conversations and extra ideas. Sizes, age, gender and everything about the body stay on the server until the person shares them. The name is never sent.
+- **Without an AI provider**, or when its outfits are switched off, styles, colours, patterns, materials, garments, contrast, feeling for warmth and your way to work affect the suggestions.
+- **The AI provider** gets the profile only for ratings, conversations and the outfits for today and tomorrow. Sizes, age, gender and everything about the body stay on the server until the person shares them. The name is never sent.
 - **Noise AI Memory** keeps sentences, with an end date if you want, and shows what the app learned from feedback. You can switch off, delete and reset all of it. Feedback that you gave once counts half and fades with a half-life of half a year, until you confirm it.
 - **Learn from pictures** (under Style DNA) reads up to six favourite outfits, inspiration pictures or mood boards. The browser puts them on one sheet, smaller and without metadata, and the sheet goes to your provider in one request. OUTFITNOISE does not store the pictures. It takes over only what you select.
 
@@ -130,7 +132,7 @@ What can leave your server:
 | Recipient | What | When |
 | --- | --- | --- |
 | Open-Meteo | Coordinates rounded to about 1 km, search text of the place search | Only with a selected place |
-| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo, inspiration sheet, description of available pieces and occasion, style profile and memory, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
+| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo, inspiration sheet, description of available pieces, occasion, note and weather, style profile, memory, feedback and recently worn looks, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
 | A shop | Request for the page and picture whose link you enter or that an online search found. The shop sees the address of your server, not you | Only if you have the page read or search online |
 | Your mail server | Address and link | Only with SMTP |
 

@@ -26,11 +26,11 @@ type PlanChange = Partial<{
   manualWeather: ManualWeather | null; currentLook: string[] | null;
 }>;
 
-/** A new occasion, pin or weather is a new question, so the previous choice of look no longer binds. */
+/** A new occasion, pin or weather is a new question, so the previous choice and the looks of the AI no longer bind. */
 export async function changePlan(tx: Tx, userId: string, choice: DayChoice, change: PlanChange): Promise<void> {
   const { day, plan } = await loadDayContext(tx, userId, choice);
   const keepsLook = "currentLook" in change;
-  const set = { ...change, ...(keepsLook ? {} : { currentLook: null }), updatedAt: new Date() };
+  const set = { ...change, ...(keepsLook ? {} : { currentLook: null, aiLooks: null }), updatedAt: new Date() };
   await tx.insert(dayPlans).values({ userId, day, occasion: plan.occasion, ...set })
     .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
 }

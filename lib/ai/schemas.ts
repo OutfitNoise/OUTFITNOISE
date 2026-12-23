@@ -155,7 +155,7 @@ export type FoundProduct = z.output<typeof foundProductsSchema>["products"][numb
 export const productVerdictSchema = z.object({ products: z.array(z.object({ number: z.number(), match: z.enum(MATCHES), reason: text(200) })) });
 export type ProductVerdict = z.output<typeof productVerdictSchema>["products"][number];
 
-export const rerankResultSchema = z.object({
+export const looksAnswerSchema = z.object({
   looks: z
     .array(z.object({ itemIds: z.array(text(64)), title: text(60), reason: text(240) }))
     .transform((list) => list.slice(0, 3)),
@@ -177,4 +177,4 @@ export const inspirationSchema = z.object({
 });
 export type Inspiration = z.output<typeof inspirationSchema>;
 export type ChatAnswer = z.output<typeof chatAnswerSchema>;
-export type RerankResult = z.output<typeof rerankResultSchema>;
+export type LooksAnswer = z.output<typeof looksAnswerSchema>;

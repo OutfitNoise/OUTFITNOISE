@@ -1,16 +1,17 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { rerank } from "@/lib/ai/tasks";
+import { saveAiSettings } from "@/lib/ai/credentials";
+import { suggestLooks } from "@/lib/ai/tasks";
 import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
+import { composeLooks } from "@/lib/server/ai-looks";
 import { giveFeedback } from "@/lib/server/day-commands";
-import { findIdea } from "@/lib/server/idea";
 import { acceptPreferences } from "@/lib/server/inspiration";
 import { activeMemories } from "@/lib/server/memory";
 import { clearStyle, saveAnswers } from "@/lib/server/style";
 import { createTestItem, createTestUser } from "../support/users";
 
-vi.mock("@/lib/ai/tasks", () => ({ rerank: vi.fn(async () => []) }));
+vi.mock("@/lib/ai/tasks", () => ({ suggestLooks: vi.fn(async () => []) }));
 
 let a: string, b: string;
 beforeEach(async () => { [a, b] = [await createTestUser(), await createTestUser()]; });
@@ -78,12 +79,14 @@ describe("memory", () => {
   });
 });
 
-it("the extra idea takes profile and memory along, and body data only while it is allowed", async () => {
+it("the looks of the AI take profile and memory along, and body data only while it is allowed", async () => {
+  await as(a, (tx) => saveAiSettings(tx, a, { baseUrl: "https://ai.example.test/v1", visionModel: "", textModel: "t", imageModel: "", rerankEnabled: true, productSearch: false, searchUsed: false, searchCountry: "DE" }));
   await as(a, (tx) => saveAnswers(tx, a, { height: 181, styles: { Punk: "main" } }));
   await as(a, (tx) => tx.insert(memories).values([{ userId: a, text: "Keine Shorts" }, { userId: a, text: "pausiert", muted: true }]));
   const sent = async () => {
-    await findIdea(a, { choice: "today", shown: [] });
-    return vi.mocked(rerank).mock.lastCall![1].taste;
+    await expect(composeLooks(a, { day: "today", waiveOuter: false, again: false })).rejects.toThrow("invalid_output");
+    const { profile, remember } = vi.mocked(suggestLooks).mock.lastCall![1].brief;
+    return { profile, remember };
   };
   const held = await sent();
   expect(held.remember).toEqual(["Keine Shorts"]);

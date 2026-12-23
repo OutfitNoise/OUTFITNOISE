@@ -6,9 +6,9 @@ import { outfits, wearLog } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import type { OccasionId } from "@/lib/domain/day";
 import { differenceNote, explainLook, garmentLabel, slotLabel, type LookNotes } from "@/lib/domain/explain";
-import { blockOf, checkLook, lookDistance, MIN_DISTANCE, type Block } from "@/lib/domain/rules";
+import { blockOf, checkLook, lookDistance, MIN_DISTANCE, type Block, type Violation } from "@/lib/domain/rules";
 import { repair, suggest, type Conflict, type Role } from "@/lib/domain/search";
-import { slotOf, type Crop, type ItemCategory, type Look, type Slot } from "@/lib/domain/types";
+import { lookKey, slotOf, type Crop, type ItemCategory, type Look, type Slot } from "@/lib/domain/types";
 import { weatherLine, type DayPart } from "@/lib/domain/weather";
 import type { DayContext, WeatherSource } from "@/lib/server/day-context";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
@@ -25,6 +25,8 @@ export type SwapView =
   | { kind: "none"; text: string };
 export type LookView = {
   key: string; role: Role | "current" | "idea"; pieces: PieceView[]; notes: LookNotes;
+  /** What the AI calls its look and why it chose it. */
+  title?: string; reason?: string;
   /** Ready-made answers for a tap on each piece, so that the tray opens without waiting. */
   swaps: Record<string, SwapView>;
 };
@@ -44,8 +46,10 @@ export type DayView = {
   conflict: { text: string; fix: Fix | null } | null;
   worn: { id: string; lookKey: string } | null;
   itemCount: number;
-  /** The person switched on extra ideas from their AI provider. */
-  wantsIdea: boolean;
+  /** The looks come from the AI provider of the person, not from the rules of the app. */
+  byAi: boolean;
+  /** There is no look of the AI for this day yet. The page asks for it, because that takes a while. */
+  ask: boolean;
 };
 
 /** Names that take the plural, in every language, because people name garments as they like. */
@@ -91,7 +95,12 @@ const DRAW_ORDER: Slot[] = ["bottom", "dress", "top", "mid", "outer", "shoes", "
 const piecesOf = (context: DayContext, look: Look): PieceView[] =>
   [...look].sort((a, b) => DRAW_ORDER.indexOf(a.slot) - DRAW_ORDER.indexOf(b.slot)).map((w) => pieceView(context.t, context.byId.get(w.itemId)!, w.slot));
 
-export function lookView(context: DayContext, look: Look, role: LookView["role"]): LookView {
+export function lookView(context: DayContext, look: Look, role: LookView["role"], idea?: { title: string; reason: string }): LookView {
+  const view = plainLookView(context, look, role);
+  if (!idea) return view;
+  return { ...view, ...idea, notes: { ...view.notes, reasons: [{ text: idea.reason, basis: context.t("look.basis.provider") }, ...view.notes.reasons] } };
+}
+function plainLookView(context: DayContext, look: Look, role: LookView["role"]): LookView {
   return {
     key: look.map((w) => w.itemId).sort().join("+"), role, pieces: piecesOf(context, look),
     notes: explainLook(context.t, {
@@ -112,6 +121,16 @@ export function toLook(context: DayContext, ids: string[]): Look | null {
   }
   return look;
 }
+
+/** What speaks against suggesting this look: the same judge for the rules, the AI and every save. */
+export const lookViolations = (context: DayContext, look: Look, waiveOuter = false): Violation[] => checkLook(look, {
+  garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs, needsOuter: context.needs.needsOuter && !waiveOuter, pinnedId: context.plan.pinnedId,
+});
+/** The looks of the AI that can still be worn. A garment may have gone to the laundry since. */
+export const aiLooksOf = (context: DayContext, waiveOuter = false) => (context.plan.aiLooks ?? []).flatMap(({ itemIds, title, reason }) => {
+  const look = toLook(context, itemIds);
+  return look && lookViolations(context, look, waiveOuter).length === 0 ? [{ look, title, reason }] : [];
+});
 
 /** The first thing that speaks against wearing this look now, as a sentence. */
 export function objection(context: DayContext, look: Look, requireOuter = false): string | null {
@@ -150,8 +169,11 @@ function conflictView(context: DayContext, conflict: Conflict): DayView["conflic
   };
 }
 
-/** The current choice of the day, repaired when a garment has become unavailable in the meantime. */
-function currentLook(context: DayContext): { look: Look; notice: string | null } | null {
+/**
+ * The current choice of the day, repaired when a garment has become unavailable in the meantime. With the AI in charge
+ * the rules replace nothing: the look is given up with a notice, and the AI is asked.
+ */
+function currentLook(context: DayContext, byAi: boolean): { look: Look | null; notice: string | null } | null {
   const { t } = context;
   let look = context.plan.currentLook ? toLook(context, context.plan.currentLook) : null;
   if (!look) return null;
@@ -160,6 +182,7 @@ function currentLook(context: DayContext): { look: Look; notice: string | null }
     const g = context.byId.get(worn.itemId)!;
     const block = blockOf(g, context.search.restrictions);
     if (!block || !look.some((w) => w.itemId === worn.itemId)) continue;
+    if (byAi) return { look: null, notice: `${blockText(t, g, block)}.` };
     const result = repair(context.search, look, worn.itemId);
     if (result.kind === "none") return null;
     look = result.look;
@@ -171,18 +194,23 @@ function currentLook(context: DayContext): { look: Look; notice: string | null }
   return objection(context, look) ? null : { look, notice: notices.join(" ") || null };
 }
 
-export async function buildDayView(tx: Tx, context: DayContext, options: { waiveOuter?: boolean; wantsIdea?: boolean } = {}): Promise<DayView> {
+export async function buildDayView(tx: Tx, context: DayContext, options: { waiveOuter?: boolean; byAi?: boolean } = {}): Promise<DayView> {
   const { plan, t } = context;
   const result = suggest({ ...context.search, waiveOuter: options.waiveOuter });
-  const chosen = currentLook(context);
-  const looks: { look: Look; role: LookView["role"] }[] = result.suggestions.map(({ look, role }) => ({ look, role }));
+  const byAi = options.byAi ?? false;
+  const kept = currentLook(context, byAi);
+  const chosen = kept?.look;
+  const looks: { look: Look; role: LookView["role"]; idea?: { title: string; reason: string } }[] = byAi
+    ? aiLooksOf(context, options.waiveOuter).map(({ look, title, reason }) => ({ look, role: "idea", idea: { title, reason } }))
+    : result.suggestions.map(({ look, role }) => ({ look, role }));
   if (chosen) {
     // The person's own choice stays in front; alternatives must still be real alternatives to it.
-    const others = looks.filter((l) => lookDistance(l.look, chosen.look) >= MIN_DISTANCE).slice(0, 2);
-    looks.splice(0, looks.length, { look: chosen.look, role: "current" }, ...others);
+    const others = looks.filter((l) => lookDistance(l.look, chosen) >= MIN_DISTANCE).slice(0, 2);
+    const same = looks.find((l) => lookKey(l.look) === lookKey(chosen));
+    looks.splice(0, looks.length, { look: chosen, role: "current", idea: same?.idea }, ...others);
   }
   const limit =
-    looks.length > 0 && looks.length < 3 && !chosen
+    looks.length > 0 && looks.length < 3 && !chosen && !byAi
       ? !result.proven ? t("day.limit.time")
         : result.scarceSlots.length > 0
           ? t("day.limit.scarce", { looks: looks.length, slots: result.scarceSlots.length, names: result.scarceSlots.map((s) => slotLabel(t, s)).join(", ") })
@@ -198,12 +226,12 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { waive
     hours: (context.weather ?? []).map((p) => ({ part: p.part, temperature: p.temperature, rain: p.rain, windy: p.windy })),
     occasion: plan.occasion, eveningOccasion: plan.eveningOccasion, note: plan.note,
     pinned: pinned ? pieceView(t, pinned) : null,
-    looks: looks.map(({ look, role }) => lookView(context, look, role)),
-    limit, notice: chosen?.notice ?? null,
+    looks: looks.map(({ look, role, idea }) => lookView(context, look, role, idea)),
+    limit, notice: kept?.notice ?? null,
     conflict: looks.length === 0
-      ? result.conflict ? conflictView(context, result.conflict) : { text: t("day.searchTooLongOpen"), fix: null }
+      ? result.conflict ? conflictView(context, result.conflict) : byAi ? null : { text: t("day.searchTooLongOpen"), fix: null }
       : null,
     worn: worn ?? null, itemCount: context.wardrobe.length,
-    wantsIdea: options.wantsIdea ?? false,
+    byAi, ask: byAi && looks.length === 0 && !result.conflict,
   };
 }
