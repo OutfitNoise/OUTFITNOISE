@@ -10,11 +10,12 @@ const PARENT: Record<string, [href: string, label: "closet" | "outfits" | "noise
   "/outfits/neu": ["/outfits", "outfits"],
   "/outfits/kritik": ["/noise", "noise"],
   "/einstellungen": ["/", "today"],
+  "/einstellungen/erscheinungsbild": ["/einstellungen", "settings"],
   "/einstellungen/memory": ["/einstellungen", "settings"],
   "/stil/inspiration": ["/stil", "styleDna"],
   "/stil": ["/einstellungen", "settings"],
 };
-const icon = "grid size-[48px] shrink-0 place-items-center hover:bg-hover active:bg-active";
+const icon = "grid size-[48px] shrink-0 place-items-center rounded-button hover:bg-hover active:bg-active";
 
 /** Phones and tablets only. Wide screens have the sidebar. */
 export function TopBar() {
@@ -25,7 +26,7 @@ export function TopBar() {
     <header data-shell className="sticky top-0 z-30 border-b border-line bg-background pt-safe lg:hidden">
       <div className="flex h-14 items-center justify-between pl-[16px] pr-[4px] md:pl-6 md:pr-3">
         {parent
-          ? <Link href={parent[0]} className="-ml-2 inline-flex min-h-12 min-w-0 items-center gap-[8px] px-2 font-condensed text-action font-semibold uppercase"><ArrowLeft aria-hidden className="size-5" />{t(`navigation.${parent[1]}`)}</Link>
+          ? <Link href={parent[0]} className="-ml-2 inline-flex min-h-12 min-w-0 items-center gap-[8px] px-2 type-navigation text-action"><ArrowLeft aria-hidden className="size-5" />{t(`navigation.${parent[1]}`)}</Link>
           : (
             <div className="@container min-w-0 flex-1">
               <Link href="/" aria-label={t("navigation.home")} className="inline-flex min-h-12 min-w-11 items-center">

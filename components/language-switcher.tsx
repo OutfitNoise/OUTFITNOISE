@@ -41,11 +41,11 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   return (
     <div className={cn("relative", className)}>
       <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger aria-label={t("common.language.current", { language: LOCALES[t.locale].nativeName })} className="inline-flex min-h-11 items-center gap-2 px-3 text-small text-secondary hover:bg-hover hover:text-ink active:bg-active">
+        <Dialog.Trigger aria-label={t("common.language.current", { language: LOCALES[t.locale].nativeName })} className="inline-flex min-h-11 items-center gap-2 rounded-button px-3 text-small text-secondary hover:bg-hover hover:text-ink active:bg-active">
           <Languages aria-hidden className="size-5" />{LOCALES[t.locale].nativeName}
         </Dialog.Trigger>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-background/75 data-[state=open]:animate-appear lg:bg-transparent" />
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-50 border-t border-line-strong bg-surface pb-safe text-start data-[state=open]:animate-rise lg:absolute lg:inset-x-auto lg:bottom-auto lg:end-0 lg:top-full lg:w-56 lg:border lg:data-[state=open]:animate-none">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay data-[state=open]:animate-appear lg:bg-transparent" />
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-50 overflow-clip rounded-t-sheet border-t border-line-strong bg-popover pb-safe shadow-dialog text-start data-[state=open]:animate-rise lg:absolute lg:inset-x-auto lg:bottom-auto lg:end-0 lg:top-full lg:w-56 lg:rounded-popover lg:border lg:data-[state=open]:animate-none">
           <div className="flex items-center justify-between ps-4 pe-2 pt-2 lg:sr-only">
             <Dialog.Title>{t("common.language.label")}</Dialog.Title>
             <Dialog.Close asChild><IconButton label={t("common.close")}><X aria-hidden className="size-5" /></IconButton></Dialog.Close>

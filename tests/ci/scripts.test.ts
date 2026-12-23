@@ -150,14 +150,20 @@ describe("code rules", () => {
     expect(checkDesign("components/a.tsx", '<img src="/OUTFITNOISE.svg" />').join()).toMatch(/BrandLogo/);
     expect(checkDesign("components/a.tsx", '<p className="text-primary bg-surface">')).toEqual([]);
   });
+  it("finds corners, shadows and fonts of its own and components that ask for the theme", () => {
+    for (const line of ['<p className="rounded-xl">', '<p className="shadow-md">', '<p className="font-mono">', '<p className="uppercase">', '<p className="dark:bg-ink">', 'if (theme === "blush") return null;', '<div data-theme="earth">', 'const soft = shown.theme === other ? "" : "blush";']) expect(checkDesign("components/a.tsx", line), line).toHaveLength(1);
+    expect(checkDesign("components/a.tsx", '<p className="rounded-card shadow-card font-metadata text-sub" data-theme={id}>')).toEqual([]);
+    expect(checkDesign("themes/blush/config.ts", 'name: "blush"')).toEqual([]);
+  });
   it("finds a second logo file and a missing brand font", () => {
-    const files = (name: string) => (name === "app/globals.css" ? "mask: url(../OUTFITNOISE.svg)" : 'const exo = Exo_2({ weight: "900", style: "italic" });\n<html lang={locale}>');
+    const parts: Record<string, string> = { "app/globals.css": "mask: url(../OUTFITNOISE.svg)", "themes/fonts.css": '@font-face { font-family: "Exo 2"; font-style: italic; font-weight: 900; }', "app/layout.tsx": "<html lang={locale}>" };
+    const files = (name: string) => parts[name];
     expect(checkBrand(["OUTFITNOISE.svg"], files)).toEqual([]);
     expect(checkBrand(["OUTFITNOISE.svg", "public/logo.svg"], files).join()).toMatch(/Logo files/);
-    expect(checkBrand(["OUTFITNOISE.svg"], (n: string) => (n === "app/globals.css" ? files(n) : '<html lang={locale}>')).join()).toMatch(/Exo 2/);
+    expect(checkBrand(["OUTFITNOISE.svg"], (n: string) => (n === "themes/fonts.css" ? "" : files(n))).join()).toMatch(/Exo 2/);
   });
   it("wants the language of the page on the html element", () => {
-    const files = (name: string) => (name === "app/globals.css" ? "mask: url(../OUTFITNOISE.svg)" : 'const exo = Exo_2({ weight: "900", style: "italic" });\n<html lang="de">');
+    const files = (name: string) => (name === "app/layout.tsx" ? '<html lang="de">' : '@font-face { font-family: "Exo 2"; font-style: italic; font-weight: 900; } OUTFITNOISE.svg');
     expect(checkBrand(["OUTFITNOISE.svg"], files).join()).toMatch(/must follow the language/);
   });
 });

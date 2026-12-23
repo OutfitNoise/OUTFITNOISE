@@ -34,7 +34,7 @@ function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Cha
       {change.kind && <p className="meta text-muted">{t(`outfits.critique.kind.${change.kind}`)}</p>}
       <p>{change.text}</p>
       {into && (
-        <div className="mt-3 bg-tile p-4 text-on-tile">
+        <div className="mt-3 rounded-image bg-tile shadow-image p-4 text-on-tile">
           <div className="flex items-center justify-center gap-4">
             {out && <><span className="h-32 w-28 opacity-60"><GarmentPicture piece={out} eager /></span><ArrowRight aria-label={t("outfits.critique.replacedBy")} className="size-6" /></>}
             <span className="h-40 w-36"><GarmentPicture piece={into} eager /></span>
@@ -60,7 +60,7 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
     <div className="space-y-6">
       {(result.summary || (scores && result.overall !== null)) && (
         <div>
-          {scores && result.overall !== null && <p className="font-condensed text-heading font-bold uppercase">{t("outfits.critique.overall", { score: result.overall })}</p>}
+          {scores && result.overall !== null && <p className="type-heading text-heading">{t("outfits.critique.overall", { score: result.overall })}</p>}
           {result.summary && <p className="mt-1 max-w-prose">{result.summary}</p>}
         </div>
       )}
@@ -77,7 +77,7 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
         <div>
           <h3>{t("outfits.critique.alternative")}</h3>
           <p>{result.alternative!.reason}</p>
-          <ul className="mt-3 flex flex-wrap gap-2 bg-tile p-3 text-on-tile">
+          <ul className="mt-3 flex flex-wrap gap-2 rounded-image bg-tile shadow-image p-3 text-on-tile">
             {look.map((p) => <li key={p.id} className="w-24 text-small"><span className="block h-28"><GarmentPicture piece={p} /></span><span className="line-clamp-2 hyphens-auto break-words text-center">{p.label}</span></li>)}
           </ul>
           <Link href={`/outfits/neu?teile=${look.map((p) => p.id).join(",")}`} className={buttonStyle({ className: "mt-3 w-full" })}>{t("outfits.critique.open")}</Link>
@@ -89,7 +89,7 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
           const criterion = result.criteria[key];
           return criterion && (
             <div key={key} className="grid grid-cols-[1fr_auto] gap-x-4">
-              <dt>{t(`rating.criteria.${key}`)}</dt>{scores && <dd className="font-mono text-small">{criterion.score === null ? t("outfits.critique.noScore") : t("outfits.critique.score", { score: criterion.score })}</dd>}
+              <dt>{t(`rating.criteria.${key}`)}</dt>{scores && <dd className="font-metadata text-small">{criterion.score === null ? t("outfits.critique.noScore") : t("outfits.critique.score", { score: criterion.score })}</dd>}
               <dd className="col-span-2 text-small text-muted">{criterion.note}</dd>
             </div>
           );
@@ -171,7 +171,7 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
     <div className="mt-5 space-y-8">
       <div className="space-y-5">
         {photo && <img src={photo.url} alt={t("products.scan.photo")} className="mx-auto max-h-96" />}
-        <label className={buttonStyle({ look: photo ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
+        <label className={buttonStyle({ look: photo ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:focus-ring" })}>
           <Camera aria-hidden className="size-5" />{t(photo ? "products.scan.other" : "products.scan.choose")}
           <input type="file" accept="image/*" onChange={pick} className="sr-only" />
         </label>

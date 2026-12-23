@@ -84,11 +84,11 @@ export function SearchPanel({ state, change, itemId = null, photo, onPick }: {
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] gap-x-3 gap-y-6">
             {shown.map((c) => (
               <li key={c.url} className="flex min-w-0 flex-col">
-                <span className={cn("grid aspect-4/5 place-items-center bg-tile p-1", c === best && "outline-3 outline-primary")}>
+                <span className={cn("grid aspect-4/5 place-items-center rounded-image bg-tile shadow-image p-1", c === best && "outline-3 outline-primary")}>
                   {c.picture ? <img src={`data:image/webp;base64,${c.picture}`} alt="" className="size-full object-contain" /> : <span className="px-2 text-center text-small text-on-tile">{t("products.search.noPicture")}</span>}
                 </span>
                 <p className="meta mt-2 text-muted">{c.match && c.match !== "different" ? t(`products.match.${c.match}`) : t(busy === "compare" ? "products.search.beingCompared" : "products.search.uncompared")}</p>
-                <p className="mt-0.5 line-clamp-3 hyphens-auto break-words font-condensed text-action font-semibold">{c.name}</p>
+                <p className="mt-0.5 line-clamp-3 hyphens-auto break-words type-name text-action">{c.name}</p>
                 <p className="break-words text-small text-muted">{[c.brand, c.color, c.priceCents && format.price(c.priceCents)].filter(Boolean).join(" · ")}</p>
                 {c.reason && <p className="mt-1 break-words text-small">{c.reason}</p>}
                 <a href={c.url} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 text-small link" aria-label={t("products.search.view", { name: c.name, host: c.host })}><span className="truncate">{c.host}</span><ExternalLink aria-hidden className="size-4 shrink-0" /></a>

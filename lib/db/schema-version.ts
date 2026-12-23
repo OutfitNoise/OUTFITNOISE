@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0011_languages";
+export const EXPECTED_SCHEMA_VERSION = "0012_appearance";

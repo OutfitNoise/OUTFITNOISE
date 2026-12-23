@@ -20,7 +20,7 @@ async function Row({ item, value }: { item: WardrobeItem; value: string }) {
   return (
     <li>
       <Link href={`/schrank?teil=${item.id}`} className="flex min-h-16 items-center gap-4 border-b border-line py-2 hover:bg-hover active:bg-active">
-        <span className="h-14 w-12 shrink-0 bg-tile p-1"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label: "" }} /></span>
+        <span className="h-14 w-12 shrink-0 rounded-image bg-tile shadow-image p-1"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label: "" }} /></span>
         <span className="min-w-0 flex-1">{garmentLabel(t, item)}</span>
         <span className="shrink-0 meta text-secondary">{value}</span>
       </Link>
@@ -57,7 +57,7 @@ export default async function Statistics() {
             <li key={c.name}>
               <Link href={`/schrank?farbe=${encodeURIComponent(c.name)}`} className="grid min-h-11 grid-cols-[6.5rem_1fr_auto] items-center gap-3 active:opacity-60">
                 <span className="truncate">{wordFor(t, "colors", c.name)}</span>
-                <span aria-hidden className="h-5 ring-1 ring-inset ring-control" style={{ width: `${(c.items.length / most) * 100}%`, background: c.hex }} />
+                <span aria-hidden className="h-5 rounded-[min(var(--radius-badge),0.375rem)] ring-1 ring-inset ring-control" style={{ width: `${(c.items.length / most) * 100}%`, background: c.hex }} />
                 <span className="meta text-secondary">{c.items.length}</span>
               </Link>
             </li>

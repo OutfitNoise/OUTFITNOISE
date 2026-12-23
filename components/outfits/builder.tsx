@@ -49,7 +49,7 @@ export function Builder({ garments, start }: { garments: PieceView[]; start: str
   return (
     <div className="mt-4 gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div>
-        <div className="h-72 bg-tile p-3 lg:h-120">
+        <div className="h-72 rounded-image bg-tile shadow-image p-3 lg:h-120">
           {pieces.length > 0 ? <MiniCollage pieces={pieces} className="h-full w-full" /> : <p className="grid h-full place-items-center text-center text-small text-on-tile">{t("outfits.builder.first")}</p>}
         </div>
         <p className="sr-only" role="status">{pieces.length > 0 ? t("outfits.builder.chosen", { names: pieces.map((p) => p.label).join(", ") }) : t("outfits.builder.nothing")}</p>
@@ -62,7 +62,7 @@ export function Builder({ garments, start }: { garments: PieceView[]; start: str
       <div className="mt-6 lg:mt-0">
         <div role="group" aria-label={t("outfits.builder.what")} className="no-bar -mx-4 flex overflow-x-auto border-b border-line px-4 py-1 lg:mx-0 lg:flex-wrap lg:px-0">
           {SLOTS.map((s) => (
-            <button key={s} type="button" aria-pressed={slot === s} onClick={() => { setSlot(s); setLimit(STEP); }} className={cn("min-h-11 shrink-0 border-b-2 px-3 font-condensed text-action font-semibold uppercase transition-colors hover:text-ink", slot === s ? "border-primary text-ink" : "border-transparent text-muted")}>{slotLabel(t, s)}</button>
+            <button key={s} type="button" aria-pressed={slot === s} onClick={() => { setSlot(s); setLimit(STEP); }} className={cn("min-h-11 shrink-0 border-b-2 px-3 type-navigation text-action transition-colors hover:text-ink", slot === s ? "border-primary text-ink" : "border-transparent text-muted")}>{slotLabel(t, s)}</button>
           ))}
         </div>
         <Input type="search" aria-label={t("outfits.builder.search", { slot: slotLabel(t, slot) })} placeholder={t("common.search")} className="mt-3" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(STEP); }} />
@@ -71,7 +71,7 @@ export function Builder({ garments, start }: { garments: PieceView[]; start: str
           {hits.slice(0, limit).map((g) => (
             <li key={g.id}>
               <button type="button" aria-pressed={chosen.includes(g.id)} onClick={() => toggle(g)} className="block w-full text-left active:opacity-60">
-                <span className={cn("block aspect-4/5 bg-tile p-2", chosen.includes(g.id) && "ring-3 ring-primary")}><GarmentPicture piece={g} /></span>
+                <span className={cn("block aspect-4/5 rounded-image bg-tile shadow-image p-2", chosen.includes(g.id) && "ring-3 ring-primary")}><GarmentPicture piece={g} /></span>
                 <span className="mt-1 line-clamp-2 block hyphens-auto break-words text-small">{g.label}</span>
               </button>
             </li>

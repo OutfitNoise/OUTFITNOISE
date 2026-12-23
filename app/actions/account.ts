@@ -15,6 +15,8 @@ import { throttle } from "@/lib/auth/throttle";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { env } from "@/lib/env";
 import { getProfile } from "@/lib/server/profile";
+import { DEFAULT_APPEARANCE, toAppearance } from "@/themes/registry";
+import { rememberAppearance } from "@/themes/server";
 
 export type FormState = { text: string; tone: "error" | "info" } | null;
 const error = (text: string): FormState => ({ text, tone: "error" });
@@ -26,7 +28,10 @@ const registration = (t: T) => z.object({
 });
 
 async function signIn(email: string, password: string) {
-  await auth().api.signInEmail({ body: { email, password }, headers: await headers() });
+  const { user } = await auth().api.signInEmail({ body: { email, password }, headers: await headers() });
+  // From here on this browser shows the look of this account, also on the pages without one.
+  const profile = await runAsUser(user.id, (tx) => getProfile(tx, user.id));
+  await rememberAppearance(toAppearance(profile.themeId, profile.appearanceMode) ?? DEFAULT_APPEARANCE);
 }
 
 async function register(form: FormData, admission: Admission, refused: "setupCodeWrong" | "invitationInvalid"): Promise<FormState> {

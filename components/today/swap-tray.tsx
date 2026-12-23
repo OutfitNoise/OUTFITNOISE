@@ -24,7 +24,7 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
           aria-describedby={undefined}
           onInteractOutside={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => { e.preventDefault(); restoreFocus(); }}
-          className="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[52dvh] max-w-xl overflow-y-auto border-t border-line-strong bg-raised px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 data-[state=open]:animate-rise lg:bottom-6 lg:right-6 lg:left-auto lg:w-md lg:border"
+          className="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[52dvh] max-w-xl overflow-y-auto rounded-t-sheet border-t border-line-strong bg-raised px-4 shadow-dialog pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 data-[state=open]:animate-rise lg:bottom-6 lg:right-6 lg:left-auto lg:w-md lg:rounded-dialog lg:border"
         >
           {piece && (
             <>
@@ -53,7 +53,7 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
                         {swap.options.map((option) => (
                           <li key={option.id} className="w-30 shrink-0 snap-start">
                             <button type="button" className="block w-full text-left transition-opacity active:opacity-60" onClick={() => onSwap({ notToday: false, acceptMore: false, target: replaceWith(option), preferred: option })}>
-                              <span className="block h-20 short:h-13 bg-tile p-2"><GarmentPicture piece={option} eager /></span>
+                              <span className="block h-20 short:h-13 rounded-image bg-tile shadow-image p-2"><GarmentPicture piece={option} eager /></span>
                               <span className="mt-1 line-clamp-2 block hyphens-auto break-words text-small font-medium">{option.label}</span>
                               {option.note && <span className="block text-small text-muted">{option.note}</span>}
                             </button>
@@ -73,7 +73,7 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
                       const [from, to] = [name(change.from, look.pieces), change.to ? name(change.to, swap.look) : undefined];
                       return (
                         <li key={change.slot} className="flex items-center gap-3">
-                          {[from, to].map((p, i) => p && <span key={i} className="h-16 w-16 shrink-0 bg-tile p-1"><GarmentPicture piece={p} eager /></span>)}
+                          {[from, to].map((p, i) => p && <span key={i} className="h-16 w-16 shrink-0 rounded-image bg-tile shadow-image p-1"><GarmentPicture piece={p} eager /></span>)}
                           <span className="text-small"><span className="text-muted">{from?.label} → </span>{to ? to.label : t("today.swap.dropped")}</span>
                         </li>
                       );

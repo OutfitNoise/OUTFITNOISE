@@ -27,7 +27,7 @@ import { shrinkPhoto } from "./upload";
 const VERDICTS = ["new", "owned", "skip"] as const;
 const CHECK_VERDICTS = [...VERDICTS, "never"] as const;
 const SOURCE = { photo: "products.yourPhoto", shop: "products.shopPicture", own: "products.ownPicture" } as const satisfies Record<Source, MessageKey>;
-export const fileButton = "cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+export const fileButton = "cursor-pointer has-focus-visible:focus-ring";
 export const itemPicture = (g: WardrobeItem) => ({ mediaId: g.mediaId, cutout: g.hasCutout, aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, label: "" });
 
 export async function post<T>(url: string, body: BodyInit, offline: MessageKey): Promise<T> {
@@ -227,7 +227,7 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, o
       <fieldset disabled={locked} className="min-w-0">
         <legend className="sr-only">{label}</legend>
         <div className="flex gap-4">
-          <span className="h-36 w-28 shrink-0 bg-tile p-1.5"><GarmentPicture piece={{ mediaId: null, src: picture.url, cutout: false, aspect: picture.aspect, crop: piece.source === "photo" ? piece.crop : null, colorHex: null, label }} eager /></span>
+          <span className="h-36 w-28 shrink-0 rounded-image bg-tile shadow-image p-1.5"><GarmentPicture piece={{ mediaId: null, src: picture.url, cutout: false, aspect: picture.aspect, crop: piece.source === "photo" ? piece.crop : null, colorHex: null, label }} eager /></span>
           <div className="min-w-0 flex-1 space-y-2">
             <p className="font-medium hyphens-auto break-words">{label}</p>
             {piece.saving === "done" ? <p className="flex items-center gap-2 text-ok"><Check aria-hidden className="size-5" />{t("products.review.saved")}</p>
@@ -245,7 +245,7 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, o
                 {piece.matches.map((g) => {
                   const content = (
                     <>
-                      <span className="block h-20 bg-tile p-1"><GarmentPicture piece={itemPicture(g)} eager /></span>
+                      <span className="block h-20 rounded-image bg-tile shadow-image p-1"><GarmentPicture piece={itemPicture(g)} eager /></span>
                       <span className="line-clamp-2 hyphens-auto break-words">{garmentLabel(t, g)}</span>
                     </>
                   );
@@ -253,7 +253,7 @@ function PieceCard({ piece, items, photo, canSearch, locked, change, onSearch, o
                   return (
                     <li key={g.id} className="w-24 text-small">
                       {items
-                        ? <button type="button" aria-pressed={chosen} className={`w-full border-2 p-1 text-left ${chosen ? "border-ink" : "border-transparent hover:border-control"}`} onClick={() => change({ verdict: "owned", ownedId: g.id })}>{content}</button>
+                        ? <button type="button" aria-pressed={chosen} className={`w-full rounded-card border-2 p-1 text-left ${chosen ? "border-ink" : "border-transparent hover:border-control"}`} onClick={() => change({ verdict: "owned", ownedId: g.id })}>{content}</button>
                         : content}
                     </li>
                   );

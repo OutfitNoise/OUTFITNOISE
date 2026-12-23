@@ -74,6 +74,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   decideAction: () => rating.decideAction({ ratingId: of.rating, index: 0, decision: "never", itemId: of.top }),
   forgetIgnoredAction: () => rating.forgetIgnoredAction(of.sighting),
   saveProfileAction: () => settings.saveProfileAction(profile()),
+  applyAppearanceAction: () => settings.applyAppearanceAction("blush", "light"),
   saveFormatsAction: () => settings.saveFormatsAction({ region: "US" }),
   saveAiAction: () => settings.saveAiAction(ai()),
   deleteAiAction: () => settings.deleteAiAction(),
@@ -353,6 +354,43 @@ describe("language", () => {
     expect(await wrong()).toBe("E-Mail-Adresse oder Passwort stimmt nicht.");
     expect(await settings.setLocaleAction("en")).toEqual({ ok: true });
     expect(await wrong()).toBe("The email address or password is wrong.");
+  });
+
+  it("keeps the look that was confirmed, for this person only, and changes nothing else", async () => {
+    const [who, other] = [await member("look"), await member("otherlook")];
+    for (const p of [who, other]) await runAsUser(p.id, (tx) => getProfile(tx, p.id, "de"));
+    const row = (id: string) => one("SELECT * FROM app.profiles WHERE user_id = $1", [id]) as Promise<Record<string, unknown>>;
+    const [before, others] = [await row(who.id), await row(other.id)];
+    expect(before).toMatchObject({ theme_id: "noise", appearance_mode: "dark", theme_updated_at: null });
+    visit(who);
+    for (const [theme, mode] of [["gone", "dark"], ["noise", "sepia"], ["constructor", "dark"], ["", ""]]) expect(await settings.applyAppearanceAction(theme, mode)).toEqual({ ok: false });
+    expect(await row(who.id)).toEqual(before);
+    expect(current.jar.size).toBe(0);
+    expect(await settings.applyAppearanceAction("blush", "system")).toEqual({ ok: true });
+    expect(await row(who.id)).toEqual({ ...before, theme_id: "blush", appearance_mode: "system", theme_updated_at: expect.any(Date) });
+    expect(current.jar.get("outfitnoise-theme")).toBe("blush.system");
+    expect(await row(other.id)).toEqual(others);
+    // The next account in this browser gets its own look, not the one of the person before.
+    const { getAppearance } = await import("@/themes/server");
+    expect(await getAppearance()).toEqual({ theme: "blush", mode: "system" });
+    current.headers = new Headers({ cookie: other.cookie });
+    expect(await getAppearance()).toEqual({ theme: "noise", mode: "dark" });
+    // Without an account the cookie counts, but only with names from the registry.
+    current.headers = new Headers();
+    expect(await getAppearance()).toEqual({ theme: "blush", mode: "system" });
+    current.jar.set("outfitnoise-theme", "<script>.dark");
+    expect(await getAppearance()).toEqual({ theme: "noise", mode: "dark" });
+  });
+
+  it("falls back to the original look when a theme no longer exists", async () => {
+    const who = await member("gonelook");
+    await runAsUser(who.id, (tx) => getProfile(tx, who.id, "de"));
+    await runAsUser(who.id, (tx) => tx.update(profiles).set({ themeId: "retired" }));
+    visit(who);
+    const { getAppearance } = await import("@/themes/server");
+    expect(await getAppearance()).toEqual({ theme: "noise", mode: "dark" });
+    expect(await settings.applyAppearanceAction("earth", "light")).toEqual({ ok: true });
+    expect(await getAppearance()).toEqual({ theme: "earth", mode: "light" });
   });
 
   it("belongs to the person after that, keeps the session and everything else, and reaches the next device", async () => {

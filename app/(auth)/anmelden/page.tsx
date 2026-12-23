@@ -15,7 +15,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   const t = await getT();
   return (
     <>
-      <h1>{t("auth.signIn.title")}</h1>
+      <h1 className="ornament">{t("auth.signIn.title")}</h1>
       {(await searchParams).neu && <Message tone="ok" className="mt-3">{t("auth.signIn.passwordReady")}</Message>}
       <AuthForm action={signInAction} submit={t("auth.signIn.submit")}>
         <Field label={t("auth.email")}><Input name="email" type="email" autoComplete="username" required /></Field>

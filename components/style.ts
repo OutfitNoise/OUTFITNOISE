@@ -7,12 +7,12 @@ const merge = extendTailwindMerge({ extend: { classGroups: { "font-size": [{ tex
 export const cn = (...classes: ClassValue[]) => merge(clsx(classes));
 
 export const buttonStyle = cva(
-  "inline-flex items-center justify-center gap-2 px-4 text-center font-condensed text-action font-bold uppercase transition-[background-color,border-color,opacity,transform] duration-100 active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100",
+  "inline-flex items-center justify-center gap-2 rounded-button px-4 text-center type-button text-action transition-[background-color,border-color,opacity,scale] duration-(--motion-fast) not-disabled:hover:scale-(--motion-hover-scale) active:scale-(--motion-press-scale) disabled:opacity-45 disabled:active:scale-100",
   {
     variants: {
       look: {
-        primary: "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-active disabled:text-muted disabled:opacity-100",
-        quiet: "border border-control bg-transparent text-ink hover:bg-hover active:bg-active aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-background",
+        primary: "bg-primary text-on-primary shadow-button hover:bg-primary-hover active:bg-primary-active disabled:bg-disabled disabled:text-muted disabled:opacity-100 disabled:shadow-none",
+        quiet: "border border-control bg-transparent text-ink hover:bg-hover active:bg-active aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-on-selected",
         plain: "text-ink hover:bg-hover active:bg-active",
         danger: "border border-error bg-transparent text-error hover:bg-hover active:bg-active",
       },

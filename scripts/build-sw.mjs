@@ -7,8 +7,8 @@ import { build } from "esbuild";
 const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).replaceAll("\\", "/"));
 const revision = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 16);
 const manifest = [
-  // ".p." marks the fonts that pages preload. The rest are alphabets this app never shows.
-  ...files(".next/static").filter((f) => /\.(js|css)$|\.p\.[^/]*woff2$/.test(f)).map((f) => ({ url: f.replace(".next/", "/_next/"), revision: null })),
+  // The fonts stay out: six themes have many of them, and a browser keeps the ones it used for a year anyway.
+  ...files(".next/static").filter((f) => /\.(js|css)$/.test(f)).map((f) => ({ url: f.replace(".next/", "/_next/"), revision: null })),
   ...[...files("public").filter((f) => /\/offline[^/]*\.html$|\/icons\//.test(f))].map((f) => ({ url: f.replace("public/", "/"), revision: revision(f) })),
 ];
 await build({ entryPoints: ["sw/sw.ts"], outfile: "public/sw.js", bundle: true, minify: true, target: "es2022", define: { "self.__SW_MANIFEST": JSON.stringify(manifest), "process.env.NODE_ENV": '"production"' } });

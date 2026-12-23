@@ -23,9 +23,9 @@ export function LookCard({ look, active, onUse }: { look: ChatMessage["looks"][n
     setError(result.ok ? "" : result.text);
   }
   return (
-    <li className="flex w-68 max-w-[85%] shrink-0 snap-start flex-col border border-line">
+    <li className="flex w-68 max-w-[85%] shrink-0 snap-start flex-col overflow-clip rounded-card border border-line bg-card shadow-card">
       {pieces
-        ? <div className="bg-tile p-3"><MiniCollage pieces={pieces} className="h-60 w-full" /></div>
+        ? <div className="bg-tile p-3 shadow-image"><MiniCollage pieces={pieces} className="h-60 w-full" /></div>
         : <p className="grid h-40 place-items-center bg-raised p-4 text-center text-small text-muted">{t("noise.card.gone")}</p>}
       <div className="flex flex-1 flex-col p-3">
         <h3>{look.title || t("noise.card.look")}</h3>

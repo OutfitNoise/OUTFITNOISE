@@ -23,7 +23,7 @@ export const JOBS = {
     docker("hadolint", "hadolint --failure-threshold style Dockerfile ci/harness.Dockerfile"),
     "node ci/check-tests.mjs",
   ],
-  quality: ["npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "npx knip --no-progress", "node ci/check-code.mjs", "node ci/check-i18n.mjs", "node ci/check-docs.mjs"],
+  quality: ["npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "npx knip --no-progress", "node ci/check-code.mjs", "node ci/check-themes.mjs", "node ci/check-i18n.mjs", "node ci/check-docs.mjs"],
   security: ["node ci/check-security.mjs secrets dependencies licences sast"],
   unit: vitest("unit"),
   database: vitest("db"),
@@ -66,7 +66,7 @@ export function runJob(job) {
 /** Unit tests of the files changed since the target branch, plus format, lint, types and languages. */
 function quick() {
   const base = mergeBase();
-  const steps = ["node ci/check-repo.mjs", "npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "node ci/check-code.mjs", "node ci/check-i18n.mjs", "node ci/check-docs.mjs", `npx vitest run --project unit --changed ${base}`];
+  const steps = ["node ci/check-repo.mjs", "npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "node ci/check-code.mjs", "node ci/check-themes.mjs", "node ci/check-i18n.mjs", "node ci/check-docs.mjs", `npx vitest run --project unit --changed ${base}`];
   for (const command of steps) if (sh(command) !== 0) return 1;
   return 0;
 }

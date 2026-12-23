@@ -1,3 +1,5 @@
+import { Palette } from "lucide-react";
+import { ActionRow } from "@/components/action-row";
 import { AccountSection, type InvitationView } from "@/components/settings/account-section";
 import { AiSection } from "@/components/settings/ai-section";
 import { LanguageSection } from "@/components/settings/language-section";
@@ -11,6 +13,8 @@ import { requirePageUser } from "@/lib/auth/session";
 import { authPool } from "@/lib/db/pools";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { getProfile } from "@/lib/server/profile";
+import { THEMES } from "@/themes/registry";
+import { getAppearance } from "@/themes/server";
 
 export const generateMetadata = titled("settings");
 
@@ -28,11 +32,14 @@ export default async function SettingsPage() {
     ai: await readAiSettings(tx, user.id),
     tokens: await tokensUsed(tx),
   }));
-  const t = await getT();
+  const [t, appearance] = await Promise.all([getT(), getAppearance()]);
   return (
     <Localized use={["settings", "auth", "aiErrors"]}>
     <div className="page max-w-2xl space-y-14">
-      <h1>{t("settings.title")}</h1>
+      <h1 className="ornament">{t("settings.title")}</h1>
+      <section id="erscheinungsbild" aria-label={t("appearance.title")} className="border-t border-line">
+        <ActionRow href="/einstellungen/erscheinungsbild" Icon={Palette} title={t("appearance.title")} text={t("appearance.currentTheme", { theme: THEMES[appearance.theme].name, mode: t(`appearance.mode.${appearance.mode}`) })} />
+      </section>
       <LanguageSection formats={profile.formats} timeZone={profile.timezone} />
       <ProfileSection profile={profile} />
       <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />

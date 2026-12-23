@@ -55,6 +55,7 @@ Implement the proportions in the layout of the component. Check the visible edge
 - **Standard on a dark ground** – Signal Red and Bone White. The background of the component stays transparent.
 - **On a light or signal red ground** – both parts in Noise Black.
 - **One colour on a dark ground** – both parts in Bone White.
+- **In a theme** – the symbol takes `--brand-mark`, the wordmark `--brand-word`. A theme may set only these two colours. Shape, proportions, Exo 2 Black Italic and letter spacing stay the same in all themes. Both colours need 3:1 against the background.
 - **On photos** – place the logo on a calm, plain surface with enough contrast.
 
 Use the symbol inline with `currentColor` or as a CSS mask with `background-color: currentColor`. Keep the original path and the `viewBox`. With an external `<img>`, the CSS text colour does not reach the SVG path.

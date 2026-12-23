@@ -1,5 +1,14 @@
 # OUTFITNOISE – UI/UX & Design System Guidelines
 
+## 0. Scope: shared rules and the NOISE theme
+
+OUTFITNOISE has six themes, see [THEMES.md](THEMES.md). This file has two parts.
+
+- **For every theme:** layout, spacing, breakpoints, navigation structure, order of content, behaviour of components, states, touch targets, accessibility and language rules.
+- **Only inside NOISE:** the design direction in section 2, the colour values in section 3, the font families and capitals in section 4, corners without radius and the ban on shadows. NOISE keeps this look, dark as the original and light as a counterpart.
+
+Where a rule names a colour, a font or a corner, build it with the semantic token. The theme gives the value. A rule such as "red" means the primary colour of the active theme.
+
 ## 1. Task
 
 Revise and extend the existing frontend of OUTFITNOISE with the following
@@ -205,7 +214,7 @@ Weights:
 - 400
 - 500
 
-Deliver fonts locally, for example with next/font.
+Deliver fonts locally from `public/fonts`, see THEMES.md.
 
 ### Responsive typography
 

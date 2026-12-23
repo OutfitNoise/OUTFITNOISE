@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { GarmentPicture } from "@/components/garment-picture";
+import { GarmentCard } from "@/components/garment-card";
 import { MiniCollage } from "@/components/today/collage";
 import { getFormat, getT } from "@/i18n/server";
 import { runAsUser } from "@/lib/db/user-transaction";
@@ -29,8 +29,7 @@ export async function Recent({ userId }: { userId: string }) {
       <Row title={t("today.recent.added")} all={t("today.recent.all")} href="/schrank">
         {garments.slice(0, COUNT).map((g) => (
           <li key={g.id}><Link href={`/schrank?teil=${g.id}`} className={card}>
-            <span className="block aspect-4/5 bg-tile p-2"><GarmentPicture piece={pieceView(t, g)} /></span>
-            <span className="mt-2 line-clamp-2 block hyphens-auto break-words font-condensed text-action font-semibold">{garmentLabel(t, g)}</span>
+            <GarmentCard piece={pieceView(t, g)} name={garmentLabel(t, g)} />
           </Link></li>
         ))}
       </Row>
@@ -38,9 +37,9 @@ export async function Recent({ userId }: { userId: string }) {
         <Row title={t("today.recent.worn")} all={t("today.recent.all")} href="/outfits">
           {worn.map((o) => (
             <li key={o.id}><Link href="/outfits" className={card}>
-              <span className="block bg-tile p-2"><MiniCollage eager={false} pieces={o.itemIds.flatMap((i) => (byId.has(i) ? [pieceView(t, byId.get(i)!)] : []))} className="h-40 w-full lg:h-48" /></span>
+              <span className="block rounded-image bg-tile shadow-image p-2"><MiniCollage eager={false} pieces={o.itemIds.flatMap((i) => (byId.has(i) ? [pieceView(t, byId.get(i)!)] : []))} className="h-40 w-full lg:h-48" /></span>
               <span className="meta mt-2 block text-secondary">{format.shortMonthDay(o.wornDays[0])}</span>
-              {o.title && <span className="block font-condensed text-action font-semibold">{o.title}</span>}
+              {o.title && <span className="block type-name text-action">{o.title}</span>}
             </Link></li>
           ))}
         </Row>

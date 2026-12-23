@@ -36,10 +36,10 @@ export function PictureChoice({ legend, pictures, value, onChange }: { legend: s
       <legend className="mb-2 text-small font-medium text-secondary">{legend}</legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {pictures.map(({ picture, label }) => (
-          <label key={picture.url} className="relative block aspect-4/5 border-2 border-transparent bg-tile p-1 hover:border-control has-checked:border-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+          <label key={picture.url} className="relative block aspect-4/5 border-2 border-transparent rounded-image bg-tile shadow-image p-1 hover:border-control has-checked:border-selected has-focus-visible:focus-ring">
             <input type="radio" name={name} checked={value === picture} onChange={() => onChange(picture)} aria-label={label} className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
             <img src={picture.url} alt="" className="size-full object-contain" />
-            <span aria-hidden className="absolute right-0 top-0 hidden size-7 place-items-center bg-ink text-background peer-checked:grid"><Check className="size-5" /></span>
+            <span aria-hidden className="absolute right-0 top-0 hidden size-7 place-items-center rounded-badge bg-selected text-on-selected peer-checked:grid"><Check className="size-5" /></span>
           </label>
         ))}
       </div>

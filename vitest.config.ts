@@ -7,7 +7,7 @@ const alias = {
   "server-only": path.resolve(import.meta.dirname, "tests/support/empty.ts"),
 };
 /** Product code that runs on the server; the interface is tested in the browser, see playwright.config.ts. The pipeline scripts in ci/ and ops/ drive Docker, registries and browsers; tests/ci and the pipeline run prove them. */
-export const COVERED = ["lib/**/*.ts", "i18n/**/*.ts", "app/api/**/*.ts", "app/actions/**/*.ts", "proxy.ts", "scripts/*.mjs"];
+export const COVERED = ["lib/**/*.ts", "i18n/**/*.ts", "app/api/**/*.ts", "app/actions/**/*.ts", "themes/**/*.ts", "proxy.ts", "scripts/*.mjs"];
 const database = { globalSetup: ["tests/support/test-database.ts"], setupFiles: ["tests/support/db-env.ts"], fileParallelism: false, testTimeout: 60_000 };
 
 export default defineConfig({

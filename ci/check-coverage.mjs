@@ -128,7 +128,7 @@ if (isMain(import.meta.url)) {
     }
     const base = mergeBase();
     problems.push(...lowered(baseline, base));
-    const scope = ["lib", "i18n", "app/api", "app/actions", "proxy.ts", "scripts"]; // the same files as COVERED in vitest.config.ts
+    const scope = ["lib", "i18n", "app/api", "app/actions", "themes", "proxy.ts", "scripts"]; // the same files as COVERED in vitest.config.ts
     const changed = changedLines(git("diff", "-U0", "--no-color", "--diff-filter=AM", base, "--", ...scope));
     // A local run also counts new files that are not committed yet, so that it gives the same answer as the pull request.
     for (const name of git("ls-files", "--others", "--exclude-standard", "--", ...scope).split("\n").filter(Boolean)) {

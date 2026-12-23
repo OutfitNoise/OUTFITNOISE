@@ -30,7 +30,7 @@ export function GarmentPicture({ piece, align = "center", eager, large, classNam
               : { inset: 0, width: "100%", height: "100%" }}
           />
         ) : (
-          <span className="grid h-full w-full place-items-center p-1 text-center text-small text-on-tile" style={{ borderBottom: `0.5rem solid ${piece.colorHex ?? "var(--border-interactive)"}` }}>{t("wardrobe.photo.none")}</span>
+          <span className="grid h-full w-full place-items-center p-1 text-center text-small text-on-tile" style={{ borderBottom: `0.5rem solid ${piece.colorHex ?? "var(--input)"}` }}>{t("wardrobe.photo.none")}</span>
         )}
       </span>
     </span>

@@ -11,7 +11,7 @@ export default async function ForgotPassword() {
   const t = await getT();
   return (
     <>
-      <h1>{t("auth.forgot.title")}</h1>
+      <h1 className="ornament">{t("auth.forgot.title")}</h1>
       {env().smtpUrl ? (
         <AuthForm action={requestResetAction} submit={t("auth.forgot.submit")}>
           <Field label={t("auth.email")}><Input name="email" type="email" autoComplete="username" required /></Field>

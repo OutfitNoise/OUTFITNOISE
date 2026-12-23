@@ -1,36 +1,14 @@
-@import "tailwindcss";
+/* Class names stand in the interface code only. Documents and tests mention others, which nobody needs. */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@import "../themes/index.css" layer(theme);
 
 @custom-variant short (@media (max-height: 43.75rem));
 @custom-variant flat (@media (max-height: 30rem));
 
-/* Values and names from DESIGN.md, section 3. The app is dark only. */
+/* The look comes from the tokens of the active theme: themes/, explained in THEMES.md. Here they become class names. */
 :root {
-  color-scheme: dark;
-  --background: #0b0b0b;
-  --background-secondary: #111111;
-  --surface: #141414;
-  --surface-raised: #1c1c1c;
-  --surface-hover: #242424;
-  --surface-active: #2a2a2a;
-  --border-default: #303030;
-  --border-strong: #565656;
-  /* The only border with 3:1 against every surface, so controls use it and nothing weaker. */
-  --border-interactive: #808080;
-  --foreground: #f2f0eb;
-  --foreground-secondary: #b5b5b5;
-  --foreground-muted: #969696;
-  --primary: #ff3b30;
-  --primary-hover: #ff5147;
-  --primary-active: #e63328;
-  --primary-foreground: #0b0b0b;
-  --success: #83c995;
-  --warning: #e8b85c;
-  --error: #ff6b61;
-  --focus-ring: #f2f0eb;
-  /* Behind every garment: light enough for black wool, dark enough for a white shirt. */
-  --tile: #d6d3cb;
-  --tile-foreground: #0b0b0b;
-  --ease-direct: cubic-bezier(0.22, 1, 0.36, 1);
   --header: 3.5rem;
   --dock: 4.5rem;
 }
@@ -38,53 +16,72 @@
 @theme inline {
   --color-*: initial;
   --color-background: var(--background);
-  --color-panel: var(--background-secondary);
   --color-surface: var(--surface);
   --color-raised: var(--surface-raised);
   --color-hover: var(--surface-hover);
   --color-active: var(--surface-active);
-  --color-line: var(--border-default);
+  --color-disabled: var(--surface-disabled);
+  --color-overlay: var(--overlay);
+  --color-popover: var(--popover);
+  --color-line: var(--border);
   --color-line-strong: var(--border-strong);
-  --color-control: var(--border-interactive);
+  --color-control: var(--input);
   --color-ink: var(--foreground);
   --color-secondary: var(--foreground-secondary);
-  --color-muted: var(--foreground-muted);
+  --color-muted: var(--muted-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
   --color-on-primary: var(--primary-foreground);
+  --color-selected: var(--selected);
+  --color-on-selected: var(--selected-foreground);
   --color-ok: var(--success);
   --color-warn: var(--warning);
-  --color-error: var(--error);
-  --color-focus: var(--focus-ring);
-  --color-tile: var(--tile);
-  --color-on-tile: var(--tile-foreground);
+  --color-error: var(--destructive);
+  --color-focus: var(--ring);
+  --color-tile: var(--image-background);
+  --color-on-tile: var(--image-foreground);
+  --color-nav: var(--navigation-background);
+  --color-on-nav: var(--navigation-foreground);
+  --color-nav-active: var(--navigation-active);
+  --color-on-nav-active: var(--navigation-active-foreground);
+  --color-nav-muted: var(--navigation-muted);
+  --color-nav-line: var(--navigation-border);
+  --color-nav-marker: var(--navigation-marker);
+  --color-side: var(--sidebar-background);
+  --color-side-active: var(--sidebar-active);
+  --color-side-line: var(--sidebar-border);
+  --color-quick: var(--quick-action-background);
+  --color-on-quick: var(--quick-action-foreground);
   --color-transparent: transparent;
   --color-current: currentColor;
   --radius-*: initial;
+  --shadow-*: initial;
+  --shadow-quick: var(--quick-action-shadow);
+  --radius-quick: var(--quick-action-radius);
+  --font-*: initial;
+  --default-border-width: var(--border-width);
+  --default-transition-duration: var(--motion-normal);
+  --default-transition-timing-function: var(--motion-easing);
   --text-*: initial;
-  --text-hero: clamp(2.75rem, 1.55rem + 5.2vw, 5.5rem);
-  --text-hero--line-height: 1.02;
-  --text-title: clamp(2.25rem, 1.65rem + 2.6vw, 4rem);
-  --text-title--line-height: 1.08;
-  --text-heading: clamp(1.625rem, 1.4rem + 0.95vw, 2.25rem);
-  --text-heading--line-height: 1.1;
-  --text-sub: clamp(1.25rem, 1.15rem + 0.45vw, 1.625rem);
-  --text-sub--line-height: 1.15;
-  --text-action: 1.125rem;
+  --text-hero: calc(clamp(2.75rem, 1.55rem + 5.2vw, 5.5rem) * var(--display-scale));
+  --text-hero--line-height: calc(var(--heading-line-height) - 0.08);
+  --text-title: calc(clamp(2.25rem, 1.65rem + 2.6vw, 4rem) * var(--display-scale));
+  --text-title--line-height: calc(var(--heading-line-height) - 0.02);
+  --text-heading: calc(clamp(1.625rem, 1.4rem + 0.95vw, 2.25rem) * var(--heading-scale));
+  --text-heading--line-height: var(--heading-line-height);
+  --text-sub: calc(clamp(1.25rem, 1.15rem + 0.45vw, 1.625rem) * var(--heading-scale));
+  --text-sub--line-height: calc(var(--heading-line-height) + 0.05);
+  --text-action: var(--label-size);
   --text-action--line-height: 1.375rem;
   --text-body: 1rem;
-  --text-body--line-height: 1.5rem;
+  --text-body--line-height: var(--body-line-height);
   --text-small: 0.875rem;
   --text-small--line-height: 1.25rem;
   --text-meta: 0.75rem;
   --text-meta--line-height: 1rem;
-  --font-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
-  --font-condensed: var(--font-barlow), "Arial Narrow", sans-serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --animate-appear: appear 180ms var(--ease-direct);
-  --animate-rise: rise 200ms var(--ease-direct);
+  --animate-appear: appear var(--motion-slow) var(--motion-easing);
+  --animate-rise: rise var(--motion-slow) var(--motion-easing);
   --animate-wave: wave 900ms ease-in-out infinite alternate;
   @keyframes appear {
     from { opacity: 0; }
@@ -96,29 +93,56 @@
     from { transform: scaleY(0.35); }
   }
 }
+/* These class names are called like their tokens, so Tailwind must not declare them a second time. */
+@theme inline reference {
+  --radius-card: var(--radius-card);
+  --radius-button: var(--radius-button);
+  --radius-input: var(--radius-input);
+  --radius-dialog: var(--radius-dialog);
+  --radius-sheet: var(--radius-sheet);
+  --radius-badge: var(--radius-badge);
+  --radius-image: var(--radius-image);
+  --radius-popover: var(--radius-popover);
+  --radius-avatar: var(--radius-avatar);
+  --shadow-card: var(--shadow-card);
+  --shadow-button: var(--shadow-button);
+  --shadow-dialog: var(--shadow-dialog);
+  --shadow-navigation: var(--shadow-navigation);
+  --shadow-image: var(--shadow-image);
+  --shadow-lg: var(--shadow-lg);
+  --font-display: var(--font-display);
+  --font-heading: var(--font-heading);
+  --font-body: var(--font-body);
+  --font-navigation: var(--font-navigation);
+  --font-button: var(--font-button);
+  --font-metadata: var(--font-metadata);
+}
 
 @layer base {
   html { background: var(--background); -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header) + env(safe-area-inset-top)); }
-  body { @apply bg-background font-sans text-body text-ink; overscroll-behavior-y: none; overflow-wrap: break-word; }
-  h1 { @apply font-display text-title uppercase; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
-  h2 { @apply font-condensed text-heading font-extrabold uppercase; hyphens: auto; overflow-wrap: break-word; }
-  h3 { @apply font-condensed text-sub font-bold uppercase; hyphens: auto; overflow-wrap: break-word; }
+  body { @apply text-body; overscroll-behavior-y: none; overflow-wrap: break-word; }
+  /* A theme starts here: the page, or a part of it that shows another theme. */
+  body, [data-theme]:not(html) { background: var(--page-texture), var(--background); color: var(--foreground); font-family: var(--font-body); font-weight: var(--body-weight); line-height: var(--body-line-height); }
+  h1 { @apply type-display text-title; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
+  h2 { @apply type-heading text-heading; hyphens: auto; overflow-wrap: break-word; }
+  h3 { @apply type-heading text-sub; hyphens: auto; overflow-wrap: break-word; }
   button, [role="button"], summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:not(:disabled), summary { cursor: pointer; }
-  summary { @apply font-condensed text-action font-semibold; }
-  :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-  /* Pictures stand on a light tile, where the light ring would vanish. */
-  [data-tile] :focus-visible { outline-color: var(--tile-foreground); }
-  ::selection { background: var(--primary); color: var(--primary-foreground); }
+  summary { @apply type-label text-action; }
+  :focus-visible { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
+  /* Pictures stand on their own ground, where the ring of the page could vanish. */
+  [data-tile] :focus-visible { outline-color: var(--image-foreground); }
+  ::selection { background: var(--selection); color: var(--selection-foreground); }
+  .lucide { stroke-width: var(--icon-stroke); }
 }
 
 /* A garment that fills the screen hides the bars below it, also from the keyboard. */
 @media (width < 64rem) { body:has([data-cover]) [data-shell] { visibility: hidden; } }
 /* Proportions from LOGO.md. "cap" is the height of a capital letter of Exo 2. */
 @layer components {
-  .brand-logo { display: inline-flex; align-items: center; inline-size: max-content; font: italic 900 1rem/1 var(--font-exo-2), sans-serif; white-space: nowrap; color: var(--foreground); }
+  .brand-logo { display: inline-flex; align-items: center; inline-size: max-content; font: italic 900 1rem/1 "Exo 2", "Exo 2 Fallback", sans-serif; white-space: nowrap; color: var(--brand-word); }
   .brand-logo__word { letter-spacing: -0.016em; }
-  .brand-logo__mark { display: block; flex: none; aspect-ratio: 960 / 612; background: currentColor; mask: url("../OUTFITNOISE.svg") center / contain no-repeat; color: var(--primary); forced-color-adjust: none; }
+  .brand-logo__mark { display: block; flex: none; aspect-ratio: 960 / 612; background: currentColor; mask: url("../OUTFITNOISE.svg") center / contain no-repeat; color: var(--brand-mark); forced-color-adjust: none; }
   .brand-logo--horizontal { gap: 0.35cap; }
   .brand-logo--horizontal .brand-logo__mark { height: 1.35cap; }
   .brand-logo--stacked { flex-direction: column; }
@@ -127,15 +151,34 @@
   .brand-logo--dark { color: var(--background); }
   .brand-logo:is(.brand-logo--light, .brand-logo--dark) .brand-logo__mark { color: inherit; }
 }
+/* While a theme is written, nothing changes on its own. The whole page changes as one picture, see themes/theme-provider.tsx. */
+[data-switching], [data-switching] *, [data-switching] ::before, [data-switching] ::after { transition: none !important; }
 /* Same state change without movement. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* For a control whose real input is invisible: the visible part shows the focus. */
+@utility focus-ring { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
 @utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 /* Small technical facts: dates, counts, materials. */
-@utility meta { @apply font-mono text-meta uppercase tracking-wide; }
+@utility meta { @apply font-metadata text-meta; text-transform: var(--metadata-transform); letter-spacing: var(--metadata-letter-spacing); }
+/* Kinds of text. Family, weight, spacing and case belong together and come from the theme; the size stays with the place. */
+@utility type-display { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-letter-spacing); text-transform: var(--heading-transform); }
+@utility type-heading { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-letter-spacing); text-transform: var(--heading-transform); }
+@utility type-button { font-family: var(--font-button); font-weight: var(--button-weight); letter-spacing: var(--button-letter-spacing); text-transform: var(--button-transform); }
+@utility type-navigation { font-family: var(--font-navigation); font-weight: var(--navigation-weight); letter-spacing: var(--button-letter-spacing); text-transform: var(--navigation-transform); }
+/* Names of garments and looks. */
+@utility type-name { font-family: var(--font-heading); font-weight: var(--label-weight); }
+/* Choices, switches and short labels: never changed to capitals. */
+@utility type-label { font-family: var(--font-button); font-weight: var(--label-weight); }
+/* The small mark of a theme under the title of a page. Without one, nothing is drawn. */
+@utility ornament { &::after { content: ""; display: block; width: var(--ornament-width); height: var(--ornament-height); margin-top: min(0.5rem, var(--ornament-height) * 99); background: var(--ornament-color); mask: var(--ornament-image) left center / contain no-repeat; } }
+/* Icons on the navigation: lighter at rest, stronger when active. */
+@utility stroke-rest { stroke-width: calc(var(--icon-stroke) * 0.875); }
+@utility stroke-strong { stroke-width: calc(var(--icon-stroke) * 1.125); }
+@utility stroke-heavy { stroke-width: calc(var(--icon-stroke) * 1.25); }
 /* Room for the fixed navigation on phones. */
 @utility page { @apply mx-auto w-full px-4 pt-5 md:px-6 lg:mx-0 lg:px-10 lg:pt-10; padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 3rem); @media (min-width: 64rem) { padding-bottom: 4rem; } }
 @utility link { @apply text-ink underline decoration-primary decoration-2 underline-offset-4; }

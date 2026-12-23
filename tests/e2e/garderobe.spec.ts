@@ -5,6 +5,7 @@ import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { startMockWeather } from "../support/mock-weather";
 import { settled } from "../support/settled";
 import { testStack } from "./global-setup";
+import { passStart } from "./support";
 
 test.describe.configure({ mode: "serial" });
 
@@ -46,7 +47,9 @@ test("the setup code opens the first account exactly once", async ({ browser }) 
   await expect(a.getByText("Dieser Einrichtungscode stimmt nicht")).toBeVisible();
   await a.getByLabel("Einrichtungscode").fill(testStack().env().SERVICE_PASSWORD_64_SETUP);
   await account(a, A);
-  // The questions about style come first, wait on request and do not come back by themselves.
+  // The own AI provider and the look come first, both can wait.
+  await passStart(a);
+  // Then the questions about style. They wait on request and do not come back by themselves.
   await expect(a.getByRole("heading", { name: "Über dich" })).toBeVisible();
   await a.getByLabel("Schuhe", { exact: true }).fill("43");
   await a.getByRole("button", { name: "Weiter" }).click();
@@ -274,6 +277,7 @@ test("an invited account sees nothing of the first, and copied photo links are w
   const link = await a.getByLabel(/Nur jetzt sichtbar/).inputValue();
   await b.goto(link);
   await account(b, B);
+  await passStart(b);
   await b.getByRole("button", { name: "Später" }).click();
   await expect(b.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
   photoOfA = `/api/media/${sql("SELECT id FROM app.media LIMIT 1")}`;
@@ -1108,8 +1112,8 @@ test("signing out closes everything, also for the next person on this device", a
   await expect(a.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
   const cached = await a.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat());
   expect(cached.length).toBeGreaterThan(0);
-  expect(cached.filter((p) => !p.startsWith("/_next/static/") && !p.startsWith("/icons/") && !["/offline.html", "/offline.de.html", "/manifest.webmanifest", "/locale"].includes(p))).toEqual([]);
-  // The only word about this device: in which language the offline page speaks.
+  expect(cached.filter((p) => !p.startsWith("/_next/static/") && !p.startsWith("/icons/") && !["/offline.html", "/offline.de.html", "/manifest.webmanifest", "/locale", "/theme"].includes(p))).toEqual([]);
+  // The only words about this device: in which language and in which look the offline page appears.
   expect(await a.evaluate(async () => (await caches.match("/locale"))?.text())).toBe("de");
   await a.context().setOffline(true);
   await a.goto("/schrank").catch(() => {});

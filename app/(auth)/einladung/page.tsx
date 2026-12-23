@@ -7,7 +7,7 @@ export default async function Invitation() {
   const t = await getT();
   return (
     <>
-      <h1>{t("auth.invitation.title")}</h1>
+      <h1 className="ornament">{t("auth.invitation.title")}</h1>
       <p className="mt-3 text-muted">{t("auth.invitation.text")}</p>
       <JoinForm />
     </>

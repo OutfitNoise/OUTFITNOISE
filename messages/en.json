@@ -17,6 +17,89 @@
     "photo_missing": "There is no readable photo for this piece. Upload a new one.",
     "interrupted": "The analysis was interrupted. Start it again."
   },
+  "appearance": {
+    "title": "Appearance",
+    "description": "Choose how OUTFITNOISE looks. Every choice shows at once on the whole page and is saved only when you apply it. It has no influence on your recommendations.",
+    "currentTheme": "Active: {theme}, {mode}",
+    "chooseTheme": "Theme",
+    "sample": "Sample text",
+    "recommended": "Made for: {mode}",
+    "modeLabel": "Brightness",
+    "mode": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Like the device"
+    },
+    "preview": "Preview",
+    "previewOf": "Preview: {theme}",
+    "previewNote": "Sample garments, not your closet. Nothing you do here is saved.",
+    "screen": "Screen of the preview",
+    "screens": {
+      "today": "Today",
+      "closet": "Closet",
+      "rating": "Rating",
+      "noise": "Noise AI",
+      "profile": "Profile"
+    },
+    "compare": "Compare all themes",
+    "compareClose": "Close the comparison",
+    "compareTitle": "All themes side by side",
+    "compareNote": "The same screen with the same garments. Scroll sideways to see all of them.",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "reset": "Back to the original",
+    "continueDefault": "Keep the original",
+    "restorePrevious": "Undo",
+    "saveSuccess": "{theme} is saved. You see it on all your devices.",
+    "saveError": "The design was not saved. Your previous one stays.",
+    "demo": {
+      "pieces": {
+        "tee": "Black graphic T-shirt",
+        "cargo": "Olive cargo pants",
+        "sneaker": "Black high-top sneakers",
+        "beanie": "Black beanie",
+        "necklace": "Silver necklace",
+        "jacket": "Charcoal denim jacket"
+      },
+      "worn": {
+        "tee": "Worn 14 times",
+        "cargo": "Worn 9 times",
+        "sneaker": "Worn 21 times",
+        "beanie": "Worn 6 times",
+        "necklace": "Worn 11 times",
+        "jacket": "In the wash"
+      },
+      "weather": "{degrees}°, dry, light wind",
+      "looks": "Sample looks",
+      "look": "Sample look {number}",
+      "other": "Other look",
+      "wear": "Wear it",
+      "count": "{count, plural, one {# piece} other {# pieces}}",
+      "favorite": "Favourite: {name}",
+      "score": "{score} out of 10",
+      "summary": "Calm colours, clear shape. The jacket holds the look together.",
+      "ask": "Ask Noise AI",
+      "question": "What goes with my cargo pants?",
+      "answer": "Keep the top dark and add one shiny detail.",
+      "lookName": "Olive and silver",
+      "lookWhy": "The necklace breaks up the dark top.",
+      "bolder": "A bit bolder, please",
+      "sample": "This is only a sample.",
+      "name": "Name",
+      "mood": "Tone of the answers",
+      "moods": {
+        "calm": "Calm",
+        "bold": "Direct"
+      },
+      "remember": "Remember what I wear",
+      "rememberHint": "Only in this preview",
+      "quick": "Quick actions",
+      "camera": "Camera",
+      "gallery": "Gallery",
+      "person": "Alex"
+    },
+    "letters": "Aa"
+  },
   "auth": {
     "info": {
       "resetSent": "If there is an account with this address, an email is on its way. The link is valid for {minutes} minutes.",
@@ -357,7 +440,9 @@
     "outfits": "Outfits",
     "critique": "Rate outfit photo",
     "builder": "Build your own",
-    "noise": "Noise AI"
+    "noise": "Noise AI",
+    "appearance": "Appearance",
+    "start": "Setup"
   },
   "navigation": {
     "label": "Main areas",
@@ -866,6 +951,20 @@
       "forgetTitle": "Forget everything?",
       "forget": "Forget",
       "forgetText": "All entries, everything learned, your conversation with Noise AI and your answers from the Wardrobe Check disappear. Your style profile and your closet stay."
+    }
+  },
+  "start": {
+    "step": "Setup {step} of {steps}",
+    "progress": "Progress of the setup",
+    "ai": {
+      "title": "Your AI provider",
+      "lead": "Noise AI works with a provider of your choice. Save the connection and test it here, or do it later in the settings. The closet works without it too.",
+      "later": "Set up later"
+    },
+    "design": {
+      "title": "Choose your vibe",
+      "lead": "Your wardrobe. Your style. Your interface.",
+      "text": "Choose a design that feels right for you. You can change it at any time."
     }
   },
   "styleProfile": {
@@ -1551,6 +1650,32 @@
       "offline": "No connection. Your pictures are still here."
     }
   },
+  "themes": {
+    "noise": {
+      "subtitle": "The Original",
+      "description": "Black, signal red and loud type. How it all started."
+    },
+    "blush": {
+      "subtitle": "Soft & Playful",
+      "description": "Rosé tones, round shapes and a romantic serif."
+    },
+    "vogue": {
+      "subtitle": "Quiet Luxury",
+      "description": "Paper, ink, fine lines and a little gold."
+    },
+    "pure": {
+      "subtitle": "Clean & Simple",
+      "description": "Neutral, clear and without decoration."
+    },
+    "earth": {
+      "subtitle": "Naturally You",
+      "description": "Linen, moss and clay with soft corners."
+    },
+    "chrome": {
+      "subtitle": "Digital Identity",
+      "description": "Violet night, cyan edges and a fine grid."
+    }
+  },
   "today": {
     "today": "Today",
     "tomorrow": "Tomorrow",
@@ -1662,6 +1787,11 @@
       "added": "Recently added",
       "worn": "Recently worn",
       "all": "Show all"
+    },
+    "themes": {
+      "title": "Choose your vibe",
+      "text": "Six designs, light and dark",
+      "close": "Keep this design"
     }
   },
   "vocabulary": {

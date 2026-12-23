@@ -43,8 +43,8 @@ export function Inspiration({ owner, receiver }: { owner: string; receiver: stri
     <ul aria-label={t("styleProfile.inspiration.pictures")} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {shots.map((s, i) => (
         <li key={s.key} className="relative">
-          <img src={s.url} alt={t("styleProfile.inspiration.picture", { number: i + 1 })} className="aspect-3/4 w-full bg-raised object-cover" />
-          {!found && !busy && <IconButton label={t("styleProfile.inspiration.removePicture", { number: i + 1 })} className="absolute right-0 top-0 bg-background/80" onClick={() => { URL.revokeObjectURL(s.url); changeInspiration({ shots: shots.filter((o) => o !== s), error: "" }); }}><X aria-hidden className="size-5" /></IconButton>}
+          <img src={s.url} alt={t("styleProfile.inspiration.picture", { number: i + 1 })} className="aspect-3/4 w-full rounded-image bg-raised object-cover" />
+          {!found && !busy && <IconButton label={t("styleProfile.inspiration.removePicture", { number: i + 1 })} className="absolute right-0 top-0 rounded-button bg-background/80" onClick={() => { URL.revokeObjectURL(s.url); changeInspiration({ shots: shots.filter((o) => o !== s), error: "" }); }}><X aria-hidden className="size-5" /></IconButton>}
         </li>
       ))}
     </ul>
@@ -67,7 +67,7 @@ export function Inspiration({ owner, receiver }: { owner: string; receiver: stri
             <div role="group" aria-label={questionLabel(t, { key: feature })} className="mt-2 flex flex-wrap gap-2">
               {found.findings.filter((f) => f.feature === feature).map((f) => (
                 <Button key={f.value} size="small" aria-pressed={chosen.includes(findingKey(f))} onClick={() => flip(findingKey(f))}>
-                  {valueOf(f)}{shots.length > 1 && <span className="font-mono text-small font-normal"><span aria-hidden>{f.pictures}/{shots.length}</span><span className="sr-only">{t("styleProfile.inspiration.onPictures", { pictures: f.pictures, all: shots.length })}</span></span>}
+                  {valueOf(f)}{shots.length > 1 && <span className="font-metadata text-small font-normal"><span aria-hidden>{f.pictures}/{shots.length}</span><span className="sr-only">{t("styleProfile.inspiration.onPictures", { pictures: f.pictures, all: shots.length })}</span></span>}
                 </Button>
               ))}
             </div>
@@ -93,7 +93,7 @@ export function Inspiration({ owner, receiver }: { owner: string; receiver: stri
       {saved > 0 && <div className="border-l-2 border-primary pl-4"><p role="status">{t("styleProfile.inspiration.taken", { count: saved })}</p><Link href="/stil" className="link inline-flex min-h-11 items-center">{t("styleProfile.inspiration.seeDna")}</Link></div>}
       {shots.length > 0 && strip}
       {!busy && shots.length < MAX_PICTURES && (
-        <label className={buttonStyle({ look: shots.length ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
+        <label className={buttonStyle({ look: shots.length ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:focus-ring" })}>
           <Images aria-hidden className="size-5" />{shots.length ? t("styleProfile.inspiration.more") : t("styleProfile.inspiration.choose")}
           <input type="file" accept="image/*" multiple onChange={add} className="sr-only" />
         </label>

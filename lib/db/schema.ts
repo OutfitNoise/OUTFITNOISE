@@ -116,6 +116,10 @@ export const profiles = app.table("profiles", {
   /** A language of i18n/config.ts. */
   locale: text().notNull().default("en"),
   formats: jsonb().$type<Formats>().notNull().default({}),
+  /** A theme of themes/registry.ts. Never read by anything that recommends clothes. */
+  themeId: text("theme_id").notNull().default("noise"),
+  appearanceMode: text("appearance_mode").$type<"light" | "dark" | "system">().notNull().default("dark"),
+  themeUpdatedAt: ts("theme_updated_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

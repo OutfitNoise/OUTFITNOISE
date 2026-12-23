@@ -32,7 +32,7 @@ export default async function StyleDna() {
             {rows.map((r) => (
               <li key={r.label}>
                 <Link href={edit(r.step)} className="group flex min-h-16 items-center gap-4 border-b border-line py-3 hover:bg-hover active:bg-active">
-                  <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4"><span className="meta block shrink-0 text-muted sm:w-36">{r.label}</span><span className="block font-condensed text-sub font-semibold">{r.value}</span></span>
+                  <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4"><span className="meta block shrink-0 text-muted sm:w-36">{r.label}</span><span className="block type-name text-sub">{r.value}</span></span>
                   <Pencil aria-label={t("common.change")} className="mr-1 size-5 shrink-0 text-muted group-hover:text-ink" />
                 </Link>
               </li>

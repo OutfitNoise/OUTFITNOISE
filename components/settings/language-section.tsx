@@ -45,7 +45,7 @@ export function LanguageSection({ formats, timeZone }: { formats: Formats; timeZ
         <h2 id="sprache-titel">{t("settings.regional.title")}</h2>
         <p className="mt-1 text-small text-muted">{t("settings.regional.hint")}</p>
       </div>
-      <div className="border border-line"><LanguageList /></div>
+      <div className="overflow-clip rounded-card border border-line"><LanguageList /></div>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label={t("settings.regional.region")}>
           <Select value={draft.region ?? ""} onChange={(e) => set("region", e.target.value)}>

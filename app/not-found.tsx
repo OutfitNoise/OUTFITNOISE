@@ -7,7 +7,7 @@ export default async function NotFound() {
   return (
     <main className="mx-auto max-w-xl px-4 py-20">
       <p className="meta text-muted">404</p>
-      <h1>{t("common.notFound.title")}</h1>
+      <h1 className="ornament">{t("common.notFound.title")}</h1>
       <Link href="/" className={buttonStyle({ look: "primary", size: "tall", className: "mt-6" })}>{t("common.notFound.back")}</Link>
     </main>
   );

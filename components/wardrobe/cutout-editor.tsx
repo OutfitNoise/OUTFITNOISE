@@ -59,7 +59,7 @@ export function CutoutEditor({ item, label, withAi, onDone }: { item: WardrobeIt
       setBusy(null);
     }
   }
-  const box = "block h-64 bg-tile p-3";
+  const box = "block h-64 rounded-image bg-tile shadow-image p-3";
   return (
     <section aria-label={t("wardrobe.detail.cutout")} className="space-y-4">
       <div className="grid grid-cols-2 gap-3">

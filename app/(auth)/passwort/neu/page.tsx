@@ -11,7 +11,7 @@ export default async function NewPassword({ searchParams }: { searchParams: Prom
   const t = await getT();
   return (
     <>
-      <h1>{t("auth.newPassword")}</h1>
+      <h1 className="ornament">{t("auth.newPassword")}</h1>
       {token ? (
         <AuthForm action={resetAction} submit={t("auth.reset.submit")}>
           <input type="hidden" name="token" value={token} />

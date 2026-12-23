@@ -82,8 +82,8 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-background pt-safe">
-        <div className="mx-auto flex min-h-14 max-w-2xl flex-wrap items-center justify-between gap-x-4 px-4">
-          {only ? <p className="font-condensed text-action font-semibold uppercase">{t("metadata.style")}</p> : <><BrandLogo decorative variant="mark" /><p className="meta text-muted">{t("styleProfile.wizard.step", { step: index + 1, steps: STEPS.length })}</p></>}
+        <div className="mx-auto flex min-h-14 max-w-2xl flex-wrap items-center justify-between gap-x-2 px-4">
+          {only ? <p className="type-navigation text-action">{t("metadata.style")}</p> : <><BrandLogo decorative variant="mark" /><p className="meta text-muted">{t("styleProfile.wizard.step", { step: index + 1, steps: STEPS.length })}</p></>}
           <div className="-mr-3 flex flex-wrap items-center">
             {!only && <LanguageSwitcher />}
             <Button look="plain" size="small" disabled={leaving} onClick={() => void leave(only ? "edited" : "later")}>{only ? t("common.close") : t("styleProfile.wizard.later")}</Button>
@@ -91,7 +91,7 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
         </div>
         {!only && (
           <div role="progressbar" aria-label={t("styleProfile.wizard.progress")} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} className="flex gap-1">
-            {STEPS.map((s, i) => <span key={s.id} className={cn("h-1 flex-1", i <= index ? "bg-primary" : "bg-line")} />)}
+            {STEPS.map((s, i) => <span key={s.id} className={cn("h-1 flex-1 rounded-badge", i <= index ? "bg-primary" : "bg-line")} />)}
           </div>
         )}
       </header>
@@ -102,7 +102,7 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
           {list(step.questions.filter((q) => !q.more))}
           {more.length > 0 && (
             <details className="mt-8 border-y border-line">
-              <summary className="min-h-12 cursor-pointer py-3 font-condensed text-action font-semibold">{t("styleProfile.wizard.more")}<span className="ml-2 font-sans text-small font-normal text-muted">{given ? t("styleProfile.wizard.answered", { given, all: more.length }) : t("styleProfile.wizard.moreQuestions", { count: more.length })}</span></summary>
+              <summary className="min-h-12 cursor-pointer py-3 type-label text-action">{t("styleProfile.wizard.more")}<span className="ml-2 font-body text-small font-normal text-muted">{given ? t("styleProfile.wizard.answered", { given, all: more.length }) : t("styleProfile.wizard.moreQuestions", { count: more.length })}</span></summary>
               <div className="pb-8 pt-4">{list(more)}</div>
             </details>
           )}

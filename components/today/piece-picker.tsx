@@ -16,7 +16,7 @@ export function PiecePicker({ pieces, pinnedId, open, onOpenChange, onPick }: {
         {pieces.map((p) => (
           <li key={p.id}>
             <button type="button" onClick={() => onPick(p)} className="flex w-full items-center gap-4 py-2 text-left active:opacity-60">
-              <span className="h-14 w-14 shrink-0 bg-tile p-1"><GarmentPicture piece={p} eager /></span>
+              <span className="h-14 w-14 shrink-0 rounded-image bg-tile shadow-image p-1"><GarmentPicture piece={p} eager /></span>
               <span><span className="block text-small text-muted">{p.id === pinnedId ? t("today.look.pinnedSlot", { slot: slotLabel(t, p.slot) }) : slotLabel(t, p.slot)}</span>{p.label}</span>
             </button>
           </li>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { openAddSheet } from "@/components/add-sheet";
-import { GarmentPicture } from "@/components/garment-picture";
+import { GarmentCard } from "@/components/garment-card";
 import { Button, Choice, cn, Input, Sheet } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { garmentLabel } from "@/lib/domain/explain";
@@ -35,12 +35,8 @@ const Tile = memo(function Tile({ item, selected, onOpen }: { item: WardrobeItem
   return (
     <li className="[contain-intrinsic-size:auto_19rem] [content-visibility:auto]">
       <button type="button" data-item={item.id} aria-current={selected || undefined} onClick={() => onOpen(item.id)} className="block w-full text-left transition-opacity active:opacity-60">
-        <span className={cn("block aspect-4/5 bg-tile p-2", selected && "ring-3 ring-inset ring-primary", item.availability !== "available" && "opacity-60")}>
-          <GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label: "" }} />
-        </span>
-        {item.brand && <span className="meta mt-2 block truncate text-muted">{item.brand}</span>}
-        <span className={cn("line-clamp-2 block hyphens-auto break-words font-condensed text-action font-semibold", item.brand ? "mt-0.5" : "mt-2")}>{garmentLabel(t, item)}</span>
-        <span className="mt-0.5 block text-small text-muted">{state}</span>
+        <GarmentCard selected={selected} faded={item.availability !== "available"} brand={item.brand} name={garmentLabel(t, item)} note={state}
+          piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label: "" }} />
       </button>
     </li>
   );
@@ -133,7 +129,7 @@ export function WardrobeScreen({ owner, items, receiver, canSearch, canEdit }: {
     <div className={cn(open && "lg:grid lg:grid-cols-[minmax(0,1fr)_26rem]")}>
       <div inert={!!open && !wide} className="page max-w-[100rem]">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div><h1>{t("navigation.closet")}</h1><p className="meta mt-1 text-muted">{t("wardrobe.pieces", { count: items.length })}</p></div>
+          <div><h1 className="ornament">{t("navigation.closet")}</h1><p className="meta mt-1 text-muted">{t("wardrobe.pieces", { count: items.length })}</p></div>
           <Button onClick={openAddSheet}><Plus aria-hidden className="size-5" />{t("wardrobe.add")}</Button>
         </div>
         {receiver && isPending(outfit) && (
@@ -151,12 +147,12 @@ export function WardrobeScreen({ owner, items, receiver, canSearch, canEdit }: {
         </div>
         <div role="group" aria-label={t("wardrobe.list.category")} className="no-bar -mx-4 mt-4 flex overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">
           {[any, ...CATEGORIES.map((value) => ({ value, label: categoryLabel(t, value) }))].map((c) => (
-            <button key={c.value} type="button" aria-pressed={category === c.value} onClick={() => filter({ art: c.value })} className={cn("min-h-11 shrink-0 border-b-2 px-3 font-condensed text-action font-semibold uppercase transition-colors hover:text-ink", category === c.value ? "border-primary text-ink" : "border-transparent text-muted")}>{c.label}</button>
+            <button key={c.value} type="button" aria-pressed={category === c.value} onClick={() => filter({ art: c.value })} className={cn("min-h-11 shrink-0 border-b-2 px-3 type-navigation text-action transition-colors hover:text-ink", category === c.value ? "border-primary text-ink" : "border-transparent text-muted")}>{c.label}</button>
           ))}
         </div>
         {extra > 0 && (
           <div role="group" aria-label={t("wardrobe.list.activeFilters")} className="mt-3 flex flex-wrap gap-2">
-            {active.map(([name, label]) => <button key={name} type="button" onClick={() => filter({ [name]: "" })} aria-label={t("wardrobe.list.removeFilter", { name: label })} className="inline-flex min-h-11 items-center gap-2 bg-active px-3 text-small hover:bg-hover">{label}<X aria-hidden className="size-4" /></button>)}
+            {active.map(([name, label]) => <button key={name} type="button" onClick={() => filter({ [name]: "" })} aria-label={t("wardrobe.list.removeFilter", { name: label })} className="inline-flex min-h-11 items-center gap-2 rounded-badge bg-active px-3 text-small hover:bg-hover">{label}<X aria-hidden className="size-4" /></button>)}
           </div>
         )}
         <p role="status" className="sr-only">{t("wardrobe.pieces", { count: shown.length })}</p>

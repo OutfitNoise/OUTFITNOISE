@@ -156,7 +156,7 @@ Ein Image von Hand bauen (nur zum Ausprobieren, nicht von der Pipeline geprüft)
 docker build -t garderobe:0.1.0 .
 ```
 
-Es braucht keine Build-Argumente und enthält keine Secrets. Beim Bauen lädt Next.js die Schriften einmal von Google Fonts. Ohne Internet bricht der Build ab.
+Es braucht keine Build-Argumente und enthält keine Secrets. Alle Schriften gehören zum Projekt, der Build lädt also keine aus dem Internet.
 
 ## Voraussetzungen
 
@@ -229,6 +229,8 @@ Mit Coolify trägst du nur `GARDEROBE_IMAGE` ein, alle anderen Pflichtwerte komm
 
 **Sprache und Formate.** Jede Person stellt unter Einstellungen Sprache, Region, Zeitzone, Maße, Temperatur, Datum und Uhrzeit ein. Preise sind immer in Euro und werden nie umgerechnet. Wie Übersetzungen funktionieren und wie eine Sprache dazukommt: [docs/INTERNATIONALIZATION.md](docs/INTERNATIONALIZATION.md).
 
+**Erscheinungsbild.** Jede Person wählt eines von sechs Designs (NOISE, BLUSH, VOGUE, PURE, EARTH, CHROME), hell, dunkel oder wie das Gerät, beim Einrichten oder später unter Einstellungen → Erscheinungsbild. Auf Empfehlungen hat die Wahl keinen Einfluss. Wie Designs funktionieren und wie eines dazukommt: [THEMES.md](THEMES.md).
+
 **E-Mail.** Mit `SMTP_URL` (`smtps://nutzer:passwort@mail.example.org:465`) und `MAIL_FROM` schickt die App einen Link zum Zurücksetzen des Passworts, in der Sprache der Person. Ohne SMTP setzt du das Passwort auf dem Server:
 
 ```sh
@@ -277,6 +279,8 @@ Mit einem falschen Fotoschlüssel läuft die App, zeigt aber keine Bilder. Sie e
 
 **Von 0.2.1 oder älter:** Die Migration `0011_languages` ändert gespeicherte Wörter wie Farben und Materialien von Deutsch in sprachunabhängige Werte. Bestehende Konten bleiben auf Deutsch. Für den Weg zurück zu 0.2.1 brauchst du das Backup.
 
+**Von 0.3.1 oder älter:** Die Migration `0012_appearance` ergänzt drei Spalten für das Design. Bestehende Konten behalten ihr gewohntes Aussehen und sehen einen Hinweis auf die neuen Designs.
+
 Eine angewendete Migration wird nie nachträglich bearbeitet (Prüfsumme). Neue Änderungen bekommen die nächste Nummer in `db/migrations`.
 
 ## Fehler finden
@@ -307,7 +311,7 @@ pnpm dev          # http://localhost:3200
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 16 mit Row Level Security, Drizzle, Better Auth.
 
-Vor einer Änderung lesen (alles Englisch): [AGENTS.md](AGENTS.md) (Regeln), [DESIGN.md](DESIGN.md) (Oberfläche), [LOGO.md](LOGO.md) (Marke), [CI.md](CI.md) (Vorgabe für die Pipeline).
+Vor einer Änderung lesen (alles Englisch): [AGENTS.md](AGENTS.md) (Regeln), [DESIGN.md](DESIGN.md) (Oberfläche), [THEMES.md](THEMES.md) (Designs), [LOGO.md](LOGO.md) (Marke), [CI.md](CI.md) (Vorgabe für die Pipeline).
 
 ## Testen
 
@@ -323,6 +327,7 @@ Vor einer Änderung lesen (alles Englisch): [AGENTS.md](AGENTS.md) (Regeln), [DE
 | `pnpm test:perf` | Tempo mit 1.000 Teilen. Vorher `pnpm seed --items 1000 --email perf@garderobe.test` |
 | `pnpm test:compare` | Auswahlverfahren im Vergleich |
 | `pnpm i18n:check` | Beide Sprachen vollständig, kein fester Text in der Oberfläche |
+| `pnpm themes:validate`, `pnpm themes:contrast` | Jedes Design vollständig und lesbar, hell und dunkel |
 | `pnpm docs:check` | Links, Sprache der Dokumente, beide READMEs gleich |
 | `pnpm demo` | Derselbe Morgen zweimal, Bilder in `docs/evidence` |
 | `pnpm ci:quick` | Schnelle Prüfung der eigenen Änderung vor einem Push |

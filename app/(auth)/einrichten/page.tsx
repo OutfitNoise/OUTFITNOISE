@@ -13,7 +13,7 @@ export default async function Setup() {
   const t = await getT();
   return (
     <>
-      <h1>{t("auth.setup.title")}</h1>
+      <h1 className="ornament">{t("auth.setup.title")}</h1>
       <p className="mt-3 text-muted">{t("auth.setup.text", { variable: "SERVICE_PASSWORD_64_SETUP" })}</p>
       <AuthForm action={setupAction} submit={t("auth.createAccount")}>
         <Field label={t("auth.setup.code")}><Input name="code" type="password" autoComplete="off" required /></Field>

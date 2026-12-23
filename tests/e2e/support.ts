@@ -36,6 +36,12 @@ export async function join(page: Page, who: Person) {
   await page.getByLabel(t("auth.email")).fill(who.email);
   await page.getByLabel(t("auth.password")).fill(who.password);
   await page.getByRole("button", { name: t("auth.createAccount") }).click();
+  await passStart(page);
+}
+/** The two steps before the style questions, both put off. */
+export async function passStart(page: Page) {
+  await page.getByRole("link", { name: t("start.ai.later") }).click();
+  await page.getByRole("button", { name: t("appearance.continueDefault") }).click();
   await expect(page.getByRole("heading", { name: t("styleProfile.steps.du.title") })).toBeVisible();
 }
 export async function signIn(page: Page, who: Person) {
@@ -74,3 +80,22 @@ export async function personWithLook(page: Page, tag: string) {
   await addPhoto(page, "schuhe-schwarz", "shoes");
   return who;
 }
+/** Nothing reaches past the right edge, and the page itself does not scroll sideways. */
+export async function noOverflow(page: Page, where: string) {
+  await settled(page);
+  const wide = await page.evaluate(() => {
+    const limit = document.documentElement.clientWidth;
+    return [...document.querySelectorAll<HTMLElement>("body *")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      // Content of a list that scrolls sideways by design may reach past the edge; the page itself may not (checked below).
+      let scroller = e.parentElement;
+      while (scroller && scroller !== document.body && !/auto|scroll/.test(getComputedStyle(scroller).overflowX)) scroller = scroller.parentElement;
+      if (scroller === document.body) scroller = null;
+      return r.width > 0 && r.right > limit + 1 && getComputedStyle(e).position !== "fixed" && !scroller;
+    }).slice(0, 5).map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].slice(0, 3).join(".")}`);
+  });
+  expect(wide, `${where}: elements reach past the right edge`).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page scrolls sideways`).toBe(true);
+}
+/** Opens the pages in a look without the way through the interface, which themes.spec.ts tests. */
+export const wear = (who: Person, theme: string, mode: string) => sql(`UPDATE app.profiles SET theme_id = '${theme}', appearance_mode = '${mode}', theme_updated_at = now() WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${who.email}')`);

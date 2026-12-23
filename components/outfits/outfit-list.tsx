@@ -26,7 +26,7 @@ export function OutfitList({ cards }: { cards: OutfitCard[] }) {
         const title = card.title ?? (card.wornDays[0] ? t("outfits.list.wornOn", { date: monthDay(card.wornDays[0]) }) : t("outfits.list.saved"));
         return (
           <li key={card.id}>
-            <div className="bg-tile p-3"><MiniCollage pieces={card.pieces} className="h-44 w-full md:h-60" /></div>
+            <div className="rounded-image bg-tile shadow-image p-3"><MiniCollage pieces={card.pieces} className="h-44 w-full md:h-60" /></div>
             <h2 className="mt-3 text-sub">{title}</h2>
             <p className="sr-only">{card.pieces.map((p) => p.label).join(", ")}</p>
             <p className="text-small text-muted">{card.missing.length > 0 ? t("outfits.list.missing", { names: card.missing.join(", ") }) : card.title && card.wornDays.length > 0 ? t("outfits.list.lastOn", { date: monthDay(card.wornDays[0]) }) : card.wornDays.length > 1 ? t("outfits.list.wornTimes", { count: card.wornDays.length }) : ""}</p>

@@ -42,7 +42,7 @@ export default async function Noise({ searchParams }: { searchParams: Promise<{ 
   const intro = (
     <>
       <p className="meta text-muted">{ai?.visionModel || ai?.textModel ? t("noise.page.connected", { host: host! }) : t("noise.page.notSetUp")}</p>
-      <h1 className="mt-1 text-hero">{t("navigation.noise")}</h1>
+      <h1 className="ornament mt-1 text-hero">{t("navigation.noise")}</h1>
       <p className="mt-3 max-w-prose text-secondary">{t("noise.page.intro")}</p>
       {talk && <p className="mt-3 max-w-prose text-small text-muted">{t.rich("noise.page.privacy", { host: host!, strong: (text) => <strong className="font-medium text-ink">{text}</strong> })}</p>}
       {ai && !ai.textModel && <p className="mt-3 max-w-prose text-secondary">{t.rich("noise.page.noModel", { link: (text) => <Link href="/einstellungen#ki" className="link">{text}</Link> })}</p>}

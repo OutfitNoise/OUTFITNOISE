@@ -19,7 +19,7 @@ type Sent = { requestKey: string; text: string; swapId: string | null };
 const Wave = ({ text }: { text: string }) => (
   <p role="status" className="flex items-center gap-3 text-muted">
     <span aria-hidden className="flex h-6 items-center gap-1">
-      {[10, 18, 24, 16, 8].map((height, i) => <span key={i} className="w-0.75 bg-primary motion-safe:animate-wave" style={{ height, animationDelay: `${i * -170}ms` }} />)}
+      {[10, 18, 24, 16, 8].map((height, i) => <span key={i} className="w-0.75 rounded-badge bg-primary motion-safe:animate-wave" style={{ height, animationDelay: `${i * -170}ms` }} />)}
     </span>
     <span className="text-small">{text}</span>
   </p>
@@ -135,11 +135,11 @@ export function Chat({ initial, suggestions, followUps, canSee, children }: {
     : !newest ? suggestions : newest.looks.length ? [t("noise.chat.chips.other"), t("noise.chat.chips.bolder"), t("noise.chat.chips.why")] : [];
   const chipRow = !waiting && chips.length > 0 && (
     <div role="group" aria-label={t("noise.chat.quick")} className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-      {chips.map((chip) => <button key={chip} type="button" onClick={() => send(chip)} className="min-h-11 shrink-0 border border-control px-3 text-small hover:bg-hover active:bg-active">{chip}</button>)}
+      {chips.map((chip) => <button key={chip} type="button" onClick={() => send(chip)} className="min-h-11 shrink-0 rounded-button border border-control px-3 text-small hover:bg-hover active:bg-active">{chip}</button>)}
     </div>
   );
   const lastQuestion = waiting ? -1 : messages.findLastIndex((m) => m.from === "person");
-  const bubble = "ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words bg-raised px-4 py-2.5";
+  const bubble = "ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-card bg-raised px-4 py-2.5";
   return (
     <>
       <div className="flex-1">
@@ -188,9 +188,9 @@ export function Chat({ initial, suggestions, followUps, canSee, children }: {
               const pinned = state.keep.includes(p.id);
               return (
                 <li key={p.id} className="shrink-0">
-                  <button type="button" aria-haspopup="dialog" aria-label={pinned ? t("noise.chat.stays", { name: p.label }) : p.label} disabled={!!waiting} onClick={() => { setOpinion(""); setPicked(p); }} className={cn("relative block size-12 bg-tile p-1", pinned && "outline-2 -outline-offset-2 outline-primary")}>
+                  <button type="button" aria-haspopup="dialog" aria-label={pinned ? t("noise.chat.stays", { name: p.label }) : p.label} disabled={!!waiting} onClick={() => { setOpinion(""); setPicked(p); }} className={cn("relative block size-12 rounded-image bg-tile shadow-image p-1", pinned && "outline-2 -outline-offset-2 outline-primary")}>
                     <GarmentPicture piece={p} eager />
-                    {pinned && <span aria-hidden className="absolute right-0 top-0 bg-primary p-0.5 text-on-primary"><Pin className="size-3" /></span>}
+                    {pinned && <span aria-hidden className="absolute right-0 top-0 rounded-badge bg-primary p-0.5 text-on-primary"><Pin className="size-3" /></span>}
                   </button>
                 </li>
               );
@@ -198,10 +198,10 @@ export function Chat({ initial, suggestions, followUps, canSee, children }: {
           </ul>
         )}
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-          {canSee && <Link href="/outfits/kritik" aria-label={t("metadata.critique")} title={t("metadata.critique")} className="grid size-12 shrink-0 place-items-center border border-control hover:bg-hover active:bg-active"><Camera aria-hidden className="size-5" /></Link>}
+          {canSee && <Link href="/outfits/kritik" aria-label={t("metadata.critique")} title={t("metadata.critique")} className="grid size-12 shrink-0 place-items-center rounded-input border border-control hover:bg-hover active:bg-active"><Camera aria-hidden className="size-5" /></Link>}
           <textarea
             ref={field} rows={1} value={text} maxLength={1000} aria-label={t("noise.chat.message")} placeholder={t("noise.chat.placeholder")} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-            className="block max-h-40 min-h-12 min-w-0 flex-1 resize-none bg-surface px-3 py-2.5 text-body text-ink ring-1 ring-inset ring-control placeholder:text-muted"
+            className="block max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-input bg-surface px-3 py-2.5 text-body text-ink ring-1 ring-inset ring-control placeholder:text-muted"
           />
           {waiting
             ? <Button className="shrink-0" onClick={() => running.current?.abort()}>{t("common.cancel")}</Button>
@@ -212,7 +212,7 @@ export function Chat({ initial, suggestions, followUps, canSee, children }: {
       <Sheet open={!!picked} onOpenChange={(on) => { if (!on) setPicked(null); }} title={picked?.label ?? ""} description={[picked?.brand, picked?.detail].filter(Boolean).join(" · ") || undefined}>
         {picked && (
           <div className="space-y-3">
-            <div className="mx-auto h-44 w-full bg-tile p-3"><GarmentPicture piece={picked} eager /></div>
+            <div className="mx-auto h-44 w-full rounded-image bg-tile shadow-image p-3"><GarmentPicture piece={picked} eager /></div>
             <Button className="w-full" aria-pressed={state.keep.includes(picked.id)} onClick={() => keep(picked.id)}><Pin aria-hidden className="size-5" />{state.keep.includes(picked.id) ? t("noise.chat.staysInLook") : t("common.keep")}</Button>
             <Button className="w-full" onClick={() => { setPicked(null); void send(t("noise.chat.swap", { name: picked.label }), picked.id); }}>{t("noise.chat.suggestOther")}</Button>
             <div className="flex gap-3">

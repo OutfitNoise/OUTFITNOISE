@@ -37,7 +37,7 @@ export function CropEditor({ item, label, onDone }: { item: WardrobeItem; label:
   const save = (value: Crop | null) => setCropAction(item.id, value).then(onDone, () => setError(true));
   return (
     <div>
-      <div className="h-72 bg-tile p-3"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: false, aspect: item.aspect, colorHex: item.colorHex, label, crop }} large eager /></div>
+      <div className="h-72 rounded-image bg-tile shadow-image p-3"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: false, aspect: item.aspect, colorHex: item.colorHex, label, crop }} large eager /></div>
       <div className="mt-3"><CropSliders crop={crop} onChange={setCrop} /></div>
       {error && <Message tone="error">{t("wardrobe.crop.notSaved")}</Message>}
       <div className="mt-2 flex gap-3">

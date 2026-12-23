@@ -31,8 +31,8 @@ Orchestrate the required jobs centrally in `.github/workflows/ci.yml`. Use calle
 | coverage | unit, database, integration | Expected reports complete, thresholds reached |
 | build | unit, database, integration, coverage | Production build successful, artifact and manifest present |
 | e2e | build | Critical user paths passed against the production build |
-| visual | build | Screenshots and layout checks passed |
-| a11y | build | Automatic accessibility checks passed |
+| visual | build | Screenshots and layout checks passed, all themes in light and dark |
+| a11y | build | Automatic accessibility checks passed, all themes in light and dark |
 | performance | build | Binding budgets kept, measurement reports present |
 | image | e2e, visual, a11y, performance | Deliverable image built locally, without a push |
 | smoke | image | Exactly this image starts and passes smoke tests |

@@ -69,7 +69,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
         <h2 id="teil-titel" className="min-w-0 truncate text-sub">{label}</h2>
       </header>
       {mode === "crop" ? <CropEditor item={item} label={label} onDone={() => { setMode("view"); router.refresh(); }} /> : mode === "cutout" ? null : (
-        <div className="h-[min(26rem,52svh)] bg-tile p-4"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label }} large eager /></div>
+        <div className="h-[min(26rem,52svh)] rounded-image bg-tile shadow-image p-4"><GarmentPicture piece={{ mediaId: item.mediaId, cutout: item.hasCutout, aspect: item.aspect, crop: item.crop, colorHex: item.colorHex, label }} large eager /></div>
       )}
       <div className="mt-4 space-y-5">
         {mode === "cutout" && (

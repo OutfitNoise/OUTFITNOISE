@@ -34,6 +34,28 @@ Validate UI changes with Playwright MCP on mobile and desktop whenever
 available. Inspect rendered screenshots and fix visual regressions
 before completing the task.
 
+## Theme Compatibility
+
+All new frontend features must support every registered theme.
+
+Before implementing visual changes, read DESIGN.md, THEMES.md and LOGO.md.
+
+Always use semantic design tokens. Never assume a dark background, a light
+background, red as the primary color, zero border radius, a specific heading
+font or a specific appearance mode.
+
+- Do not introduce hardcoded theme-dependent colors, shadows, typography or
+  border radii in reusable components. Components never ask for a theme name.
+- All new components must support light and dark modes.
+- Verify new UI features in representative themes before completion: at least
+  NOISE dark, one light theme and one theme with round corners.
+- Every registered theme must remain accessible and functional.
+- When introducing a new semantic token, update the complete theme contract and
+  all affected theme definitions. Run `pnpm themes:validate` and
+  `pnpm themes:contrast`.
+- Theme selection must never influence AI recommendations, personal style
+  preferences or user permissions.
+
 ## Branding
 
 Always read LOGO.md before creating or modifying logos,

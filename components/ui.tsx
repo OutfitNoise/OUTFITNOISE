@@ -19,7 +19,7 @@ export function Button({ look, size, busy, className, children, ...rest }: Compo
 
 export function IconButton({ label, className, children, ...rest }: ComponentProps<"button"> & { label: string }) {
   return (
-    <button type="button" aria-label={label} title={label} className={cn("inline-grid size-11 shrink-0 place-items-center text-ink transition-colors duration-100 hover:bg-hover active:bg-active disabled:opacity-40", className)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cn("inline-grid size-11 shrink-0 place-items-center rounded-button text-ink transition-colors duration-(--motion-fast) hover:bg-hover active:bg-active disabled:opacity-40", className)} {...rest}>
       {children}
     </button>
   );
@@ -34,22 +34,26 @@ export function SheetHandle({ onDown }: { onDown: () => void }) {
       onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerUp={(e) => { if (from.current !== null && e.clientY - from.current > 48) onDown(); from.current = null; }}
       onPointerCancel={() => { from.current = null; }}
-    ><span className="h-0.5 w-10 bg-control" /></div>
+    ><span className="h-0.5 w-10 rounded-badge bg-control" /></div>
   );
 }
 
-/** Opens from the bottom on a phone, as a centred panel on wide screens. Focus returns to the trigger. */
+/** Opens from the bottom on a phone, as a centred panel on wide screens. Focus returns to where it came from. */
 export function Sheet({ open, onOpenChange, title, description, children, footer }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: string; children: ReactNode; footer?: ReactNode;
 }) {
   const t = useT();
+  const opener = useRef<Element | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-background/75 data-[state=open]:animate-appear" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay data-[state=open]:animate-appear" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] flex-col border-t border-line-strong bg-surface data-[state=open]:animate-rise md:max-w-xl md:border-x lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:border"
+          // The dialog knows only its own trigger, and a sheet is opened by state. So the place it was opened from is kept here.
+          onOpenAutoFocus={() => { opener.current = document.activeElement; }}
+          onCloseAutoFocus={(e) => { if (opener.current instanceof HTMLElement && opener.current.isConnected) { e.preventDefault(); opener.current.focus(); } }}
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] flex-col overflow-clip rounded-t-sheet border-t border-line-strong bg-popover shadow-dialog data-[state=open]:animate-rise md:max-w-xl md:border-x lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:rounded-dialog lg:border"
         >
           <SheetHandle onDown={() => onOpenChange(false)} />
           <div className="flex items-start justify-between gap-4 pl-4 pr-2 lg:pt-3">
@@ -77,7 +81,7 @@ export function Choice<T extends string>({ legend, hideLegend, options, value, o
       <legend className={hideLegend ? "sr-only" : "mb-2 text-small font-medium text-secondary"}>{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o.value} className="relative inline-flex min-h-11 items-center border border-control px-3 font-condensed text-action font-semibold hover:bg-hover has-checked:border-ink has-checked:bg-ink has-checked:text-background has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+          <label key={o.value} className="relative inline-flex min-h-11 items-center rounded-button border border-control px-3 type-label text-action hover:bg-hover has-checked:border-selected has-checked:bg-selected has-checked:text-on-selected has-focus-visible:focus-ring">
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
             {o.label}
           </label>
@@ -91,7 +95,7 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
   return (
     <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden className={cn("mt-0.5 grid size-6 shrink-0 place-items-center ring-1 ring-inset ring-control peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus", checked && "bg-primary text-on-primary ring-primary")}>
+      <span aria-hidden className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-[min(var(--radius-badge),0.375rem)] ring-1 ring-inset ring-control peer-focus-visible:focus-ring", checked && "bg-primary text-on-primary ring-primary")}>
         {checked && <Check className="size-4" />}
       </span>
       <span>{label}{hint && <span className="block text-small text-muted">{hint}</span>}</span>
@@ -99,7 +103,7 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
   );
 }
 
-const control = "block min-h-12 w-full bg-surface px-3 py-2 text-body text-ink ring-1 ring-inset ring-control placeholder:text-muted aria-invalid:ring-error";
+const control = "block min-h-12 w-full rounded-input bg-surface px-3 py-2 text-body text-ink ring-1 ring-inset ring-control placeholder:text-muted aria-invalid:ring-error";
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <label className="block">

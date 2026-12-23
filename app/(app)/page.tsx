@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ActionRow } from "@/components/action-row";
 import { DayScreen } from "@/components/today/day-screen";
 import { Recent } from "@/components/today/recent";
+import { ThemeHint } from "@/components/themes/theme-hint";
 import { FirstItem } from "@/components/wardrobe/first-item";
 import { Localized } from "@/i18n/localized";
 import { getT } from "@/i18n/server";
@@ -19,7 +20,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const user = await requirePageUser();
   const profile = await runAsUser(user.id, (tx) => getProfile(tx, user.id));
   // Once, for new and existing accounts. "Later" and finishing both end it.
-  if (profile.onboarding === "open") redirect("/stil/fragen");
+  if (profile.onboarding === "open") redirect(profile.themeUpdatedAt ? "/stil/fragen" : "/start");
   const t = await getT();
   const view = await loadDayPage(user.id, day);
   if (view.itemCount === 0) return <FirstItem />;
@@ -29,6 +30,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       {/* On phones the confirm button floats above the navigation, so the page ends below both. */}
       <div className="page max-w-7xl space-y-10 max-lg:pb-[calc(var(--dock)+env(safe-area-inset-bottom)+6.5rem)]">
         {profile.onboarding === "later" && <div className="border-t border-line"><ActionRow href="/stil/fragen" Icon={Fingerprint} title={t("today.resume")} text={t("today.resumeText", { step: stepText(t, (STEPS[profile.onboardingStep] ?? STEPS[0]).id, "title") })} /></div>}
+        {!profile.themeUpdatedAt && <ThemeHint />}
         <Suspense><Recent userId={user.id} /></Suspense>
       </div>
     </Localized>

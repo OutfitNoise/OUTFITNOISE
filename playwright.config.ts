@@ -3,9 +3,9 @@ import { defineConfig, devices, type Project } from "@playwright/test";
 /**
  * Runs against the tested build in a fresh local copy of the Coolify stack. In the pipeline `node ci/browser.mjs <job>` starts it from the
  * build artefact; by hand: docker build -t garderobe:0.1.0 . and pnpm test:e2e. Projects by pipeline job:
- *   e2e      phone (the full story), critical-* (core ways in Chromium desktop, Firefox desktop, WebKit phone), language (switching)
- *   visual   visual-* (screenshots in the pinned browser container), layout-* (edge sizes)
- *   a11y     a11y-* (axe and keyboard)
+ *   e2e      phone (the full story), critical-* (core ways in Chromium desktop, Firefox desktop, WebKit phone), language (switching), themes (choosing a look)
+ *   visual   visual-* and theme-visual-* (screenshots in the pinned browser container), layout-* (edge sizes)
+ *   a11y     a11y-* (axe and keyboard), theme-a11y-* (axe in every theme)
  *   performance  Lighthouse against ci/performance-budgets.json
  * The browser speaks German, in projects that end in -en English. `t()` in tests/e2e/support.ts gives the text of the project.
  */
@@ -28,6 +28,12 @@ const projects: Project[] = [
   { name: "critical-webkit-phone", testMatch: "critical.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Safari"], ...phone } },
   { name: "critical-chromium-phone-en", testMatch: "critical.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...english(201) } },
   { name: "language", testMatch: "language.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...english(202) } },
+  { name: "themes", testMatch: "themes.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...visitor(207) } },
+  // Six themes, light and dark: German on the phone, English on the desktop. The weekly run adds the other half and more sizes.
+  { name: "theme-visual-phone", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...phone, ...container, ...visitor(208) } },
+  { name: "theme-visual-desktop-en", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...desktop, ...container, ...english(209) } },
+  { name: "theme-a11y-phone", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...phone, ...visitor(214) } },
+  { name: "theme-a11y-desktop-en", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...desktop, ...english(215) } },
   { name: "visual-phone", testMatch: "visual.spec.ts", use: { ...devices["Desktop Chrome"], ...phone, ...container } },
   { name: "visual-desktop", testMatch: "visual.spec.ts", use: { ...devices["Desktop Chrome"], ...desktop, ...container } },
   { name: "visual-phone-en", testMatch: "visual.spec.ts", use: { ...devices["Desktop Chrome"], ...phone, ...container, ...english(203) } },
@@ -44,6 +50,9 @@ const projects: Project[] = [
 // Every week and before a release: every engine on more sizes, portrait and landscape.
 // The film strip of the trace slows WebKit down from 1 to 18 seconds per page in a large window, so its trace goes without. Failures still have a screenshot.
 if (extended) {
+  projects.push({ name: "theme-extended-phone-en", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Safari"], ...phone, ...english(216), trace: "off" } });
+  projects.push({ name: "theme-extended-desktop", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Firefox"], ...desktop, ...visitor(217) } });
+  for (const [i, [w, h]] of ([[320, 568], [768, 1024], [1920, 1080]] as const).entries()) projects.push({ name: `theme-extended-${w}x${h}`, testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...size(w, h), ...visitor(218 + i) } });
   const sizes = [[375, 812], [412, 915], [430, 932], [1280, 800], [1920, 1080], [844, 390]] as const;
   for (const [engine, device] of [["chromium", "Desktop Chrome"], ["firefox", "Desktop Firefox"], ["webkit", "Desktop Safari"]] as const) {
     for (const [w, h] of sizes) {

@@ -40,7 +40,7 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
   const swiped = useRef(false);
   return (
     <div
-      data-tile className={cn("touch-pan-y bg-tile p-3", className)}
+      data-tile className={cn("touch-pan-y rounded-image bg-tile shadow-image p-3", className)}
       onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false; }}
       onPointerUp={(e) => {
         const from = start.current;
@@ -62,21 +62,21 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
             transform: aside ? "scale(0.46)" : undefined,
           };
           return (
-            <li key={pieceKey(piece, pieces)} data-piece={pieceKey(piece, pieces)} className="absolute origin-top-left transition-transform duration-200 ease-out" style={style}>
+            <li key={pieceKey(piece, pieces)} data-piece={pieceKey(piece, pieces)} className="absolute origin-top-left transition-transform duration-(--motion-slow)" style={style}>
               <button
                 type="button" onClick={(e) => onPick(piece, e.currentTarget)} aria-haspopup="dialog" aria-expanded={selectedId === piece.id}
                 aria-label={t("today.look.piece", { name: [piece.label, piece.detail].filter(Boolean).join(", "), pinned: String(piece.id === pinnedId), off: String(aside) })}
-                className={cn("block h-full w-full transition-opacity duration-150 active:opacity-70", selectedId === piece.id && "outline-3 outline-offset-2 outline-on-tile")}
+                className={cn("block h-full w-full transition-opacity active:opacity-70", selectedId === piece.id && "outline-3 outline-offset-2 outline-on-tile")}
               >
                 <span key={piece.id} className="block h-full w-full motion-safe:animate-appear"><GarmentPicture piece={piece} align={box.align} eager /></span>
               </button>
               {piece.id === pinnedId && (
-                <span aria-hidden className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 meta bg-raised px-2 py-1 text-ink"><Pin className="size-3.5" />{t("today.look.pinned")}</span>
+                <span aria-hidden className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 meta rounded-badge bg-raised px-2 py-1 text-ink"><Pin className="size-3.5" />{t("today.look.pinned")}</span>
               )}
             </li>
           );
         })}
-        {outerOff && <li aria-hidden className="pointer-events-none absolute left-[24%] top-[6%] z-10 bg-on-tile px-1.5 meta text-ink motion-safe:animate-appear">{t("today.look.off")}</li>}
+        {outerOff && <li aria-hidden className="pointer-events-none absolute left-[24%] top-[6%] z-10 rounded-badge bg-on-tile px-1.5 meta text-tile motion-safe:animate-appear">{t("today.look.off")}</li>}
       </ul>
     </div>
   );

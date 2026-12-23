@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Offline · OUTFITNOISE</title>
 <style>
-:root{color-scheme:dark}
-body{margin:0;min-height:100vh;display:grid;align-content:center;padding:1.25rem;background:#0b0b0b;color:#f2f0eb;font:1rem/1.5rem system-ui,sans-serif}
-main{max-width:28rem;margin:auto}h1{font:800 2.25rem/1.1 "Arial Narrow",Impact,system-ui,sans-serif;text-transform:uppercase;margin:0}p{color:#b5b5b5}
-a{display:inline-flex;align-items:center;min-height:3.25rem;padding:0 1.25rem;background:#ff3b30;color:#0b0b0b;font-weight:700;text-transform:uppercase;text-decoration:none}
-a:focus-visible{outline:3px solid #f2f0eb;outline-offset:2px}
+:root{color-scheme:dark;--page:#0b0b0b;--text:#f2f0eb;--soft:#b5b5b5;--button:#ff3b30;--on-button:#0b0b0b;--case:uppercase}
+body{margin:0;min-height:100vh;display:grid;align-content:center;padding:1.25rem;background:var(--page);color:var(--text);font:1rem/1.5rem system-ui,sans-serif}
+main{max-width:28rem;margin:auto}h1{font:800 2.25rem/1.1 "Arial Narrow",Impact,system-ui,sans-serif;text-transform:var(--case);margin:0}p{color:var(--soft)}
+a{display:inline-flex;align-items:center;min-height:3.25rem;padding:0 1.25rem;background:var(--button);color:var(--on-button);font-weight:700;text-transform:var(--case);text-decoration:none}
+a:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 </style>
 </head>
 <body><main><h1>No connection</h1><p>OUTFITNOISE cannot reach your server right now. Your clothes and photos are stored only there, so there is nothing to see offline. Everything you have already added is safe.</p><a href="/">Try again</a></main></body>

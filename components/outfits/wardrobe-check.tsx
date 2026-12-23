@@ -55,7 +55,7 @@ export function WardrobeCheck({ owner, ratingId, detections, pieces, items, canS
         <ul className="mt-3 divide-y divide-line">
           {known.map((r) => (
             <li key={r.index} className="flex items-center gap-4 py-2">
-              <span className="size-16 shrink-0 bg-tile p-1"><GarmentPicture piece={r.piece!} /></span>
+              <span className="size-16 shrink-0 rounded-image bg-tile shadow-image p-1"><GarmentPicture piece={r.piece!} /></span>
               <span className="min-w-0 flex-1 hyphens-auto break-words">{r.piece!.label}</span>
               {items && r.decision !== "new" && <Button size="small" look="plain" disabled={busy || comparing} aria-label={t("products.check.wrongFor", { name: r.piece!.label })} onClick={() => reject(r.index)}>{t("products.check.wrong")}</Button>}
             </li>

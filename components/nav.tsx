@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { openAddSheet } from "@/components/add-sheet";
 import { BrandLogo } from "@/components/brand-logo";
-import { buttonStyle, cn } from "@/components/ui";
+import { cn } from "@/components/ui";
 import { useT } from "@/i18n/client";
 
 const TABS = [
@@ -19,7 +19,7 @@ const tabOf = (path: string) => (path === "/outfits/kritik" ? "/noise" : path ==
 /** The marker answers the tap at once, also while the server still prepares the page. */
 function Marker({ on }: { on: boolean }) {
   const { pending } = useLinkStatus();
-  return <span aria-hidden className={cn("absolute inset-x-0 top-0 h-0.5 lg:inset-y-0 lg:left-0 lg:right-auto lg:h-auto lg:w-0.75", on ? "bg-primary" : pending ? "bg-control" : "bg-transparent")} />;
+  return <span aria-hidden className={cn("absolute inset-x-0 top-0 h-0.5 lg:inset-y-0 lg:left-0 lg:right-auto lg:h-auto lg:w-0.75", on ? "bg-nav-marker" : pending ? "bg-control" : "bg-transparent")} />;
 }
 
 export function Nav({ userName }: { userName: string }) {
@@ -51,41 +51,41 @@ export function Nav({ userName }: { userName: string }) {
     <li key={href} className="min-w-0 flex-1 lg:flex-none">
       <Link
         href={href} scroll={false} onClick={(e) => visit(e, href)} aria-current={current === href ? "page" : undefined}
-        className={cn("relative flex h-18 flex-col items-center justify-center gap-1 text-[length:min(0.75rem,3.9vw)] leading-4 font-medium transition-colors hover:text-ink active:bg-active lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:font-condensed lg:text-action lg:font-semibold lg:uppercase lg:hover:bg-hover", current === href ? "text-ink" : "text-muted")}
+        className={cn("relative flex h-18 flex-col items-center justify-center gap-1 text-[length:min(0.75rem,3.9vw)] leading-4 font-medium transition-colors hover:text-ink active:bg-active lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:rounded-e-button lg:type-navigation lg:text-action lg:hover:bg-hover", current === href ? "text-on-nav-active lg:bg-side-active" : "text-nav-muted")}
       >
         <Marker on={current === href} />
-        <Icon aria-hidden className="size-6 lg:size-5" strokeWidth={current === href ? 2.25 : 1.75} />
+        <span aria-hidden className={cn("max-lg:-my-1 max-lg:rounded-button max-lg:px-4 max-lg:py-1", current === href && "max-lg:bg-nav-active")}><Icon className={cn("block size-6 lg:size-5", current === href ? "stroke-strong" : "stroke-rest")} /></span>
         <span className="whitespace-nowrap">{t(`navigation.${name}`)}</span>
       </Link>
     </li>
   );
   const side = (href: string, label: string, Icon: LucideIcon) => (
-    <Link href={href} aria-current={path === href ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-3 px-5 text-small hover:bg-hover hover:text-ink", path === href ? "text-ink" : "text-muted")}>
-      <Marker on={path === href} /><Icon aria-hidden className="size-5" strokeWidth={1.75} />{label}
+    <Link href={href} aria-current={path === href ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-3 rounded-e-button px-5 text-small hover:bg-hover hover:text-ink", path === href ? "bg-side-active text-on-nav-active" : "text-nav-muted")}>
+      <Marker on={path === href} /><Icon aria-hidden className="size-5 stroke-rest" />{label}
     </Link>
   );
   return (
-    <nav data-shell aria-label={t("navigation.label")} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-safe lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0">
+    <nav data-shell aria-label={t("navigation.label")} className="fixed inset-x-0 bottom-0 z-30 border-t border-nav-line bg-nav pb-safe max-lg:shadow-navigation lg:border-side-line lg:bg-side lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0">
       <Link href="/" aria-label={t("navigation.home")} className="mx-5 mb-5 mt-7 hidden min-h-12 items-center lg:flex"><BrandLogo decorative variant="horizontal" className="text-[length:24px]" /></Link>
       <ul className="mx-auto flex max-w-xl items-center lg:mx-0 lg:max-w-none lg:flex-col lg:items-stretch">
         {tab(TABS[0])}
         {tab(TABS[1])}
         <li className="flex flex-1 justify-center lg:order-first lg:mb-4 lg:px-5">
           <button type="button" aria-haspopup="dialog" aria-expanded={adding} onClick={openAddSheet}
-            className={cn(buttonStyle({ look: "primary" }), "size-[min(3.5rem,17.5vw)] flex-col gap-0 p-0 font-sans text-[length:min(0.75rem,3.9vw)] leading-4 font-semibold normal-case lg:h-12 lg:w-full lg:flex-row lg:gap-2 lg:font-condensed lg:text-action lg:font-bold lg:uppercase")}>
-            <Plus aria-hidden className="size-6 lg:size-5" strokeWidth={2.5} />{t("navigation.add")}
+            className={"inline-flex size-[min(3.5rem,17.5vw)] flex-col items-center justify-center rounded-quick bg-quick text-[length:min(0.75rem,3.9vw)] leading-4 font-semibold text-on-quick shadow-quick transition-[background-color,scale] duration-(--motion-fast) hover:bg-primary-hover active:scale-(--motion-press-scale) active:bg-primary-active lg:h-12 lg:w-full lg:flex-row lg:gap-2 lg:rounded-button lg:type-button lg:text-action"}>
+            <Plus aria-hidden className="size-6 stroke-heavy lg:size-5" />{t("navigation.add")}
           </button>
         </li>
         {tab(TABS[2])}
         {tab(TABS[3])}
       </ul>
       <div className="hidden lg:mt-8 lg:block">
-        <p className="meta px-5 pb-2 text-muted">{t("navigation.insights")}</p>
+        <p className="meta px-5 pb-2 text-nav-muted">{t("navigation.insights")}</p>
         {side("/schrank/statistik", t("navigation.statistics"), ChartNoAxesColumn)}
-        <p className="meta px-5 pb-2 pt-6 text-muted">{t("navigation.system")}</p>
+        <p className="meta px-5 pb-2 pt-6 text-nav-muted">{t("navigation.system")}</p>
         {side("/einstellungen", t("navigation.settings"), Settings)}
       </div>
-      <p className="mt-auto hidden truncate border-t border-line px-5 py-4 text-small text-muted lg:block">{userName}</p>
+      <p className="mt-auto hidden truncate border-t border-line px-5 py-4 text-small text-nav-muted lg:block">{userName}</p>
     </nav>
   );
 }

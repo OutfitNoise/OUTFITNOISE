@@ -67,7 +67,7 @@ export function ItemForm({ item, onSaved }: { item: WardrobeItem; onSaved: () =>
             const name = wordFor(t, "colors", id);
             return (
             <button key={id} type="button" aria-label={name} title={name} aria-pressed={colorName === name} onClick={() => { setValue("colorName", name, { shouldDirty: true }); setValue("colorHex", hex, { shouldDirty: true }); }} className="grid size-11 place-items-center">
-              <span className={cn("size-8 ring-1 ring-inset ring-control", colorName === name && "outline-3 outline-offset-2 outline-primary")} style={{ background: hex }} />
+              <span className={cn("size-8 rounded-[min(var(--radius-badge),0.75rem)] ring-1 ring-inset ring-control", colorName === name && "outline-3 outline-offset-2 outline-primary")} style={{ background: hex }} />
             </button>
             );
           })}

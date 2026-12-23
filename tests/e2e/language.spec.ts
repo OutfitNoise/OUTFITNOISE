@@ -89,14 +89,14 @@ test("every screen speaks one language and shows no bare key", async ({ page }) 
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (/MISSING_MESSAGE|hydrat/i.test(message.text())) errors.push(message.text()); });
   await personWithLook(page, "language screens");
-  const key = /\b(aiErrors|auth|common|day|errors|feedback|learned|look|metadata|navigation|noise|outfits|products|rating|settings|styleProfile|today|vocabulary|wardrobe)\.[a-z]\w+/;
+  const key = /\b(aiErrors|appearance|auth|common|day|errors|feedback|learned|look|metadata|navigation|noise|outfits|products|rating|settings|start|styleProfile|themes|today|vocabulary|wardrobe)\.[a-z]\w+/;
   for (const locale of LOCALE_LIST) {
     if (locale !== "en") {
       await page.goto("/einstellungen");
       await page.locator("#sprache").getByRole("button", { name: "Deutsch" }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
     }
-    for (const route of ["/", "/schrank", "one garment", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/stil/fragen", "/einstellungen", "/einstellungen/memory", "/gibt-es-nicht"]) {
+    for (const route of ["/", "/schrank", "one garment", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/stil/fragen", "/einstellungen", "/einstellungen/memory", "/einstellungen/erscheinungsbild", "/gibt-es-nicht"]) {
       if (route === "one garment") await page.locator("[data-item]").first().click();
       else await page.goto(route);
       await settled(page);

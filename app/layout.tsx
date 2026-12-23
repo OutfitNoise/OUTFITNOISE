@@ -1,18 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Barlow_Condensed, Exo_2, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { RegisterServiceWorker } from "@/components/register-sw";
 import { LOCALES } from "@/i18n/config";
 import { getLocale, getT } from "@/i18n/server";
+import { fontsToPreload } from "@/themes/fonts";
+import { THEMES } from "@/themes/registry";
+import { getAppearance } from "@/themes/server";
+import { ThemeProvider } from "@/themes/theme-provider";
 import "./globals.css";
-
-// Downloaded at build time and served from this host, so no visitor ever contacts Google.
-const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton" });
-const barlow = Barlow_Condensed({ weight: ["600", "700"], subsets: ["latin"], variable: "--font-barlow" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
-// Only for the name in the logo.
-const exo = Exo_2({ weight: "900", style: "italic", subsets: ["latin"], variable: "--font-exo-2" });
 
 // Every page carries a fresh CSP nonce and may depend on the session, so nothing is prerendered.
 export const dynamic = "force-dynamic";
@@ -27,14 +22,26 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
   };
 }
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#0b0b0b", colorScheme: "dark" };
+export async function generateViewport(): Promise<Viewport> {
+  const { theme, mode } = await getAppearance();
+  const { light: [light], dark: [dark] } = THEMES[theme].previewColors;
+  return {
+    width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content",
+    themeColor: mode === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : mode === "light" ? light : dark,
+    colorScheme: mode === "system" ? "light dark" : mode,
+  };
+}
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const locale = await getLocale();
+  const [locale, appearance] = await Promise.all([getLocale(), getAppearance()]);
   return (
-    <html lang={locale} dir={LOCALES[locale].dir} className={`${anton.variable} ${barlow.variable} ${inter.variable} ${jetbrains.variable} ${exo.variable}`}>
+    <html lang={locale} dir={LOCALES[locale].dir} data-theme={appearance.theme} data-mode={appearance.mode}>
+      <head>
+        {/* Only the fonts of this theme. The browser fetches others when a page shows them. As elements, because hints of preload() come after the first HTML. */}
+        {fontsToPreload(appearance.theme).map((font) => <link key={font} rel="preload" href={font} as="font" type="font/woff2" crossOrigin="anonymous" />)}
+      </head>
       <body>
-        {children}
+        <ThemeProvider saved={appearance}>{children}</ThemeProvider>
         <RegisterServiceWorker locale={locale} />
       </body>
     </html>

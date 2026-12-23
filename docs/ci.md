@@ -32,6 +32,8 @@ pnpm ci:full           # all 15 jobs in order, needs Docker, about 30 minutes
 
 The browser jobs need `npx playwright install chromium firefox webkit` once. Screenshots run in a fixed container (`mcr.microsoft.com/playwright:v1.66.0-noble`), so that Linux, macOS and Windows make the same pictures. New reference pictures after an intended change: `node ci/browser.mjs visual --update`, then look at the pictures in the review. The pipeline never updates reference pictures itself.
 
+A browser job can also run only some of its projects: `node ci/browser.mjs visual theme-visual-phone`.
+
 Two browser jobs can run side by side when the second one gets its own port, for example `E2E_PORT=3311 node ci/browser.mjs a11y`. Run `performance` alone, because another job changes its values.
 
 Reports are in `reports/ci/` (not in Git).
@@ -80,6 +82,9 @@ All targets are reached. In addition, the measured lower limit from `ci/coverage
 | Critical paths in Chromium, Firefox, WebKit | `tests/e2e/critical.spec.ts` | implemented in German in all three, in English in Chromium on a phone |
 | English interface and language switch | `tests/e2e/language.spec.ts` | implemented |
 | Screenshots | `tests/e2e/visual.spec.ts` | implemented in both languages, references in `tests/e2e/__screenshots__` |
+| Themes: contract, contrast, fonts, texts | `ci/check-themes.mjs`, `tests/unit/themes.test.ts` | implemented, part of `quality`, blocks the merge gate |
+| Themes: choosing, saving, separation of accounts | `tests/e2e/themes.spec.ts` | implemented |
+| Themes: every theme in light and dark | `tests/e2e/theme-looks.spec.ts` | implemented. Screenshots and axe: German on a phone, English on a desktop. Weekly also Firefox, WebKit, 320, 768 and 1920 px |
 | Edge sizes | `tests/e2e/layout.spec.ts` | implemented. German: 320, 768 and 1024 px. English: 320, 430, 768 and 1440 px |
 | Accessibility | `tests/e2e/a11y.spec.ts` | implemented in both languages, axe. Manual check see below |
 | Performance | `tests/e2e/performance.spec.ts` | implemented, laboratory values |

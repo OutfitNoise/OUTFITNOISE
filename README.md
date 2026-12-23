@@ -156,7 +156,7 @@ To build an image by hand (only to try it, not tested by the pipeline):
 docker build -t garderobe:0.1.0 .
 ```
 
-It needs no build arguments and contains no secrets. During the build, Next.js downloads the fonts once from Google Fonts. Without internet access the build stops.
+It needs no build arguments and contains no secrets. All fonts are part of the project, so the build loads none from the internet.
 
 ## System requirements
 
@@ -229,6 +229,8 @@ With Coolify you set only `GARDEROBE_IMAGE`, all other required values come from
 
 **Language and formats.** Each person sets language, region, time zone, measures, temperature, date and time under Settings. Prices are always in euros and are never converted. How translations work and how to add a language: [docs/INTERNATIONALIZATION.md](docs/INTERNATIONALIZATION.md).
 
+**Appearance.** Each person chooses one of six designs (NOISE, BLUSH, VOGUE, PURE, EARTH, CHROME) in light, in dark or like the device, during the setup or later under Settings → Appearance. The choice has no influence on recommendations. How designs work and how to add one: [THEMES.md](THEMES.md).
+
 **Email.** With `SMTP_URL` (`smtps://user:password@mail.example.org:465`) and `MAIL_FROM`, the app sends a link to reset the password, in the language of the recipient. Without SMTP you set the password on the server:
 
 ```sh
@@ -277,6 +279,8 @@ With a wrong photo key the app runs but shows no pictures. It never creates a ne
 
 **From 0.2.1 or older:** migration `0011_languages` changes stored words such as colours and materials from German to language-independent values. Existing accounts stay in German. To go back to 0.2.1 you need the backup.
 
+**From 0.3.1 or older:** migration `0012_appearance` adds three columns for the design. Existing accounts keep the look they know and see one hint about the new designs.
+
 An applied migration is never edited later (checksum). New changes get the next number in `db/migrations`.
 
 ## Troubleshooting
@@ -307,7 +311,7 @@ pnpm dev          # http://localhost:3200
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 16 with row level security, Drizzle, Better Auth.
 
-Read before a change: [AGENTS.md](AGENTS.md) (rules), [DESIGN.md](DESIGN.md) (interface), [LOGO.md](LOGO.md) (brand), [CI.md](CI.md) (specification of the pipeline).
+Read before a change: [AGENTS.md](AGENTS.md) (rules), [DESIGN.md](DESIGN.md) (interface), [THEMES.md](THEMES.md) (designs), [LOGO.md](LOGO.md) (brand), [CI.md](CI.md) (specification of the pipeline).
 
 ## Testing
 
@@ -323,6 +327,7 @@ Read before a change: [AGENTS.md](AGENTS.md) (rules), [DESIGN.md](DESIGN.md) (in
 | `pnpm test:perf` | Speed with 1,000 pieces. First run `pnpm seed --items 1000 --email perf@garderobe.test` |
 | `pnpm test:compare` | Comparison of the selection methods |
 | `pnpm i18n:check` | Both languages complete, no fixed text in the interface |
+| `pnpm themes:validate`, `pnpm themes:contrast` | Every design complete and readable in light and dark |
 | `pnpm docs:check` | Links, language of the documents, both READMEs in step |
 | `pnpm demo` | The same morning twice, pictures in `docs/evidence` |
 | `pnpm ci:quick` | Fast check of your own change before a push |

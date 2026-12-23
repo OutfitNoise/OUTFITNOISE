@@ -72,11 +72,11 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
   const failed = rows.filter((r) => r.state === "failed");
   const picker = (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className={buttonStyle({ look: rows.length ? "quiet" : "primary", size: "tall", className: "relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
+      <label className={buttonStyle({ look: rows.length ? "quiet" : "primary", size: "tall", className: "relative cursor-pointer has-focus-visible:focus-ring" })}>
         <Camera aria-hidden className="size-5" />{t("wardrobe.photo.take")}
         <input type="file" accept="image/*" capture="environment" onChange={add} className="sr-only" />
       </label>
-      <label className={buttonStyle({ look: "quiet", size: "tall", className: "relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
+      <label className={buttonStyle({ look: "quiet", size: "tall", className: "relative cursor-pointer has-focus-visible:focus-ring" })}>
         <Images aria-hidden className="size-5" />{t("wardrobe.photo.choose")}
         <input type="file" accept="image/*" multiple onChange={add} className="sr-only" data-testid="photos" />
       </label>

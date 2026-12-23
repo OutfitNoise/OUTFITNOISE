@@ -146,7 +146,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
   const other: Day = day === "today" ? "tomorrow" : "today";
   const otherLink = (
-    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center font-display text-title uppercase text-muted hover:text-ink">{t(`today.${other}`)}</Link>
+    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center type-display text-title text-muted hover:text-ink">{t(`today.${other}`)}</Link>
   );
 
   return (
@@ -163,13 +163,13 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
           : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">{t("today.askWeather")}</button>}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <button type="button" onClick={() => setSheet("plan")} aria-label={view.eveningOccasion ? t("today.occasionEvening", { occasion: occasionLabel(t, view.occasion), evening: occasionLabel(t, view.eveningOccasion) }) : t("today.occasion", { occasion: occasionLabel(t, view.occasion) })} className="-ml-1 min-h-11 px-1 text-left leading-5 active:opacity-60">
-            <span className="flex items-center gap-1 font-condensed text-action font-semibold">{occasionLabel(t, view.occasion)}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
+            <span className="flex items-center gap-1 type-label text-action">{occasionLabel(t, view.occasion)}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
             {view.eveningOccasion && <span className="block text-small text-muted">{t("today.then", { occasion: occasionLabel(t, view.eveningOccasion) })}</span>}
           </button>
           {look && offPart && (
-            <div role="group" aria-label={t("today.timeOfDay")} className="flex border border-control">
+            <div role="group" aria-label={t("today.timeOfDay")} className="flex overflow-clip rounded-button border border-control">
               {[false, true].map((off) => (
-                <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 px-[12px] font-condensed text-action font-semibold transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-ink text-background")}>{t(`today.parts.${off ? offPart : "morning"}`)}</button>
+                <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 px-[12px] type-label text-action transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-selected text-on-selected")}>{t(`today.parts.${off ? offPart : "morning"}`)}</button>
               ))}
             </div>
           )}
@@ -219,7 +219,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               <div role="group" aria-label={t("today.suggestions")} className={cn("mt-3 grid gap-3", looks.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
                 {looks.map((l, i) => (
                   <button key={i} type="button" aria-pressed={i === index} onClick={() => go(i - index)} className="min-w-0 text-center text-small active:opacity-60">
-                    <span className={cn("block bg-tile p-1.5", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className="mx-auto h-16 w-15 max-w-full lg:h-28 lg:w-26" /></span>
+                    <span className={cn("block rounded-image bg-tile shadow-image p-1.5", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className="mx-auto h-16 w-15 max-w-full lg:h-28 lg:w-26" /></span>
                     <span className={cn("mt-1 block", i === index ? "text-ink" : "text-muted")}>{t(`today.role.${l.role}`)}</span>
                   </button>
                 ))}

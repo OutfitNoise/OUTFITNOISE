@@ -12,10 +12,10 @@ type Change = (answer: Answer | null) => void;
 type Of<K extends Question["kind"]> = Extract<Question, { kind: K }>;
 
 const HEX = new Map(COLORS);
-const stripes = (angle: number) => `repeating-linear-gradient(${angle}deg, transparent 0 4px, var(--tile-foreground) 4px 6px)`;
+const stripes = (angle: number) => `repeating-linear-gradient(${angle}deg, transparent 0 4px, var(--image-foreground) 4px 6px)`;
 const PATTERN: Record<string, CSSProperties> = {
   plain: {}, striped: { backgroundImage: stripes(90) }, checked: { backgroundImage: `${stripes(0)}, ${stripes(90)}` },
-  dotted: { backgroundImage: "radial-gradient(var(--tile-foreground) 25%, transparent 28%)", backgroundSize: "8px 8px" },
+  dotted: { backgroundImage: "radial-gradient(var(--image-foreground) 25%, transparent 28%)", backgroundSize: "8px 8px" },
 };
 /** Width and length of the top, width of one leg. A drawing of cuts, not of bodies. */
 const CUT: Record<string, [top: number, length: number, leg: number]> = {
@@ -34,7 +34,7 @@ function Cut({ name }: { name: string }) {
 function Look({ look, name }: { look: Of<"marks">["look"]; name: string }) {
   if (look === "fit") return <Cut name={name} />;
   const style = look === "color" ? HEX.has(name) && { background: HEX.get(name) } : look === "pattern" && PATTERN[name];
-  return style ? <span aria-hidden style={style} className="size-6 shrink-0 bg-tile ring-1 ring-inset ring-control" /> : null;
+  return style ? <span aria-hidden style={style} className="size-6 shrink-0 rounded-[min(var(--radius-badge),0.375rem)] bg-tile ring-1 ring-inset ring-control" /> : null;
 }
 
 function OwnEntry({ label, onAdd }: { label: string; onAdd: (name: string) => void }) {
@@ -44,7 +44,7 @@ function OwnEntry({ label, onAdd }: { label: string; onAdd: (name: string) => vo
   return (
     <div className="mt-2 flex max-w-sm gap-2">
       <Input aria-label={t("styleProfile.input.ownEntryFor", { label })} placeholder={t("styleProfile.input.ownEntry")} maxLength={40} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-      <IconButton label={t("styleProfile.input.add", { label })} className="size-12 border border-control" onClick={add}><Plus aria-hidden className="size-5" /></IconButton>
+      <IconButton label={t("styleProfile.input.add", { label })} className="size-12 rounded-input border border-control" onClick={add}><Plus aria-hidden className="size-5" /></IconButton>
     </div>
   );
 }
@@ -52,8 +52,8 @@ const low = (s: string) => s.toLocaleLowerCase("de");
 /** The option somebody means who types its name, otherwise the own word. */
 const known = (t: T, q: Question, options: readonly string[], name: string) => options.find((o) => low(o) === low(name) || low(optionLabel(t, q, o)) === low(name)) ?? name;
 const legend = "text-small font-medium text-secondary";
-const chip = "relative inline-flex min-h-11 items-center gap-2 border border-control px-3 py-1 text-left font-condensed text-action font-semibold hover:bg-hover active:bg-active";
-const chosen = "border-ink bg-ink text-background hover:bg-ink active:bg-ink";
+const chip = "relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 py-1 text-left type-label text-action hover:bg-hover active:bg-active";
+const chosen = "border-selected bg-selected text-on-selected hover:bg-selected active:bg-selected";
 
 function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onChange: Change }) {
   const t = useT();
@@ -84,7 +84,7 @@ function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onCh
                 <button type="button" aria-label={word ? t("styleProfile.input.marked", { name: shown, mark: word }) : shown} aria-pressed={at >= 0} onClick={() => tap(name)}
                   className={cn(chip, at === 0 && chosen, at > 0 && "border-ink", avoid && "text-muted")}>
                   <Look look={q.look} name={name} />
-                  <span><span className={cn("block", avoid && "line-through")}>{shown}</span>{" "}{word && <span className="block font-sans text-small font-normal">{word}</span>}</span>
+                  <span><span className={cn("block", avoid && "line-through")}>{shown}</span>{" "}{word && <span className="block font-body text-small font-normal">{word}</span>}</span>
                 </button>
               </li>
             );
@@ -120,9 +120,9 @@ function ScaleInput({ q, value, onChange }: { q: Of<"scale">; value: string | nu
   return (
     <fieldset>
       <legend className={cn(legend, "mb-2")}>{questionLabel(t, q)}</legend>
-      <div className="flex max-w-md border border-control">
+      <div className="flex max-w-md overflow-clip rounded-input border border-control">
         {q.options.map((v, i) => (
-          <label key={v} className="relative h-12 flex-1 border-l border-control first:border-l-0 hover:bg-hover has-checked:bg-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+          <label key={v} className="relative h-12 flex-1 border-l border-control first:border-l-0 hover:bg-hover has-checked:bg-selected has-focus-visible:focus-ring">
             <input type="radio" name={name} aria-label={optionLabel(t, q, v)} checked={value === v} onChange={() => onChange(v)} className="peer absolute inset-0 size-full cursor-pointer opacity-0" />
             <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-1.5 bg-control peer-checked:bg-primary" style={{ height: 8 + i * 5 }} />
           </label>

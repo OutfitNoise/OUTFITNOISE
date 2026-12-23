@@ -20,6 +20,8 @@ import { isOccasion } from "@/lib/domain/day";
 import { COUNTRY_CODES } from "@/lib/domain/product-search";
 import { env } from "@/lib/env";
 import { getProfile } from "@/lib/server/profile";
+import { isAppearanceMode, isThemeId } from "@/themes/registry";
+import { rememberAppearance } from "@/themes/server";
 
 const words = z.array(z.string().trim().min(1).max(40)).max(30);
 const profileSchema = z.object({
@@ -57,6 +59,17 @@ export async function setLocaleAction(locale: string): Promise<{ ok: boolean }> 
       await tx.update(profiles).set({ locale }).where(eq(profiles.userId, userId));
     });
   }
+  return { ok: true };
+}
+
+/** The confirmed look. A preview never gets here. Only names from the registry are stored, for the signed-in person and nobody else. */
+export async function applyAppearanceAction(theme: string, mode: string): Promise<{ ok: boolean }> {
+  if (!isThemeId(theme) || !isAppearanceMode(mode)) return { ok: false };
+  await withUserTransaction(async (tx, userId) => {
+    await getProfile(tx, userId);
+    await tx.update(profiles).set({ themeId: theme, appearanceMode: mode, themeUpdatedAt: new Date() }).where(eq(profiles.userId, userId));
+  });
+  await rememberAppearance({ theme, mode });
   return { ok: true };
 }
 
