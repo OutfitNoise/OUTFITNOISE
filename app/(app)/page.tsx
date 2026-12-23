@@ -19,8 +19,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const day = (await searchParams).tag === "morgen" ? "tomorrow" : "today";
   const user = await requirePageUser();
   const profile = await runAsUser(user.id, (tx) => getProfile(tx, user.id));
-  // Once, for new and existing accounts. "Later" and finishing both end it.
-  if (profile.onboarding === "open") redirect(profile.themeUpdatedAt ? "/stil/fragen" : "/start");
+  // Once, for new and existing accounts, and on from where the person stopped. "Later" and finishing both end it.
+  if (profile.onboarding === "open") redirect(!profile.themeUpdatedAt ? "/start" : profile.onboardingStep ? "/stil/fragen" : "/start/ki");
   const t = await getT();
   const view = await loadDayPage(user.id, day);
   if (view.itemCount === 0) return <FirstItem />;

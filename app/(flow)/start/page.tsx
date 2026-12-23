@@ -1,31 +1,26 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AiSection } from "@/components/settings/ai-section";
+import { LanguageList } from "@/components/language-switcher";
 import { StartFrame } from "@/components/start-frame";
 import { buttonStyle } from "@/components/style";
-import { Localized, titled } from "@/i18n/localized";
+import { titled } from "@/i18n/localized";
 import { getT } from "@/i18n/server";
-import { defaultProviderOffer } from "@/lib/ai/client";
-import { readAiSettings } from "@/lib/ai/credentials";
-import { tokensUsed } from "@/lib/ai/limits";
 import { requirePageUser } from "@/lib/auth/session";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { getProfile } from "@/lib/server/profile";
 
 export const generateMetadata = titled("start");
 
-/** First step after the account: the own AI provider with its test. The app works without one, so nobody has to stay here. */
-export default async function StartWithAi() {
+/** First step after the account: the language, so that everything after it can be read. A choice counts at once. */
+export default async function StartWithLanguage() {
   const user = await requirePageUser();
-  const { profile, ai, tokens } = await runAsUser(user.id, async (tx) => ({ profile: await getProfile(tx, user.id), ai: await readAiSettings(tx, user.id), tokens: await tokensUsed(tx) }));
-  if (profile.onboarding !== "open") redirect("/einstellungen#ki");
+  const profile = await runAsUser(user.id, (tx) => getProfile(tx, user.id));
+  if (profile.onboarding !== "open") redirect("/einstellungen#sprache");
   const t = await getT();
   return (
-    <Localized use={["settings", "aiErrors"]}>
-      <StartFrame step={1} title={t("start.ai.title")} lead={<p>{t("start.ai.lead")}</p>}>
-        <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />
-        <Link href="/start/design" className={buttonStyle({ look: ai ? "primary" : "quiet", size: "tall", className: "mt-8 w-full" })}>{t(ai ? "common.next" : "start.ai.later")}</Link>
-      </StartFrame>
-    </Localized>
+    <StartFrame step={1} title={t("start.language.title")} lead={<p>{t("start.language.lead")}</p>}>
+      <div className="overflow-clip rounded-card border border-line"><LanguageList /></div>
+      <Link href="/start/design" className={buttonStyle({ look: "primary", size: "tall", className: "mt-8 w-full" })}>{t("common.next")}</Link>
+    </StartFrame>
   );
 }

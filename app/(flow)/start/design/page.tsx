@@ -9,7 +9,7 @@ import { getProfile } from "@/lib/server/profile";
 
 export const generateMetadata = titled("start");
 
-/** Second step: the look, before the style questions, so that they already wear it. It says nothing about the taste in clothes. */
+/** Second step: the look, so that everything after it already wears it. It says nothing about the taste in clothes. */
 export default async function StartWithDesign() {
   const user = await requirePageUser();
   const profile = await runAsUser(user.id, (tx) => getProfile(tx, user.id));
@@ -18,7 +18,7 @@ export default async function StartWithDesign() {
   return (
     <Localized use={["appearance", "themes", "navigation", "rating", "today", "wardrobe"]}>
       <StartFrame wide step={2} title={t("start.design.title")} lead={<><p className="type-name text-sub text-ink">{t("start.design.lead")}</p><p className="mt-2">{t("start.design.text")}</p></>}>
-        <ThemeStudio next="/stil/fragen" />
+        <ThemeStudio next="/start/ki" />
       </StartFrame>
     </Localized>
   );

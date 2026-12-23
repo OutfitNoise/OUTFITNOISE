@@ -38,10 +38,12 @@ export async function join(page: Page, who: Person) {
   await page.getByRole("button", { name: t("auth.createAccount") }).click();
   await passStart(page);
 }
-/** The two steps before the style questions, both put off. */
+/** The three steps before the style questions, with nothing changed. */
 export async function passStart(page: Page) {
-  await page.getByRole("link", { name: t("start.ai.later") }).click();
+  await expect(page.getByRole("heading", { name: t("start.language.title") })).toBeVisible();
+  await page.getByRole("link", { name: t("common.next") }).click();
   await page.getByRole("button", { name: t("appearance.continueDefault") }).click();
+  await page.getByRole("link", { name: t("start.ai.later") }).click();
   await expect(page.getByRole("heading", { name: t("styleProfile.steps.du.title") })).toBeVisible();
 }
 export async function signIn(page: Page, who: Person) {

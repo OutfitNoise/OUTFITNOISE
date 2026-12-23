@@ -4,7 +4,7 @@ import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { settled } from "../support/settled";
 import { fontsToPreload } from "@/themes/fonts";
 import { THEME_IDS, THEMES, type ThemeId } from "@/themes/registry";
-import { addPhoto, join, person, signIn, sql, t, textIn, wear, type Person } from "./support";
+import { addPhoto, join, noOverflow, person, signIn, sql, t, textIn, wear, type Person } from "./support";
 import { createHash, randomBytes } from "node:crypto";
 
 test.describe.configure({ mode: "serial" });
@@ -46,7 +46,7 @@ async function device(browser: Browser, who: Person) {
   return p;
 }
 
-test("a new account connects its AI, tries every look and starts with BLUSH", async () => {
+test("a new account chooses its language, tries every look, starts with BLUSH and connects its AI", async () => {
   const token = randomBytes(32).toString("base64url");
   sql("UPDATE auth.setup_state SET consumed_at = coalesce(consumed_at, now())");
   sql(`INSERT INTO auth.invitation (token_hash, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', now() + interval '1 hour')`);
@@ -55,20 +55,21 @@ test("a new account connects its AI, tries every look and starts with BLUSH", as
   await page.getByLabel(t("auth.email")).fill(A.email);
   await page.getByLabel(t("auth.password")).fill(A.password);
   await page.getByRole("button", { name: t("auth.createAccount") }).click();
-  await expect(page.getByRole("heading", { name: t("start.ai.title") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("start.language.title") })).toBeVisible();
   await settled(page);
-  await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
-  await page.getByLabel(t("settings.ai.apiKey")).fill("test-key-themes-WXYZ");
-  await page.getByLabel(t("settings.ai.visionModel")).fill("mock-vision");
-  await page.getByLabel(t("settings.ai.textModel")).fill("mock-text");
-  await page.getByRole("button", { name: t("settings.ai.test") }).click();
-  await expect(page.getByText(t("settings.ai.works", { part: t("settings.ai.testVision") }))).toBeVisible();
+  await noOverflow(page, "language step");
+  // The other language and back: the page follows, the step stays, and the account keeps the choice.
+  const [here, there] = await page.locator("html").getAttribute("lang") === "de" ? ["de", "en"] as const : ["en", "de"] as const;
+  for (const locale of [there, here]) {
+    await page.getByRole("button", { name: { de: "Deutsch", en: "English" }[locale] }).click();
+    await expect(page.getByRole("heading", { name: textIn(locale)("start.language.title") })).toBeVisible();
+    expect(sql(`SELECT locale FROM app.profiles p JOIN auth.\\"user\\" u ON u.id = p.user_id WHERE u.email = '${A.email}'`)).toBe(locale);
+  }
   await page.getByRole("link", { name: t("common.next") }).click();
-
   await expect(page.getByRole("heading", { name: t("start.design.title") })).toBeVisible();
   await settled(page);
   await looks(page, "noise", "dark");
-  const [saves, asked] = [countSaves(page), mock.requests.length];
+  const saves = countSaves(page);
   for (const id of THEME_IDS) {
     await choose(page, id);
     await looks(page, id, THEMES[id].defaultMode);
@@ -86,11 +87,23 @@ test("a new account connects its AI, tries every look and starts with BLUSH", as
   await choose(page, "blush");
   await chooseMode(page, "light");
   await applyButton(page).click();
-  await expect(page.getByRole("heading", { name: t("styleProfile.steps.du.title") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("start.ai.title") })).toBeVisible();
   await looks(page, "blush", "light");
   expect(saved(A)).toBe("blush.light");
   expect(saves).toHaveLength(1);
-  expect(mock.requests.length, "a look never asks the AI").toBe(asked);
+  // Whoever stops here comes back to this step, not to the start.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: t("start.ai.title") })).toBeVisible();
+  await settled(page);
+  await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
+  await page.getByLabel(t("settings.ai.apiKey")).fill("test-key-themes-WXYZ");
+  await page.getByLabel(t("settings.ai.visionModel")).fill("mock-vision");
+  await page.getByLabel(t("settings.ai.textModel")).fill("mock-text");
+  await page.getByRole("button", { name: t("settings.ai.test") }).click();
+  await expect(page.getByText(t("settings.ai.works", { part: t("settings.ai.testVision") }))).toBeVisible();
+  await page.getByRole("link", { name: t("common.next") }).click();
+  await expect(page.getByRole("heading", { name: t("styleProfile.steps.du.title") })).toBeVisible();
+  await looks(page, "blush", "light");
   await page.getByRole("button", { name: t("styleProfile.wizard.later") }).click();
   await expect(page.getByRole("heading", { name: t("wardrobe.first.title") })).toBeVisible();
   await looks(page, "blush", "light");
@@ -99,6 +112,7 @@ test("a new account connects its AI, tries every look and starts with BLUSH", as
 });
 
 test("a preview in the settings is gone after cancelling, leaving or reloading, and only one save counts", async ({ browser }) => {
+  const asked = mock.requests.length;
   await page.goto("/einstellungen");
   await page.getByRole("link", { name: t("appearance.title") }).click();
   await expect(page.getByRole("heading", { level: 1, name: t("appearance.title") })).toBeVisible();
@@ -129,6 +143,7 @@ test("a preview in the settings is gone after cancelling, leaving or reloading, 
   const second = await device(browser, A);
   await looks(second, "earth", "light");
   await second.context().close();
+  expect(mock.requests.length, "a look never asks the AI").toBe(asked);
 });
 
 test("another account in the same browser keeps its own look", async ({ browser }) => {

@@ -1021,7 +1021,7 @@ Desktop:
 
 - One component, `LanguageSwitcher`, on sign-in, setup, invitation, password
   pages and onboarding. In the settings, the same list is part of "Language and
-  formats"
+  formats". In the setup, the same list is the first step
 - Lucide icon Languages, no flags
 - Every language in its own name: English, Deutsch
 - Mobile: bottom sheet. Desktop: dropdown

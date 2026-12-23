@@ -84,7 +84,7 @@ Settings → Invitations → choose the language of the invitation → **Create 
 
 ## Personal style profiles
 
-After the first sign-in, OUTFITNOISE asks in ten steps about style, colours, fit and daily life. Everything is optional, **Later** remembers the position. The result is under **Settings → Style DNA**, and you can change each entry.
+After the first sign-in, a short setup asks for the language, the design and your own AI provider (optional). Then OUTFITNOISE asks in ten steps about style, colours, fit and daily life. Everything is optional, **Later** remembers the position. The result is under **Settings → Style DNA**, and you can change each entry.
 
 - **Without AI**, styles, colours, patterns, materials, garments, contrast, feeling for warmth and your way to work affect the suggestions.
 - **The AI provider** gets the profile only for ratings, conversations and extra ideas. Sizes, age, gender and everything about the body stay on the server until the person shares them. The name is never sent.

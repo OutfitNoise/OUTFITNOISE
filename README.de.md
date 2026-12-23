@@ -84,7 +84,7 @@ Einstellungen → Einladungen → Sprache der Einladung wählen → **Link erste
 
 ## Persönliches Stilprofil
 
-Nach dem ersten Anmelden fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Alles ist freiwillig, **Später** merkt sich die Stelle. Das Ergebnis steht unter **Einstellungen → Style DNA**, jede Angabe lässt sich ändern.
+Nach dem ersten Anmelden fragt eine kurze Einrichtung nach der Sprache, dem Design und dem eigenen KI-Anbieter (freiwillig). Danach fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Alles ist freiwillig, **Später** merkt sich die Stelle. Das Ergebnis steht unter **Einstellungen → Style DNA**, jede Angabe lässt sich ändern.
 
 - **Ohne KI** wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und dein Weg zur Arbeit auf die Vorschläge.
 - **An den KI-Anbieter** geht das Profil nur für Bewertungen, Gespräche und zusätzliche Ideen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.

@@ -68,8 +68,9 @@ try {
     await page.getByLabel("E-Mail").fill(who.email);
     await page.getByLabel(/^Passwort/).fill(who.password);
     await page.getByRole("button", { name: "Konto anlegen" }).click();
-    await page.getByRole("link", { name: "Später einrichten" }).click();
+    await page.getByRole("link", { name: "Weiter" }).click();
     await page.getByRole("button", { name: "Original behalten" }).click();
+    await page.getByRole("link", { name: "Später einrichten" }).click();
     await page.getByRole("button", { name: "Später", exact: true }).click();
     await page.getByTestId("photos").setInputFiles(`${dir}/photo.jpg`);
     await page.locator("label").filter({ hasText: /^Schuhe$/ }).first().click();

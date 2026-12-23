@@ -956,6 +956,10 @@
   "start": {
     "step": "Setup {step} of {steps}",
     "progress": "Progress of the setup",
+    "language": {
+      "title": "Your language",
+      "lead": "Your choice applies at once. Date, time and measures follow it. You can change all of this later in the settings."
+    },
     "ai": {
       "title": "Your AI provider",
       "lead": "Noise AI works with a provider of your choice. Save the connection and test it here, or do it later in the settings. The closet works without it too.",

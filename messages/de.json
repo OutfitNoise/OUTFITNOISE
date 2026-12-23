@@ -956,6 +956,10 @@
   "start": {
     "step": "Einrichtung {step} von {steps}",
     "progress": "Fortschritt der Einrichtung",
+    "language": {
+      "title": "Deine Sprache",
+      "lead": "Deine Auswahl gilt sofort. Datum, Uhrzeit und Maße richten sich danach. Du kannst alles später in den Einstellungen ändern."
+    },
     "ai": {
       "title": "Dein KI-Anbieter",
       "lead": "Noise AI arbeitet mit einem Anbieter deiner Wahl. Speichere und teste die Verbindung hier oder mach es später in den Einstellungen. Dein Closet funktioniert auch ohne.",
