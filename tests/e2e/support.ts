@@ -20,9 +20,10 @@ export const t = (key: MessageKey, values?: Values): string => textIn((test.info
 /** Rows as the setup account. Only for test setup and for what the interface must not be able to show. */
 export const sql = (query: string) => testStack().compose("exec", "-T", "postgresql", "sh", "-c", `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "${query}"`).trim();
 
-/** A fresh person for one browser project, invited the way the app does it, but without a first account in the interface. */
+/** A fresh person for one browser project, invited the way the app does it, but without a first account in the interface.
+ * The address is short, so that it always fits on one line and a screenshot never depends on chance. */
 export function person(tag: string): Person {
-  return { name: `Person ${tag}`, email: `${tag.toLowerCase().replace(/[^a-z0-9]/g, "-")}-${randomBytes(3).toString("hex")}@garderobe.test`, password: "correct horse battery staple" };
+  return { name: `Person ${tag}`, email: `${randomBytes(6).toString("hex")}@garderobe.test`, password: "correct horse battery staple" };
 }
 /** Specs without the first account of garderobe.spec.ts close the setup, so that sign-in pages do not send them there. */
 export const closeSetup = () => sql("UPDATE auth.setup_state SET consumed_at = coalesce(consumed_at, now())");
