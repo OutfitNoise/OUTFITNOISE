@@ -133,7 +133,8 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
     const failed = await fetch(`/api/ratings/${id}/compare`, { method: "POST", body }).then((r) => !r.ok, () => true);
     if (!checkDraft.hasRating(id)) return;
     checkDraft.change({ busy: null, error: failed ? { key: "outfits.critique.compareFailed" } : "" });
-    router.refresh();
+    // A failed comparison changed nothing. Without a connection the refresh would fail as well and load the whole page again.
+    if (!failed) router.refresh();
   }
   async function send() {
     if (!photo || !ready) return;

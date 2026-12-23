@@ -106,6 +106,37 @@ test("an outfit is rated for an occasion in the person's own words", async () =>
   await expect(page.getByText("Danach mit Freunden in eine Bar").first()).toBeVisible();
 });
 
+test("a comparison that loses the connection leaves the rating on the screen", async () => {
+  await page.goto("/outfits/kritik");
+  await settled(page);
+  // Inside the page, because in WebKit the service worker sends the requests and page.route does not see them.
+  await page.evaluate(() => {
+    const online = window.fetch;
+    const lost = new Promise((resolve) => window.addEventListener("test:lost", resolve, { once: true }));
+    let offline = false;
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.endsWith("/compare")) { await lost; offline = true; }
+      if (offline) throw new TypeError("Load failed");
+      return online(input, init);
+    };
+  });
+  await page.locator("input[type=file]").setInputFiles(file("outfit"));
+  await page.getByText(t("outfits.critique.own"), { exact: true }).click();
+  await page.getByLabel(t("outfits.critique.ownLabel")).fill("Flohmarkt");
+  await page.getByRole("button", { name: t("outfits.critique.send") }).click();
+  const heading = page.getByRole("heading", { name: t("outfits.critique.forOccasion", { occasion: "Flohmarkt" }) });
+  await expect(heading).toBeVisible({ timeout: 30_000 });
+  // From here on the server is out of reach. A refresh would fail and make Next.js load the whole page again.
+  let loads = 0;
+  page.on("domcontentloaded", () => { loads += 1; });
+  await page.evaluate(() => window.dispatchEvent(new Event("test:lost")));
+  await expect(page.getByText(t("outfits.critique.compareFailed"))).toBeVisible();
+  await settled(page);
+  expect(loads).toBe(0);
+  await expect(heading).toBeVisible();
+});
+
 test("the style questions keep upper and lower body apart and say how many answers count", async () => {
   await page.goto("/stil/fragen?schritt=schnitt");
   await settled(page);
