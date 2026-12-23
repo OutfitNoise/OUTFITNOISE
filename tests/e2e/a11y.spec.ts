@@ -31,6 +31,8 @@ test("pages without an account, with an error", async () => {
   await page.getByLabel(t("auth.password"), { exact: true }).fill("wrong password 123");
   await page.keyboard.press("Enter");
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  // The button turns from busy to ready a moment after the message. In between, its colours are no state a person reads.
+  await expect(page.getByRole("button", { name: t("auth.signIn.submit") })).toBeEnabled();
   await axe("sign-in with an error");
   await page.goto("/passwort");
   await axe("forgotten password");
