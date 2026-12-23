@@ -1,52 +1,52 @@
-﻿# Schreibt die .env für docker-compose.yml, mit eigenen Zufallswerten für jede Installation. Für Windows PowerShell 5.1 und PowerShell 7.
-#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/konto/outfitnoise:1.2.3 [-Url https://kleider.example.org] [-Port 3000] [-Dir Ordner]
-# Eine vorhandene .env bleibt immer unverändert. Fehlt darin etwas, bricht das Skript ab und erzeugt nichts neu:
-# Mit einem neuen Schlüssel wären gespeicherte Fotos und API-Keys verloren.
+﻿# Writes the .env for docker-compose.yml, with its own random values for each installation. For Windows PowerShell 5.1 and PowerShell 7.
+#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/account/outfitnoise:1.2.3 [-Url https://clothes.example.org] [-Port 3000] [-Dir folder]
+# An existing .env always stays as it is. If something is missing in it, the script stops and creates nothing new:
+# With a new key, stored photos and API keys would be lost.
 param([string]$Image = $env:GARDEROBE_IMAGE, [string]$Url = '', [string]$Port = '3000', [string]$Dir = '')
 Set-StrictMode -Version 2
-# Umlaute in Meldungen, auch in der Konsole von Windows PowerShell 5.1.
+# Paths with special characters in messages, also in the console of Windows PowerShell 5.1.
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 $ErrorActionPreference = 'Stop'
 
 function Stop-Setup([string[]]$Lines) { foreach ($line in $Lines) { [Console]::Error.WriteLine($line) }; exit 1 }
 
 if (-not $Dir) { $Dir = Split-Path -Parent $PSScriptRoot }
-if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { Stop-Setup "Den Ordner $Dir gibt es nicht." }
+if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { Stop-Setup "The folder $Dir does not exist." }
 $Dir = (Resolve-Path -LiteralPath $Dir).ProviderPath
 $target = Join-Path $Dir '.env'
 $required = 'GARDEROBE_IMAGE', 'BETTER_AUTH_URL', 'BETTER_AUTH_SECRET', 'SETUP_TOKEN', 'ENCRYPTION_KEY', 'MEDIA_ENCRYPTION_KEY', 'DB_PASSWORD', 'AUTH_DB_PASSWORD', 'POSTGRES_USER', 'POSTGRES_PASSWORD'
 
 if (Test-Path -LiteralPath $target) {
-  try { $lines = [IO.File]::ReadAllLines($target) } catch { Stop-Setup "$target lässt sich nicht lesen. Es wurde nichts geändert." }
+  try { $lines = [IO.File]::ReadAllLines($target) } catch { Stop-Setup "$target cannot be read. Nothing was changed." }
   $missing = @($required | Where-Object { $name = $_; -not ($lines -cmatch "^\s*(export\s+)?$name=[`"']?[^`"'\s]") })
   if ($missing.Count) {
-    Stop-Setup "$target ist unvollständig. Es fehlt: $($missing -join ' ')",
-      'Es wurde nichts geändert. Trage die alten Werte aus deiner Sicherung ein, siehe docs/installation-docker-compose.md, Abschnitt Wiederherstellen.',
-      'Neue Schlüssel würden vorhandene Fotos und API-Keys unlesbar machen, deshalb erzeugt das Skript keine.'
+    Stop-Setup "$target is incomplete. Missing: $($missing -join ' ')",
+      'Nothing was changed. Enter the old values from your backup, see docs/installation-docker-compose.md, section Restore.',
+      'New keys would make existing photos and API keys unreadable, so this script creates none.'
   }
-  Write-Output "$target ist vollständig. Es wurde nichts geändert."
+  Write-Output "$target is complete. Nothing was changed."
   exit 0
 }
 
-if (-not $Image) { Stop-Setup 'Gib das Image an, zum Beispiel: scripts\setup.ps1 -Image ghcr.io/konto/outfitnoise:1.2.3' }
-if ($Image -notmatch '\A[A-Za-z0-9._:/@-]+\z') { Stop-Setup 'Das ist keine gültige Image-Angabe.' }
-if ($Port -notmatch '\A[0-9]{1,5}\z' -or [int]$Port -lt 1 -or [int]$Port -gt 65535) { Stop-Setup 'Der Port muss zwischen 1 und 65535 liegen.' }
+if (-not $Image) { Stop-Setup 'Name the image, for example: scripts\setup.ps1 -Image ghcr.io/account/outfitnoise:1.2.3' }
+if ($Image -notmatch '\A[A-Za-z0-9._:/@-]+\z') { Stop-Setup 'This is not a valid image reference.' }
+if ($Port -notmatch '\A[0-9]{1,5}\z' -or [int]$Port -lt 1 -or [int]$Port -gt 65535) { Stop-Setup 'The port must be between 1 and 65535.' }
 if (-not $Url) { $Url = "http://localhost:$Port" }
-if ($Url -notmatch '\Ahttps?://[A-Za-z0-9._-]+(:[0-9]+)?\z') { Stop-Setup 'Die Adresse muss wie https://kleider.example.org aussehen, ohne Pfad.' }
+if ($Url -notmatch '\Ahttps?://[A-Za-z0-9._-]+(:[0-9]+)?\z') { Stop-Setup 'The address must look like https://clothes.example.org, without a path.' }
 
-# Volumes ohne .env heißen: Hier lief schon eine Installation, und ihre Schlüssel sind gerade nicht da.
+# Volumes without .env mean: an installation ran here before, and its keys are not here now.
 if (Get-Command docker -ErrorAction SilentlyContinue) {
   $project = $env:COMPOSE_PROJECT_NAME
   if (-not $project) { $project = ((Split-Path -Leaf $Dir).ToLowerInvariant() -replace '[^a-z0-9_-]', '') -replace '^[_-]*', '' }
   foreach ($volume in 'postgresql-data', 'garderobe-media') {
-    # Ein fehlendes Volume meldet docker auf stderr. Unter PowerShell 5.1 darf das nicht als Abbruch zählen.
+    # Docker reports a missing volume on stderr. PowerShell 5.1 must not take that for a failure.
     $ErrorActionPreference = 'SilentlyContinue'
     $null = & docker volume inspect "${project}_$volume" 2>&1
     $found = $LASTEXITCODE -eq 0
     $ErrorActionPreference = 'Stop'
     if ($found) {
-      Stop-Setup "Es gibt schon das Volume ${project}_$volume, aber keine $target.",
-        'Es wurde nichts geändert. Stelle die alte .env aus deiner Sicherung wieder her, siehe docs/installation-docker-compose.md, Abschnitt Wiederherstellen.'
+      Stop-Setup "The volume ${project}_$volume already exists, but there is no $target.",
+        'Nothing was changed. Restore the old .env from your backup, see docs/installation-docker-compose.md, section Restore.'
     }
   }
 }
@@ -57,8 +57,8 @@ function New-Secret([int]$Count = 32) { $bytes = Get-Bytes $Count; return -join 
 function New-Key { $bytes = Get-Bytes 32; return [Convert]::ToBase64String($bytes) }
 
 $content = @(
-  '# Von scripts/setup.ps1 erzeugt. Diese Datei enthält alle Geheimnisse der Installation und gehört nicht in Git.'
-  '# ENCRYPTION_KEY und MEDIA_ENCRYPTION_KEY getrennt von den Volumes sichern: Ohne sie sind API-Keys und Fotos verloren.'
+  '# Created by scripts/setup.ps1. This file contains every secret of the installation and does not belong in Git.'
+  '# Back up ENCRYPTION_KEY and MEDIA_ENCRYPTION_KEY separately from the volumes: without them, API keys and photos are lost.'
   "GARDEROBE_IMAGE=$Image"
   "BETTER_AUTH_URL=$Url"
   'GARDEROBE_BIND=127.0.0.1'
@@ -73,9 +73,9 @@ $content = @(
   "POSTGRES_PASSWORD=$(New-Secret)"
 ) -join "`n"
 
-$temporary = Join-Path $Dir ".env.neu.$PID"
+$temporary = Join-Path $Dir ".env.new.$PID"
 try {
-  # Erst die leere Datei sperren, dann die Geheimnisse hineinschreiben.
+  # First restrict the empty file, then write the secrets into it.
   [IO.File]::Open($temporary, 'CreateNew').Dispose()
   if ([Environment]::OSVersion.Platform -eq 'Win32NT') {
     $user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -83,17 +83,17 @@ try {
   } else {
     & chmod 600 $temporary
   }
-  if ($LASTEXITCODE -ne 0) { throw 'Rechte' }
+  if ($LASTEXITCODE -ne 0) { throw 'permissions' }
   [IO.File]::WriteAllText($temporary, "$content`n", (New-Object Text.UTF8Encoding $false))
-  # Move ersetzt nie eine vorhandene Datei. So gibt es .env entweder ganz oder gar nicht, auch bei zwei Läufen zugleich.
+  # Move never replaces an existing file. So .env exists either completely or not at all, even with two runs at once.
   [IO.File]::Move($temporary, $target)
 } catch {
-  Stop-Setup "$target ließ sich nicht anlegen. Es wurde nichts geändert."
+  Stop-Setup "$target could not be created. Nothing was changed."
 } finally {
   if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
 }
 
-Write-Output "$target ist angelegt."
-Write-Output '1. Sichere ENCRYPTION_KEY und MEDIA_ENCRYPTION_KEY jetzt in deinem Passwortmanager.'
-Write-Output '2. Starte mit: docker compose up -d --wait'
-Write-Output "3. Öffne $Url. Der Einrichtungscode steht in .env unter SETUP_TOKEN."
+Write-Output "$target was created."
+Write-Output '1. Save ENCRYPTION_KEY and MEDIA_ENCRYPTION_KEY in your password manager now.'
+Write-Output '2. Start with: docker compose up -d --wait'
+Write-Output "3. Open $Url. The setup code is in .env, under SETUP_TOKEN."

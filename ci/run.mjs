@@ -1,6 +1,6 @@
 // One place for the commands of every pipeline job. GitHub Actions and the local runs use the same list.
 //   node ci/run.mjs <job>     one job, for example quality
-//   node ci/run.mjs quick     format, lint, types, languages and the unit tests touched by local changes
+//   node ci/run.mjs quick     format, lint, types, languages, documents and the unit tests touched by local changes
 //   node ci/run.mjs full      all 15 jobs in the order of the pipeline (needs Docker; about 30 minutes)
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -23,7 +23,7 @@ export const JOBS = {
     docker("hadolint", "hadolint --failure-threshold style Dockerfile ci/harness.Dockerfile"),
     "node ci/check-tests.mjs",
   ],
-  quality: ["npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "npx knip --no-progress", "node ci/check-code.mjs"],
+  quality: ["npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "npx knip --no-progress", "node ci/check-code.mjs", "node ci/check-i18n.mjs", "node ci/check-docs.mjs"],
   security: ["node ci/check-security.mjs secrets dependencies licences sast"],
   unit: vitest("unit"),
   database: vitest("db"),
@@ -57,7 +57,7 @@ export function runJob(job) {
   mkdirSync("reports/ci", { recursive: true });
   for (const command of JOBS[job]) {
     const status = sh(command);
-    if (status !== 0) { console.error(`✗ ${job} nach ${Math.round((Date.now() - started) / 1000)} s: ${command}`); return status; }
+    if (status !== 0) { console.error(`✗ ${job} after ${Math.round((Date.now() - started) / 1000)} s: ${command}`); return status; }
   }
   console.log(`✓ ${job} in ${Math.round((Date.now() - started) / 1000)} s`);
   return 0;
@@ -66,7 +66,7 @@ export function runJob(job) {
 /** Unit tests of the files changed since the target branch, plus format, lint, types and languages. */
 function quick() {
   const base = mergeBase();
-  const steps = ["node ci/check-repo.mjs", "npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "node ci/check-code.mjs", `npx vitest run --project unit --changed ${base}`];
+  const steps = ["node ci/check-repo.mjs", "npx eslint --max-warnings 0 .", "npx next typegen", "npx tsc --noEmit", "node ci/check-code.mjs", "node ci/check-i18n.mjs", "node ci/check-docs.mjs", `npx vitest run --project unit --changed ${base}`];
   for (const command of steps) if (sh(command) !== 0) return 1;
   return 0;
 }

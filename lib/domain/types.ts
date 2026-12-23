@@ -72,3 +72,5 @@ export function slotOf(garment: Pick<Garment, "category" | "layer">): Slot {
 export const comboKey = (itemIds: Iterable<string>) => [...itemIds].sort().join("+");
 export const lookKey = (look: Look) => comboKey(look.map((w) => w.itemId));
 export const itemIn = (look: Look, slot: Slot) => look.find((w) => w.slot === slot)?.itemId;
+export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
+export type Season = (typeof SEASONS)[number];

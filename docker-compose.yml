@@ -1,13 +1,13 @@
-# OUTFITNOISE (technisch: Garderobe) | Installation mit Docker Compose, ohne weitere Plattform
-#   sh scripts/setup.sh --image <Image mit Version oder Digest>     (Windows: scripts\setup.ps1)
+# OUTFITNOISE (technical name: garderobe) | Installation with Docker Compose, without another platform
+#   sh scripts/setup.sh --image <image with version or digest>     (Windows: scripts\setup.ps1)
 #   docker compose up -d --wait
-# Anleitung: docs/installation-docker-compose.md. Für Coolify gibt es docker-compose.coolify.yml.
-# Pflichtwerte stehen in .env. Fehlt einer, startet nichts. Es gibt keine Standardpasswörter.
-# Beide Compose-Dateien beschreiben dieselbe Installation. ci/compose-check.mjs vergleicht sie.
+# Guide: docs/installation-docker-compose.md. For Coolify there is docker-compose.coolify.yml.
+# Required values are in .env. If one is missing, nothing starts. There are no default passwords.
+# Both Compose files describe the same installation. ci/compose-check.mjs compares them.
 
 services:
   garderobe:
-    image: "${GARDEROBE_IMAGE:?fehlt, siehe docs/installation-docker-compose.md}"
+    image: "${GARDEROBE_IMAGE:?missing, see docs/installation-docker-compose.md}"
     restart: unless-stopped
     depends_on:
       postgresql:
@@ -15,12 +15,12 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      BETTER_AUTH_URL: "${BETTER_AUTH_URL:?fehlt in .env}"
-      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?fehlt in .env}"
-      SETUP_TOKEN: "${SETUP_TOKEN:?fehlt in .env}"
-      ENCRYPTION_KEY: "${ENCRYPTION_KEY:?fehlt in .env}"
-      MEDIA_ENCRYPTION_KEY: "${MEDIA_ENCRYPTION_KEY:?fehlt in .env}"
-      # Nur für einen Schlüsselwechsel, siehe README. Normalerweise leer.
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL:?missing in .env}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?missing in .env}"
+      SETUP_TOKEN: "${SETUP_TOKEN:?missing in .env}"
+      ENCRYPTION_KEY: "${ENCRYPTION_KEY:?missing in .env}"
+      MEDIA_ENCRYPTION_KEY: "${MEDIA_ENCRYPTION_KEY:?missing in .env}"
+      # Only for a key change, see README. Normally empty.
       ENCRYPTION_KEY_VERSION: "${ENCRYPTION_KEY_VERSION:-1}"
       ENCRYPTION_KEY_PREVIOUS: "${ENCRYPTION_KEY_PREVIOUS:-}"
       MEDIA_ENCRYPTION_KEY_VERSION: "${MEDIA_ENCRYPTION_KEY_VERSION:-1}"
@@ -33,9 +33,9 @@ services:
       DB_PORT: "5432"
       DB_NAME: garderobe
       DB_USER: garderobe_app
-      DB_PASSWORD: "${DB_PASSWORD:?fehlt in .env}"
+      DB_PASSWORD: "${DB_PASSWORD:?missing in .env}"
       AUTH_DB_USER: garderobe_auth
-      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:?fehlt in .env}"
+      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:?missing in .env}"
       MEDIA_ROOT: /data/media
       AI_ALLOWED_PRIVATE_HOSTS: "${AI_ALLOWED_PRIVATE_HOSTS:-}"
       SMTP_URL: "${SMTP_URL:-}"
@@ -65,9 +65,9 @@ services:
       start_period: 30s
       retries: 5
 
-  # Kurzlebiger Job aus demselben Image. Nur er richtet Rollen und Tabellen ein.
+  # Short job from the same image. Only this job creates roles and tables.
   migrate:
-    image: "${GARDEROBE_IMAGE:?fehlt, siehe docs/installation-docker-compose.md}"
+    image: "${GARDEROBE_IMAGE:?missing, see docs/installation-docker-compose.md}"
     restart: "no"
     depends_on:
       postgresql:
@@ -77,12 +77,12 @@ services:
       DB_HOST: postgresql
       DB_PORT: "5432"
       DB_NAME: garderobe
-      DB_ADMIN_USER: "${POSTGRES_USER:?fehlt in .env}"
-      DB_ADMIN_PASSWORD: "${POSTGRES_PASSWORD:?fehlt in .env}"
+      DB_ADMIN_USER: "${POSTGRES_USER:?missing in .env}"
+      DB_ADMIN_PASSWORD: "${POSTGRES_PASSWORD:?missing in .env}"
       DB_USER: garderobe_app
-      DB_PASSWORD: "${DB_PASSWORD:?fehlt in .env}"
+      DB_PASSWORD: "${DB_PASSWORD:?missing in .env}"
       AUTH_DB_USER: garderobe_auth
-      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:?fehlt in .env}"
+      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:?missing in .env}"
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -95,8 +95,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: garderobe
-      POSTGRES_USER: "${POSTGRES_USER:?fehlt in .env}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?fehlt in .env}"
+      POSTGRES_USER: "${POSTGRES_USER:?missing in .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?missing in .env}"
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
     volumes:
       - postgresql-data:/var/lib/postgresql/data

@@ -1,15 +1,18 @@
+import type { T } from "@/i18n/types";
 import type { DayWeather } from "@/lib/domain/weather";
 
 export const OCCASIONS = {
-  casual: { label: "Freizeit", formality: 2 },
-  work: { label: "Arbeit", formality: 3 },
-  client: { label: "Kundentermin", formality: 4 },
-  culture: { label: "Ausstellung", formality: 3 },
-  dinner: { label: "Essen gehen", formality: 3.5 },
-  celebration: { label: "Feier", formality: 4.5 },
-  sport: { label: "Draußen aktiv", formality: 1 },
+  casual: { formality: 2 },
+  work: { formality: 3 },
+  client: { formality: 4 },
+  culture: { formality: 3 },
+  dinner: { formality: 3.5 },
+  celebration: { formality: 4.5 },
+  sport: { formality: 1 },
 } as const;
 export type OccasionId = keyof typeof OCCASIONS;
+export const OCCASION_IDS = Object.keys(OCCASIONS) as OccasionId[];
+export const occasionLabel = (t: T, id: OccasionId): string => t(`vocabulary.occasions.${id}`);
 export const isOccasion = (value: string): value is OccasionId => Object.hasOwn(OCCASIONS, value);
 
 export type Commute = "bike" | "walk" | "transit" | "car";

@@ -1,5 +1,6 @@
 "use server";
 import { z } from "zod";
+import { getLocale } from "@/i18n/server";
 import { requireUserId } from "@/lib/auth/session";
 import { withUserTransaction } from "@/lib/db/user-transaction";
 import { isOccasion, type OccasionId } from "@/lib/domain/day";
@@ -99,7 +100,7 @@ export async function refreshWeatherAction(): Promise<boolean> {
 export async function searchPlacesAction(query: string) {
   await requireUserId();
   const text = z.string().trim().min(2).max(80).parse(query);
-  return searchPlaces(text).catch(() => null);
+  return searchPlaces(text, await getLocale()).catch(() => null);
 }
 
 /** Null whenever the provider is silent, slow or wrong; the local looks do not depend on it. */

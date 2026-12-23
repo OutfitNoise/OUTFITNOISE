@@ -1,89 +1,89 @@
-# OUTFITNOISE Logo
+# OUTFITNOISE logo
 
-## Auftrag für die Entwicklung
+## Task for development
 
-Integriere die OUTFITNOISE-Bildmarke und den Schriftzug konsistent in die bestehende Anwendung. Lies vor Änderungen am Markenauftritt diese Datei und die vorhandene `DESIGN.md`. Für das Logo gelten die unten definierten Varianten. Für Layout, Navigation und UI-Typografie gilt das Designsystem.
+Integrate the OUTFITNOISE symbol and wordmark consistently into the existing application. Before you change the brand presence, read this file and the existing `DESIGN.md`. The variants defined below apply to the logo. The design system applies to layout, navigation and interface typography.
 
-## 1. Eine Bildmarke, drei Darstellungen
+## 1. One symbol, three presentations
 
-Verwende als einzige Logo-Datei `./OUTFITNOISE.svg` im Projektstamm. Sie enthält den Kleiderbügel mit Soundwelle. Binde sie über die Asset-Verarbeitung des Projekts ein. Der Pfad im Projektstamm ist keine öffentliche Browser-URL.
+Use `./OUTFITNOISE.svg` in the project root as the only logo file. It contains the clothes hanger with the sound wave. Include it through the asset processing of the project. The path in the project root is not a public browser URL.
 
-Erweitere die bestehende Logo-Komponente oder erstelle eine zentrale `BrandLogo`-Komponente. Kombiniere darin die Bildmarke mit dem Text `OUTFITNOISE`. Für die Anordnungen sind keine weiteren SVG-Dateien erforderlich. Behalte Routing, Authentifizierung und Navigation bei.
+Extend the existing logo component or create one central `BrandLogo` component. In it, combine the symbol with the text `OUTFITNOISE`. The arrangements need no other SVG files. Keep routing, authentication and navigation.
 
-| Variante | Aufbau | Verwendung |
+| Variant | Structure | Use |
 | --- | --- | --- |
-| `horizontal` | Bildmarke links, Schriftzug rechts | Header und ausgeklappte Sidebar |
-| `stacked` | Bildmarke oben, Schriftzug darunter | Login, Registrierung und Splashscreen |
-| `mark` | Nur die Bildmarke | Kompakte Navigation, eingeklappte Sidebar und App-Icons |
+| `horizontal` | Symbol on the left, wordmark on the right | Header and expanded sidebar |
+| `stacked` | Symbol on top, wordmark below | Sign-in, registration and splash screen |
+| `mark` | Only the symbol | Compact navigation, collapsed sidebar and app icons |
 
-## 2. Bildmarke und Schriftzug
+## 2. Symbol and wordmark
 
-Die Bildmarke zeigt einen Kleiderbügel, dessen untere Strebe in eine Soundwelle übergeht. Das Logo und der Markenname **OUTFITNOISE** bleiben in allen Sprachen unverändert.
+The symbol shows a clothes hanger whose lower bar turns into a sound wave. The logo and the brand name **OUTFITNOISE** stay the same in all languages.
 
-Rendere den Schriftzug als untrennbaren Text in **Exo 2 Black Italic** mit Gewicht 900 und `letter-spacing: -0.016em`. Verwende die bestehende Schriftverwaltung. Falls dieser Schnitt fehlt, binde ihn lokal ein. Nutze den echten Kursivschnitt und vermeide künstliche Schrägstellung.
+Render the wordmark as text that does not break, in **Exo 2 Black Italic** with weight 900 and `letter-spacing: -0.016em`. Use the existing font management. If this cut is missing, include it locally. Use the real italic cut and avoid artificial slanting.
 
-### Horizontale Kombination
+### Horizontal combination
 
-Die sichtbare Versalhöhe des Schriftzugs ist die Bezugsgröße H.
+The visible cap height of the wordmark is the reference size H.
 
-| Element | Zielmaß | Beispiel bei H = 24 px |
+| Element | Target size | Example for H = 24 px |
 | --- | --- | --- |
-| Höhe der sichtbaren Bildmarke | 1,35 × H | 32,4 px |
-| Abstand zwischen Bildmarke und Wortmarke | 0,35 × H | 8,4 px |
-| Ausrichtung | Optisch vertikal zentriert | Bildmarke links |
+| Height of the visible symbol | 1.35 × H | 32.4 px |
+| Distance between symbol and wordmark | 0.35 × H | 8.4 px |
+| Alignment | Optically centred vertically | Symbol on the left |
 
-### Gestapelte Kombination
+### Stacked combination
 
-Die sichtbare Breite der Wortmarke ist die Bezugsgröße W.
+The visible width of the wordmark is the reference size W.
 
-| Element | Zielmaß | Beispiel bei W = 300 px |
+| Element | Target size | Example for W = 300 px |
 | --- | --- | --- |
-| Breite der sichtbaren Bildmarke | 0,70 × W | 210 px |
-| Abstand zwischen Bildmarke und Wortmarke | 0,05 × W | 15 px |
-| Ausrichtung | Gemeinsame Mittelachse | Bildmarke oben |
+| Width of the visible symbol | 0.70 × W | 210 px |
+| Distance between symbol and wordmark | 0.05 × W | 15 px |
+| Alignment | Common centre axis | Symbol on top |
 
-Setze die Proportionen im Layout der Komponente um. Prüfe die sichtbaren Kanten nach dem Laden der Schrift. Berücksichtige dabei den transparenten Rand der Bildmarke und den Leerraum der Textzeile.
+Implement the proportions in the layout of the component. Check the visible edges after the font has loaded. Consider the transparent margin of the symbol and the empty space of the text line.
 
-## 3. Farben und Hintergründe
+## 3. Colours and backgrounds
 
-| Token | Wert | Verwendung |
+| Token | Value | Use |
 | --- | --- | --- |
-| `--brand-primary` | `#FF3B30` | Signal Red für die Bildmarke |
-| `--brand-foreground` | `#F2F0EB` | Bone White für den Schriftzug |
-| `--brand-background` | `#0B0B0B` | Noise Black für dunkle Flächen |
+| `--brand-primary` | `#FF3B30` | Signal Red for the symbol |
+| `--brand-foreground` | `#F2F0EB` | Bone White for the wordmark |
+| `--brand-background` | `#0B0B0B` | Noise Black for dark surfaces |
 
-- **Standard auf dunklem Grund** – Signal Red und Bone White. Der Hintergrund der Komponente bleibt transparent.
-- **Auf hellem oder signalrotem Grund** – beide Teile einheitlich Noise Black.
-- **Einfarbig auf dunklem Grund** – beide Teile Bone White.
-- **Auf Fotos** – platziere das Logo auf einer ruhigen, einfarbigen Fläche mit ausreichend Kontrast.
+- **Standard on a dark ground** – Signal Red and Bone White. The background of the component stays transparent.
+- **On a light or signal red ground** – both parts in Noise Black.
+- **One colour on a dark ground** – both parts in Bone White.
+- **On photos** – place the logo on a calm, plain surface with enough contrast.
 
-Verwende die Bildmarke inline mit `currentColor` oder als CSS-Maske mit `background-color: currentColor`. Erhalte den Originalpfad und die `viewBox`. Bei einem externen `<img>` erreicht die CSS-Textfarbe den SVG-Pfad nicht.
+Use the symbol inline with `currentColor` or as a CSS mask with `background-color: currentColor`. Keep the original path and the `viewBox`. With an external `<img>`, the CSS text colour does not reach the SVG path.
 
-Vermeide Filter, Farbverläufe, Konturen, Schatten, Verzerrung, Rotation und Glitch-Effekte am Logo. Spiegle das Logo nicht.
+Avoid filters, gradients, outlines, shadows, distortion, rotation and glitch effects on the logo. Do not mirror the logo.
 
-## 4. Größen und Platzierung
+## 4. Sizes and placement
 
-Die folgenden Breiten sind Richtwerte in CSS-Pixeln für das gesamte Logo. Wähle die Variante nach dem tatsächlich verfügbaren Platz.
+The following widths are guide values in CSS pixels for the complete logo. Choose the variant by the space that is really available.
 
-| Einsatz | Variante | Zielbreite |
+| Place | Variant | Target width |
 | --- | --- | --- |
-| Mobiler Header | Horizontal | 150–175 px |
-| Sehr schmaler Header | Bildmarke | 36–40 px |
-| Desktop-Sidebar | Horizontal | 190–210 px |
-| Eingeklappte Sidebar | Bildmarke | 36–40 px |
-| Desktop-Header | Horizontal | 220–260 px |
-| Login und Registrierung | Gestapelt | 240–320 px |
-| Splashscreen | Gestapelt | 260–360 px |
+| Mobile header | Horizontal | 150–175 px |
+| Very narrow header | Symbol | 36–40 px |
+| Desktop sidebar | Horizontal | 190–210 px |
+| Collapsed sidebar | Symbol | 36–40 px |
+| Desktop header | Horizontal | 220–260 px |
+| Sign-in and registration | Stacked | 240–320 px |
+| Splash screen | Stacked | 260–360 px |
 
-- Reserviere im mobilen Header zuerst Platz für die sichtbaren Bedienelemente. Bleiben weniger als 150 px für das horizontale Logo, verwende die Bildmarke. Halte die Klickfläche mindestens 44 × 44 px groß.
-- Halte als Richtwert mindestens 8 px Abstand zu benachbarten Elementen, auf großzügigen Flächen mindestens die halbe Versalhöhe. Nutze den größeren Wert.
-- Auf Unterseiten mit Zurück-Button und Seitentitel kann das Logo entfallen. Die mittlere Aktion der Bottom Navigation behält ihr Plus-Symbol.
-- Für Favicons und App-Icons zentriere die Bildmarke proportional auf einer quadratischen Fläche. Prüfe bei 16 und 32 px, ob Haken und Welle erkennbar bleiben. Beachte bei maskierbaren Icons den sicheren Innenbereich.
-- Setze bei der Bildmarke nur eine Dimension fest. Die zweite folgt dem intrinsischen Seitenverhältnis. Reserviere den Platz schon vor dem Laden.
+- In the mobile header, first reserve space for the visible controls. If less than 150 px remain for the horizontal logo, use the symbol. Keep the click area at least 44 × 44 px.
+- As a guide value, keep at least 8 px distance to neighbouring elements, and on generous surfaces at least half the cap height. Use the larger value.
+- On subpages with a back button and page title, the logo can be omitted. The middle action of the bottom navigation keeps its plus symbol.
+- For favicons and app icons, centre the symbol proportionally on a square surface. Check at 16 and 32 px that hook and wave stay recognisable. For maskable icons, respect the safe inner area.
+- Fix only one dimension of the symbol. The second follows the intrinsic aspect ratio. Reserve the space before it loads.
 
-## 5. Implementierung
+## 5. Implementation
 
-Verwende eine zentrale Komponente, beispielsweise `BrandLogo`. Passe die API an die vorhandenen Projektkonventionen an. Trenne die Darstellung vom Linkziel, damit auch auf Login und Splashscreen eine statische Variante möglich ist.
+Use one central component, for example `BrandLogo`. Adapt the API to the existing conventions of the project. Separate the presentation from the link target, so that sign-in and splash screen can also have a static variant.
 
 ~~~tsx
 type BrandLogoProps = {
@@ -94,9 +94,9 @@ type BrandLogoProps = {
 }
 ~~~
 
-`brand` verwendet die Originalfarben oder bei der einzelnen Bildmarke Signal Red. `light` und `dark` färben das gesamte Logo einfarbig. Nutze die bestehenden Design Tokens, sofern sie dieselben Farbwerte haben.
+`brand` uses the original colours, or Signal Red for the single symbol. `light` and `dark` colour the complete logo in one colour. Use the existing design tokens if they have the same colour values.
 
-Lege die Schrift am gemeinsamen Container fest, damit `cap` auf die Versalhöhe von Exo 2 verweist. Verwende für die gestapelte Variante einen Container in der Breite des Schriftzugs. Die folgenden Werte dienen als Ausgangspunkt für die optische Feinabstimmung.
+Set the font on the common container, so that `cap` refers to the cap height of Exo 2. For the stacked variant, use a container with the width of the wordmark. The following values are a starting point for the optical fine adjustment.
 
 ~~~css
 .brand-logo {
@@ -128,30 +128,29 @@ Lege die Schrift am gemeinsamen Container fest, damit `cap` auf die Versalhöhe 
 }
 ~~~
 
-Das Beispiel setzt ein Inline-SVG voraus. Entferne bei der Einbindung feste Breiten- und Höhenattribute aus der gerenderten SVG-Komponente, damit die Bildmarke die gestapelte Anordnung nicht verbreitert. Steuere die Gesamtgröße der Kombination über die Schriftgröße am Container. Rendere bei `mark` nur die Bildmarke.
+The example assumes an inline SVG. When you include it, remove fixed width and height attributes from the rendered SVG component, so that the symbol does not widen the stacked arrangement. Control the total size of the combination with the font size on the container. For `mark`, render only the symbol.
 
-Im Header kann ein Container Query anhand der verbleibenden Breite zwischen Bildmarke und horizontalem Logo wechseln. Stelle sicher, dass immer nur eine Variante sichtbar und für assistive Technik zugänglich ist.
+In the header, a container query can switch between symbol and horizontal logo by the remaining width. Make sure that only one variant is visible and accessible for assistive technology at any time.
 
-## 6. Barrierefreiheit
+## 6. Accessibility
 
-- **Logo als Link** – gib dem Link einen zugänglichen Namen, der Marke und Ziel beschreibt. Blende die enthaltene Logo-Komponente dann mit `aria-hidden="true"` für Screenreader aus.
-- **Eigenständiges Logo** – lass den sichtbaren Schriftzug vorlesen und setze am zugehörigen SVG `aria-hidden="true"`. Bei der alleinstehenden Bildmarke nutze `role="img"` und `aria-label="OUTFITNOISE"`.
+- **Logo as a link** – give the link an accessible name that describes brand and target. Then hide the contained logo component from screen readers with `aria-hidden="true"`.
+- **Standalone logo** – let the visible wordmark be read out and set `aria-hidden="true"` on its SVG. For the symbol alone, use `role="img"` and `aria-label="OUTFITNOISE"`.
+- **Decorative repetition** – hide it from screen readers. Avoid double announcements and additional tab stops.
+- **Keyboard** – the link needs a clearly visible focus ring. Make sure that no parent container cuts it off.
 
-- **Dekorative Wiederholung** – blende sie für Screenreader aus. Vermeide doppelte Ansagen und zusätzliche Tabstopps.
-- **Tastatur** – der Link benötigt einen gut sichtbaren Fokusrahmen. Stelle sicher, dass kein übergeordneter Container ihn abschneidet.
+## 7. Check and completion
 
-## 7. Prüfung und Abschluss
+Check the real places with the existing browser and Playwright tests. Add targeted tests if necessary.
 
-Prüfe die tatsächlichen Einsatzorte mit den vorhandenen Browser- und Playwright-Tests. Ergänze bei Bedarf gezielte Tests.
+- [ ] Check the header at 320, 390 and 430 px and the sidebar at 1024 and 1440 px.
+- [ ] Check expanded and collapsed navigation, sign-in and splash screen, if they exist.
+- [ ] At 200 % zoom, the logo covers neither page title nor actions.
+- [ ] The link can be reached with the keyboard and has exactly one suitable accessible name.
+- [ ] Symbol and Exo 2 Black Italic load without errors. Wordmark and wave stay completely visible and undistorted.
+- [ ] Compare colours and proportions visually with the tables.
+- [ ] Run the existing lint, type and build checks. Briefly document changes, checked views and open points.
 
-- [ ] Header bei 320, 390 und 430 px sowie Sidebar bei 1024 und 1440 px prüfen.
-- [ ] Ausgeklappte und eingeklappte Navigation sowie Login und Splashscreen prüfen, sofern vorhanden.
-- [ ] Bei 200 % Zoom überlagert das Logo weder Seitentitel noch Aktionen.
-- [ ] Der Link ist per Tastatur erreichbar und hat genau einen passenden zugänglichen Namen.
-- [ ] Bildmarke und Exo 2 Black Italic laden ohne Fehler. Schriftzug und Welle bleiben vollständig sichtbar und unverzerrt.
-- [ ] Farben und Proportionen anhand der Tabellen visuell vergleichen.
-- [ ] Vorhandene Lint-, Typ- und Build-Prüfungen ausführen. Änderungen, geprüfte Ansichten und offene Punkte kurz dokumentieren.
+## Reference for DESIGN.md or AGENTS.md
 
-## Verweis für DESIGN.md oder AGENTS.md
-
-> Lies vor Änderungen am Logo, an Header, Sidebar, Authentifizierungsseiten oder App-Icons die Datei `LOGO.md`. Verwende die dort beschriebene Logo-Komponente und prüfe Platzbedarf, Kontrast und zugängliche Linknamen.
+> Before you change the logo, header, sidebar, authentication pages or app icons, read the file `LOGO.md`. Use the logo component described there and check the necessary space, contrast and accessible link names.

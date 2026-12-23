@@ -1,11 +1,8 @@
 import type { RatingAnswer, ScannedGarment } from "@/lib/ai/schemas";
 import type { Match } from "@/lib/domain/recognize";
 
-export const CRITERIA = [
-  ["fit", "Sitz und Proportionen"], ["color", "Farben"], ["layers", "Schichten"], ["shoes", "Schuhe"], ["accessories", "Accessoires"],
-  ["occasion", "Anlass"], ["weather", "Wetter"], ["personal", "Passt zu dir"], ["coherence", "Stimmigkeit"],
-] as const;
-export type CriterionId = (typeof CRITERIA)[number][0];
+export const CRITERIA = ["fit", "color", "layers", "shoes", "accessories", "occasion", "weather", "personal", "coherence"] as const;
+export type CriterionId = (typeof CRITERIA)[number];
 
 export type Detection = Match & {
   found: ScannedGarment;
@@ -23,7 +20,7 @@ export type StoredRating = {
   omit?: string[];
 };
 
-export const OMITTABLE = ["Noten", "Verbesserungsvorschläge", "Alternativer Look", "Accessoires"] as const;
+export const OMITTABLE = ["scores", "improvements", "alternative", "accessories"] as const;
 
 /** Still a question: nobody answered, and a comparison could help. */
 export const isUnclear = (d: Detection) => !d.decision && !d.itemId && (d.status === "possible_match" || d.status === "uncertain");
@@ -44,15 +41,15 @@ export function checkedRating(answer: RatingAnswer, rules: {
     // A swap towards a garment nobody owns, or towards the one already worn, is worthless.
     if (change.inItemId !== null && (!rules.free.has(change.inItemId) || change.inItemId === outItemId)) return [];
     if (change.kind === "swap" && change.inItemId === null) return [];
-    if (change.kind === "accessory" && without("Accessoires")) return [];
+    if (change.kind === "accessory" && without("accessories")) return [];
     return [{ text: change.text, kind: change.kind, inItemId: change.inItemId, outItemId, outIndex }];
   });
   const look = alternative && [...new Set(alternative.itemIds)];
   return {
     ...rest, detections, omit: rules.omit,
-    criteria: without("Accessoires") ? { ...criteria, accessories: undefined } : criteria,
-    changes: without("Verbesserungsvorschläge") ? [] : kept,
-    alternative: look && !without("Alternativer Look") && look.every((id) => rules.free.has(id)) && rules.wearable(look) ? { itemIds: look, reason: alternative.reason } : null,
-    shopping: rules.shopping && !without("Verbesserungsvorschläge") ? shopping : null,
+    criteria: without("accessories") ? { ...criteria, accessories: undefined } : criteria,
+    changes: without("improvements") ? [] : kept,
+    alternative: look && !without("alternative") && look.every((id) => rules.free.has(id)) && rules.wearable(look) ? { itemIds: look, reason: alternative.reason } : null,
+    shopping: rules.shopping && !without("improvements") ? shopping : null,
   };
 }

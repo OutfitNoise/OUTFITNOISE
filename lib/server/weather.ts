@@ -1,6 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import type { Locale } from "@/i18n/config";
 import { forecasts } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import type { Forecast } from "@/lib/domain/weather";
@@ -70,9 +71,9 @@ const places = z.object({
 });
 export type Place = { name: string; label: string; latitude: number; longitude: number; timezone: string };
 
-export async function searchPlaces(query: string): Promise<Place[]> {
+export async function searchPlaces(query: string, language: Locale): Promise<Place[]> {
   const url = new URL("/v1/search", env().geocodingUrl);
-  url.search = new URLSearchParams({ name: query, count: "6", language: "de", format: "json" }).toString();
+  url.search = new URLSearchParams({ name: query, count: "6", language, format: "json" }).toString();
   const { results = [] } = places.parse(await getJson(url, 4_000));
   return results.map((r) => ({
     name: r.name, label: [r.name, r.admin1, r.country].filter(Boolean).join(", "), latitude: r.latitude, longitude: r.longitude,

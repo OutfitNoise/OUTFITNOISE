@@ -175,7 +175,7 @@ describe("AI key and analysis", () => {
       },
     });
     const item = await read(user, id);
-    expect(item).toMatchObject({ colorName: "Bordeaux", colorHex: "#5a1020", material: "Wolle", analysisStatus: "done" });
+    expect(item).toMatchObject({ colorName: "burgundy", colorHex: "#5a1020", material: "wool", analysisStatus: "done" });
   });
 
   it("throws away the late answer of a worker that lost its lease or its garment", async () => {
@@ -213,7 +213,7 @@ describe("garments from an outfit photo", () => {
     const [first, second] = [await createItemFromPhoto(user, input), await createItemFromPhoto(user, input)];
     expect(second.itemId).toBe(first.itemId);
     const item = await read(user, first.itemId);
-    expect(item).toMatchObject({ brand: "Laufgut", shopUrl: "https://shop.example/p/1", priceCents: 4995, material: "Baumwolle", colorName: "dunkelgrün", layer: "mid", analysisStatus: "done" });
+    expect(item).toMatchObject({ brand: "Laufgut", shopUrl: "https://shop.example/p/1", priceCents: 4995, material: "cotton", colorName: "dark_green", layer: "mid", analysisStatus: "done" });
     expect(item.provenance).toMatchObject({ material: "confirmed", subcategory: "recognized", color: "recognized", warmth: "estimated" });
     await runAsUser(user, (tx) => updateItem(tx, item.id, itemEditSchema.parse({ ...item, brand: "", shopUrl: null })));
     expect(await read(user, item.id)).toMatchObject({ brand: null, shopUrl: null });
@@ -237,7 +237,7 @@ describe("garments from an outfit photo", () => {
     const { itemId, analysis } = await createItemFromPhoto(user, { uploadKey: crypto.randomUUID(), category: "top", photo: await photo(), found });
     const item = await read(user, itemId);
     expect(analysis).toBe("not_configured");
-    expect(item).toMatchObject({ priceCents: null, size: "L", colorName: "schwarz", analysisStatus: "none", product: { ...product, readAt: expect.any(String) } });
+    expect(item).toMatchObject({ priceCents: null, size: "L", colorName: "black", analysisStatus: "none", product: { ...product, readAt: expect.any(String) } });
     // The layer is still for the analysis to find out.
     expect(item.provenance).toEqual({ material: "confirmed", color: "confirmed" });
     // Another link makes the old facts wrong.
@@ -250,7 +250,7 @@ describe("garments from an outfit photo", () => {
     const { itemId } = await createItemFromPhoto(user, { uploadKey: crypto.randomUUID(), category: "top", photo: await photo(), found: foundItemSchema.parse({ ...decided, name: "Mein Hoodie", material: "Leinen" }) });
     const [before] = await runAsUser(user, (tx) => tx.select().from(media).where(eq(media.itemId, itemId)));
     expect(await connectProduct(user, itemId, facts, null)).toBe(true);
-    expect(await read(user, itemId)).toMatchObject({ name: "Mein Hoodie", brand: "Bandshop", material: "Leinen", colorName: "dunkelgrün", priceCents: null, shopUrl: "https://shop.example/p/9", product });
+    expect(await read(user, itemId)).toMatchObject({ name: "Mein Hoodie", brand: "Bandshop", material: "linen", colorName: "dark_green", priceCents: null, shopUrl: "https://shop.example/p/9", product });
     expect(await connectProduct(user, itemId, { ...facts, product: null }, await photo("#101010"))).toBe(true);
     const pictures = await runAsUser(user, (tx) => tx.select().from(media).where(eq(media.itemId, itemId)));
     expect(pictures).toHaveLength(1);

@@ -30,6 +30,7 @@ export async function call(handler: Handler, url: string, init: Omit<RequestInit
   const headers = new Headers(init.headers);
   if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
   if (init.cookie) headers.set("cookie", init.cookie);
+  if (!headers.has("accept-language")) headers.set("accept-language", "de");
   let body: Buffer | undefined;
   if (init.body instanceof FormData) {
     const encoded = new Response(init.body);

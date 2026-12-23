@@ -4,6 +4,7 @@ import { Dialog } from "radix-ui";
 import Link from "next/link";
 import { GarmentPicture } from "@/components/garment-picture";
 import { Button, buttonStyle, IconButton } from "@/components/ui";
+import { useT } from "@/i18n/client";
 import type { LookView, OptionView, PieceView } from "@/lib/server/day-view";
 
 export type SwapIntent = { preferred?: OptionView; notToday: boolean; acceptMore: boolean; target: PieceView[] };
@@ -12,6 +13,7 @@ export type SwapIntent = { preferred?: OptionView; notToday: boolean; acceptMore
 export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreFocus }: {
   look: LookView; piece: PieceView | null; pinned: boolean; today: string; onClose: () => void; onSwap: (intent: SwapIntent) => void; restoreFocus: () => void;
 }) {
+  const t = useT();
   const swap = piece && look.swaps[piece.id];
   const replaceWith = (option: PieceView) => look.pieces.map((p) => (p.id === piece!.id ? { ...option, slot: p.slot } : p));
   const name = (id: string, from: PieceView[]) => from.find((p) => p.id === id);
@@ -32,21 +34,21 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
                   {piece.detail && <p className="text-small text-muted short:sr-only">{piece.detail}</p>}
                 </div>
                 <div className="-mr-2 flex shrink-0">
-                  <Link href={`/schrank?teil=${piece.id}`} className="inline-flex min-h-11 items-center px-2 text-small link">Groß ansehen</Link>
-                  <Dialog.Close asChild><IconButton label="Schließen"><X aria-hidden className="size-5" /></IconButton></Dialog.Close>
+                  <Link href={`/schrank?teil=${piece.id}`} className="inline-flex min-h-11 items-center px-2 text-small link">{t("today.look.view")}</Link>
+                  <Dialog.Close asChild><IconButton label={t("common.close")}><X aria-hidden className="size-5" /></IconButton></Dialog.Close>
                 </div>
               </div>
 
-              {!swap && <p role="status" className="py-6 text-muted">Passende Teile werden gesucht …</p>}
+              {!swap && <p role="status" className="py-6 text-muted">{t("today.swap.searching")}</p>}
 
               {swap?.kind === "replace" && (
                 <>
                   <Button look="quiet" size="tall" className="mt-2 w-full" onClick={() => onSwap({ notToday: true, acceptMore: false, target: swap.options[0] ? replaceWith(swap.options[0]) : look.pieces.filter((p) => p.id !== piece.id), preferred: swap.options[0] })}>
-                    {today === "today" ? "Heute nicht" : "Morgen nicht"}
+                    {t(today === "today" ? "today.swap.notToday" : "today.swap.notTomorrow")}
                   </Button>
                   {swap.options.length > 0 && (
                     <>
-                      <p id="swap-options" className="sr-only">Oder selbst wählen. Alles andere bleibt.</p>
+                      <p id="swap-options" className="sr-only">{t("today.swap.choose")}</p>
                       <ul aria-labelledby="swap-options" className="no-bar -mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
                         {swap.options.map((option) => (
                           <li key={option.id} className="w-30 shrink-0 snap-start">
@@ -65,21 +67,21 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
 
               {swap?.kind === "preview" && (
                 <>
-                  <p className="mt-2">Allein lässt sich das nicht tauschen. Zusammen geht es:</p>
+                  <p className="mt-2">{t("today.swap.together")}</p>
                   <ul className="mt-3 space-y-3">
                     {swap.changes.map((change) => {
                       const [from, to] = [name(change.from, look.pieces), change.to ? name(change.to, swap.look) : undefined];
                       return (
                         <li key={change.slot} className="flex items-center gap-3">
                           {[from, to].map((p, i) => p && <span key={i} className="h-16 w-16 shrink-0 bg-tile p-1"><GarmentPicture piece={p} eager /></span>)}
-                          <span className="text-small"><span className="text-muted">{from?.label} → </span>{to ? to.label : "fällt weg"}</span>
+                          <span className="text-small"><span className="text-muted">{from?.label} → </span>{to ? to.label : t("today.swap.dropped")}</span>
                         </li>
                       );
                     })}
                   </ul>
                   <div className="mt-4 grid grid-cols-2 gap-3">
-                    <Button size="tall" onClick={onClose}>Behalten</Button>
-                    <Button size="tall" look="primary" onClick={() => onSwap({ notToday: true, acceptMore: true, target: swap.look })}>{swap.changes.length === 2 ? "Beides tauschen" : "Alles tauschen"}</Button>
+                    <Button size="tall" onClick={onClose}>{t("common.keep")}</Button>
+                    <Button size="tall" look="primary" onClick={() => onSwap({ notToday: true, acceptMore: true, target: swap.look })}>{t(swap.changes.length === 2 ? "today.swap.both" : "today.swap.all")}</Button>
                   </div>
                 </>
               )}
@@ -88,8 +90,8 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
                 <>
                   <p className="mt-2">{swap.text}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <Button size="tall" className="flex-1" onClick={onClose}>Behalten</Button>
-                    {!pinned && <Link href="/schrank" className={buttonStyle({ size: "tall", className: "flex-1" })}>Zum Closet</Link>}
+                    <Button size="tall" className="flex-1" onClick={onClose}>{t("common.keep")}</Button>
+                    {!pinned && <Link href="/schrank" className={buttonStyle({ size: "tall", className: "flex-1" })}>{t("today.swap.closet")}</Link>}
                   </div>
                 </>
               )}

@@ -3,8 +3,10 @@ import { ImageUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, buttonStyle, Choice, Field, Input, Message } from "@/components/ui";
+import { useT } from "@/i18n/client";
+import { say, saidOf, type Said } from "@/i18n/said";
 import { garmentLabel } from "@/lib/domain/explain";
-import { CATEGORIES } from "@/lib/domain/labels";
+import { CATEGORIES, categoryLabel } from "@/lib/domain/labels";
 import { sameProduct } from "@/lib/domain/product";
 import { shopUrl } from "@/lib/domain/shop-url";
 import type { ItemCategory } from "@/lib/domain/types";
@@ -20,6 +22,7 @@ import { shrinkPhoto } from "./upload";
  * leaves the form open, so the garment can still be entered by hand with the link and an own picture.
  */
 export function LinkImport({ items, item, start, onDone, onOpen }: { items: WardrobeItem[]; item?: WardrobeItem; /** A page the person has just chosen: it is read at once. */ start?: string; onDone: () => void; onOpen?: (id: string) => void }) {
+  const t = useT();
   const router = useRouter();
   const [uploadKey] = useState(() => crypto.randomUUID());
   const [link, setLink] = useState(start ?? item?.shopUrl ?? "");
@@ -31,7 +34,7 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
   const [category, setCategory] = useState<ItemCategory | null>(null);
   const [text, setText] = useState({ name: "", brand: "", size: "" });
   const [busy, setBusy] = useState<"ask" | "save" | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Said>("");
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((url) => URL.revokeObjectURL(url)), []);
   const open = async (file: Blob) => {
@@ -47,7 +50,7 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
     setBusy("ask");
     setError("");
     try {
-      const { pictures, ...facts } = await post<ShopFinding>("/api/shop", JSON.stringify({ url: target, color }), "Keine Verbindung. Der Shop wurde nicht gefragt.");
+      const { pictures, ...facts } = await post<ShopFinding>("/api/shop", JSON.stringify({ url: target, color }), "products.shopOffline");
       const opened = await openShopPictures(pictures, open);
       setShop(facts);
       setShopPictures(opened);
@@ -64,7 +67,7 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
     } catch (e) {
       // The answer of an earlier link must not end up at this one.
       if (target !== asked) { setShop(null); setShopPictures([]); setPicture((now) => (now === own ? now : null)); }
-      setError((e as Error).message);
+      setError(saidOf(e, { key: "common.failedAgain" }));
     }
     setAsked(target);
     setBusy(null);
@@ -79,7 +82,7 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    await open(file).then((opened) => { setOwn(opened); setPicture(opened); setError(""); }, (e: Error) => setError(e.message));
+    await open(file).then((opened) => { setOwn(opened); setPicture(opened); setError(""); }, (e: unknown) => setError(saidOf(e, { key: "wardrobe.photo.unreadable" })));
   }
   async function save() {
     setBusy("save");
@@ -90,67 +93,67 @@ export function LinkImport({ items, item, start, onDone, onOpen }: { items: Ward
       const product = shop && toProduct(shop);
       if (item) {
         body.set("facts", JSON.stringify({ name: shop?.name ?? "", brand: shop?.brand ?? null, material: shop?.material ?? null, shopUrl: link, product }));
-        await post(`/api/items/${item.id}/product`, body, "Keine Verbindung. Es wurde nichts geändert.");
+        await post(`/api/items/${item.id}/product`, body, "common.offline.unchanged");
       } else {
         body.set("uploadKey", uploadKey);
         body.set("category", category!);
         body.set("found", JSON.stringify({ ...text, layer: null, subcategory: null, material: shop?.material ?? null, shopUrl: link, product, priceCents: null }));
-        await post("/api/items", body, "Keine Verbindung. Das Teil wurde nicht gespeichert.");
+        await post("/api/items", body, "products.itemOffline");
       }
       router.refresh();
       onDone();
     } catch (e) {
-      setError((e as Error).message);
+      setError(saidOf(e, { key: "common.failedAgain" }));
       setBusy(null);
     }
   }
-  const pictures = [...shopPictures.map((p, i) => ({ picture: p, label: `Shopbild ${i + 1}` })), ...(own ? [{ picture: own, label: "Eigenes Bild" }] : [])];
+  const pictures = [...shopPictures.map((p, i) => ({ picture: p, label: t("products.shopPictureNo", { number: i + 1 }) })), ...(own ? [{ picture: own, label: t("products.ownPicture") }] : [])];
   const current = asked !== "" && asked === url;
-  const problem = item ? (shop ? "" : "Der Shop hat keine Daten geliefert. Den Link kannst du trotzdem speichern.")
-    : !picture ? "Es fehlt noch ein Bild." : !category ? "Sag noch, was es ist." : "";
+  const problem = item ? (shop ? "" : t("products.link.noData"))
+    : !picture ? t("products.link.noPicture") : !category ? t("products.link.noCategory") : "";
   return (
     <div className="space-y-5">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (url && !busy) void ask(url); }}>
-        <Field label="Link zur Produktseite" hint={link.trim() && !url ? "Das ist kein Link zu einer Shop-Seite. Kopiere ihn aus der Adresszeile." : "Dein Server ruft die Seite ab. Der Shop sieht nur dessen Adresse."}>
-          <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} value={link} placeholder="shop.de/produkt" disabled={busy !== null} onChange={(e) => setLink(e.target.value)} />
+        <Field label={t("products.link.label")} hint={t(link.trim() && !url ? "products.link.invalid" : "products.link.hint")}>
+          <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} value={link} placeholder={t("products.link.example")} disabled={busy !== null} onChange={(e) => setLink(e.target.value)} />
         </Field>
-        <Button type="submit" look={current ? "quiet" : "primary"} className="w-full" busy={busy === "ask"} disabled={!url || busy !== null}>{current ? "Noch einmal lesen" : "Produkt lesen"}</Button>
+        <Button type="submit" look={current ? "quiet" : "primary"} className="w-full" busy={busy === "ask"} disabled={!url || busy !== null}>{t(current ? "products.link.readAgain" : "products.link.read")}</Button>
       </form>
       <div aria-live="polite" className="space-y-3">
-        {error && <Message tone="error">{error}</Message>}
+        {error && <Message tone="error">{say(t, error)}</Message>}
         {twin && (
           <div className="space-y-2">
-            <Message tone="warn">Dieses Produkt liegt schon in deinem Closet: „{garmentLabel(twin)}“.{!item && " Speichern legt ein zweites an."}</Message>
-            {onOpen && <Button size="small" onClick={() => onOpen(twin.id)}>Vorhandenes ansehen</Button>}
+            <Message tone="warn">{t(item ? "products.twin" : "products.link.twinSecond", { name: garmentLabel(t, twin) })}</Message>
+            {onOpen && <Button size="small" onClick={() => onOpen(twin.id)}>{t("products.link.viewTwin")}</Button>}
           </div>
         )}
         {current && shop && <ShopSummary shop={shop} />}
       </div>
       {current && (
         <fieldset disabled={busy !== null} className="min-w-0 space-y-5">
-          <legend className="sr-only">Angaben zum Produkt</legend>
+          <legend className="sr-only">{t("products.link.details")}</legend>
           {shop && <VariantChoice shop={shop} onChoose={(color, target) => void ask(shopUrl(target) ?? url!, color)} />}
-          {pictures.length > 0 && <PictureChoice legend={item ? "Neues Bild? Es ersetzt dein bisheriges." : "Welches Bild?"} pictures={pictures} value={picture} onChange={setPicture} />}
+          {pictures.length > 0 && <PictureChoice legend={t(item ? "products.link.replace" : "products.whichPicture")} pictures={pictures} value={picture} onChange={setPicture} />}
           <div className="flex flex-wrap gap-3">
             <label className={buttonStyle({ look: "quiet", className: `relative ${fileButton}` })}>
-              <ImageUp aria-hidden className="size-5" />{own ? "Anderes eigenes Bild" : "Eigenes Bild nehmen"}
+              <ImageUp aria-hidden className="size-5" />{t(own ? "products.link.ownOther" : "products.link.ownTake")}
               <input type="file" accept="image/*" onChange={(e) => void pick(e)} className="sr-only" data-testid="own-picture" />
             </label>
-            {item && picture && <Button look="plain" onClick={() => setPicture(null)}>Bisheriges Bild behalten</Button>}
+            {item && picture && <Button look="plain" onClick={() => setPicture(null)}>{t("products.link.keep")}</Button>}
           </div>
-          {shopPictures.length > 0 && <p className="text-small text-muted">Shopbilder sind meist geschützt. Sie liegen nur in deinem Closet, gib sie nicht weiter.</p>}
-          {item ? <p className="text-small text-muted">Name, Marke, Material und Farbe kommen nur dorthin, wo du selbst noch nichts eingetragen hast.</p> : (
+          {shopPictures.length > 0 && <p className="text-small text-muted">{t("products.link.rights")}</p>}
+          {item ? <p className="text-small text-muted">{t("products.link.fills")}</p> : (
             <>
-              <Choice legend="Was ist das?" options={CATEGORIES} value={category} onChange={setCategory} />
-              <Field label="Name"><Input maxLength={80} value={text.name} onChange={(e) => setText({ ...text, name: e.target.value })} /></Field>
+              <Choice legend={t("wardrobe.photo.what")} options={CATEGORIES.map((value) => ({ value, label: categoryLabel(t, value) }))} value={category} onChange={setCategory} />
+              <Field label={t("products.link.name")}><Input maxLength={80} value={text.name} onChange={(e) => setText({ ...text, name: e.target.value })} /></Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Marke"><Input maxLength={60} value={text.brand} onChange={(e) => setText({ ...text, brand: e.target.value })} /></Field>
-                <Field label="Deine Größe"><Input maxLength={20} value={text.size} placeholder="freiwillig" onChange={(e) => setText({ ...text, size: e.target.value })} /></Field>
+                <Field label={t("wardrobe.form.brand")}><Input maxLength={60} value={text.brand} onChange={(e) => setText({ ...text, brand: e.target.value })} /></Field>
+                <Field label={t("products.link.size")}><Input maxLength={20} value={text.size} placeholder={t("products.optional")} onChange={(e) => setText({ ...text, size: e.target.value })} /></Field>
               </div>
             </>
           )}
           {problem && <p role="status" className="text-small">{problem}</p>}
-          <Button look="primary" size="tall" className="w-full" busy={busy === "save"} disabled={busy !== null || (!item && !!problem)} onClick={() => void save()}>{item ? "Übernehmen" : twin ? "Trotzdem speichern" : "Teil speichern"}</Button>
+          <Button look="primary" size="tall" className="w-full" busy={busy === "save"} disabled={busy !== null || (!item && !!problem)} onClick={() => void save()}>{t(item ? "products.link.take" : twin ? "products.link.saveAnyway" : "products.link.save")}</Button>
         </fieldset>
       )}
     </div>

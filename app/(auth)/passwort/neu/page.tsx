@@ -1,20 +1,23 @@
-import type { Metadata } from "next";
 import { resetAction } from "@/app/actions/account";
 import { AuthForm } from "@/components/auth-form";
 import { Field, Input, Message } from "@/components/ui";
+import { titled } from "@/i18n/localized";
+import { getT } from "@/i18n/server";
+import { PASSWORD } from "@/lib/domain/account";
 
-export const metadata: Metadata = { title: "Neues Passwort" };
+export const generateMetadata = titled("newPassword");
 export default async function NewPassword({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
+  const t = await getT();
   return (
     <>
-      <h1>Neues Passwort</h1>
+      <h1>{t("auth.newPassword")}</h1>
       {token ? (
-        <AuthForm action={resetAction} submit="Passwort speichern">
+        <AuthForm action={resetAction} submit={t("auth.reset.submit")}>
           <input type="hidden" name="token" value={token} />
-          <Field label="Neues Passwort" hint="Mindestens 10 Zeichen."><Input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></Field>
+          <Field label={t("auth.newPassword")} hint={t("auth.passwordHint", { min: PASSWORD.min })}><Input name="password" type="password" autoComplete="new-password" minLength={PASSWORD.min} maxLength={PASSWORD.max} required /></Field>
         </AuthForm>
-      ) : <Message tone="error" className="mt-6">Dieser Link ist unvollständig oder abgelaufen. Fordere einen neuen an.</Message>}
+      ) : <Message tone="error" className="mt-6">{t("auth.reset.linkBroken")}</Message>}
     </>
   );
 }

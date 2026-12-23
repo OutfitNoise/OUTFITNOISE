@@ -63,3 +63,31 @@ workflows, Dockerfiles, Compose files, migrations, test configuration or ci/.
   numbered file and run `node ci/check-repo.mjs --migrations`.
 - Do not publish images or releases, change environments or rulesets, or deploy
   without an explicit request.
+
+## Internationalization
+
+Read docs/INTERNATIONALIZATION.md before adding or changing any text.
+
+- Every new user-facing string uses the central internationalization system
+  (`t("area.key")`). Never hardcode user-facing text.
+- English is the canonical source language. English and German translations are
+  mandatory for all new user-facing functionality.
+- Exactly one file per language: `messages/en.json` and `messages/de.json`. Do not
+  split them.
+- Never use translated labels as database identifiers. Store ids.
+- Always localize validation, errors and accessibility labels. API errors also carry
+  a stable code.
+- Always respect the active locale in AI-generated responses.
+- Preserve user-generated content in its original language.
+- Test relevant changes in English and German.
+- Run `pnpm i18n:check` before completion.
+
+## Documentation
+
+- Write technical documentation, project instructions and code comments in English.
+- README.md is the canonical English README. README.de.md is its complete German
+  equivalent. Keep both synchronized and preserve the reciprocal language switcher.
+- Update the documentation when application behavior changes. Do not silently remove
+  existing documentation requirements.
+- Preserve technical identifiers and executable commands.
+- Run `pnpm docs:check` before completion.

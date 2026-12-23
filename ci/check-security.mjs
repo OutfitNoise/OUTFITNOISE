@@ -22,7 +22,7 @@ const BLOCKING = new Set(["high", "critical"]);
 export function judgeAdvisories(advisories) {
   const findings = advisories.map((a) => ({ id: a.github_advisory_id ?? String(a.id), component: a.module_name, severity: a.severity, text: `${a.severity} ${a.module_name} ${a.vulnerable_versions}: ${a.title}` }));
   const unknown = findings.filter((f) => !SEVERITIES.includes(f.severity));
-  if (unknown.length) throw new Error(`Unbekannte Schwere bei ${unknown.map((f) => f.id).join(", ")}`);
+  if (unknown.length) throw new Error(`Unknown severity for ${unknown.map((f) => f.id).join(", ")}`);
   return findings;
 }
 
@@ -39,36 +39,36 @@ const checks = {
     const findings = [];
     for (const args of [range, ["dir", "--max-target-megabytes", "5", "--config", "/repo/.gitleaks.toml"]].filter((a) => a.length)) {
       const run = tool("gitleaks", [...args, "/repo", "--redact", "--no-banner", "--exit-code", "0", "--report-format", "json", "--report-path", "-", "--log-level", "error"]);
-      if (run.status !== 0) throw new Error(`gitleaks ${args[0]} lief nicht durch: ${run.stderr.slice(0, 400)}`);
+      if (run.status !== 0) throw new Error(`gitleaks ${args[0]} did not finish: ${run.stderr.slice(0, 400)}`);
       for (const f of JSON.parse(run.stdout || "[]")) {
         const file = f.File.replace(/^\/repo\//, "");
         if (/^(node_modules|\.next|\.data|reports|test-results|dist)\//.test(file) || file === ".env.local") continue;
         findings.push({ id: f.RuleID, component: `${file}:${f.StartLine}`, text: `${file}:${f.StartLine} ${f.RuleID}${f.Commit ? ` in ${f.Commit.slice(0, 7)}` : ""}` });
       }
     }
-    return { findings, blocking: () => true, what: base === head ? "Dateien" : `Dateien und Commits ${base.slice(0, 7)}..${head.slice(0, 7)}` };
+    return { findings, blocking: () => true, what: base === head ? "files" : `files and commits ${base.slice(0, 7)}..${head.slice(0, 7)}` };
   },
   dependencies() {
     let raw;
     try { raw = execSync("pnpm audit --json", { encoding: "utf8", maxBuffer: 1 << 26 }); } catch (error) { raw = error.stdout; }
     const report = JSON.parse(raw || "null");
-    if (!report?.metadata?.vulnerabilities) throw new Error("pnpm audit lieferte keinen Bericht");
+    if (!report?.metadata?.vulnerabilities) throw new Error("pnpm audit gave no report");
     const findings = judgeAdvisories(Object.values(report.advisories ?? {}));
-    return { findings, blocking: (f) => BLOCKING.has(f.severity), what: `${report.metadata.dependencies ?? "alle"} Pakete` };
+    return { findings, blocking: (f) => BLOCKING.has(f.severity), what: `${report.metadata.dependencies ?? "all"} packages` };
   },
   licences() {
     const report = JSON.parse(execSync("pnpm licenses list --json", { encoding: "utf8", maxBuffer: 1 << 26 }));
-    return { findings: judgeLicences(report), blocking: () => true, what: `${Object.values(report).flat().length} Pakete` };
+    return { findings: judgeLicences(report), blocking: () => true, what: `${Object.values(report).flat().length} packages` };
   },
   sast() {
     // Rules come from the Semgrep registry: JavaScript, TypeScript, React, Node.js, Docker, GitHub Actions and OWASP Top 10.
     const configs = ["p/typescript", "p/javascript", "p/react", "p/nodejs", "p/security-audit", "p/dockerfile", "p/github-actions", "p/owasp-top-ten"].flatMap((c) => ["--config", c]);
     const run = tool("semgrep", ["semgrep", "scan", "--metrics=off", "--disable-version-check", "--json", "--quiet", ...configs, "--exclude", "prototypes", "--exclude", "docs", "."], { mounts: [] });
     const report = JSON.parse(run.stdout || "null");
-    if (!report || run.status > 1) throw new Error(`semgrep lief nicht durch: ${run.stderr.slice(0, 400)}`);
-    if (report.errors.length) throw new Error(`semgrep konnte ${report.errors.length} Dateien nicht lesen: ${report.errors.slice(0, 3).map((e) => e.path).join(", ")}`);
+    if (!report || run.status > 1) throw new Error(`semgrep did not finish: ${run.stderr.slice(0, 400)}`);
+    if (report.errors.length) throw new Error(`semgrep could not read ${report.errors.length} files: ${report.errors.slice(0, 3).map((e) => e.path).join(", ")}`);
     const findings = report.results.map((r) => ({ id: r.check_id, component: `${r.path}:${r.start.line}`, text: `${r.path}:${r.start.line} ${r.extra.severity} ${r.check_id}` }));
-    return { findings, blocking: () => true, what: `${report.paths.scanned.length} Dateien` };
+    return { findings, blocking: () => true, what: `${report.paths.scanned.length} files` };
   },
 };
 
@@ -82,13 +82,13 @@ if (isMain(import.meta.url)) {
       const { open, accepted } = split(name, findings);
       writeFileSync(`${REPORTS}/${name}.json`, JSON.stringify({ open, accepted }, null, 2));
       const blocked = open.filter(blocking);
-      for (const f of open.filter((f) => !blocking(f))) console.log(`Hinweis ${name}: ${f.text}`);
-      for (const f of accepted) console.log(`Ausnahme ${name}: ${f.text}`);
+      for (const f of open.filter((f) => !blocking(f))) console.log(`Note ${name}: ${f.text}`);
+      for (const f of accepted) console.log(`Exception ${name}: ${f.text}`);
       problems.push(...blocked.map((f) => `${name}: ${f.text}`));
-      console.log(`${name}: ${what} geprüft, ${blocked.length} blockierend, ${open.length - blocked.length} Hinweise, ${accepted.length} Ausnahmen.`);
+      console.log(`${name}: ${what} checked, ${blocked.length} blocking, ${open.length - blocked.length} notes, ${accepted.length} exceptions.`);
     } catch (error) {
-      problems.push(`${name}: Prüfung unvollständig. ${error.message}`);
+      problems.push(`${name}: check is incomplete. ${error.message}`);
     }
   }
-  finish(problems, "Sicherheitsprüfung bestanden.");
+  finish(problems, "Security check passed.");
 }

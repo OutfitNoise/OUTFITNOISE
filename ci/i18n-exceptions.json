@@ -1,0 +1,37 @@
+[
+  {
+    "file": "components/settings/ai-section.tsx",
+    "text": "https://…/v1",
+    "reason": "Shape of an address, no words to translate."
+  },
+  {
+    "file": "lib/ai/prompts.ts",
+    "text": "*",
+    "reason": "Instructions for the model. They are English on purpose; the language of the answer is a parameter."
+  },
+  {
+    "file": "lib/domain/style-questions.ts",
+    "text": "Smart Casual",
+    "reason": "Name of a style that is used internationally. Stored and shown as it is."
+  },
+  {
+    "file": "lib/domain/style-questions.ts",
+    "text": "Business Casual",
+    "reason": "Name of a style that is used internationally. Stored and shown as it is."
+  },
+  {
+    "file": "lib/domain/style-questions.ts",
+    "text": "Soft Alternative",
+    "reason": "Name of a style that is used internationally. Stored and shown as it is."
+  },
+  {
+    "file": "lib/domain/style-questions.ts",
+    "text": "Dark Academia",
+    "reason": "Name of a style that is used internationally. Stored and shown as it is."
+  },
+  {
+    "file": "lib/domain/style-questions.ts",
+    "text": "Old Money",
+    "reason": "Name of a style that is used internationally. Stored and shown as it is."
+  }
+]

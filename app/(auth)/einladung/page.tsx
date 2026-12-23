@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
+import { titled } from "@/i18n/localized";
+import { getT } from "@/i18n/server";
 import { JoinForm } from "./join-form";
 
-export const metadata: Metadata = { title: "Einladung" };
-export default function Invitation() {
+export const generateMetadata = titled("invitation");
+export default async function Invitation() {
+  const t = await getT();
   return (
     <>
-      <h1>Du bist eingeladen</h1>
-      <p className="mt-3 text-muted">Leg dein eigenes Konto an. Deinen Closet siehst nur du. Auch wer dich eingeladen hat, sieht ihn nicht.</p>
+      <h1>{t("auth.invitation.title")}</h1>
+      <p className="mt-3 text-muted">{t("auth.invitation.text")}</p>
       <JoinForm />
     </>
   );

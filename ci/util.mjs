@@ -1,10 +1,12 @@
 // Small helpers of the pipeline scripts.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
+/** Every file that is, or would be, in the repository. */
+export const files = () => git("ls-files", "-co", "--exclude-standard").split("\n").filter((f) => existsSync(f));
 export const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 export const isMain = (url) => Boolean(process.argv[1]) && url === pathToFileURL(process.argv[1]).href;
 
@@ -25,7 +27,7 @@ export function finish(problems, success) {
 export function mergeBase() {
   const wanted = process.env.CI_BASE;
   if (wanted && !/^0+$/.test(wanted)) {
-    try { return git("merge-base", wanted, "HEAD"); } catch { throw new Error(`Der Vergleichsstand ${wanted} fehlt im Checkout. Der Job braucht fetch-depth: 0 und den Zielbranch.`); }
+    try { return git("merge-base", wanted, "HEAD"); } catch { throw new Error(`The base ${wanted} is missing in the checkout. The job needs fetch-depth: 0 and the target branch.`); }
   }
   for (const ref of ["origin/HEAD", "origin/master"]) {
     try {
@@ -35,7 +37,7 @@ export function mergeBase() {
       return git("rev-parse", "HEAD^");
     } catch { /* try the next one */ }
   }
-  throw new Error("Es gibt keinen Vergleichsstand. Hole den Zielbranch mit git fetch oder setze CI_BASE.");
+  throw new Error("There is no base to compare with. Get the target branch with git fetch or set CI_BASE.");
 }
 
 /** Pinned tools. They run as containers, so everybody uses the same version. */

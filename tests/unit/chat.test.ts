@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "@/i18n/translator";
 import { chatAnswerSchema } from "@/lib/ai/schemas";
 import { checkedAnswer, mentioned } from "@/lib/domain/chat";
 import { describeLearned, trusted } from "@/lib/domain/learned";
 
+const t = translatorFor("de");
 const answer = (change: object = {}) => chatAnswerSchema.parse({ reply: "So.", looks: [], keep: [], release: [], remember: null, brand: null, ...change });
 const look = (...itemIds: string[]) => ({ itemIds, title: "Look", reason: "Darum." });
 const rules = (change: object = {}) => ({
@@ -52,6 +54,6 @@ it("counts a single remark half, lets it fade, and keeps what the person confirm
   expect(trusted({ ...row, confirmed: true, updatedAt: old }, now)).toBe(0.4);
 });
 it("names learned garments and hides those that are gone", () => {
-  expect(describeLearned({ key: "item:1", weight: -1 }, () => "Rote Schuhe")).toContain("Rote Schuhe");
-  expect(describeLearned({ key: "item:1", weight: -1 }, () => undefined)).toBeNull();
+  expect(describeLearned(t, { key: "item:1", weight: -1 }, () => "Rote Schuhe")).toContain("Rote Schuhe");
+  expect(describeLearned(t, { key: "item:1", weight: -1 }, () => undefined)).toBeNull();
 });

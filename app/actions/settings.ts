@@ -1,7 +1,10 @@
 "use server";
 import { eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
+import { isLocale, LOCALE_COOKIE } from "@/i18n/config";
+import { REGIONS } from "@/i18n/format";
+import { getLocale, getT } from "@/i18n/server";
 import { deleteAiSettings, saveAiSettings } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
 import { listModels, testConnection, type ConnectionTest } from "@/lib/ai/tasks";
@@ -32,7 +35,7 @@ export type ProfileInput = z.input<typeof profileSchema>;
 
 export async function saveProfileAction(input: ProfileInput): Promise<{ ok: boolean; text: string }> {
   const parsed = profileSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, text: "Eine Angabe ist zu lang oder ungültig." };
+  if (!parsed.success) return { ok: false, text: (await getT())("errors.profileInvalid") };
   const { place, ...rest } = parsed.data;
   await withUserTransaction(async (tx, userId) => {
     await getProfile(tx, userId);
@@ -41,7 +44,36 @@ export async function saveProfileAction(input: ProfileInput): Promise<{ ok: bool
       longitude: place?.longitude ?? null, ...(place ? { timezone: place.timezone } : {}),
     }).where(eq(profiles.userId, userId));
   });
-  return { ok: true, text: "Gespeichert." };
+  return { ok: true, text: (await getT())("common.saved") };
+}
+
+/** Works before the sign-in too: the cookie serves this browser, the profile every device. Nothing else changes. */
+export async function setLocaleAction(locale: string): Promise<{ ok: boolean }> {
+  if (!isLocale(locale)) return { ok: false };
+  (await cookies()).set(LOCALE_COOKIE, locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true, secure: env().baseUrl.startsWith("https://") });
+  if (await getSessionUser()) {
+    await withUserTransaction(async (tx, userId) => {
+      await getProfile(tx, userId, locale);
+      await tx.update(profiles).set({ locale }).where(eq(profiles.userId, userId));
+    });
+  }
+  return { ok: true };
+}
+
+const formatsSchema = z.object({
+  region: z.enum(REGIONS), dateOrder: z.enum(["dmy", "mdy", "ymd"]), hourCycle: z.enum(["h23", "h12"]), units: z.enum(["metric", "imperial"]), temperature: z.enum(["celsius", "fahrenheit"]),
+}).partial();
+const timeZone = z.string().max(60).refine((zone) => { try { return !!new Intl.DateTimeFormat("en", { timeZone: zone }); } catch { return false; } });
+/** A missing entry means: as usual in the region. */
+export async function saveFormatsAction(input: z.input<typeof formatsSchema>, zone?: string): Promise<{ ok: boolean; text: string }> {
+  const t = await getT();
+  const [formats, timezone] = [formatsSchema.safeParse(input), timeZone.optional().safeParse(zone)];
+  if (!formats.success || !timezone.success) return { ok: false, text: t("errors.profileInvalid") };
+  await withUserTransaction(async (tx, userId) => {
+    await getProfile(tx, userId);
+    await tx.update(profiles).set({ formats: formats.data, ...(timezone.data && { timezone: timezone.data }), updatedAt: new Date() }).where(eq(profiles.userId, userId));
+  });
+  return { ok: true, text: t("common.saved") };
 }
 
 type Answer<T = null> = { ok: true; value: T } | { ok: false; text: string };
@@ -49,7 +81,7 @@ async function answer<T>(work: () => Promise<T>): Promise<Answer<T>> {
   try {
     return { ok: true, value: await work() };
   } catch (error) {
-    if (error instanceof AiError) return { ok: false, text: error.message };
+    if (error instanceof AiError) return { ok: false, text: (await getT())(`aiErrors.${error.code}`) };
     throw error;
   }
 }
@@ -60,7 +92,7 @@ const aiSchema = z.object({
 });
 export async function saveAiAction(input: z.input<typeof aiSchema>) {
   const parsed = aiSchema.safeParse(input);
-  if (!parsed.success) return { ok: false as const, text: "Trage eine vollständige Adresse ein." };
+  if (!parsed.success) return { ok: false as const, text: (await getT())("errors.aiAddressMissing") };
   return answer(() => withUserTransaction((tx, userId) => saveAiSettings(tx, userId, parsed.data)));
 }
 export async function deleteAiAction() {
@@ -81,15 +113,17 @@ async function requireOperator() {
   return user;
 }
 
-export async function createInvitationAction(note: string): Promise<{ url: string }> {
+export async function createInvitationAction(note: string, language?: string): Promise<{ url: string }> {
   const user = await requireOperator();
+  // Chosen by the operator; their own language is the default.
+  const locale = isLocale(language) ? language : await getLocale();
   const token = newToken();
   await authPool().query(
-    "INSERT INTO auth.invitation (token_hash, note, created_by, expires_at) VALUES ($1, $2, $3, now() + interval '7 days')",
-    [hashToken(token), z.string().trim().max(60).parse(note) || null, user.id],
+    "INSERT INTO auth.invitation (token_hash, note, created_by, locale, expires_at) VALUES ($1, $2, $3, $4, now() + interval '7 days')",
+    [hashToken(token), z.string().trim().max(60).parse(note) || null, user.id, locale],
   );
   // Only the hash is stored, so the link can be shown exactly once. The token sits behind # and never reaches a log.
-  return { url: `${env().baseUrl}/einladung#${token}` };
+  return { url: `${env().baseUrl}/einladung?lang=${locale}#${token}` };
 }
 export async function revokeInvitationAction(invitationId: string) {
   await requireOperator();
@@ -99,9 +133,9 @@ export async function revokeInvitationAction(invitationId: string) {
 export async function deleteAccountAction(password: string): Promise<{ ok: boolean; text?: string }> {
   const user = await getSessionUser();
   if (!user) throw new NotSignedInError();
-  if (!(await throttle("delete-account", 5, 300))) return { ok: false, text: "Zu viele Versuche. Warte fünf Minuten." };
+  if (!(await throttle("delete-account", 5, 300))) return { ok: false, text: (await getT())("errors.tooManyAttemptsLong") };
   const valid = await auth().api.verifyPassword({ body: { password: z.string().max(128).parse(password) }, headers: await headers() }).then((r) => r.status, () => false);
-  if (!valid) return { ok: false, text: "Das Passwort stimmt nicht. Es wurde nichts gelöscht." };
+  if (!valid) return { ok: false, text: (await getT())("errors.deletePasswordWrong") };
   await deleteAccount(user.id);
   return { ok: true };
 }

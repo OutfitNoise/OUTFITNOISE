@@ -8,17 +8,17 @@ const facts = z.string().max(10_000).transform((value, ctx) => { try { return JS
 
 /** Connects an own garment with a product of a shop, optionally with a new picture. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!isSameOrigin(request)) return problem(403, "Anfrage abgelehnt.");
+  if (!isSameOrigin(request)) return problem(403, "errors.refused");
   const user = await getSessionUser();
-  if (!user) return problem(401, "Melde dich neu an.");
+  if (!user) return problem(401, "errors.signInAgain");
   const id = z.uuid().safeParse((await params).id);
-  if (!id.success) return problem(404, "Dieses Teil gibt es nicht mehr.");
+  if (!id.success) return problem(404, "errors.itemGone");
   const upload = await readForm(request);
   if (upload instanceof Response) return upload;
   const parsed = facts.safeParse(upload.form.get("facts"));
-  if (!parsed.success) return problem(400, "Eine Angabe passt nicht. Prüfe den Shop-Link und die Textlänge.");
+  if (!parsed.success) return problem(400, "errors.factsInvalid");
   try {
-    if (!(await connectProduct(user.id, id.data, parsed.data, upload.photo))) return problem(404, "Dieses Teil gibt es nicht mehr.");
+    if (!(await connectProduct(user.id, id.data, parsed.data, upload.photo))) return problem(404, "errors.itemGone");
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return uploadProblem(error);

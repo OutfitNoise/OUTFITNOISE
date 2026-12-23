@@ -1,5 +1,9 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
+import { resolveLocale } from "@/i18n/config";
+import { formatterFor } from "@/i18n/format";
+import { translatorFor } from "@/i18n/translator";
+import type { T } from "@/i18n/types";
 import { dailyExclusions, dayPlans, itemPairs, learnedPreferences } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import { isOccasion, planDay, type DayNeeds, type OccasionId } from "@/lib/domain/day";
@@ -16,6 +20,9 @@ export type DayChoice = "today" | "tomorrow";
 export type WeatherSource = { kind: "manual" } | { kind: "forecast"; fetchedAt: string; place: string | null } | { kind: "none" };
 
 export type DayContext = {
+  /** In the language of the profile. */
+  t: T;
+  degrees: (celsius: number) => number;
   day: string;
   profile: Profile;
   wardrobe: WardrobeItem[];
@@ -63,7 +70,7 @@ export async function loadDayContext(tx: Tx, userId: string, choice: DayChoice):
   });
   const pinnedId = plan?.pinnedItemId ?? null;
   return {
-    day, profile, wardrobe, byId: new Map(wardrobe.map((g) => [g.id, g])),
+    t: translatorFor(resolveLocale({ saved: profile.locale })), degrees: formatterFor(profile).degrees, day, profile, wardrobe, byId: new Map(wardrobe.map((g) => [g.id, g])),
     plan: { occasion, eveningOccasion, note: plan?.note ?? "", pinnedId, currentLook: plan?.currentLook ?? null, manual: !!plan?.manualWeather },
     needs, weather, weatherSource, pairs: new PairBook(pairFacts),
     search: {

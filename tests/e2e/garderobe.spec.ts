@@ -99,7 +99,7 @@ test("weather comes from the chosen place and survives an outage with its age", 
   await a.getByLabel("Ort suchen").fill("Berlin");
   await a.getByRole("button", { name: "Suchen" }).click();
   await a.getByRole("button", { name: "Berlin, Berlin, Deutschland" }).click();
-  await a.getByRole("button", { name: "Speichern" }).first().click();
+  await a.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await expect(a.getByText("Gespeichert.", { exact: true })).toBeVisible();
   await a.goto("/");
   await expect(a.getByText("6° und Regen · mittags 19°")).toBeVisible();
@@ -371,7 +371,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
 
   // Lookalikes get one second look. It only adds a hint; the choice stays open.
   await expect(a.getByRole("group", { name: "Hose, dunkelblau", exact: true }).getByText(/^Der Bildvergleich meint: Es ist „/)).toBeVisible({ timeout: 30_000 });
-  expect(mock.requests.filter((r) => JSON.stringify(r.body).includes("vergleichen")).length).toBe(1);
+  expect(mock.requests.filter((r) => /task\W+compare/.test(JSON.stringify(r.body))).length).toBe(1);
 
   await settled(a);
   await a.screenshot({ path: ".data/e2e/outfit-found.png" });
@@ -431,7 +431,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   await a.unroute("**/api/items");
   await a.unroute("**/api/shop");
   expect(count()).toBe(before + 2);
-  expect(sql("SELECT name, brand, shop_url, price_cents, material, analysis_status FROM app.items WHERE brand = 'Hosenhaus'")).toBe("Chino Modell 7|Hosenhaus|https://shop.example/chino-7||Baumwolle|done");
+  expect(sql("SELECT name, brand, shop_url, price_cents, material, analysis_status FROM app.items WHERE brand = 'Hosenhaus'")).toBe("Chino Modell 7|Hosenhaus|https://shop.example/chino-7||cotton|done");
   await a.getByRole("button", { name: "Fertig" }).click();
   await expect(a.getByRole("button", { name: /^Outfit-Foto/ })).toHaveCount(0);
   await a.getByRole("button", { name: "Chino Modell 7" }).click();
@@ -494,7 +494,7 @@ test("a shop link becomes a garment, warns about a second one and adds to an own
   expect(count()).toBe(before);
   await sheet.getByRole("button", { name: "Teil speichern" }).click();
   await expect(sheet).toBeHidden();
-  expect(sql("SELECT size, color_name, coalesce(price_cents::text, '-'), product->>'sku', shop_url FROM app.items WHERE name = 'Hoodie Cursed'")).toBe("L|rot|-|H-R|https://shop.example/hoodie?farbe=rot");
+  expect(sql("SELECT size, color_name, coalesce(price_cents::text, '-'), product->>'sku', shop_url FROM app.items WHERE name = 'Hoodie Cursed'")).toBe("L|red|-|H-R|https://shop.example/hoodie?farbe=rot");
 
   // The same link again: a warning, and the way to the garment that is already there.
   await a.goto("/schrank?neu=link");
@@ -1108,7 +1108,9 @@ test("signing out closes everything, also for the next person on this device", a
   await expect(a.getByRole("heading", { name: "Fotografiere ein Teil, das du gern trägst" })).toBeVisible();
   const cached = await a.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat());
   expect(cached.length).toBeGreaterThan(0);
-  expect(cached.filter((p) => !p.startsWith("/_next/static/") && !p.startsWith("/icons/") && !["/offline.html", "/manifest.webmanifest"].includes(p))).toEqual([]);
+  expect(cached.filter((p) => !p.startsWith("/_next/static/") && !p.startsWith("/icons/") && !["/offline.html", "/offline.de.html", "/manifest.webmanifest", "/locale"].includes(p))).toEqual([]);
+  // The only word about this device: in which language the offline page speaks.
+  expect(await a.evaluate(async () => (await caches.match("/locale"))?.text())).toBe("de");
   await a.context().setOffline(true);
   await a.goto("/schrank").catch(() => {});
   await expect(a.getByRole("heading", { name: "Keine Verbindung" })).toBeVisible();

@@ -1,4 +1,5 @@
 // Types for queries. The SQL in db/migrations is the source of truth; tests/db/schema-drift.test.ts compares both.
+import type { Formats } from "@/i18n/format";
 import { sql } from "drizzle-orm";
 import {
   bigint, boolean, customType, date, doublePrecision, integer, jsonb, pgSchema, primaryKey, real, smallint, text,
@@ -77,6 +78,7 @@ export const invitation = authSchema.table("invitation", {
   id: uuid().primaryKey().defaultRandom(),
   tokenHash: text("token_hash").notNull(),
   note: text(),
+  locale: text(),
   createdBy: text("created_by"),
   createdAt: ts("created_at").notNull().defaultNow(),
   expiresAt: ts("expires_at").notNull(),
@@ -111,6 +113,9 @@ export const profiles = app.table("profiles", {
   onboardingStep: smallint("onboarding_step").notNull().default(0),
   shareBodyData: boolean("share_body_data").notNull().default(false),
   learningEnabled: boolean("learning_enabled").notNull().default(true),
+  /** A language of i18n/config.ts. */
+  locale: text().notNull().default("en"),
+  formats: jsonb().$type<Formats>().notNull().default({}),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

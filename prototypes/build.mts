@@ -12,7 +12,7 @@ const garments: Garment[] = wardrobe.map((g) => ({ ...g, id: g.key, availability
 const input: SearchInput = {
   garments, pinnedId: "hose-dunkelblau",
   needs: planDay({ occasion: "client", eveningOccasion: "culture", commute: "bike", weather: [{ part: "morning", feels: 4, temperature: 6, rain: true, windy: false }, { part: "midday", feels: 19, temperature: 19, rain: false, windy: false }, { part: "evening", feels: 14, temperature: 14, rain: false, windy: false }] }),
-  taste: { contrast: 0, favoriteColors: ["dunkelgrün"], styleTags: [], learned: new Map() },
+  taste: { contrast: 0, favoriteColors: ["dark_green"], styleTags: [], learned: new Map() },
   restrictions: { neverTerms: [], excludedToday: new Set(), pairs: [] }, history: { today: "2026-03-10", wornCombos: new Map(), verdicts: new Map() },
 };
 const looks = suggest(input).suggestions.map(({ look }) => {

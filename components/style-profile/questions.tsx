@@ -4,15 +4,18 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { closeOnboardingAction, saveAnswersAction } from "@/app/actions/style";
 import { BrandLogo } from "@/components/brand-logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { QuestionInput } from "@/components/style-profile/question";
 import { Button, cn } from "@/components/ui";
-import { isEmpty, type Answer, type Answers, type AnswersPatch } from "@/lib/domain/style-profile";
+import { useT } from "@/i18n/client";
+import { isEmpty, stepText, type Answer, type Answers, type AnswersPatch } from "@/lib/domain/style-profile";
 import { STEPS, type Question } from "@/lib/domain/style-questions";
 
 const SAVE_AFTER_MS = 500;
 
 /** The questions full screen. Every change saves itself; `only` edits one step from the Style DNA page. */
 export function Questions({ initial, startAt, only }: { initial: Answers; startAt: number; only: boolean }) {
+  const t = useT();
   const router = useRouter();
   const wanted = useSearchParams().get("schritt");
   const index = wanted === null ? startAt : Math.max(0, STEPS.findIndex((s) => s.id === wanted));
@@ -79,24 +82,27 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-background pt-safe">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-4 px-4">
-          {only ? <p className="font-condensed text-action font-semibold uppercase">Style DNA</p> : <><BrandLogo decorative variant="mark" /><p className="meta text-muted">Schritt {index + 1} von {STEPS.length}</p></>}
-          <Button look="plain" size="small" className="-mr-3" disabled={leaving} onClick={() => void leave(only ? "edited" : "later")}>{only ? "Schließen" : "Später"}</Button>
+        <div className="mx-auto flex min-h-14 max-w-2xl flex-wrap items-center justify-between gap-x-4 px-4">
+          {only ? <p className="font-condensed text-action font-semibold uppercase">{t("metadata.style")}</p> : <><BrandLogo decorative variant="mark" /><p className="meta text-muted">{t("styleProfile.wizard.step", { step: index + 1, steps: STEPS.length })}</p></>}
+          <div className="-mr-3 flex flex-wrap items-center">
+            {!only && <LanguageSwitcher />}
+            <Button look="plain" size="small" disabled={leaving} onClick={() => void leave(only ? "edited" : "later")}>{only ? t("common.close") : t("styleProfile.wizard.later")}</Button>
+          </div>
         </div>
         {!only && (
-          <div role="progressbar" aria-label="Fortschritt" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} className="flex gap-1">
+          <div role="progressbar" aria-label={t("styleProfile.wizard.progress")} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} className="flex gap-1">
             {STEPS.map((s, i) => <span key={s.id} className={cn("h-1 flex-1", i <= index ? "bg-primary" : "bg-line")} />)}
           </div>
         )}
       </header>
       <main id="inhalt" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-10 pt-8">
-        <h1 ref={title} tabIndex={-1} className="outline-none">{step.title}</h1>
-        <p className="mb-8 mt-3 max-w-prose text-secondary">{step.intro}</p>
+        <h1 ref={title} tabIndex={-1} className="outline-none">{stepText(t, step.id, "title")}</h1>
+        <p className="mb-8 mt-3 max-w-prose text-secondary">{stepText(t, step.id, "intro")}</p>
         <div key={step.id}>
           {list(step.questions.filter((q) => !q.more))}
           {more.length > 0 && (
             <details className="mt-8 border-y border-line">
-              <summary className="min-h-12 cursor-pointer py-3 font-condensed text-action font-semibold">Mehr angeben<span className="ml-2 font-sans text-small font-normal text-muted">{given ? `${given} von ${more.length} beantwortet` : `${more.length} weitere Fragen`}</span></summary>
+              <summary className="min-h-12 cursor-pointer py-3 font-condensed text-action font-semibold">{t("styleProfile.wizard.more")}<span className="ml-2 font-sans text-small font-normal text-muted">{given ? t("styleProfile.wizard.answered", { given, all: more.length }) : t("styleProfile.wizard.moreQuestions", { count: more.length })}</span></summary>
               <div className="pb-8 pt-4">{list(more)}</div>
             </details>
           )}
@@ -106,14 +112,14 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
         <div className="mx-auto max-w-2xl px-4 py-3">
           <p aria-live="polite" className={cn("mb-2 min-h-5 text-small", state === "failed" ? "text-error" : "text-muted")}>
             {state === "failed"
-              ? <>Nicht gespeichert. Deine Antworten stehen noch hier. <button type="button" className="link min-h-6" onClick={() => void save()}>Nochmal</button></>
-              : { idle: "Speichert sich von selbst", saving: "Speichert …", saved: "Gespeichert" }[state]}
+              ? t.rich("styleProfile.wizard.failed", { again: (text) => <button type="button" className="link min-h-6" onClick={() => void save()}>{text}</button> })
+              : t(`styleProfile.wizard.${state}`)}
           </p>
           <div className="flex gap-3">
-            {!only && index > 0 && <Button size="tall" aria-label="Zurück" onClick={() => void go(index - 1)}><ArrowLeft aria-hidden className="size-5" /></Button>}
+            {!only && index > 0 && <Button size="tall" aria-label={t("common.back")} onClick={() => void go(index - 1)}><ArrowLeft aria-hidden className="size-5" /></Button>}
             {only || last
-              ? <Button look="primary" size="tall" className="flex-1" busy={leaving} disabled={leaving} onClick={() => void leave(only ? "edited" : "done")}>Fertig</Button>
-              : <Button look={nothing ? "quiet" : "primary"} size="tall" className="flex-1" onClick={() => void go(index + 1)}>{nothing ? "Überspringen" : "Weiter"}</Button>}
+              ? <Button look="primary" size="tall" className="flex-1" busy={leaving} disabled={leaving} onClick={() => void leave(only ? "edited" : "done")}>{t("common.done")}</Button>
+              : <Button look={nothing ? "quiet" : "primary"} size="tall" className="flex-1" onClick={() => void go(index + 1)}>{nothing ? t("styleProfile.wizard.skip") : t("common.next")}</Button>}
           </div>
         </div>
       </footer>

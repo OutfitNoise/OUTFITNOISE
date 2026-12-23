@@ -1,14 +1,19 @@
 import "server-only";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import { resolveLocale } from "@/i18n/config";
+import { translatorFor } from "@/i18n/translator";
+import type { T } from "@/i18n/types";
 import { answerChat } from "@/lib/ai/tasks";
 import { chatMessages, items, memories, outfitRatings } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { checkedAnswer, mentioned, type ChatState } from "@/lib/domain/chat";
-import { OCCASIONS } from "@/lib/domain/day";
+import { occasionLabel } from "@/lib/domain/day";
 import { garmentLabel } from "@/lib/domain/explain";
 import { ANSWER_REASONS, type AnswerFeedback, type AnswerReason } from "@/lib/domain/feedback";
 import { blockOf, checkLook } from "@/lib/domain/rules";
+import { spellings } from "@/lib/domain/vocabulary";
+import { wordFor } from "@/lib/domain/words";
 import { loadDayContext, type DayContext } from "@/lib/server/day-context";
 import { blockText, pieceView, toLook, type PieceView } from "@/lib/server/day-view";
 import { MAX_MEMORIES } from "@/lib/server/memory";
@@ -17,6 +22,8 @@ import { ratingContext } from "@/lib/server/rating-context";
 import { swapOptions } from "@/lib/server/ratings";
 import { loadWardrobe, type WardrobeItem } from "@/lib/server/wardrobe";
 
+/** Facts for the model are always English; it answers in the language of the person. */
+const en = translatorFor("en");
 const SHOWN = 60;
 const KEPT = 200;
 /** Messages the model reads again. Older ones cost tokens and rarely matter. */
@@ -37,31 +44,34 @@ export type ChatMessage = {
 };
 export type ChatStateView = { current: PieceView[]; keep: string[]; ratingId: string | null };
 export type ChatView = { messages: ChatMessage[]; state: ChatStateView };
-/** Something the person can solve, told before the provider is asked. */
+/** Something the person can solve, told before the provider is asked. `text` is ready to be read by the person. */
 export class ChatProblem extends Error {
   override readonly name = "ChatProblem";
+  constructor(readonly code: "piece_blocked" | "still_answering", readonly text: string) {
+    super(code);
+  }
 }
 
-export function stateView(state: ChatState | undefined, garments: WardrobeItem[]): ChatStateView {
+export function stateView(t: T, state: ChatState | undefined, garments: WardrobeItem[]): ChatStateView {
   const byId = new Map(garments.map((g) => [g.id, g]));
   const current = (state?.current ?? []).filter((id) => byId.has(id));
-  return { current: current.map((id) => pieceView(byId.get(id)!)), keep: (state?.keep ?? []).filter((id) => current.includes(id)), ratingId: state?.ratingId ?? null };
+  return { current: current.map((id) => pieceView(t, byId.get(id)!)), keep: (state?.keep ?? []).filter((id) => current.includes(id)), ratingId: state?.ratingId ?? null };
 }
 
-export async function chatView(tx: Tx, wardrobe?: WardrobeItem[]): Promise<ChatView> {
+export async function chatView(tx: Tx, t: T, wardrobe?: WardrobeItem[]): Promise<ChatView> {
   const garments = wardrobe ?? await loadWardrobe(tx);
   const byId = new Map(garments.map((g) => [g.id, g]));
   const rows = (await tx.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(SHOWN)).reverse();
   const open = new Set((await tx.select({ id: memories.id }).from(memories).where(eq(memories.confirmed, false))).map((m) => m.id));
   return {
-    state: stateView(rows.findLast((r) => r.data.state)?.data.state, garments),
+    state: stateView(t, rows.findLast((r) => r.data.state)?.data.state, garments),
     messages: rows.map(({ id, role, text, data, feedback }) => {
       const named = data.brand && byId.get(data.brand.itemId);
       return {
         id, from: role, text, feedback, dropped: !!data.dropped,
-        looks: (data.looks ?? []).map((look) => ({ ...look, pieces: look.itemIds.every((i) => byId.has(i)) ? look.itemIds.map((i) => pieceView(byId.get(i)!)) : null })),
+        looks: (data.looks ?? []).map((look) => ({ ...look, pieces: look.itemIds.every((i) => byId.has(i)) ? look.itemIds.map((i) => pieceView(t, byId.get(i)!)) : null })),
         remember: data.remember && open.has(data.remember.memoryId) ? data.remember : null,
-        brand: data.brand && named && named.brand !== data.brand.brand ? { ...data.brand, label: garmentLabel(named) } : null,
+        brand: data.brand && named && named.brand !== data.brand.brand ? { ...data.brand, label: garmentLabel(t, named) } : null,
       };
     }),
   };
@@ -73,34 +83,37 @@ export async function ratingState(tx: Tx, ratingId: string): Promise<ChatState |
   return row?.result ? { ratingId, keep: [], current: [...new Set((row.result.detections ?? []).flatMap((d) => d.itemId ?? []))] } : undefined;
 }
 
-const describe = (g: WardrobeItem) => [g.name, g.subcategory, g.brand, g.colorName, g.pattern, g.material].filter(Boolean).join(" ");
+/** With the words of every language, because people do not write ids. */
+const describe = (g: WardrobeItem) => [
+  g.name, g.subcategory, g.brand, ...(g.colorName ? spellings("colors", g.colorName) : []), ...(g.pattern ? spellings("patterns", g.pattern) : []), ...(g.material ? spellings("materials", g.material) : []),
+].filter(Boolean).join(" ");
 
 async function prepare(tx: Tx, context: DayContext, question: Question) {
   const own = (ids: string[]) => [...new Set(ids)].filter((id) => context.byId.has(id));
   const current = own(question.current);
   const swapId = question.swapId && current.includes(question.swapId) ? question.swapId : null;
   const state: ChatState = { current, keep: own(question.keep).filter((id) => current.includes(id)), ratingId: question.ratingId };
-  const blockOn = (g: WardrobeItem) => { const block = blockOf(g, context.search.restrictions); return block && blockText(g, block); };
+  const blockOn = (g: WardrobeItem, t = context.t) => { const block = blockOf(g, context.search.restrictions); return block && blockText(t, g, block); };
   for (const id of swapId ? current.filter((i) => i !== swapId) : state.keep) {
     const reason = blockOn(context.byId.get(id)!);
-    if (reason) throw new ChatProblem(`${reason}. Gib das Teil frei oder ändere es im Closet.`);
+    if (reason) throw new ChatProblem("piece_blocked", context.t("errors.keptPieceBlocked", { reason }));
   }
   const talkedAbout = mentioned(question.text, context.wardrobe, describe);
   const options = new Map([...current.map((id) => context.byId.get(id)!), ...talkedAbout, ...swapOptions(context)].filter((g) => !blockOn(g)).map((g) => [g.id, g]));
   const [rating] = question.ratingId ? await tx.select({ result: outfitRatings.result }).from(outfitRatings).where(eq(outfitRatings.id, question.ratingId)) : [];
   if (!rating?.result) state.ratingId = null;
   const past = (await tx.select().from(chatMessages).where(ne(chatMessages.requestKey, question.requestKey)).orderBy(desc(chatMessages.createdAt)).limit(REMEMBERED)).reverse();
-  const label = (id: string) => { const g = context.byId.get(id); return g ? [garmentLabel(g)] : []; };
+  const label = (id: string) => { const g = context.byId.get(id); return g ? [garmentLabel(en, g)] : []; };
   return {
     state, swapId, offered: [...options.keys()],
     ai: {
-      ...await ratingContext(tx, context, [OCCASIONS[context.plan.occasion].label, context.plan.note].filter(Boolean).join(", "), [...options.values()]),
+      ...await ratingContext(tx, context, [occasionLabel(en, context.plan.occasion), context.plan.note].filter(Boolean).join(", "), [...options.values()]),
       message: question.text, current, keep: state.keep, swapId,
       history: past.map((m) => ({ from: m.role, text: m.text.slice(0, 600), looks: (m.data.looks ?? []).map((l) => l.itemIds.flatMap(label).join(" + ")) })),
-      unavailable: talkedAbout.flatMap((g) => blockOn(g) ?? []).slice(0, 8),
+      unavailable: talkedAbout.flatMap((g) => blockOn(g, en) ?? []).slice(0, 8),
       rating: rating?.result ? {
         impression: rating.result.summary ?? "", changes: rating.result.changes.map((c) => c.text),
-        seen: (rating.result.detections ?? []).map((d) => (d.itemId && label(d.itemId)[0]) || [d.found.subcategory.value ?? d.found.category.value ?? "Teil", d.found.color.value?.name, "nicht im Schrank"].filter(Boolean).join(", ")),
+        seen: (rating.result.detections ?? []).map((d) => (d.itemId && label(d.itemId)[0]) || [d.found.subcategory.value ?? d.found.category.value ?? "piece", d.found.color.value && wordFor(en, "colors", d.found.color.value.name), "not in the wardrobe"].filter(Boolean).join(", ")),
       } : null,
     },
   };
@@ -109,16 +122,18 @@ async function prepare(tx: Tx, context: DayContext, question: Question) {
 /** One question and its answer. A repeated request key returns the first answer instead of paying twice. */
 export async function converse(userId: string, question: Question, signal?: AbortSignal): Promise<ChatView> {
   const { requestKey } = question;
-  const started = await runAsUser(userId, async (tx) => {
-    await getProfile(tx, userId); // messages belong to a profile, and this may be the first thing a new person does
+  const [t, started] = await runAsUser(userId, async (tx) => {
+    const profile = await getProfile(tx, userId);
+    const t = translatorFor(resolveLocale({ saved: profile.locale }));
+    // messages belong to a profile, and this may be the first thing a new person does
     const [mine] = await tx.insert(chatMessages).values({ userId, requestKey, role: "person", text: question.text }).onConflictDoNothing().returning({ id: chatMessages.id });
     // A problem found here rolls the question back.
-    return mine ? { ...await prepare(tx, await loadDayContext(tx, userId, "today"), question), id: mine.id } : null;
+    return [t, mine ? { ...await prepare(tx, await loadDayContext(tx, userId, "today"), question), id: mine.id } : null] as const;
   });
   if (!started) {
     const answered = await runAsUser(userId, (tx) => tx.$count(chatMessages, and(eq(chatMessages.requestKey, requestKey), eq(chatMessages.role, "noise"))));
-    if (!answered) throw new ChatProblem("Noise AI antwortet noch. Lade die Seite gleich neu.");
-    return runAsUser(userId, (tx) => chatView(tx));
+    if (!answered) throw new ChatProblem("still_answering", t("errors.noiseStillAnswering"));
+    return runAsUser(userId, (tx) => chatView(tx, t));
   }
   try {
     const answer = await answerChat(userId, started.ai, signal);
@@ -137,7 +152,7 @@ export async function converse(userId: string, question: Question, signal?: Abor
       await tx.insert(chatMessages).values({ userId, requestKey, role: "noise", text: answer.reply, data: { state, looks, dropped, brand, remember } });
       const old = tx.select({ id: chatMessages.id }).from(chatMessages).orderBy(desc(chatMessages.createdAt)).offset(KEPT);
       await tx.delete(chatMessages).where(inArray(chatMessages.id, old));
-      return chatView(tx, now.wardrobe);
+      return chatView(tx, now.t, now.wardrobe);
     });
   } catch (error) {
     // The question goes back into the text field; a lone question would confuse the next answer.

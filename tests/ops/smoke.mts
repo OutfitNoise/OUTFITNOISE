@@ -81,7 +81,7 @@ try {
     assert.deepEqual(await (await fetch(`${url}/api/health`)).json(), { ok: true });
     const page = await (await fetch(`${url}/anmelden`, { redirect: "manual" })).text();
     const script = page.match(/\/_next\/static\/[^"']+\.js/)?.[0];
-    assert.ok(script, "keine Skriptdatei in der Seite");
+    assert.ok(script, "no script file in the page");
     const asset = await fetch(`${url}${script}`);
     assert.equal(asset.status, 200);
     assert.match(asset.headers.get("content-type") ?? "", /javascript/);
@@ -110,7 +110,7 @@ try {
     photo = standard.must("exec", "-T", "postgresql", "sh", "-c", 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT id FROM app.media LIMIT 1"').trim();
     hash = await photoHash();
     const files = standard.must("exec", "-T", "garderobe", "sh", "-c", "find /data/media -type f -name '*.bin' | head -1 | xargs head -c 4096").length;
-    assert.ok(files > 0, "keine verschlüsselte Datei im Volume");
+    assert.ok(files > 0, "no encrypted file in the volume");
   });
   await step("standard: new containers on the same volumes keep account, session and photo", async () => {
     const before = standard.must("ps", "-q", "garderobe").trim();

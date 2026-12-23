@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { LOCALE_HINT_HEADER, matchLocale } from "@/i18n/config";
 
 /** One fresh nonce per page. Sessions are checked where the data is read, not here. */
 export function proxy(request: NextRequest) {
@@ -20,10 +21,14 @@ export function proxy(request: NextRequest) {
   ].join("; ");
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
+  // An invitation link says in which language it was written. Never taken from the visitor's own header.
+  headers.delete(LOCALE_HINT_HEADER);
+  const hint = matchLocale(request.nextUrl.searchParams.get("lang"));
+  if (hint) headers.set(LOCALE_HINT_HEADER, hint);
   headers.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
   return response;
 }
 
-export const config = { matcher: ["/((?!api/|_next/static|_next/image|icons/|sw.js|offline.html|manifest.webmanifest|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/|_next/static|_next/image|icons/|sw.js|offline\\.|manifest.webmanifest|favicon.ico).*)"] };

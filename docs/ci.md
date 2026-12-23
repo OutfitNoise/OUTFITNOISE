@@ -1,137 +1,158 @@
-# Prüfen, bauen und ausliefern
+# Test, build and deliver
 
-Die verbindliche Vorgabe ist `CI.md`. Diese Seite beschreibt, was davon umgesetzt ist, wie du es lokal ausführst und was in GitHub noch eingestellt werden muss.
+The binding specification is `CI.md`. This page describes what is implemented, how you run it locally and what still needs to be set in GitHub.
 
-## Ablauf
+## Flow
 
-Eine Liste von Befehlen für GitHub Actions und für deinen Rechner: `ci/run.mjs`. Jeder Job in `.github/workflows/ci.yml` ruft nur `node ci/run.mjs <job>` auf.
+One list of commands for GitHub Actions and for your computer: `ci/run.mjs`. Each job in `.github/workflows/ci.yml` only calls `node ci/run.mjs <job>`.
 
-| Job | Braucht | Prüft |
+| Job | Needs | Checks |
 | --- | --- | --- |
-| validate | – | Konfliktmarker, Zeilenenden, YAML und JSON, ausgeschaltete Tests, veröffentlichte Migrationen, Versionen, Ausnahmen, PR-Titel, beide Compose-Dateien, actionlint, ShellCheck, Hadolint, Testlisten |
-| quality | validate | ESLint ohne Warnung, Routentypen, TypeScript, knip, Client-Grenze, Design Tokens, Logo |
-| security | validate | gitleaks (Commits und Dateien), `pnpm audit`, Lizenzen, Semgrep |
-| unit, database, integration | quality, security | Vitest mit Coverage, JUnit-Bericht, Mindestzahl an Tests, keine Skips |
-| coverage | unit, database, integration | Zusammengeführte Rohdaten, Gesamtwerte, kritische Gruppen, geänderte Zeilen |
-| build | unit, database, integration, coverage | Ein Produktionsbuild als OCI-Artefakt mit Manifest (SHA, Lockfile, Prüfsummen, Dateibaum) |
-| e2e, visual, a11y, performance | build | Playwright gegen genau dieses Artefakt |
-| image | e2e, visual, a11y, performance | Laufzeit-Image aus demselben Artefakt, ohne neuen Build |
-| smoke | image | Beide Compose-Dateien, Erstkonto, Neustart, kaputte Migration, Betriebsübung |
-| scan | image | Trivy auf Schwachstellen und Secrets im Image, SBOM |
-| OUTFITNOISE Merge Gate | alle 15 | Besteht nur, wenn jeder Job `success` meldet |
+| validate | – | Conflict markers, line endings, YAML and JSON, disabled tests, published migrations, versions, exceptions, PR title, both Compose files, actionlint, ShellCheck, Hadolint, test lists |
+| quality | validate | ESLint without a warning, route types, TypeScript, knip, client boundary, design tokens, logo, languages, documents |
+| security | validate | gitleaks (commits and files), `pnpm audit`, licences, Semgrep |
+| unit, database, integration | quality, security | Vitest with coverage, JUnit report, minimum number of tests, no skips |
+| coverage | unit, database, integration | Merged raw data, totals, critical groups, changed lines |
+| build | unit, database, integration, coverage | One production build as an OCI artifact with a manifest (SHA, lockfile, checksums, file tree) |
+| e2e, visual, a11y, performance | build | Playwright against exactly this artifact |
+| image | e2e, visual, a11y, performance | Runtime image from the same artifact, without a new build |
+| smoke | image | Both Compose files, first account, restart, broken migration, operation drill |
+| scan | image | Trivy for vulnerabilities and secrets in the image, SBOM |
+| OUTFITNOISE Merge Gate | all 15 | Passes only if every job reports `success` |
 
-Kein Job hat `continue-on-error`, `|| true` oder einen Pfadfilter. Ein abgebrochener, übersprungener oder fehlender Job lässt das Merge Gate scheitern.
+No job has `continue-on-error`, `|| true` or a path filter. A cancelled, skipped or missing job makes the merge gate fail.
 
-## Lokal ausführen
+## Run it locally
 
 ```sh
-pnpm ci:quick          # Format, Lint, Typen, Codegrenzen und die Unit-Tests der geänderten Dateien
-node ci/run.mjs unit   # ein einzelner Job, Namen wie in der Tabelle
-pnpm ci:full           # alle 15 Jobs in Reihenfolge, braucht Docker, etwa 30 Minuten
+pnpm ci:quick          # format, lint, types, code boundaries, languages, documents and the unit tests of the changed files
+node ci/run.mjs unit   # one job, names as in the table
+pnpm ci:full           # all 15 jobs in order, needs Docker, about 30 minutes
 ```
 
-Die Browser-Jobs brauchen einmal `npx playwright install chromium firefox webkit`. Screenshots laufen in einem festen Container (`mcr.microsoft.com/playwright:v1.66.0-noble`), damit Linux, macOS und Windows dieselben Bilder machen. Neue Referenzbilder nach einer gewollten Änderung: `node ci/browser.mjs visual --update`, dann die Bilder im Review ansehen. Die Pipeline aktualisiert nie selbst Referenzbilder.
+The browser jobs need `npx playwright install chromium firefox webkit` once. Screenshots run in a fixed container (`mcr.microsoft.com/playwright:v1.66.0-noble`), so that Linux, macOS and Windows make the same pictures. New reference pictures after an intended change: `node ci/browser.mjs visual --update`, then look at the pictures in the review. The pipeline never updates reference pictures itself.
 
-Berichte liegen in `reports/ci/` (nicht in Git).
+Two browser jobs can run side by side when the second one gets its own port, for example `E2E_PORT=3311 node ci/browser.mjs a11y`. Run `performance` alone, because another job changes its values.
+
+Reports are in `reports/ci/` (not in Git).
+
+## Languages and documents
+
+Both checks are part of `quality`, so they block a merge. Details and examples: [INTERNATIONALIZATION.md](INTERNATIONALIZATION.md).
+
+| Command | Fails for |
+| --- | --- |
+| `pnpm i18n:check` (`ci/check-i18n.mjs`) | A key that is missing in one language, an empty text, a duplicate key, other placeholders or invalid plural forms, a fixed text in the interface. Unused keys are a note |
+| `pnpm docs:check` (`ci/check-docs.mjs`) | A link or anchor that leads nowhere, a German section in an English document, READMEs that differ in sections, commands or links, a missing language switcher |
+
+A fixed text that is correct (for example a brand) goes into `ci/i18n-exceptions.json` with file, text and reason. An entry that no longer matches anything also fails.
 
 ## Coverage
 
-Gemessen wird der Produktcode: `lib`, `app/api`, `app/actions`, `proxy.ts`, `scripts`. Die Pipeline-Skripte in `ci/` und `ops/` steuern Docker, Registries und Browser; sie prüfen `tests/ci` und der Lauf der Pipeline selbst.
+The product code is measured: `lib`, `i18n`, `app/api`, `app/actions`, `proxy.ts`, `scripts`. The pipeline scripts in `ci/` and `ops/` control Docker, registries and browsers. `tests/ci` and the run of the pipeline itself check them.
 
-| Messung | Ziel (CI.md) | Stand 2026-12-22 | Eingefrorene Untergrenze |
+Measured on 2026-12-23:
+
+| Measurement | Value | Target | Status |
 | --- | --- | --- | --- |
-| Statements | 85 % | 90,33 % | 90 % |
-| Branches | 80 % | 82,56 % | 82 % |
-| Functions | 85 % | 88,11 % | 88 % |
-| Lines | 85 % | 92,56 % | 92 % |
-| Kritisch (Anmeldung, Schlüssel, Isolation, Upload, SSRF, Migration, Server Actions, Passwort-Skript) | 95 % | 97,51 % | 97 % |
-| KI-Antworten prüfen | 90 % | 95,48 % | 95 % |
-| Geänderte Zeilen | 90 % | sofort verbindlich | – |
+| Statements | 90.59 % | 85 % | reached |
+| Branches | 82.79 % | 80 % | reached |
+| Functions | 88.24 % | 85 % | reached |
+| Lines | 92.85 % | 85 % | reached |
+| Critical code (lines) | 97.59 % | 95 % | reached |
+| Reading AI answers (lines) | 95.48 % | 90 % | reached |
+| Changed lines of a pull request | measured for each one | 90 % | – |
 
-Alle Ziele sind erreicht. Zusätzlich gilt die gemessene Untergrenze aus `ci/coverage-baseline.json`. Sie darf nur steigen (`node ci/check-coverage.mjs --raise` nach neuen Tests); eine Senkung gegenüber dem Zielbranch blockiert.
+All targets are reached. In addition, the measured lower limit from `ci/coverage-baseline.json` applies. It may only go up (`node ci/check-coverage.mjs --raise` after new tests). A lower value than in the target branch blocks.
 
-## Tests nach Bereich
+## Tests by area
 
-| Bereich | Wo | Stand |
+| Area | Where | Status |
 | --- | --- | --- |
-| Regeln, KI-Schicht, SSRF | `tests/unit` | umgesetzt |
-| RLS, Schema, Daten | `tests/db` | umgesetzt |
-| Upgrade von einer alten Datenbank | `tests/db/upgrade.test.ts` | umgesetzt, ab Stand `0002_app` (`ci/upgrade-baseline.json`) |
-| API-Verträge, Herkunft, Anmeldung, Medien, Export | `tests/integration/api.test.ts` | umgesetzt |
-| Beide Installationen, Setup-Skripte | `tests/integration/install.test.ts` | umgesetzt; der Test für nicht beschreibbare Ordner läuft nur unter Linux und macOS |
-| Pipeline selbst | `tests/ci` | umgesetzt |
-| Kritische Wege in Chromium, Firefox, WebKit | `tests/e2e/critical.spec.ts` | umgesetzt |
-| Screenshots | `tests/e2e/visual.spec.ts` | umgesetzt, Referenzen in `tests/e2e/__screenshots__` |
-| Randgrößen 320, 768, 1024 | `tests/e2e/layout.spec.ts` | umgesetzt |
-| Barrierefreiheit | `tests/e2e/a11y.spec.ts` | umgesetzt, axe; manuelle Prüfung siehe unten |
-| Leistung | `tests/e2e/performance.spec.ts` | umgesetzt, Laborwerte |
-| Komponenten einzeln | – | kein Test-Framework für Komponenten; Oberfläche ist über die Browser-Tests abgedeckt |
-| Sprachdateien | `ci/check-code.mjs` | Die App ist nur deutsch; der Vergleich greift, sobald es Sprachdateien gibt |
-| KI-Einrichtung vor dem Onboarding | – | offen: als Abnahmefall in CI.md genannt, in der App nicht als eigener Ablauf vorhanden |
+| Rules, AI layer, SSRF | `tests/unit` | implemented |
+| Languages: resolution, formats, prices, words | `tests/unit/i18n.test.ts` | implemented |
+| Row level security, schema, data | `tests/db` | implemented |
+| Upgrade of an old database | `tests/db/upgrade.test.ts` | implemented, from version `0002_app` (`ci/upgrade-baseline.json`) |
+| Upgrade of German data to language-independent values | `tests/db/language-upgrade.test.ts` | implemented |
+| API contracts, origin, sign-in, media, export, language per person | `tests/integration` | implemented |
+| Both installations, setup scripts | `tests/integration/install.test.ts` | implemented. The test for folders without write access runs only on Linux and macOS |
+| The pipeline itself | `tests/ci` | implemented |
+| Critical paths in Chromium, Firefox, WebKit | `tests/e2e/critical.spec.ts` | implemented in German in all three, in English in Chromium on a phone |
+| English interface and language switch | `tests/e2e/language.spec.ts` | implemented |
+| Screenshots | `tests/e2e/visual.spec.ts` | implemented in both languages, references in `tests/e2e/__screenshots__` |
+| Edge sizes | `tests/e2e/layout.spec.ts` | implemented. German: 320, 768 and 1024 px. English: 320, 430, 768 and 1440 px |
+| Accessibility | `tests/e2e/a11y.spec.ts` | implemented in both languages, axe. Manual check see below |
+| Performance | `tests/e2e/performance.spec.ts` | implemented, laboratory values |
+| Single components | – | no test framework for components. The browser tests cover the interface |
+| AI setup before onboarding | – | open: named as an acceptance case in CI.md, does not exist in the app as its own flow |
 
-Erweiterte Matrix (sonntags um 02:17 UTC mit `weekly.yml` und vor jedem Release, `CI_EXTENDED=1`): die kritischen Wege in Chromium, Firefox und WebKit auf 375×812, 412×915, 430×932, 1280×800, 1920×1080 und 844×390. `CI.md` sieht das jede Nacht vor; wegen der Actions-Minuten läuft es bewusst einmal pro Woche (entschieden am 2026-12-22).
+Extended matrix (Sundays at 02:17 UTC with `weekly.yml` and before each release, `CI_EXTENDED=1`): the critical paths in Chromium, Firefox and WebKit at 375×812, 412×915, 430×932, 1280×800, 1920×1080 and 844×390. `CI.md` plans this for every night. Because of the Actions minutes it runs once a week on purpose (decided on 2026-12-22).
 
-## Leistung
+## Performance
 
-Fünf Referenzrouten, je drei Läufe mit Lighthouse (simuliertes 4G, CPU vierfach gebremst), der Median gegen `ci/performance-budgets.json`. JavaScript und CSS: Bytes über das Netz ohne Cache. Das sind Laborwerte von einem Rechner, keine Daten echter Menschen.
+Five reference routes, three runs each with Lighthouse (simulated 4G, CPU slowed down four times), the median against `ci/performance-budgets.json`. JavaScript and CSS: bytes over the network without a cache. These are laboratory values from one computer, no data of real people.
 
-| Route | Performance | LCP | TBT | JS | CSS |
+Measured on 2026-12-23. The two languages added 10 to 13 KB of JavaScript per route.
+
+| Route | Performance | LCP | TBT | JavaScript | CSS |
 | --- | --- | --- | --- | --- | --- |
-| `/anmelden` | 100 | 1,37 s | 63 ms | 183 KB | 11 KB |
-| `/` | 100 | 1,21 s | 66 ms | 183 KB | 11 KB |
-| `/schrank` | 100 | 0,78 s | 44 ms | 214 KB | 11 KB |
-| `/outfits/kritik` | 100 | 0,60 s | 4 ms | 190 KB | 11 KB |
-| `/noise` | 100 | 0,67 s | 24 ms | 180 KB | 11 KB |
+| `/anmelden` | 100 | 1.29 s | 70 ms | 195 KB | 11 KB |
+| `/` | 100 | 1.21 s | 71 ms | 195 KB | 11 KB |
+| `/schrank` | 100 | 0.78 s | 46 ms | 224 KB | 11 KB |
+| `/outfits/kritik` | 100 | 0.62 s | 57 ms | 201 KB | 11 KB |
+| `/noise` | 100 | 0.67 s | 41 ms | 193 KB | 11 KB |
 
-`is-crawlable` ist ausgenommen: Die App bittet Suchmaschinen absichtlich, sie nicht aufzunehmen.
+CLS is 0 on every route. Accessibility and best practices are 100, on the public page SEO too.
 
-## Barrierefreiheit von Hand
+`is-crawlable` is excluded: the app asks search engines on purpose not to list it.
 
-axe findet nur einen Teil der Probleme. Vor einem größeren Release zusätzlich prüfen: Bildschirmleser (VoiceOver auf iOS, TalkBack auf Android) auf Heute, Closet und Neu; 200 % Zoom; nur Tastatur durch Anmelden, Hinzufügen und Einstellungen; Bewegung reduzieren.
+## Accessibility by hand
 
-## Ausnahmen
+axe finds only a part of the problems. Before a larger release, also check: screen reader (VoiceOver on iOS, TalkBack on Android) on Today, Closet and Add, in both languages. 200 % zoom. Only the keyboard through sign-in, adding and settings. Reduced motion.
 
-Ein Befund, der bleiben darf, steht in `ci/exceptions.json`, mit Werkzeug, Regel, genau einer Stelle, Grund, Verantwortlichem, Verweis und Ablaufdatum (höchstens ein Jahr). Platzhalter wie `*` oder `high` sind verboten. Ein abgelaufener Eintrag blockiert.
+## Exceptions
 
-| Werkzeug | Regel | Stelle | Grund | Ende |
+A finding that may stay is in `ci/exceptions.json`, with tool, rule, exactly one place, reason, responsible person, reference and end date (one year at most). Placeholders such as `*` or `high` are forbidden. An expired entry blocks.
+
+| Tool | Rule | Place | Reason | End |
 | --- | --- | --- | --- | --- |
-| sast | pnpm-minimum-release-age | `pnpm-workspace.yaml:9` | 1 statt 7 Tage Wartezeit: Next.js 16.5.3 und 44 weitere Pakete im Lockfile sind jünger als 7 Tage. Auf 10080 erhöhen, sobald `pnpm install --frozen-lockfile --config.minimum-release-age=10080` durchläuft | 2027-01-15 |
+| sast | pnpm-minimum-release-age | `pnpm-workspace.yaml:9` | 1 instead of 7 days waiting time: Next.js 16.5.3 and 44 more packages in the lockfile are younger than 7 days. Raise to 10080 as soon as `pnpm install --frozen-lockfile --config.minimum-release-age=10080` succeeds | 2027-01-15 |
 
-## Veröffentlichen
+## Publishing
 
-Ein Push auf `master` prüft nur und veröffentlicht nichts. Ein Image entsteht durch einen Release:
+A push to `master` only checks and publishes nothing. An image is made by a release:
 
-1. Auf einem Commit von `master`, dessen Pipeline grün ist: `git tag v1.2.3 && git push origin v1.2.3`.
-2. Der Workflow „Release prüfen“ (`release.yml`) prüft, dass der Tag auf `master` liegt, und lässt die ganze Pipeline mit erweiterter Matrix laufen. Er veröffentlicht nichts und hebt das geprüfte Image 3 Tage auf.
-3. Ist der Lauf grün: in GitHub **Actions → Release veröffentlichen → Run workflow**, Branch `master`, die Version ohne `v` eintragen (`1.2.3`). Dieser Start ist deine Freigabe.
-4. `publish.yml` sucht den grünen Lauf genau dieses Tags und Commits und schiebt dessen Image unverändert nach `ghcr.io/<konto>/<repository>` mit den Tags `1.2.3` und `sha-<commit>`, bei einer Vorabversion `1.2.3-rc.1` und `sha-<commit>-rc.1`. So kann dieselbe Commit-SHA erst als Vorabversion und dann stabil erscheinen. Es baut nichts neu. Ohne grünen Lauf bricht es ab. Tags werden nie überschrieben. `latest` rückt nur bei stabilen Versionen und nur vorwärts.
-5. Danach legt derselbe Lauf unter **Releases** die Seite zur Version an: mit der Referenz `ghcr.io/<konto>/<repository>@sha256:…` für `GARDEROBE_IMAGE` und den Änderungen seit der letzten stabilen Version. Vorabversionen sind dort als „Pre-release“ markiert. Den Text kannst du bearbeiten; ein wiederholter Lauf ändert ihn nicht.
+1. On a commit of `master` with a green pipeline: `git tag v1.2.3 && git push origin v1.2.3`.
+2. The workflow "Test release" (`release.yml`) checks that the tag is on `master` and runs the whole pipeline with the extended matrix. It publishes nothing and keeps the tested image for 3 days.
+3. If the run is green: in GitHub **Actions → Publish release → Run workflow**, branch `master`, enter the version without `v` (`1.2.3`). This start is your approval.
+4. `publish.yml` looks for the green run of exactly this tag and commit and pushes its image unchanged to `ghcr.io/<account>/<repository>` with the tags `1.2.3` and `sha-<commit>`, for a pre-release `1.2.3-rc.1` and `sha-<commit>-rc.1`. So the same commit can first appear as a pre-release and then as a stable version. It builds nothing again. Without a green run it stops. Tags are never overwritten. `latest` moves only for stable versions and only forward.
+5. After that, the same run creates the page of the version under **Releases**: with the reference `ghcr.io/<account>/<repository>@sha256:…` for `GARDEROBE_IMAGE` and the changes since the last stable version. Pre-releases are marked as "Pre-release" there. You can edit the text. A repeated run does not change it.
 
-Sind die 3 Tage vorbei, startest du den Lauf des Tags mit „Re-run all jobs“ neu und veröffentlichst danach. Die Freigabe ist ein eigener Workflow, weil GitHub Prüfer für Umgebungen in privaten Repositories nur mit Enterprise anbietet ([GitHub-Dokumentation](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)). Wer Schreibrechte im Repository hat, kann veröffentlichen.
+If the 3 days are over, start the run of the tag again with "Re-run all jobs" and publish after that. The approval is its own workflow, because GitHub offers reviewers for environments in private repositories only with Enterprise ([GitHub documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)). Whoever has write access to the repository can publish.
 
 ### Rollback
 
-Zurück zu einer alten Version: deren Referenz eintragen, wie in den Installationsanleitungen beschrieben. Es wird nichts neu gebaut.
+Back to an old version: enter its reference as described in the installation guides. Nothing is built again. If the newer version contains a migration that changes data, also restore the backup from before the update.
 
-## Ausliefern an Coolify
+## Deploying to Coolify
 
-Ist aus, solange `COOLIFY_DEPLOY` nicht `true` ist. Eingeschaltet setzt der letzte Job von „Release veröffentlichen“ bei stabilen Versionen `GARDEROBE_IMAGE` per Coolify-API auf die Referenz mit Digest, startet das Deployment und wartet, bis `PUBLIC_URL/api/health` antwortet. Der Deploy-Aufruf ist noch nicht gegen eine echte Coolify-Instanz geprüft.
+Off, as long as `COOLIFY_DEPLOY` is not `true`. When it is on, the last job of "Publish release" sets `GARDEROBE_IMAGE` for stable versions through the Coolify API to the reference with digest, starts the deployment and waits until `PUBLIC_URL/api/health` answers. The deployment call is not yet tested against a real Coolify instance.
 
-## Einstellungen in GitHub
+## Settings in GitHub
 
-Nichts davon hat die Einrichtung selbst geändert.
+The setup changed none of this itself.
 
-| Einstellung | Wert |
+| Setting | Value |
 | --- | --- |
-| Ruleset für `master` | Vorlage `.github/rulesets/master.json`: kein Löschen, kein Force-Push, lineare Historie, nur über Pull Request, Konversationen gelöst, Pflichtcheck „OUTFITNOISE Merge Gate“. Für private Repositories eines persönlichen Kontos braucht das GitHub Pro (oder Team/Enterprise) |
-| Umgebung `production` | Nur für die automatische Auslieferung: Secret `COOLIFY_TOKEN`; Variablen `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `PUBLIC_URL`; nur Branch `master`. Secrets und Branch-Regeln einer Umgebung brauchen in einem privaten Repository GitHub Pro oder Team. Mit GitHub Free legst du Secret und Variablen direkt am Repository an |
-| Repository-Variablen | `COOLIFY_DEPLOY=true` nur, wenn automatisch ausgeliefert werden soll. `OUTFITNOISE_ATTEST=true` nur mit einem Plan, der Attestierungen für private Repositories erlaubt (Enterprise Cloud) |
-| Actions | Workflow-Rechte „read“ als Standard. Mehr brauchen nur `publish.yml` und der wöchentliche Bericht |
-| Dependabot | Version Updates aktivieren; Updates kommen als Pull Request mit 7 Tagen Wartezeit |
-| Coolify | Automatisches Deployment bei Git-Pushes für diesen Dienst ausschalten |
+| Ruleset for `master` | Template `.github/rulesets/master.json`: no deletion, no force push, linear history, only through a pull request, conversations resolved, required check "OUTFITNOISE Merge Gate". For private repositories of a personal account this needs GitHub Pro (or Team/Enterprise) |
+| Environment `production` | Only for the automatic deployment: secret `COOLIFY_TOKEN`, variables `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `PUBLIC_URL`, only branch `master`. Secrets and branch rules of an environment need GitHub Pro or Team in a private repository. With GitHub Free, create the secret and variables directly in the repository |
+| Repository variables | `COOLIFY_DEPLOY=true` only for automatic deployment. `OUTFITNOISE_ATTEST=true` only with a plan that allows attestations for private repositories (Enterprise Cloud) |
+| Actions | Workflow permissions "read" as the default. Only `publish.yml` and the weekly report need more |
+| Dependabot | Switch on version updates. Updates come as a pull request with 7 days waiting time |
+| Coolify | Switch off automatic deployments on Git pushes for this service |
 
-Jeder Lauf startet 16 Jobs und verbraucht Actions-Minuten. Gemessen am 2026-12-22: 20 Minuten Dauer, etwa 45 abgerechnete Minuten, weil GitHub jeden Job aufrundet. Der wöchentliche Lauf braucht wegen der erweiterten Matrix mehr. Prüfe das Kontingent deines Plans.
+Each run starts 16 jobs and uses Actions minutes. Measured on 2026-12-22: 20 minutes duration, about 45 billed minutes, because GitHub rounds up each job. The weekly run needs more because of the extended matrix. Check the quota of your plan.
 
-## Aufbewahrung
+## Retention
 
-Erfolgreiche Berichte 7 Tage, Berichte fehlgeschlagener Jobs 14 Tage, Artefakte zwischen Jobs 3 Tage. Berichte enthalten keine echten Konten, Fotos, Sitzungen oder Schlüssel; Testkonten sind zufällig erzeugt.
+Successful reports 7 days, reports of failed jobs 14 days, artifacts between jobs 3 days. Reports contain no real accounts, photos, sessions or keys. Test accounts are created at random.

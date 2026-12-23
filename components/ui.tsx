@@ -4,6 +4,7 @@ import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { buttonStyle, cn } from "@/components/style";
+import { useT } from "@/i18n/client";
 
 export { buttonStyle, cn };
 
@@ -41,6 +42,7 @@ export function SheetHandle({ onDown }: { onDown: () => void }) {
 export function Sheet({ open, onOpenChange, title, description, children, footer }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: string; children: ReactNode; footer?: ReactNode;
 }) {
+  const t = useT();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -55,7 +57,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
               <Dialog.Title>{title}</Dialog.Title>
               {description && <Dialog.Description className="text-small text-muted">{description}</Dialog.Description>}
             </div>
-            <Dialog.Close asChild><IconButton label="Schließen"><X aria-hidden className="size-5" /></IconButton></Dialog.Close>
+            <Dialog.Close asChild><IconButton label={t("common.close")}><X aria-hidden className="size-5" /></IconButton></Dialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">{children}</div>
           {footer && <div className="border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}

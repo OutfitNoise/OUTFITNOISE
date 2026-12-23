@@ -4,10 +4,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { acceptPreferencesAction } from "@/app/actions/style";
 import { Button, buttonStyle, Choice, IconButton, Message, Toggle } from "@/components/ui";
-import { KINDS, MAX_PICTURES } from "@/lib/domain/inspiration";
+import { useT } from "@/i18n/client";
+import { say } from "@/i18n/said";
+import { KINDS, MAX_PICTURES } from "@/lib/domain/inspiration-kinds";
+import { optionLabel, questionLabel } from "@/lib/domain/style-profile";
+import { QUESTIONS } from "@/lib/domain/style-questions";
 import { addShots, changeInspiration, discardInspiration, findingKey, readShots, stopInspiration, useInspiration } from "./inspiration-draft";
 
 export function Inspiration({ owner, receiver }: { owner: string; receiver: string }) {
+  const t = useT();
+  const valueOf = (f: { feature: string; value: string }) => optionLabel(t, QUESTIONS.find((q) => q.key === f.feature)!, f.value);
   const { shots, kind, busy, error, found, chosen } = useInspiration(owner);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(0);
@@ -26,78 +32,78 @@ export function Inspiration({ owner, receiver }: { owner: string; receiver: stri
     setSaving(true);
     const result = await acceptPreferencesAction({
       kind, chosen: found.findings.filter((f) => chosen.includes(findingKey(f))).map(({ feature, value }) => ({ feature, value })), notes: found.notes.filter((n) => chosen.includes(n)),
-    }).catch(() => ({ ok: false, text: "Keine Verbindung. Es wurde nichts übernommen." }));
+    }).catch(() => ({ ok: false, text: t("styleProfile.inspiration.notTaken") }));
     setSaving(false);
-    if (!result.ok) return changeInspiration({ error: result.text ?? "Das hat nicht geklappt." });
+    if (!result.ok) return changeInspiration({ error: result.text ?? t("common.failed") });
     setSaved(chosen.length);
     discardInspiration();
   }
 
   const strip = (
-    <ul aria-label="Deine Bilder" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <ul aria-label={t("styleProfile.inspiration.pictures")} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {shots.map((s, i) => (
         <li key={s.key} className="relative">
-          <img src={s.url} alt={`Bild ${i + 1}`} className="aspect-3/4 w-full bg-raised object-cover" />
-          {!found && !busy && <IconButton label={`Bild ${i + 1} entfernen`} className="absolute right-0 top-0 bg-background/80" onClick={() => { URL.revokeObjectURL(s.url); changeInspiration({ shots: shots.filter((o) => o !== s), error: "" }); }}><X aria-hidden className="size-5" /></IconButton>}
+          <img src={s.url} alt={t("styleProfile.inspiration.picture", { number: i + 1 })} className="aspect-3/4 w-full bg-raised object-cover" />
+          {!found && !busy && <IconButton label={t("styleProfile.inspiration.removePicture", { number: i + 1 })} className="absolute right-0 top-0 bg-background/80" onClick={() => { URL.revokeObjectURL(s.url); changeInspiration({ shots: shots.filter((o) => o !== s), error: "" }); }}><X aria-hidden className="size-5" /></IconButton>}
         </li>
       ))}
     </ul>
   );
-  const problem = <div aria-live="polite">{error && <Message tone="error">{error}</Message>}</div>;
+  const problem = <div aria-live="polite">{error && <Message tone="error">{say(t, error)}</Message>}</div>;
 
   if (found) {
-    const groups = [...new Set(found.findings.map((f) => f.label))];
+    const groups = [...new Set(found.findings.map((f) => f.feature))];
     const nothing = !found.findings.length && !found.notes.length;
     return (
       <div className="mt-6 space-y-8">
         {strip}
         <div>
-          <h2 ref={heading} tabIndex={-1} className="outline-none">{nothing ? "Nichts Neues" : "Stimmt das?"}</h2>
-          <p className="mt-2 max-w-prose text-secondary">{nothing ? "Was auf den Bildern klar zu sehen ist, steht schon in deinem Stilprofil." : "Das ist auf deinen Bildern zu sehen und fehlt noch in deinem Stilprofil. Übernommen wird nur, was markiert ist."}</p>
+          <h2 ref={heading} tabIndex={-1} className="outline-none">{nothing ? t("styleProfile.inspiration.nothing") : t("styleProfile.inspiration.check")}</h2>
+          <p className="mt-2 max-w-prose text-secondary">{nothing ? t("styleProfile.inspiration.nothingText") : t("styleProfile.inspiration.checkText")}</p>
         </div>
-        {groups.map((label) => (
-          <section key={label}>
-            <h3>{label}</h3>
-            <div role="group" aria-label={label} className="mt-2 flex flex-wrap gap-2">
-              {found.findings.filter((f) => f.label === label).map((f) => (
+        {groups.map((feature) => (
+          <section key={feature}>
+            <h3>{questionLabel(t, { key: feature })}</h3>
+            <div role="group" aria-label={questionLabel(t, { key: feature })} className="mt-2 flex flex-wrap gap-2">
+              {found.findings.filter((f) => f.feature === feature).map((f) => (
                 <Button key={f.value} size="small" aria-pressed={chosen.includes(findingKey(f))} onClick={() => flip(findingKey(f))}>
-                  {f.value}{shots.length > 1 && <span className="font-mono text-small font-normal"><span className="sr-only">, auf </span>{f.pictures}/{shots.length}<span className="sr-only"> Bildern</span></span>}
+                  {valueOf(f)}{shots.length > 1 && <span className="font-mono text-small font-normal"><span aria-hidden>{f.pictures}/{shots.length}</span><span className="sr-only">{t("styleProfile.inspiration.onPictures", { pictures: f.pictures, all: shots.length })}</span></span>}
                 </Button>
               ))}
             </div>
-            {found.findings.filter((f) => f.label === label && f.against).map((f) => <p key={f.value} className="mt-2 text-small text-muted">„{f.value}“ meidest du laut Stilprofil. Markiere es nur, wenn das nicht mehr stimmt.</p>)}
+            {found.findings.filter((f) => f.feature === feature && f.against).map((f) => <p key={f.value} className="mt-2 text-small text-muted">{t("styleProfile.inspiration.against", { value: valueOf(f) })}</p>)}
           </section>
         ))}
         {found.notes.length > 0 && (
           <section>
-            <h3>Für Noise AI Memory</h3>
+            <h3>{t("styleProfile.inspiration.memory")}</h3>
             {found.notes.map((note) => <Toggle key={note} label={note} checked={chosen.includes(note)} onChange={() => flip(note)} />)}
           </section>
         )}
         {problem}
         <div className="flex flex-wrap gap-3">
-          {!nothing && <Button look="primary" size="tall" className="flex-1" busy={saving} disabled={saving || !chosen.length} onClick={accept}>{chosen.length === 1 ? "1 Angabe übernehmen" : `${chosen.length} Angaben übernehmen`}</Button>}
-          <Button size="tall" disabled={saving} onClick={discardInspiration}>{nothing ? "Andere Bilder" : "Verwerfen"}</Button>
+          {!nothing && <Button look="primary" size="tall" className="flex-1" busy={saving} disabled={saving || !chosen.length} onClick={accept}>{t("styleProfile.inspiration.accept", { count: chosen.length })}</Button>}
+          <Button size="tall" disabled={saving} onClick={discardInspiration}>{nothing ? t("styleProfile.inspiration.otherPictures") : t("styleProfile.inspiration.discard")}</Button>
         </div>
       </div>
     );
   }
   return (
     <div className="mt-6 space-y-6">
-      {saved > 0 && <div className="border-l-2 border-primary pl-4"><p role="status">{saved === 1 ? "1 Angabe steht" : `${saved} Angaben stehen`} jetzt in deinem Profil.</p><Link href="/stil" className="link inline-flex min-h-11 items-center">Style DNA ansehen</Link></div>}
+      {saved > 0 && <div className="border-l-2 border-primary pl-4"><p role="status">{t("styleProfile.inspiration.taken", { count: saved })}</p><Link href="/stil" className="link inline-flex min-h-11 items-center">{t("styleProfile.inspiration.seeDna")}</Link></div>}
       {shots.length > 0 && strip}
       {!busy && shots.length < MAX_PICTURES && (
         <label className={buttonStyle({ look: shots.length ? "quiet" : "primary", size: "tall", className: "w-full cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" })}>
-          <Images aria-hidden className="size-5" />{shots.length ? "Weitere Bilder" : "Bilder auswählen"}
+          <Images aria-hidden className="size-5" />{shots.length ? t("styleProfile.inspiration.more") : t("styleProfile.inspiration.choose")}
           <input type="file" accept="image/*" multiple onChange={add} className="sr-only" />
         </label>
       )}
       {shots.length > 0 && (
         <>
-          <Choice legend="Was zeigen die Bilder?" options={KINDS} value={kind} onChange={(k) => changeInspiration({ kind: k })} />
-          <p className="text-small text-muted">Die Bilder gehen zusammen in einer Anfrage an <strong className="font-medium text-ink">{receiver}</strong>, verkleinert und ohne Standort. Auch Personen darauf sind dort zu sehen. OUTFITNOISE speichert die Bilder nicht.</p>
-          <Button look="primary" size="tall" className="w-full" busy={busy} disabled={busy || !kind} onClick={() => void readShots()}>{busy ? "Wird angesehen …" : "Senden und Vorlieben finden"}</Button>
-          {busy && <Button look="plain" className="w-full" onClick={stopInspiration}>Abbrechen</Button>}
+          <Choice legend={t("styleProfile.inspiration.kind")} options={KINDS.map((value) => ({ value, label: t(`styleProfile.kinds.${value}`) }))} value={kind} onChange={(k) => changeInspiration({ kind: k })} />
+          <p className="text-small text-muted">{t.rich("styleProfile.inspiration.privacy", { receiver, strong: (text) => <strong className="font-medium text-ink">{text}</strong> })}</p>
+          <Button look="primary" size="tall" className="w-full" busy={busy} disabled={busy || !kind} onClick={() => void readShots()}>{busy ? t("styleProfile.inspiration.reading") : t("styleProfile.inspiration.send")}</Button>
+          {busy && <Button look="plain" className="w-full" onClick={stopInspiration}>{t("common.cancel")}</Button>}
         </>
       )}
       {problem}

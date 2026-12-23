@@ -1,11 +1,10 @@
+import type { T } from "@/i18n/types";
 import type { Inspiration } from "@/lib/ai/schemas";
-import { answersPatch, type Answers, type AnswersPatch, type Marks } from "@/lib/domain/style-profile";
+import type { Kind } from "@/lib/domain/inspiration-kinds";
+import { answersPatch } from "@/lib/domain/style-answers";
+import { optionLabel, questionLabel, type Answers, type AnswersPatch, type Marks } from "@/lib/domain/style-profile";
 import { QUESTIONS, type Question } from "@/lib/domain/style-questions";
-
-export const MAX_PICTURES = 6;
-/** What the pictures show: how the person dresses, or what they like on others. */
-export const KINDS = [{ value: "worn", label: "Das trage ich so" }, { value: "liked", label: "Das gefällt mir" }] as const;
-export type Kind = (typeof KINDS)[number]["value"];
+import { canonical } from "@/lib/domain/vocabulary";
 
 /** The questions of the style profile that a picture can answer, and the mark an agreed answer gets. Lists have no marks. */
 const FEATURES: Record<string, Record<Kind, string> | null> = {
@@ -15,7 +14,7 @@ const FEATURES: Record<string, Record<Kind, string> | null> = {
 type Listed = Extract<Question, { kind: "marks" | "many" }>;
 const listed = QUESTIONS.filter((q): q is Listed => q.key in FEATURES);
 /** Goes into the prompt, so that the answer fits the profile. */
-export const featureOptions = Object.fromEntries(listed.map((q) => [q.key, { frage: q.label, werte: q.options, eigene: !!q.own }]));
+export const featureOptions = (t: T) => Object.fromEntries(listed.map((q) => [q.key, { question: questionLabel(t, q), values: q.options, own: !!q.own }]));
 
 export type Finding = { feature: string; label: string; value: string; /** On how many pictures. */ pictures: number; /** The profile says the opposite so far. */ against: boolean };
 export type Chosen = { feature: string; value: string };
@@ -23,7 +22,7 @@ const low = (s: string) => s.toLocaleLowerCase("de");
 const PER_FEATURE = 6;
 
 /** Only answers that exist in the profile and are new to it, in the order of the questions, most frequent first. */
-export function checkedFindings(found: Inspiration["findings"], answers: Answers, count: number): Finding[] {
+export function checkedFindings(t: T, found: Inspiration["findings"], answers: Answers, count: number): Finding[] {
   return listed.flatMap((q) => {
     const known = answers[q.key] ?? {};
     const marks: Marks = Array.isArray(known) ? Object.fromEntries((known as string[]).map((v) => [v, "like"])) : (known as Marks);
@@ -31,9 +30,10 @@ export function checkedFindings(found: Inspiration["findings"], answers: Answers
     const rows = new Map<string, Finding>();
     for (const { feature, value, pictures } of found) {
       if (feature !== q.key) continue;
-      const option = q.options.find((o) => low(o) === low(value)) ?? (q.own && value ? value : null);
+      const word = q.words ? canonical(q.words, value) : value;
+      const option = q.options.find((o) => low(o) === low(word) || low(optionLabel(t, q, o)) === low(word)) ?? (q.own && value ? value : null);
       if (!option || rows.has(low(option)) || (markOf.has(low(option)) && markOf.get(low(option)) !== "avoid")) continue;
-      rows.set(low(option), { feature, label: q.label, value: option, pictures: Math.min(count, Math.max(1, pictures)), against: markOf.has(low(option)) });
+      rows.set(low(option), { feature, label: questionLabel(t, q), value: option, pictures: Math.min(count, Math.max(1, pictures)), against: markOf.has(low(option)) });
     }
     return [...rows.values()].sort((a, b) => b.pictures - a.pictures).slice(0, PER_FEATURE);
   });

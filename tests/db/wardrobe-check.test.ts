@@ -22,11 +22,11 @@ vi.mock("@/lib/ai/client", () => ({ getUserAiClient: async () => ({ baseUrl: "ht
 
 const criterion = { score: 7, note: "gut" };
 const answer = (change: object = {}) => ratingAnswerSchema.parse({
-  overall: 7, summary: "Ruhig.", criteria: Object.fromEntries(CRITERIA.map(([id]) => [id, criterion])), strengths: [], changes: [], alternative: null, shopping: "Ein Gürtel.",
+  overall: 7, summary: "Ruhig.", criteria: Object.fromEntries(CRITERIA.map((id) => [id, criterion])), strengths: [], changes: [], alternative: null, shopping: "Ein Gürtel.",
   garments: MOCK_SCAN.garments, ...change,
 });
 const swap = (inItemId: string, outGarment: number | null = null) => ({ text: `Tausch ${inItemId}`, kind: "swap", outGarment, inItemId });
-const pullover = { layer: "mid", subcategory: "Strickpullover", colorName: "offwhite", colorHex: "#eee8da", pattern: "uni", length: "regular" } as const;
+const pullover = { layer: "mid", subcategory: "Strickpullover", colorName: "off_white", colorHex: "#eee8da", pattern: "plain", length: "regular" } as const;
 
 let photo: Buffer;
 let a: string, b: string;

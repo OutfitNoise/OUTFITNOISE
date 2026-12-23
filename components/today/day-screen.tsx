@@ -9,7 +9,9 @@ import { PlanSheet, type PlanDraft } from "@/components/today/plan-sheet";
 import { SwapTray, type SwapIntent } from "@/components/today/swap-tray";
 import { WhySheet } from "@/components/today/why-sheet";
 import { Button, buttonStyle, cn, Message } from "@/components/ui";
-import { OCCASIONS } from "@/lib/domain/day";
+import { useFormat, useT } from "@/i18n/client";
+import { listOf } from "@/i18n/format";
+import { occasionLabel } from "@/lib/domain/day";
 import type { DayView, LookView, PieceView } from "@/lib/server/day-view";
 
 type Day = "today" | "tomorrow";
@@ -17,13 +19,12 @@ type Undo = { look: LookView; releaseId: string | null; text: string };
 type Notice = { text: string; undo?: Undo; retry?: () => void; replace?: boolean; error?: boolean };
 type Worn = { id: string; lookKey: string };
 
-const ROLE: Record<LookView["role"], string> = { idea: "Idee der KI", favorite: "Vertraut", surprise: "Mal anders", practical: "Praktisch", current: "Deine Wahl" };
-const PART: Record<string, string> = { midday: "Mittags", evening: "Abends" };
-const OFFLINE = "Keine Verbindung zum Server.";
 const inline = "relative link after:absolute after:-inset-x-2 after:-inset-y-2.5";
 const keyOf = (pieces: PieceView[]) => pieces.map((p) => p.id).sort().join("+");
 
 export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; name: string }) {
+  const t = useT();
+  const format = useFormat();
   const [view, setView] = useState(initial);
   const [looks, setLooks] = useState(initial.looks);
   const [index, setIndex] = useState(0);
@@ -74,7 +75,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
       setLooks(confirmed.current);
       setNotice({ text: answer.text, error: true });
     } else {
-      setNotice({ text: `${OFFLINE} Der Tausch ist noch nicht gespeichert.`, error: true, retry: () => void commit(target, pending, work), undo: pending?.undo });
+      setNotice({ text: t("today.offline.swap"), error: true, retry: () => void commit(target, pending, work), undo: pending?.undo });
     }
   }
 
@@ -82,9 +83,9 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     if (!look || !piece) return;
     const before = look;
     const draft: LookView = { ...look, key: keyOf(target), pieces: target, swaps: {}, role: "current" };
-    const gained = target.filter((p) => !before.pieces.some((b) => b.id === p.id)).map((p) => p.label).join(" und ");
-    const text = gained ? `${notToday ? (day === "today" ? "Für heute" : "Für morgen") : "Jetzt"}: ${gained}.` : `Ohne ${piece.label}.`;
-    void commit(draft, { text, undo: { look: before, releaseId: notToday ? piece.id : null, text: `Wieder ${piece.label}.` } }, () =>
+    const names = listOf(t, target.filter((p) => !before.pieces.some((b) => b.id === p.id)).map((p) => p.label));
+    const text = names ? t(`today.swapped.${notToday ? day : "now"}`, { names }) : t("today.swapped.without", { name: piece.label });
+    void commit(draft, { text, undo: { look: before, releaseId: notToday ? piece.id : null, text: t("today.swapped.again", { name: piece.label }) } }, () =>
       swapAction({ choice: day, itemIds: before.pieces.map((p) => p.id), outId: piece.id, preferredId: preferred?.id, notToday, acceptMore }));
   }
   function undo(u: Undo) {
@@ -99,7 +100,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     if (day === "tomorrow") {
       const answer = await undoSwapAction({ choice: day, itemIds: ids, releaseId: null }).catch(() => null);
       setSaving(null);
-      if (answer?.ok) { setSettled(key); setNotice(null); } else setNotice({ text: answer ? answer.text : `${OFFLINE} Dein Look bleibt hier stehen.`, error: true, retry: answer ? undefined : () => void wear() });
+      if (answer?.ok) { setSettled(key); setNotice(null); } else setNotice({ text: answer ? answer.text : t("today.offline.look"), error: true, retry: answer ? undefined : () => void wear() });
       return;
     }
     const answer = await wearAction(ids).catch(() => null);
@@ -108,21 +109,21 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
       setWorn({ id: answer.wearId, lookKey: answer.lookKey });
       setNotice(null);
     } else if (answer) setNotice({ text: answer.text, error: true, replace: true });
-    else setNotice({ text: `${OFFLINE} Dein Look bleibt hier stehen.`, error: true, retry: () => void wear() });
+    else setNotice({ text: t("today.offline.look"), error: true, retry: () => void wear() });
   }
   async function unwear() {
     if (!worn || saving) return;
     setSaving("wear");
     const ok = await undoWearAction(worn.id).then(() => true, () => false);
     setSaving(null);
-    if (ok) { setWorn(null); setNotice({ text: "Eintrag zurückgenommen." }); } else setNotice({ text: `${OFFLINE} Der Eintrag steht noch.`, error: true });
+    if (ok) { setWorn(null); setNotice({ text: t("today.entryUndone") }); } else setNotice({ text: t("today.offline.entry"), error: true });
   }
   async function reload(work: () => Promise<DayView>) {
     setSaving("plan");
     setSheet(null);
     const next = await work().catch(() => null);
     setSaving(null);
-    if (next) show(next); else setNotice({ text: `${OFFLINE} Es wurde nichts geändert.`, error: true });
+    if (next) show(next); else setNotice({ text: t("today.offline.unchanged"), error: true });
   }
   const go = (step: number) => {
     if (looks.length < 2) return;
@@ -145,30 +146,30 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
   const other: Day = day === "today" ? "tomorrow" : "today";
   const otherLink = (
-    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center font-display text-title uppercase text-muted hover:text-ink">{other === "today" ? "Heute" : "Morgen"}</Link>
+    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center font-display text-title uppercase text-muted hover:text-ink">{t(`today.${other}`)}</Link>
   );
 
   return (
     <div data-ready={ready || undefined} className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10 lg:px-10 lg:pt-10">
       <header className="lg:col-span-2">
-        <p className="meta truncate text-muted">{new Date(`${view.day}T12:00:00Z`).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })} · Hallo {name}</p>
+        <p className="meta truncate text-muted">{format.shortDay(view.day)} · {t("today.hello", { name })}</p>
         <div className="flex flex-wrap items-baseline gap-x-4">
           {day === "tomorrow" && otherLink}
-          <h1>{day === "today" ? "Heute" : "Morgen"}</h1>
+          <h1>{t(`today.${day}`)}</h1>
           {day === "today" && otherLink}
         </div>
         {view.weatherLine
           ? <p className="text-secondary">{view.weatherLine}</p>
-          : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">Wie wird das Wetter?</button>}
+          : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">{t("today.askWeather")}</button>}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <button type="button" onClick={() => setSheet("plan")} aria-label={`Anlass: ${OCCASIONS[view.occasion].label}${view.eveningOccasion ? `, abends ${OCCASIONS[view.eveningOccasion].label}` : ""}. Ändern`} className="-ml-1 min-h-11 px-1 text-left leading-5 active:opacity-60">
-            <span className="flex items-center gap-1 font-condensed text-action font-semibold">{OCCASIONS[view.occasion].label}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
-            {view.eveningOccasion && <span className="block text-small text-muted">dann {OCCASIONS[view.eveningOccasion].label}</span>}
+          <button type="button" onClick={() => setSheet("plan")} aria-label={view.eveningOccasion ? t("today.occasionEvening", { occasion: occasionLabel(t, view.occasion), evening: occasionLabel(t, view.eveningOccasion) }) : t("today.occasion", { occasion: occasionLabel(t, view.occasion) })} className="-ml-1 min-h-11 px-1 text-left leading-5 active:opacity-60">
+            <span className="flex items-center gap-1 font-condensed text-action font-semibold">{occasionLabel(t, view.occasion)}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
+            {view.eveningOccasion && <span className="block text-small text-muted">{t("today.then", { occasion: occasionLabel(t, view.eveningOccasion) })}</span>}
           </button>
           {look && offPart && (
-            <div role="group" aria-label="Tageszeit" className="flex border border-control">
+            <div role="group" aria-label={t("today.timeOfDay")} className="flex border border-control">
               {[false, true].map((off) => (
-                <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 px-[12px] font-condensed text-action font-semibold transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-ink text-background")}>{off ? PART[offPart] : "Morgens"}</button>
+                <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 px-[12px] font-condensed text-action font-semibold transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-ink text-background")}>{t(`today.parts.${off ? offPart : "morning"}`)}</button>
               ))}
             </div>
           )}
@@ -177,7 +178,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
       {!look ? (
         <section className="mt-10 max-w-md lg:col-span-2">
-          <h2>Heute fehlt etwas</h2>
+          <h2>{t("today.missing")}</h2>
           <p className="mt-3">{view.conflict?.text}</p>
           {view.conflict?.fix && (view.conflict.fix.kind === "add"
             ? <Link href="/schrank?neu=1" className={buttonStyle({ look: "primary", size: "tall", className: "mt-6" })}>{view.conflict.fix.button}</Link>
@@ -203,23 +204,23 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
           <div className="lg:mt-4 lg:flex lg:flex-col">
             <div className="mt-3 min-h-12">
               <p className="contents">
-                {!notice && <>{outerOff && offPart ? "Jacke ablegen, der Rest bleibt an." : (look.notes.hint ?? "Alles davon ist frei und passt zusammen.")} </>}
+                {!notice && <>{outerOff && offPart ? t("today.jacketOff") : (look.notes.hint ?? t("today.allFree"))} </>}
                 <span role="status" aria-live="polite" className={cn(notice?.error && "text-error")}>
                   {notice && <>{notice.error && <TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />}{notice.text} </>}
                 </span>
-                {notice?.undo && <><button type="button" onClick={() => undo(notice.undo!)} className={cn(inline, "mr-3 font-medium")}>Rückgängig</button>{" "}</>}
-                {notice?.replace && <button type="button" onClick={() => void reload(() => loadDayAction(day))} className={cn(inline, "font-medium")}>Ersatz ansehen</button>}
-                {notice?.retry && saving === null && <button type="button" onClick={notice.retry} className={cn(inline, "font-medium")}>Nochmal speichern</button>}
-                {!notice?.retry && !notice?.replace && <button type="button" onClick={() => setSheet("why")} className={inline}>Warum?</button>}
+                {notice?.undo && <><button type="button" onClick={() => undo(notice.undo!)} className={cn(inline, "mr-3 font-medium")}>{t("today.undo")}</button>{" "}</>}
+                {notice?.replace && <button type="button" onClick={() => void reload(() => loadDayAction(day))} className={cn(inline, "font-medium")}>{t("today.viewReplacement")}</button>}
+                {notice?.retry && saving === null && <button type="button" onClick={notice.retry} className={cn(inline, "font-medium")}>{t("today.saveAgain")}</button>}
+                {!notice?.retry && !notice?.replace && <button type="button" onClick={() => setSheet("why")} className={inline}>{t("today.why")}</button>}
               </p>
             </div>
 
             {looks.length > 1 && (
-              <div role="group" aria-label="Vorschläge" className={cn("mt-3 grid gap-3", looks.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
+              <div role="group" aria-label={t("today.suggestions")} className={cn("mt-3 grid gap-3", looks.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
                 {looks.map((l, i) => (
                   <button key={i} type="button" aria-pressed={i === index} onClick={() => go(i - index)} className="min-w-0 text-center text-small active:opacity-60">
                     <span className={cn("block bg-tile p-1.5", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className="mx-auto h-16 w-15 max-w-full lg:h-28 lg:w-26" /></span>
-                    <span className={cn("mt-1 block", i === index ? "text-ink" : "text-muted")}>{ROLE[l.role]}</span>
+                    <span className={cn("mt-1 block", i === index ? "text-ink" : "text-muted")}>{t(`today.role.${l.role}`)}</span>
                   </button>
                 ))}
               </div>
@@ -230,13 +231,13 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               <div className="mx-auto flex max-w-xl flex-wrap gap-2 min-[22rem]:gap-x-3">
                 {isWorn || settled === look.key ? (
                   <>
-                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{isWorn ? "Für heute eingetragen" : "Für morgen gemerkt"}</p>
-                    {isWorn && <Button size="tall" busy={saving === "wear"} onClick={unwear}>Korrigieren</Button>}
+                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{t(isWorn ? "today.wornToday" : "today.keptTomorrow")}</p>
+                    {isWorn && <Button size="tall" busy={saving === "wear"} onClick={unwear}>{t("today.correct")}</Button>}
                   </>
                 ) : (
                   <>
-                    <Button size="tall" onClick={() => setSheet("pieces")}>Teil tauschen</Button>
-                    <Button size="tall" look="primary" className="grow" busy={saving === "wear"} onClick={wear}>{day === "today" ? "Heute getragen" : "Für morgen merken"}</Button>
+                    <Button size="tall" onClick={() => setSheet("pieces")}>{t("today.swapPiece")}</Button>
+                    <Button size="tall" look="primary" className="grow" busy={saving === "wear"} onClick={wear}>{t(day === "today" ? "today.wear" : "today.keep")}</Button>
                   </>
                 )}
               </div>

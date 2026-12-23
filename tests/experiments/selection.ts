@@ -64,8 +64,8 @@ type Row = { accepted: number; swaps: number; warmthGap: number; diversity: numb
 export function compareOn(count: number, size = 200): { rules: Row; personal: Row } {
   const garments = wardrobe(size);
   const byId = new Map(garments.map((g) => [g.id, g]));
-  const favoriteColors = ["dunkelblau", "grau", "camel"];
-  const likes = (look: Look) => contrastIn(look, byId) < 0.35 && look.some((w) => favoriteColors.includes(byId.get(w.itemId)!.colorName?.toLocaleLowerCase("de") ?? ""));
+  const favoriteColors = ["navy", "grey", "camel"];
+  const likes = (look: Look) => contrastIn(look, byId) < 0.35 && look.some((w) => favoriteColors.includes(byId.get(w.itemId)!.colorName ?? ""));
   const run = (taste: Taste): Row => {
     const row: Row = { accepted: 0, swaps: 0, warmthGap: 0, diversity: 0, garmentsUsed: 0, msP50: 0, msP95: 0 };
     const used = new Set<string>(), times: number[] = [];

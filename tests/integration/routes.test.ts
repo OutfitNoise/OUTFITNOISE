@@ -84,7 +84,7 @@ beforeAll(async () => {
   [a, b, stranger] = [await member("a"), await member("b"), await member("stranger")];
   for (const who of [a, b]) {
     await runAsUser(who.id, async (tx) => {
-      await getProfile(tx, who.id);
+      await getProfile(tx, who.id, "de");
       await saveAiSettings(tx, who.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "mock-image", rerankEnabled: true, apiKey: KEY, productSearch: true, searchUsed: false, searchCountry: "DE" });
     });
   }
@@ -125,7 +125,8 @@ describe("AI routes", () => {
       mock.setMode(mode);
       const { status, body } = await answer(await ask());
       expect(status, `${name} ${mode}`).toBe(502);
-      expect(Object.keys(body), name).toEqual(["error"]);
+      expect(Object.keys(body), name).toEqual(["error", "code"]);
+      expect(body.code, name).toMatch(/^[a-z_]+$/);
       expect(body.error, name).not.toMatch(/Bearer|Incorrect|kaputt|words-/);
     }
     expect(JSON.stringify(log.mock.calls)).not.toContain(KEY);
@@ -183,8 +184,8 @@ describe("AI routes", () => {
   });
 
   it("tell the person when a chat answer is still on its way", async () => {
-    vi.mocked(converse).mockRejectedValueOnce(new ChatProblem("Noise AI antwortet noch."));
-    expect(await answer(await chat(question()))).toEqual({ status: 409, body: { error: "Noise AI antwortet noch." } });
+    vi.mocked(converse).mockRejectedValueOnce(new ChatProblem("still_answering", "Noise AI antwortet noch."));
+    expect(await answer(await chat(question()))).toEqual({ status: 409, body: { error: "Noise AI antwortet noch.", code: "still_answering" } });
   });
 });
 

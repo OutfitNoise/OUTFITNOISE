@@ -30,7 +30,7 @@ const wardrobe = await import("@/app/actions/wardrobe");
 
 type Person = Awaited<ReturnType<typeof member>>;
 let a: Person, b: Person, operator: Person;
-const visit = (who?: { cookie: string }, ip: string = randomUUID()) => { current.headers = new Headers({ cookie: who?.cookie ?? "", "x-forwarded-for": ip }); };
+const visit = (who?: { cookie: string }, ip: string = randomUUID()) => { current.headers = new Headers({ cookie: who?.cookie ?? "", "x-forwarded-for": ip, "accept-language": "de" }); current.jar.clear(); };
 function form(fields: Record<string, string>) {
   const data = new FormData();
   for (const [name, value] of Object.entries(fields)) data.set(name, value);
@@ -74,6 +74,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   decideAction: () => rating.decideAction({ ratingId: of.rating, index: 0, decision: "never", itemId: of.top }),
   forgetIgnoredAction: () => rating.forgetIgnoredAction(of.sighting),
   saveProfileAction: () => settings.saveProfileAction(profile()),
+  saveFormatsAction: () => settings.saveFormatsAction({ region: "US" }),
   saveAiAction: () => settings.saveAiAction(ai()),
   deleteAiAction: () => settings.deleteAiAction(),
   listModelsAction: () => settings.listModelsAction(),
@@ -101,7 +102,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   wearHistoryAction: () => wardrobe.wearHistoryAction(of.top),
 };
 /** These work before the sign-in, or end sessions through Better Auth. Tested one by one below. */
-const ACCOUNT = ["setupAction", "joinAction", "signInAction", "requestResetAction", "resetAction", "changePasswordAction", "signOutAction", "signOutOthersAction"];
+const ACCOUNT = ["setLocaleAction", "setupAction", "joinAction", "signInAction", "requestResetAction", "resetAction", "changePasswordAction", "signOutAction", "signOutOthersAction"];
 
 /** Every row of one person in every table that has an owner. */
 const everything = (userId: string) => asAdmin(async (c) => {
@@ -118,7 +119,7 @@ beforeAll(async () => {
   mail.send.mockResolvedValue({});
   [a, b, operator] = [await member("a"), await member("b"), await member("operator")];
   await asAdmin((c) => c.query(`UPDATE auth."user" SET role = 'operator' WHERE id = $1`, [operator.id]));
-  for (const who of [a, b]) await runAsUser(who.id, (tx) => getProfile(tx, who.id));
+  for (const who of [a, b]) await runAsUser(who.id, (tx) => getProfile(tx, who.id, "de"));
   of.top = await createTestItem(a.id, { name: "Hemd von A", colorName: "blau" });
   of.pants = await createTestItem(a.id, { category: "pants", layer: null });
   of.shoes = await createTestItem(a.id, { category: "shoes", layer: null });
@@ -188,10 +189,13 @@ describe("every action", () => {
       ["too hot", () => day.changePlanAction("today", { manualWeather: { morning: 900, midday: 1, evening: 1, rain: false, wind: false } })],
       ["empty brand", () => chat.setBrandAction(of.top, " ")],
       ["no feature", () => style.acceptPreferencesAction({ kind: "worn", chosen: [{ feature: "", value: "x" }], notes: [] })],
+      ["a language that does not exist", async () => { if (!(await settings.setLocaleAction("xx")).ok) throw new Error("refused"); }],
       ["step 99", () => style.saveAnswersAction({}, 99)],
     ];
     for (const [name, run] of bad) await expect(run(), name).rejects.toThrow();
     expect(await settings.saveProfileAction(profile({ defaultOccasion: "constructor" }))).toMatchObject({ ok: false });
+    expect(await settings.saveFormatsAction({ region: "XX" as never })).toMatchObject({ ok: false });
+    expect(await settings.saveFormatsAction({}, "Mars/Olympus")).toMatchObject({ ok: false });
     expect(await settings.saveProfileAction(profile({ neverTerms: ["x".repeat(41)] }))).toMatchObject({ ok: false });
     expect(await wardrobe.updateItemAction(of.top, edit({ shopUrl: "javascript:alert(1)" }))).toMatchObject({ ok: false });
     expect(await style.saveMemoryAction({ id: null, text: " ", validUntil: null })).toMatchObject({ ok: false });
@@ -203,7 +207,7 @@ describe("own things", () => {
   let c: Person;
   beforeAll(async () => {
     c = await member("c");
-    await runAsUser(c.id, (tx) => getProfile(tx, c.id));
+    await runAsUser(c.id, (tx) => getProfile(tx, c.id, "de"));
   });
   beforeEach(() => visit(c));
   const mine = () => one("SELECT * FROM app.profiles WHERE user_id = $1", [c.id]);
@@ -217,7 +221,7 @@ describe("own things", () => {
     await wardrobe.setCropAction(id, { x: 0, y: 0, width: 0.5, height: 0.5 });
     expect(await chat.setBrandAction(id, "Laufgut")).toEqual({ ok: true });
     expect(await day.rateItemAction(id, 1)).toEqual({ ok: true });
-    expect(await row()).toMatchObject({ name: "Hemd", material: "Leinen", availability: "lent", brand: "Laufgut", provenance: { material: "confirmed" }, crop: { width: 0.5 } });
+    expect(await row()).toMatchObject({ name: "Hemd", material: "linen", availability: "lent", brand: "Laufgut", provenance: { material: "confirmed" }, crop: { width: 0.5 } });
     await wardrobe.setCropAction(id, null);
     expect((await row()).crop).toBeNull();
     await wardrobe.deleteItemAction(id);
@@ -341,6 +345,49 @@ describe("invitations", () => {
   });
 });
 
+describe("language", () => {
+  const wrong = async () => (await account.signInAction(null, form({ email: "nobody@actions.test", password: "wrong password" })))?.text;
+
+  it("can be chosen before the sign-in, for this browser", async () => {
+    visit();
+    expect(await wrong()).toBe("E-Mail-Adresse oder Passwort stimmt nicht.");
+    expect(await settings.setLocaleAction("en")).toEqual({ ok: true });
+    expect(await wrong()).toBe("The email address or password is wrong.");
+  });
+
+  it("belongs to the person after that, keeps the session and everything else, and reaches the next device", async () => {
+    const who = await member("speaks");
+    await runAsUser(who.id, (tx) => getProfile(tx, who.id, "de"));
+    visit(who);
+    await settings.saveProfileAction(profile());
+    const before = await one("SELECT * FROM app.profiles WHERE user_id = $1", [who.id]);
+    expect(await settings.setLocaleAction("en")).toEqual({ ok: true });
+    expect(await one("SELECT * FROM app.profiles WHERE user_id = $1", [who.id])).toEqual({ ...before, locale: "en" });
+    visit(who); // another browser: German, without the cookie
+    expect(await settings.deleteAccountAction("wrong password")).toEqual({ ok: false, text: "The password is wrong. Nothing was deleted." });
+    expect(await settings.saveFormatsAction({ region: "US", temperature: "fahrenheit" }, "America/New_York")).toMatchObject({ ok: true });
+    expect(await one("SELECT locale, formats, timezone FROM app.profiles WHERE user_id = $1", [who.id])).toEqual({ locale: "en", formats: { region: "US", temperature: "fahrenheit" }, timezone: "America/New_York" });
+    // The mail follows the recipient, not whoever fills in the form.
+    visit();
+    await account.requestResetAction(null, form({ email: who.email }));
+    await vi.waitFor(() => expect(mail.send).toHaveBeenCalledTimes(1));
+    expect(mail.send.mock.calls[0][0].subject).toMatch(/password/i);
+  });
+
+  it("of an invitation is what the operator chose, and becomes the language of the new person", async () => {
+    visit(operator);
+    const { url } = await settings.createInvitationAction("for F", "en");
+    expect(new URL(url).searchParams.get("lang")).toBe("en");
+    expect(await one("SELECT locale FROM auth.invitation WHERE note = 'for F'")).toEqual({ locale: "en" });
+    visit();
+    current.headers.set("x-locale-hint", "en");
+    await expect(account.joinAction(null, form({ token: new URL(url).hash.slice(1), name: "F", email: "f@actions.test", password: PASSWORD }))).rejects.toMatchObject(redirected("/"));
+    expect(await one(`SELECT p.locale FROM app.profiles p JOIN auth."user" u ON u.id = p.user_id WHERE u.email = 'f@actions.test'`)).toEqual({ locale: "en" });
+    visit(operator);
+    expect(new URL((await settings.createInvitationAction("x", "xx")).url).searchParams.get("lang")).toBe("de"); // their own
+  });
+});
+
 describe("account forms", () => {
   const works = (who: { cookie: string }) => { visit(who); return wardrobe.loadWardrobeAction().then(() => true, () => false); };
 
@@ -390,7 +437,7 @@ describe("account forms", () => {
 
   it("delete the account only with its password", async () => {
     const who = await member("deletes");
-    await runAsUser(who.id, (tx) => tx.insert(profiles).values({ userId: who.id }));
+    await runAsUser(who.id, (tx) => tx.insert(profiles).values({ userId: who.id, locale: "de" }));
     visit(who);
     expect(await settings.deleteAccountAction("wrong password")).toMatchObject({ ok: false, text: expect.stringContaining("nichts gelöscht") });
     expect(await settings.deleteAccountAction(PASSWORD)).toEqual({ ok: true });

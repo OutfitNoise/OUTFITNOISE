@@ -2,27 +2,32 @@
 import { Check } from "lucide-react";
 import { useId } from "react";
 import { Choice } from "@/components/ui";
+import { useFormat, useT } from "@/i18n/client";
 import type { ProductFacts } from "@/lib/domain/product";
+import { wordFor } from "@/lib/domain/words";
 import type { ShopFinding } from "@/lib/shop/look-up";
 import type { Picture } from "./outfit-draft";
 
 export type ShopFacts = Omit<ShopFinding, "pictures">;
-export const euro = (cents: number) => (cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 /** What is kept of the page next to the garment itself. */
 export const toProduct = ({ name, sku, gtin, color, priceCents }: ShopFacts): Omit<ProductFacts, "readAt"> => ({ name, sku, gtin, color, priceCents });
 export const openShopPictures = (pictures: string[], open: (file: Blob) => Promise<Picture>) =>
   Promise.all(pictures.map((data) => open(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: "image/webp" }))));
 
 export function ShopSummary({ shop }: { shop: ShopFacts }) {
-  const facts = [shop.name, shop.brand, shop.color, shop.material, shop.sku && `Artikel ${shop.sku}`, shop.priceCents && `Preis im Shop: ${euro(shop.priceCents)}`].filter(Boolean);
-  return <p className="break-words text-small text-muted">Aus dem Shop: {facts.join(" · ") || "keine Angaben"}</p>;
+  const t = useT();
+  const format = useFormat();
+  const facts = [shop.name, shop.brand, shop.color, shop.material && wordFor(t, "materials", shop.material), shop.sku && t("products.shop.sku", { number: shop.sku }), shop.priceCents && t("products.shop.price", { price: format.price(shop.priceCents) })].filter(Boolean);
+  return <p className="break-words text-small text-muted">{facts.length ? t("products.shop.from", { facts: facts.join(" · ") }) : t("products.shop.none")}</p>;
 }
 
 /** Another colour is another page, so choosing one asks the shop again. */
-export const VariantChoice = ({ shop, onChoose }: { shop: ShopFacts; onChoose: (color: string, url: string) => void }) =>
-  shop.variants.length > 0 && (
-    <Choice legend="Welche Farbe hast du?" options={shop.variants.map((v) => ({ value: v.color, label: v.color }))} value={shop.color} onChange={(color) => onChoose(color, shop.variants.find((v) => v.color === color)!.url)} />
+export function VariantChoice({ shop, onChoose }: { shop: ShopFacts; onChoose: (color: string, url: string) => void }) {
+  const t = useT();
+  return shop.variants.length > 0 && (
+    <Choice legend={t("products.shop.variant")} options={shop.variants.map((v) => ({ value: v.color, label: v.color }))} value={shop.color} onChange={(color) => onChoose(color, shop.variants.find((v) => v.color === color)!.url)} />
   );
+}
 
 export function PictureChoice({ legend, pictures, value, onChange }: { legend: string; pictures: { picture: Picture; label: string }[]; value: Picture | null; onChange: (picture: Picture) => void }) {
   const name = useId();

@@ -1,18 +1,18 @@
 import { CRITERIA, type CriterionId } from "@/lib/domain/rating";
 import { z } from "zod";
 import { MATCHES } from "@/lib/domain/product-search";
-import { ITEM_CATEGORIES, MIN_CROP, type Crop } from "@/lib/domain/types";
+import { canonical } from "@/lib/domain/vocabulary";
+import type { VocabularyKind } from "@/lib/domain/words";
+import { ITEM_CATEGORIES, MIN_CROP, SEASONS, type Crop } from "@/lib/domain/types";
 
 // Every schema accepts plain JSON types and cleans up in transforms, so its input side can be sent as a JSON schema.
 
 /** What the model says about one attribute. Unknown never carries a value. */
 export type Judged<T> = { value: T; certainty: "recognized" | "estimated" } | { value: null; certainty: "unknown" };
 
-export const SEASONS = ["frühling", "sommer", "herbst", "winter"] as const;
-export type Season = (typeof SEASONS)[number];
 
 const UNKNOWN = { value: null, certainty: "unknown" } as const;
-const MEANS_UNKNOWN = /^(unbekannt|unklar|unknown|n\/a|keine angabe|[-–?])?$/i;
+const MEANS_UNKNOWN = /^(unknown|unclear|not (visible|specified)|none given|unbekannt|unklar|keine angabe|n\/a|[-–?])?$/i;
 
 const text = (max: number) => z.string().transform((value) => value.trim().replace(/\s+/g, " ").slice(0, max).trim());
 const word = (max: number) => text(max).transform((value) => value.toLocaleLowerCase("de"));
@@ -38,11 +38,13 @@ function judged<T>(value: z.ZodType<T>, best: "recognized" | "estimated" = "reco
 /** An attribute the model left out is simply unknown. */
 const attribute = <T>(value: z.ZodType<T>, best?: "recognized" | "estimated") => judged(value, best).default(UNKNOWN);
 
-const color = z.object({ name: word(40), hex });
+/** Known words become ids, whatever language the model or an older app used. */
+const term = (kind: VocabularyKind, max: number) => text(max).transform((value) => canonical(kind, value));
+const color = z.object({ name: word(40).transform((name) => canonical("colors", name)), hex });
 const words = (max: number) => z.array(word(30)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, max));
 const seasons = z
   .array(z.string().meta({ enum: [...SEASONS] }))
-  .transform((list) => SEASONS.filter((season) => list.some((entry) => entry.trim().toLocaleLowerCase("de") === season)));
+  .transform((list) => SEASONS.filter((season) => list.some((entry) => canonical("seasons", entry) === season)));
 
 const noneIsUnknown = <T>(found: Judged<T[]>): Judged<T[]> => (found.value?.length ? found : UNKNOWN);
 
@@ -56,9 +58,9 @@ const attributes = {
   color: attribute(color),
   /** An empty list is an answer here: there are no further colours. */
   secondaryColors: attribute(z.array(color).transform((list) => list.slice(0, 4))),
-  pattern: attribute(word(40)),
+  pattern: attribute(term("patterns", 40)),
   // Neither the fabric nor a membrane can be proven by a photo.
-  material: attribute(text(60), "estimated"),
+  material: attribute(term("materials", 60), "estimated"),
   warmth: attribute(scale(5)),
   formality: attribute(scale(5)),
   waterproof: attribute(z.boolean(), "estimated"),
@@ -107,7 +109,7 @@ export const outfitScanSchema = z.object({ garments: scannedList });
 export type ScannedGarment = z.output<typeof scanned>;
 
 const criterion = z.object({
-  /** null = "nicht beurteilbar" */
+  /** null = cannot be judged */
   score: scale(10).nullable(),
   note: text(300),
 });
@@ -118,7 +120,7 @@ export const ratingAnswerSchema = z
   .object({
     overall: scale(10).nullable(),
     summary: text(500).default(""),
-    criteria: z.object(Object.fromEntries(CRITERIA.map(([id]) => [id, criterion])) as Record<CriterionId, typeof criterion>),
+    criteria: z.object(Object.fromEntries(CRITERIA.map((id) => [id, criterion])) as Record<CriterionId, typeof criterion>),
     strengths: z.array(text(200)).transform((list) => list.filter(Boolean).slice(0, 5)),
     /** Most effective change first. Empty when nothing is worth changing. */
     changes: z
@@ -161,7 +163,7 @@ export const rerankResultSchema = z.object({
 
 const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
 export const chatAnswerSchema = z.object({
-  reply: text(1_500).refine((reply) => reply.length > 0, "darf nicht leer sein"),
+  reply: text(1_500).refine((reply) => reply.length > 0, "must not be empty"),
   looks: z.array(z.object({ itemIds: ids, title: text(60), reason: text(300) })).transform((list) => list.slice(0, 3)),
   /** Garments of the look on the table that the person wants to keep, or no longer has to keep. */
   keep: ids, release: ids,

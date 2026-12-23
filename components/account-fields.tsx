@@ -1,9 +1,15 @@
+"use client";
 import { Field, Input } from "@/components/ui";
+import { useT } from "@/i18n/client";
+import { NAME, PASSWORD } from "@/lib/domain/account";
 
-export const AccountFields = () => (
-  <>
-    <Field label="Wie sollen wir dich nennen?"><Input name="name" autoComplete="name" maxLength={60} required /></Field>
-    <Field label="E-Mail"><Input name="email" type="email" autoComplete="username" required /></Field>
-    <Field label="Passwort" hint="Mindestens 10 Zeichen."><Input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></Field>
-  </>
-);
+export function AccountFields() {
+  const t = useT();
+  return (
+    <>
+      <Field label={t("auth.name")}><Input name="name" autoComplete="name" maxLength={NAME.max} required /></Field>
+      <Field label={t("auth.email")}><Input name="email" type="email" autoComplete="username" required /></Field>
+      <Field label={t("auth.password")} hint={t("auth.passwordHint", { min: PASSWORD.min })}><Input name="password" type="password" autoComplete="new-password" minLength={PASSWORD.min} maxLength={PASSWORD.max} required /></Field>
+    </>
+  );
+}

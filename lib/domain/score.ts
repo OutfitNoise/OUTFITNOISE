@@ -2,6 +2,7 @@ import { contrastOf, harmonyOf, hexToLch, isNeutral, type Lch } from "@/lib/doma
 import type { DayNeeds } from "@/lib/domain/day";
 import type { Terms } from "@/lib/domain/style-profile";
 import type { PairBook } from "@/lib/domain/rules";
+import { canonical } from "@/lib/domain/vocabulary";
 import { comboKey, type Garment, type Look, type Slot } from "@/lib/domain/types";
 
 /** Taste as numbers. Everything here is visible and editable in the profile. */
@@ -10,7 +11,7 @@ export type Taste = {
   contrast: number;
   favoriteColors: string[];
   styleTags: string[];
-  /** Learned weights in -1..1, keyed like "color:grün", "tag:sportlich", "item:<id>". */
+  /** Learned weights in -1..1, keyed like "color:green", "tag:sporty", "item:<id>". */
   learned: ReadonlyMap<string, number>;
   /** Marks of the style profile. A mark is a wish; what is ruled out stands in the never terms. */
   marks?: { liked: Terms; avoided: Terms };
@@ -75,19 +76,20 @@ function judgeGarment(scorer: Scorer, garment: Garment, slot: Slot): number {
   }
   if (needs.commute === "bike" && garment.category === "skirt") score -= 0.3;
 
-  if (garment.colorName && taste.favoriteColors.some((c) => low(c) === low(garment.colorName!))) score += 0.35;
+  const colorId = garment.colorName && low(canonical("colors", garment.colorName));
+  if (colorId && taste.favoriteColors.some((c) => low(c) === colorId)) score += 0.35;
   const tags = garment.styleTags.map(low);
   score += Math.min(0.6, taste.styleTags.filter((t) => tags.includes(low(t))).length * 0.3);
 
   if (taste.marks) {
-    const words = [garment.colorName, garment.pattern, garment.material, ...tags].flatMap((w) => (w ? [low(w)] : []));
+    const words = [colorId, garment.pattern && canonical("patterns", garment.pattern), garment.material && canonical("materials", garment.material), ...tags].flatMap((w) => (w ? [low(w)] : []));
     const kind = low(garment.subcategory ?? "");
     const hits = (terms: Terms) => terms.words.filter((w) => words.includes(w)).length + (terms.kinds.some((k) => kind.endsWith(k)) ? 1 : 0);
     score += Math.min(0.5, hits(taste.marks.liked) * 0.25) - Math.min(1.4, hits(taste.marks.avoided) * 0.7);
   }
 
   score += (taste.learned.get(`item:${garment.id}`) ?? 0) * 0.8;
-  if (garment.colorName) score += (taste.learned.get(`color:${low(garment.colorName)}`) ?? 0) * 0.6;
+  if (colorId) score += (taste.learned.get(`color:${colorId}`) ?? 0) * 0.6;
   for (const tag of tags) score += (taste.learned.get(`tag:${tag}`) ?? 0) * 0.4;
   score += (taste.learned.get("formality") ?? 0) * ((garment.formality ?? 3) - 3) * 0.2;
 
@@ -120,7 +122,7 @@ function judgePair(scorer: Scorer, a: Garment, b: Garment): number {
     const wish = taste.contrast + (taste.learned.get("contrast") ?? 0) * 2;
     score += wish * 0.45 * (contrastOf(ca, cb) - 0.45);
   }
-  const loud = (g: Garment) => g.pattern !== null && low(g.pattern) !== "uni";
+  const loud = (g: Garment) => g.pattern !== null && canonical("patterns", g.pattern) !== "plain";
   if (loud(a) && loud(b)) score -= 0.5;
   if (a.formality !== null && b.formality !== null) score -= Math.max(0, Math.abs(a.formality - b.formality) - 1) * 0.35;
   const fit = pairs.relation(a.id, b.id) ?? pairs.relation(b.id, a.id);

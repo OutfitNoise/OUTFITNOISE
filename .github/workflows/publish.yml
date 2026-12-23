@@ -1,12 +1,12 @@
 # Publishes a release image. Starting this by hand with the version number is the approval; a tag alone publishes nothing.
 # It takes the image that the green run of release.yml tested for this tag, and pushes it unchanged. Nothing is built here.
 # Deploying to Coolify is off unless vars.COOLIFY_DEPLOY is "true".
-name: Release veröffentlichen
+name: Publish release
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version des geprüften Tags, zum Beispiel 1.2.3"
+        description: "Version of the tested tag, for example 1.2.3"
         type: string
         required: true
 concurrency:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 jobs:
   resolve:
-    name: Geprüften Lauf finden
+    name: Find the tested run
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -40,7 +40,7 @@ jobs:
         run: node ci/release.mjs run
 
   publish:
-    name: Image veröffentlichen
+    name: Publish image
     needs: [resolve]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -82,7 +82,7 @@ jobs:
           push-to-registry: true
 
   release_page:
-    name: GitHub-Release anlegen
+    name: Create GitHub release
     needs: [resolve, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -101,13 +101,13 @@ jobs:
         run: |
           set -eu
           # A repeated run keeps an existing page, because its text may have been edited by hand.
-          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "Das Release v$VERSION gibt es schon."; exit 0; fi
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "The release v$VERSION already exists."; exit 0; fi
           node ci/release.mjs notes
           if [ "$STABLE" = true ]; then set --; else set -- --prerelease; fi
           gh release create "v$VERSION" --verify-tag --title "OUTFITNOISE $VERSION" --notes-file release-notes.md "$@"
 
   deploy:
-    name: Coolify aktualisieren
+    name: Update Coolify
     needs: [resolve, publish]
     if: vars.COOLIFY_DEPLOY == 'true' && needs.resolve.outputs.stable == 'true'
     runs-on: ubuntu-latest
@@ -130,8 +130,8 @@ jobs:
           api -X PATCH "$COOLIFY_URL/api/v1/services/$COOLIFY_SERVICE/envs" -d "{\"key\":\"GARDEROBE_IMAGE\",\"value\":\"$REFERENCE\"}" > /dev/null
           api "$COOLIFY_URL/api/v1/deploy?uuid=$COOLIFY_SERVICE&force=false" > /dev/null
           for _ in $(seq 1 60); do
-            if curl -fsS "$PUBLIC_URL/api/health" | grep -q '"ok":true'; then echo "Gesund: $REFERENCE" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            if curl -fsS "$PUBLIC_URL/api/health" | grep -q '"ok":true'; then echo "Healthy: $REFERENCE" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
             sleep 10
           done
-          echo "Die App wurde nicht gesund. Rückweg: docs/ci.md, Abschnitt Rollback. Es wurde nichts automatisch zurückgesetzt." >&2
+          echo "The app did not become healthy. Way back: docs/ci.md, section Rollback. Nothing was rolled back automatically." >&2
           exit 1

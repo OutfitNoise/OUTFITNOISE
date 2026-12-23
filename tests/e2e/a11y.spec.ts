@@ -2,7 +2,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { settled } from "../support/settled";
-import { personWithLook, signIn, type Person } from "./support";
+import { personWithLook, signIn, t, type Person } from "./support";
 
 test.describe.configure({ mode: "serial" });
 let context: BrowserContext;
@@ -25,15 +25,15 @@ async function axe(where: string) {
 test("pages without an account, with an error", async () => {
   await page.context().clearCookies();
   await page.goto("/anmelden");
-  await axe("Anmelden");
-  await page.getByRole("button", { name: "Anmelden" }).click();
-  await page.getByLabel("E-Mail").fill(who.email);
-  await page.getByLabel("Passwort", { exact: true }).fill("wrong password 123");
+  await axe("sign-in");
+  await page.getByRole("button", { name: t("auth.signIn.submit") }).click();
+  await page.getByLabel(t("auth.email")).fill(who.email);
+  await page.getByLabel(t("auth.password"), { exact: true }).fill("wrong password 123");
   await page.keyboard.press("Enter");
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
-  await axe("Anmelden mit Fehler");
+  await axe("sign-in with an error");
   await page.goto("/passwort");
-  await axe("Passwort vergessen");
+  await axe("forgotten password");
 });
 
 test("every screen of an account", async () => {
@@ -46,12 +46,12 @@ test("every screen of an account", async () => {
 
 test("open dialogs and the garment detail", async () => {
   await page.goto("/schrank");
-  await page.getByRole("button", { name: "Hinzufügen" }).first().click();
+  await page.getByRole("button", { name: t("wardrobe.add") }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await axe("Hinzufügen geöffnet");
+  await axe("add sheet open");
   await page.keyboard.press("Escape");
   await page.locator("[data-item]").first().click();
-  await axe("Teil geöffnet");
+  await axe("garment open");
 });
 
 test("the keyboard reaches the main navigation in a sensible order and shows the focus", async () => {
@@ -65,8 +65,8 @@ test("the keyboard reaches the main navigation in a sensible order and shows the
       const style = getComputedStyle(e);
       return { name: e.getAttribute("aria-label") ?? e.textContent?.trim() ?? "", inNav: Boolean(e.closest("nav")), visible: style.outlineStyle !== "none" || style.boxShadow !== "none" };
     });
-    expect(focus, "Der Fokus verschwindet").not.toBeNull();
-    expect(focus!.visible, `Fokus auf ${focus!.name} ist nicht sichtbar`).toBe(true);
+    expect(focus, "the focus disappears").not.toBeNull();
+    expect(focus!.visible, `the focus on ${focus!.name} is not visible`).toBe(true);
     if (focus!.inNav) seen.push(focus!.name);
   }
   expect(seen.length).toBeGreaterThanOrEqual(4);

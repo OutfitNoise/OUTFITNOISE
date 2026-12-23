@@ -88,7 +88,7 @@ export function diffCoverage(files, changed) {
 export function judge(measured, targets, baseline) {
   return Object.entries(targets).flatMap(([metric, target]) => {
     const limit = Math.min(target, baseline[metric] ?? target);
-    return measured[metric] < limit ? [`${metric}: ${measured[metric]} % liegt unter der Grenze ${limit} %${limit < target ? ` (Ziel ${target} %)` : ""}`] : [];
+    return measured[metric] < limit ? [`${metric}: ${measured[metric]} % is below the limit ${limit} %${limit < target ? ` (target ${target} %)` : ""}`] : [];
   });
 }
 
@@ -99,14 +99,14 @@ export function lowered(now, base, read = () => git("show", `${base}:${BASELINE}
   const problems = [];
   for (const kind of ["totals", "groups"]) {
     for (const [name, value] of Object.entries(before[kind] ?? {})) {
-      if ((now[kind]?.[name] ?? 0) < value) problems.push(`${BASELINE}: ${name} wurde von ${value} % auf ${now[kind]?.[name] ?? 0} % gesenkt`);
+      if ((now[kind]?.[name] ?? 0) < value) problems.push(`${BASELINE}: ${name} was lowered from ${value} % to ${now[kind]?.[name] ?? 0} %`);
     }
   }
   return problems;
 }
 
 if (isMain(import.meta.url)) {
-  if (!existsSync(FINAL)) { console.error(`✗ ${FINAL} fehlt. Ohne die Rohdaten aller Testjobs gibt es kein Ergebnis.`); process.exit(1); }
+  if (!existsSync(FINAL)) { console.error(`✗ ${FINAL} is missing. Without the raw data of every test job there is no result.`); process.exit(1); }
   const files = Object.fromEntries(Object.entries(json(FINAL)).map(([name, data]) => [relative(name), data]));
   const measured = totals(files);
   const groups = Object.fromEntries(Object.entries(GROUPS).map(([name, g]) => [name, groupLines(files, g.files)]));
@@ -119,30 +119,30 @@ if (isMain(import.meta.url)) {
       groups: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, up(baseline.groups[k], Math.floor(v.percent))])),
     };
     writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`${BASELINE} aktualisiert.`);
+    console.log(`${BASELINE} updated.`);
   } else {
     const problems = [...judge(measured, TARGETS, baseline.totals)];
     for (const [name, group] of Object.entries(GROUPS)) {
-      if (!groups[name].lines) problems.push(`${name}: keine Datei der Gruppe ist im Bericht`);
+      if (!groups[name].lines) problems.push(`${name}: no file of the group is in the report`);
       problems.push(...judge({ [name]: groups[name].percent }, { [name]: group.target }, baseline.groups));
     }
     const base = mergeBase();
     problems.push(...lowered(baseline, base));
-    const scope = ["lib", "app/api", "app/actions", "proxy.ts", "scripts"]; // the same files as COVERED in vitest.config.ts
+    const scope = ["lib", "i18n", "app/api", "app/actions", "proxy.ts", "scripts"]; // the same files as COVERED in vitest.config.ts
     const changed = changedLines(git("diff", "-U0", "--no-color", "--diff-filter=AM", base, "--", ...scope));
     // A local run also counts new files that are not committed yet, so that it gives the same answer as the pull request.
     for (const name of git("ls-files", "--others", "--exclude-standard", "--", ...scope).split("\n").filter(Boolean)) {
       changed.set(name, new Set(readFileSync(name, "utf8").split("\n").map((_, i) => i + 1)));
     }
     const delta = diffCoverage(files, changed);
-    if (delta.total && delta.percent < DIFF_TARGET) problems.push(`Geänderte Zeilen: ${delta.percent} % abgedeckt, verlangt sind ${DIFF_TARGET} %. Ohne Test: ${delta.missed.slice(0, 30).join(", ")}${delta.missed.length > 30 ? " …" : ""}`);
-    const row = (name, value, target) => `| ${name} | ${value} % | ${target} % | ${value >= target ? "erreicht" : "verfehlt"} |`;
-    const report = ["| Messung | Wert | Ziel | Stand |", "|---|---|---|---|",
+    if (delta.total && delta.percent < DIFF_TARGET) problems.push(`Changed lines: ${delta.percent} % covered, required are ${DIFF_TARGET} %. Without a test: ${delta.missed.slice(0, 30).join(", ")}${delta.missed.length > 30 ? " …" : ""}`);
+    const row = (name, value, target) => `| ${name} | ${value} % | ${target} % | ${value >= target ? "reached" : "missed"} |`;
+    const report = ["| Measurement | Value | Target | Status |", "|---|---|---|---|",
       ...Object.entries(TARGETS).map(([k, t]) => row(k, measured[k], t)), ...Object.entries(GROUPS).map(([k, g]) => row(k, groups[k].percent, g.target)),
-      delta.total ? row(`geänderte Zeilen (${delta.total})`, delta.percent, DIFF_TARGET) : `| geänderte Zeilen | – | ${DIFF_TARGET} % | keine ausführbare Zeile geändert, Gesamtwerte geprüft |`].join("\n");
+      delta.total ? row(`changed lines (${delta.total})`, delta.percent, DIFF_TARGET) : `| changed lines | – | ${DIFF_TARGET} % | no executable line changed, totals checked |`].join("\n");
     console.log(report);
     writeFileSync("reports/ci/coverage/summary.md", `${report}\n`);
-    if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `## Coverage gegen ${base.slice(0, 7)}\n\n${report}\n`, { flag: "a" });
-    finish(problems, "Coverage-Grenzen eingehalten.");
+    if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `## Coverage against ${base.slice(0, 7)}\n\n${report}\n`, { flag: "a" });
+    finish(problems, "Coverage limits are met.");
   }
 }

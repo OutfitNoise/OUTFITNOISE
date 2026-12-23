@@ -1,166 +1,192 @@
-# Stand der Dinge
+# Status
 
-Stand 20.12.2026, Image `garderobe:0.1.0`, nur lokal gebaut. Jede Zeile ist **erreicht**, **verfehlt** oder **noch ungeprüft**. Alle Messungen nutzen synthetische Kleidung und einen simulierten Browser. Echte Menschen, echte Telefone, ein echter KI-Anbieter und eine echte Coolify-Instanz waren nicht beteiligt.
+Status of 2026-12-20, image `garderobe:0.1.0`, built only locally, if a section gives no other date. Each line is **reached**, **missed** or **not yet tested**. All measurements use synthetic clothes and a simulated browser. Real people, real phones and a real AI provider were not involved.
 
-## Ehrgeizige Ziele
+## Ambitious targets
 
-| Ziel | Stand | Beleg |
+| Target | Status | Evidence |
 | --- | --- | --- |
-| 1.000 Teile: Collage und beide Alternativen in 95 von 100 Läufen unter 1,5 s | **erreicht**, simuliert | 100 von 100, p50 770 ms, p95 980 ms, 0 Fehler, 67 verschiedene erste Looks. Vor der neuen Gestaltung waren es 573 und 673 ms; Heute lädt jetzt auch die letzten Teile und Looks. [Messwerte](evidence/performance.json), Bedingungen in `tests/perf/run.mts` |
-| Kaltstart, getrennt | gemessen, kein Ziel | 5 Läufe: p50 1,8 s, höchstens 3,2 s |
-| Lokale Reaktion unter 100 ms in 95 von 100 Fällen | **erreicht** für den Schuhtausch, andere Tipps ungemessen | 100 von 100, p95 39 ms |
-| Tausch bis „Heute getragen“ in höchstens vier Eingaben ohne Tastatur | **erreicht** | drei Tipps, `tests/e2e` |
-| Beim Tausch bewegt sich sonst nichts | **erreicht** | höchstens 1 px Abweichung erlaubt, `tests/e2e` |
-| 10.000 reproduzierbare Fälle ohne fremdes, gesperrtes, doppeltes Teil, keine leere Antwort bei lösbaren Fällen | **erreicht** | 2 × 10.000 Fälle gegen vollständige Aufzählung, `tests/unit/engine-vs-oracle.test.ts` |
-| Empfehlung folgt dem getauschten Stilprofil | **erreicht**, synthetisch | 100 von 100 Tagen, nie derselbe Favorit. [Messwerte](evidence/selection.json) |
-| WCAG 2.2 AA | automatisch **ohne Befund**, insgesamt **noch ungeprüft** | axe auf 14 Seiten und 3 Zuständen; die App ist nur noch dunkel. VoiceOver, TalkBack und volle Tastaturprüfung fehlen |
-| 9 von 10 schaffen es in 20 Sekunden | **noch ungeprüft** | [Testplan B](TESTPLAN.md) |
-| 19 von 20 finden den Schuhwechsel | **noch ungeprüft** | Testplan C |
-| 18 von 20 erkennen ihre Teile aus einem Meter | **noch ungeprüft** | Testplan D |
-| Zwei von drei Siegen gegen einen Stylisten | **noch ungeprüft** | Testplan E |
+| 1,000 pieces: collage and both alternatives in 95 of 100 runs under 1.5 s | **reached**, simulated | 100 of 100, p50 770 ms, p95 980 ms, 0 errors, 67 different first looks. Before the new design it was 573 and 673 ms. Today now also loads the last pieces and looks. [Measurements](evidence/performance.json), conditions in `tests/perf/run.mts` |
+| Cold start, separate | measured, no target | 5 runs: p50 1.8 s, at most 3.2 s |
+| Local reaction under 100 ms in 95 of 100 cases | **reached** for the shoe swap, other taps not measured | 100 of 100, p95 39 ms |
+| From swap to "Worn today" in at most four inputs without a keyboard | **reached** | three taps, `tests/e2e` |
+| Nothing else moves during the swap | **reached** | at most 1 px deviation allowed, `tests/e2e` |
+| 10,000 reproducible cases without a foreign, blocked or duplicate piece, no empty answer in solvable cases | **reached** | 2 × 10,000 cases against a complete enumeration, `tests/unit/engine-vs-oracle.test.ts` |
+| The suggestion follows the exchanged style profile | **reached**, synthetic | 100 of 100 days, never the same favourite. [Measurements](evidence/selection.json) |
+| WCAG 2.2 AA | automatically **without a finding**, in total **not yet tested** | axe on 14 pages and 3 states. The app is only dark now. VoiceOver, TalkBack and a full keyboard check are missing |
+| 9 of 10 manage it in 20 seconds | **not yet tested** | [Test plan B](TESTPLAN.md) |
+| 19 of 20 find the shoe change | **not yet tested** | Test plan C |
+| 18 of 20 recognise their pieces from one metre | **not yet tested** | Test plan D |
+| Two of three wins against a stylist | **not yet tested** | Test plan E |
 
-## Stilprofil, Phase 1
+## Languages, 2026-12-23
 
-| Ziel | Stand | Beleg |
+Migration `0011_languages`. How it works: [INTERNATIONALIZATION.md](INTERNATIONALIZATION.md).
+
+| Target | Status | Evidence |
 | --- | --- | --- |
-| Fragen einmal, pausierbar, fortsetzbar, einzeln änderbar | **erreicht** | `tests/e2e` |
-| Körperdaten verlassen den Server nur nach Freigabe | **erreicht** | `tests/db/style.test.ts`, `tests/unit/style-profile.test.ts` |
-| Keine Vermischung zwischen Konten, auch im Datenexport | **erreicht** | `tests/db/style.test.ts`, `tests/e2e` |
-| Ein echtes KI-Modell hält sich an Profil und Memory | **noch ungeprüft** | nur gegen einen Testanbieter geprüft |
-| Outfit-Bewertung nutzt Profil und Memory | **erreicht** | `tests/db/wardrobe-check.test.ts` |
+| Every visible text exists in English and German | **reached** | 1465 messages in each file, 0 missing, no fixed text in 195 source files, `pnpm i18n:check` |
+| No screen shows a bare key or the other language | **reached** | 14 screens in both languages, `tests/e2e/language.spec.ts` |
+| Changing the language keeps input, step, address and session | **reached** | sign-in, style questions, settings, `tests/e2e/language.spec.ts` |
+| The language follows the account to another device | **reached** | `tests/e2e/language.spec.ts` |
+| Old German data becomes language-independent, own words stay | **reached** | `tests/db/language-upgrade.test.ts` |
+| Mails, invitations, errors and the offline page in the right language | **reached** | `tests/integration`, `tests/e2e/language.spec.ts` |
+| Layout and accessibility in English | automatically **without a finding** | 320 to 1440 px, axe, screenshots |
+| AI answers in the language of the person | sent as a parameter: **reached**. Obeyed by a real model: **not yet tested** | only against a test provider |
+| The texts read naturally | **not yet tested** | needs native readers, [Test plan H](TESTPLAN.md) |
 
-Grenzen: Der Export enthält keine Fotos. Passform, Ziele, Musik und Accessoires wirken nur auf die Idee der KI, nicht auf die Auswahl ohne KI. Zeiten oben stammen von vor dem Stilprofil.
+Limits:
 
-## Beurteilung und Wardrobe Check, Phase 2
+- Prices stay in euros. OUTFITNOISE converts no currency.
+- Names, subcategories, details, notes, memory, conversations and style names are content of the person. They keep the language in which they were written.
+- The comparison of an English description with an older German one is weaker, because brand, lettering and free words can differ. Colours, patterns, materials and categories are language-independent.
+- Addresses such as `/schrank` stay German, so that bookmarks and links keep working.
+- The step back to 0.2.1 needs the backup from before the update.
 
-| Ziel | Stand | Beleg |
+## Style profile, phase 1
+
+| Target | Status | Evidence |
 | --- | --- | --- |
-| Nur eigene, freie Teile in Vorschlägen | **erreicht** | `tests/unit/ai/schemas.test.ts`, `tests/db/wardrobe-check.test.ts` |
-| Kein Teil ohne Bestätigung, keine Zuordnung ohne frühere Bestätigung | **erreicht** | `tests/unit/recognize.test.ts`, `tests/db`, `tests/e2e` |
-| Ablehnung und „Nie wieder fragen“ wirken beim nächsten Foto | **erreicht** | `tests/db/wardrobe-check.test.ts` |
-| Höchstens eine zweite Anfrage je Beurteilung | **erreicht** | `tests/db/wardrobe-check.test.ts` |
-| Ähnliche Teile beim Einlesen eines Outfit-Fotos im Bild vergleichen | **erreicht** | `tests/db/wardrobe-check.test.ts`, `tests/e2e` |
-| Trefferquote auf echten Fotos, Schwellen 0,92 und 0,70 | **noch ungeprüft** | nur künstliche Angaben |
-| Qualität der Beurteilung und des Bildvergleichs mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
+| Questions once, can be paused, continued and changed one by one | **reached** | `tests/e2e` |
+| Body data leaves the server only after approval | **reached** | `tests/db/style.test.ts`, `tests/unit/style-profile.test.ts` |
+| No mixing between accounts, also not in the data export | **reached** | `tests/db/style.test.ts`, `tests/e2e` |
+| A real AI model respects profile and memory | **not yet tested** | only tested against a test provider |
+| The outfit rating uses profile and memory | **reached** | `tests/db/wardrobe-check.test.ts` |
 
-## Gespräch mit Noise AI, Phase 3
+Limits: the export contains no photos. Fit, goals, music and accessories affect only the idea of the AI, not the selection without AI. The times above are from before the style profile.
 
-| Ziel | Stand | Beleg |
+## Rating and Wardrobe Check, phase 2
+
+| Target | Status | Evidence |
 | --- | --- | --- |
-| Fixierte Teile bleiben, ein Tausch ändert nur ein Teil | **erreicht** | `tests/unit/chat.test.ts`, `tests/db/chat.test.ts`, `tests/e2e` |
-| Nur eigene und tragbare Teile, auch wenn sich der Closet während der Antwort ändert | **erreicht** | `tests/db/chat.test.ts` |
-| Kein Memory-Eintrag und keine Marke ohne Zustimmung | **erreicht** | `tests/db/chat.test.ts`, `tests/e2e` |
-| Eine wiederholte Anfrage kostet nichts, ein Fehler lässt keine halbe Unterhaltung zurück | **erreicht** | `tests/db/chat.test.ts`, `tests/e2e` |
-| Qualität der Antworten mit einem echten Modell | **noch ungeprüft** | nur gegen einen Testanbieter |
-| Virtuelle Tastatur auf echten Telefonen | **noch ungeprüft** | nur im Browser mit Telefonmaßen |
+| Only own, available pieces in suggestions | **reached** | `tests/unit/ai/schemas.test.ts`, `tests/db/wardrobe-check.test.ts` |
+| No piece without confirmation, no assignment without an earlier confirmation | **reached** | `tests/unit/recognize.test.ts`, `tests/db`, `tests/e2e` |
+| A rejection and "never ask again" take effect at the next photo | **reached** | `tests/db/wardrobe-check.test.ts` |
+| At most one second request per rating | **reached** | `tests/db/wardrobe-check.test.ts` |
+| Compare similar pieces in the picture when an outfit photo is read | **reached** | `tests/db/wardrobe-check.test.ts`, `tests/e2e` |
+| Hit rate on real photos, thresholds 0.92 and 0.70 | **not yet tested** | only artificial values |
+| Quality of the rating and the picture comparison with a real model | **not yet tested** | only against a test provider |
 
-## Inspirationsbilder, Phase 4
+## Conversation with Noise AI, phase 3
 
-| Ziel | Stand | Beleg |
+| Target | Status | Evidence |
 | --- | --- | --- |
-| Bis zu sechs Bilder in einer Anfrage, keines gespeichert | **erreicht** | `tests/e2e` |
-| Nur Antworten, die das Stilprofil kennt, und nur nach Zustimmung | **erreicht** | `tests/unit/inspiration.test.ts`, `tests/db/style.test.ts`, `tests/e2e` |
-| Was das Profil ablehnt, wird nicht stillschweigend überschrieben | **erreicht** | `tests/unit/inspiration.test.ts` |
-| Trefferquote mit einem echten Modell und echten Bildern | **noch ungeprüft** | nur gegen einen Testanbieter |
+| Fixed pieces stay, a swap changes only one piece | **reached** | `tests/unit/chat.test.ts`, `tests/db/chat.test.ts`, `tests/e2e` |
+| Only own and wearable pieces, also if the closet changes during the answer | **reached** | `tests/db/chat.test.ts` |
+| No memory entry and no brand without consent | **reached** | `tests/db/chat.test.ts`, `tests/e2e` |
+| A repeated request costs nothing, an error leaves no half conversation | **reached** | `tests/db/chat.test.ts`, `tests/e2e` |
+| Quality of the answers with a real model | **not yet tested** | only against a test provider |
+| Virtual keyboard on real phones | **not yet tested** | only in the browser with phone sizes |
 
-## Auswahlverfahren im Vergleich
+## Inspiration pictures, phase 4
 
-Gleicher synthetischer Schrank, dieselben 100 Tage. „Treffer“: Einer der drei Vorschläge gefällt einer simulierten Person, die Ton in Ton und drei Lieblingsfarben mag. Das Profil kennt beide Wünsche. Die Zahl zeigt also, dass Vorlieben ankommen, nicht dass der Stil gut ist. Trageverlauf war leer.
+| Target | Status | Evidence |
+| --- | --- | --- |
+| Up to six pictures in one request, none stored | **reached** | `tests/e2e` |
+| Only answers that the style profile knows, and only after consent | **reached** | `tests/unit/inspiration.test.ts`, `tests/db/style.test.ts`, `tests/e2e` |
+| What the profile rejects is not overwritten silently | **reached** | `tests/unit/inspiration.test.ts` |
+| Hit rate with a real model and real pictures | **not yet tested** | only against a test provider |
 
-| Verfahren | Teile | Treffer | Tauschaktionen je Tag | Vielfalt (Positionen) | p95 |
+## Comparison of the selection methods
+
+The same synthetic wardrobe, the same 100 days. "Hits": one of the three suggestions pleases a simulated person who likes tone on tone and three favourite colours. The profile knows both wishes. So the number shows that preferences arrive, not that the style is good. The wearing history was empty.
+
+| Method | Pieces | Hits | Swaps per day | Variety (positions) | p95 |
 | --- | --- | --- | --- | --- | --- |
-| Nur Regeln | 20 | 14 | 4,25 | 4,35 | 8 ms |
-| Personalisiert | 20 | 100 | 0 | **3,71** | 19 ms |
-| Nur Regeln | 200 | 84 | 0,71 | 4,82 | 128 ms |
-| Personalisiert | 200 | 100 | 0 | 5,00 | 153 ms |
-| Nur Regeln | 1.000 | 99 | 0,05 | 5,00 | 362 ms |
-| Personalisiert | 1.000 | 100 | 0 | 5,00 | 393 ms |
+| Rules only | 20 | 14 | 4.25 | 4.35 | 8 ms |
+| Personalised | 20 | 100 | 0 | **3.71** | 19 ms |
+| Rules only | 200 | 84 | 0.71 | 4.82 | 128 ms |
+| Personalised | 200 | 100 | 0 | 5.00 | 153 ms |
+| Rules only | 1,000 | 99 | 0.05 | 5.00 | 362 ms |
+| Personalised | 1,000 | 100 | 0 | 5.00 | 393 ms |
 
-**Gewählt: personalisiert. Gegenbeispiel:** Im kleinen Schrank werden die drei Vorschläge einander ähnlicher. Bei 200 Teilen landen in 100 Tagen nur 30 statt 37 verschiedene Teile im Favoriten. Wer Abwechslung sucht, ist dort mit reinen Regeln besser bedient.
+**Chosen: personalised. Counterexample:** in a small wardrobe the three suggestions become more similar to each other. With 200 pieces, only 30 instead of 37 different pieces get into the favourite in 100 days. Whoever looks for variety is better served with rules only there.
 
-**KI-Neusortierung:** Technik geprüft (neue Idee kommt dazu, erfundene IDs fliegen raus, Schweigen verzögert nichts). Qualität und Kosten sind **noch ungeprüft**, dafür braucht es einen echten Anbieter.
+**New order by AI:** the technology is tested (a new idea is added, invented ids are removed, silence delays nothing). Quality and cost are **not yet tested**, this needs a real provider.
 
-## Derselbe Morgen zweimal
+## The same morning twice
 
-- [Alles funktioniert](evidence/morgen-1-alles-funktioniert.jpg)
-- [KI schweigt, Wetterdienst tot, Schuhe verliehen](evidence/morgen-2-alles-faellt-aus.jpg)
-- [Ungeschnittene Aufnahme](evidence/zwei-morgen.webm)
+- [Everything works](evidence/morgen-1-alles-funktioniert.jpg)
+- [AI is silent, weather service dead, shoes lent out](evidence/morgen-2-alles-faellt-aus.jpg)
+- [Uncut recording](evidence/zwei-morgen.webm)
 
-Beim zweiten Mal steht der Look nach 0,4 s. Das Wetter ist drei Stunden alt und nennt seinen Stand. Die verliehenen Schuhe werden nicht eingetragen, die App bietet Ersatz an, und erst dein Tipp trägt ihn ein. Wetter und KI sind hier Nachbauten.
+The second time, the look is there after 0.4 s. The weather is three hours old and says so. The lent shoes are not entered, the app offers a replacement, and only your tap enters it. Weather and AI are replicas here.
 
-## Weitere Prüfungen
+## More checks
 
-| Bereich | Ergebnis | Befehl |
+| Area | Result | Command |
 | --- | --- | --- |
-| Unit und Datenbank | 188 bestanden | `pnpm test`, `pnpm test:db` |
-| Abläufe im Browser gegen das fertige Image | 25 bestanden, darunter 9 Seiten in 10 Bildschirmgrößen | `pnpm test:e2e` |
-| Betriebsprobe | 9 Schritte bestanden | `pnpm test:ops` |
+| Unit and database | 188 passed | `pnpm test`, `pnpm test:db` |
+| Flows in the browser against the finished image | 25 passed, among them 9 pages in 10 screen sizes | `pnpm test:e2e` |
+| Operation drill | 9 steps passed | `pnpm test:ops` |
 
-## Gefunden und behoben
+Newer numbers and coverage are in [ci.md](ci.md).
 
-| Problem | Lösung |
+## Found and fixed
+
+| Problem | Solution |
 | --- | --- |
-| Auswahl mit 1.000 Teilen dauerte 1,2 s | Bewertungen werden gemerkt, gleiche Ergebnisse in 0,2 s |
-| Pullover ohne Hemd galt als unvollständig | Eigene Vorlage „Hose, Pullover, Schuhe“ |
-| Ein toter Shop-Link führte zur Kategorieseite, das Shop-Logo wäre Vorschaubild geworden | Nur Seiten, die sich als Produkt ausweisen |
-| Teile ohne Angaben galten beim Outfit-Foto nie als „schon vorhanden“ | Sie werden als mögliche Treffer gezeigt |
-| Geschlossenes Fenster verwarf das bezahlte Ergebnis eines Outfit-Fotos | Es wartet im Closet, bis du speicherst oder verwirfst |
-| Bei 320 px verdeckte „Für heute eingetragen“ in zwei Zeilen das Seitenende | Text bricht um, Knopf bleibt daneben |
-| Navigation und Kopfzeile liefen bei 200 % Schrift aus dem Bild | Beschriftung wächst nur bis zur Breite ihres Feldes |
-| Nach „ist verliehen“ half nur Neuladen | Knopf „Ersatz ansehen“ |
-| Bei 200 % Schrift lief die Seite aus dem Bild | Zeilen brechen um |
-| Zu wenig Kontrast im Dunkelmodus | Hellerer Nebentext |
-| Lange Meldung schob Beschriftungen unter die Leiste | Kürzerer Text |
-| Querformat am Telefon: zwei Leisten verdeckten die Hälfte | Aktionsleiste scrollt dort mit |
+| Selection with 1,000 pieces took 1.2 s | Ratings are remembered, the same results in 0.2 s |
+| A pullover without a shirt counted as incomplete | Own template "trousers, pullover, shoes" |
+| A dead shop link led to the category page, the shop logo would have become the preview picture | Only pages that identify themselves as a product |
+| Pieces without details never counted as "already there" for an outfit photo | They are shown as possible matches |
+| A closed window discarded the paid result of an outfit photo | It waits in the closet until you save or discard it |
+| At 320 px, "Entered for today" in two lines covered the end of the page | Text wraps, the button stays next to it |
+| Navigation and header ran out of the picture at 200 % font size | The label grows only to the width of its field |
+| After "is lent out", only a reload helped | Button "View replacement" |
+| At 200 % font size the page ran out of the picture | Lines wrap |
+| Too little contrast in dark mode | Lighter secondary text |
+| A long message pushed labels under the bar | Shorter text |
+| Landscape on the phone: two bars covered half of it | The action bar scrolls along there |
 
-## Smart Product Discovery, Phase 1
+## Smart Product Discovery, phase 1
 
-Grundlage: `PRODUCT_DISCOVERY.md`. Migration `0008_products`.
+Basis: `PRODUCT_DISCOVERY.md`. Migration `0008_products`.
 
-| Ziel | Stand |
+| Target | Status |
 | --- | --- |
-| Schriftzug und (auch beim Einzelfoto) Marke werden gelesen und im Abgleich genutzt | erreicht mit nachgebauter KI, mit echtem Modell **noch ungeprüft** |
-| Shop-Link als eigener Weg, auch für vorhandene Teile | erreicht |
-| Mehrere Bilder, Farbvarianten ohne vermischte Angaben, Artikelnummer, GTIN | erreicht für Seiten mit Schema.org-Daten |
-| Shop-Preis wird nicht Kaufpreis | erreicht. Vorher gespeicherte Preise lassen sich nicht unterscheiden und blieben stehen |
-| Hinweis auf vorhandenes Produkt | erreicht: gleiche Seite, GTIN oder Artikelnummer im selben Shop, nie bei anderer Farbe |
-| Kaufdatum | nicht gebaut, keine Funktion nutzt es |
+| Lettering and (also for a single photo) brand are read and used in the comparison | reached with a simulated AI, with a real model **not yet tested** |
+| Shop link as its own way, also for existing pieces | reached |
+| Several pictures, colour variants without mixed details, article number, GTIN | reached for pages with Schema.org data |
+| The shop price does not become the purchase price | reached. Prices stored earlier cannot be told apart and stayed |
+| Note about an existing product | reached: same page, GTIN or article number in the same shop, never for another colour |
+| Purchase date | not built, no function uses it |
 
-## Smart Product Discovery, Phase 2
+## Smart Product Discovery, phase 2
 
 Migration `0009_product_search`.
 
-| Ziel | Stand |
+| Target | Status |
 | --- | --- |
-| Online-Suche über `/responses` von OpenAI und OpenRouter | erreicht nach Anbieterdoku gegen einen Nachbau. Mit echtem Key, echten Kosten und echter Trefferqualität **noch ungeprüft** |
-| Keine erfundenen Produkte | erreicht: Der Server liest jede Seite selbst; gesperrte Seiten zählen nur, wenn das Suchwerkzeug sie nennt |
-| Kein Foto in der Suche, Worte vorher sichtbar | erreicht |
-| Bildvergleich in Worten statt Prozenten, keine automatische Auswahl | erreicht, Treffsicherheit **noch ungeprüft** |
-| Kosten begrenzen | erreicht: höchstens 3 Suchen pro Klick, Limit pro Stunde und Tag, dieselbe Suche eine Woche gespeichert, Zähler |
-| „Keiner davon“ | erreicht: abgelehnte Seiten kommen für das Teil nicht wieder |
+| Online search through `/responses` of OpenAI and OpenRouter | reached according to the provider documentation against a replica. With a real key, real cost and real hit quality **not yet tested** |
+| No invented products | reached: the server reads each page itself. Blocked pages count only if the search tool names them |
+| No photo in the search, words visible first | reached |
+| Picture comparison in words instead of percentages, no automatic selection | reached, accuracy **not yet tested** |
+| Limit the cost | reached: at most 3 searches per click, limit per hour and day, the same search stored for one week, counter |
+| "None of these" | reached: rejected pages do not come back for the piece |
 
-## Smart Product Discovery, Phase 3
+## Smart Product Discovery, phase 3
 
 Migration `0010_cutouts`.
 
-| Ziel | Stand |
+| Target | Status |
 | --- | --- |
-| Alle neuen Teile eines Outfit-Fotos mit einer Aktion suchen | erreicht: Zahl und Höchstkosten vorher, eigener Stand je Teil, anhaltbar, läuft bei geschlossenem Blatt weiter |
-| Freistellen ohne KI bei einfarbigem Hintergrund | erreicht. Weiße Teile vor Weiß gelingen nicht sicher; die Vorschau zeigt es |
-| Freistellen mit KI | erreicht nach Anbieterdoku gegen einen Nachbau. Mit echtem Modell, Kosten und Bildtreue **noch ungeprüft** |
-| Vorher-Nachher, Original bleibt, KI-Bild gekennzeichnet | erreicht |
-| Freistellen schon beim Import | nicht gebaut, geht danach am gespeicherten Teil |
-| Fehler behoben: Die Prüfung auf Transparenz las den Rotkanal | erreicht, mit Test |
-| Limit greift vor dem Laden fremder Bilder | erreicht (Hinweis aus der Sicherheitsprüfung) |
+| Search for all new pieces of an outfit photo with one action | reached: number and maximum cost first, own state per piece, can be stopped, continues with a closed sheet |
+| Background removal without AI for a plain background | reached. White pieces on white do not succeed reliably, the preview shows it |
+| Background removal with AI | reached according to the provider documentation against a replica. With a real model, cost and picture accuracy **not yet tested** |
+| Before and after, the original stays, AI picture marked | reached |
+| Background removal during the import | not built, works afterwards on the saved piece |
+| Error fixed: the check for transparency read the red channel | reached, with a test |
+| The limit applies before foreign pictures are loaded | reached (note from the security check) |
 
-## Offen
+## Open
 
-- `querformat.png` und `konzepte.jpg` zeigen noch die alte Gestaltung
-- Echte Coolify-Instanz, besonders `exclude_from_hc`, und `arm64`
-- iPhone, Android, installierte App
-- Versand über einen echten SMTP-Server
-- Erkennungsqualität echter Fotos, auch wie genau die Ausschnitte bei Outfit-Fotos sitzen: bisher nur mit nachgebauter KI geprüft
-- Nicht jeder Shop gibt seine Produktseite heraus. Zwei echte Produktseiten wurden gelesen, eine Shop-Seite antwortete nicht
-- `BG_REMOVAL_URL`: eigener Freistelldienst nicht gebaut, laut Vorgabe optional
-- Bei 320 px Breite verdeckt das Tauschfeld einen Teil der Schuhe
-- Alte Fotos werden beim Schlüsselwechsel nicht umgeschlüsselt
+- `querformat.png` and `konzepte.jpg` still show the old design
+- Automatic deployment to a real Coolify instance, and `arm64`. Manual updates on a real Coolify work, as the operator reported
+- iPhone, Android, installed app
+- Sending through a real SMTP server
+- Recognition quality of real photos, also how exact the crops of outfit photos are: only tested with a simulated AI so far
+- Not every shop gives out its product page. Two real product pages were read, one shop page did not answer
+- `BG_REMOVAL_URL`: own background removal service not built, optional according to the specification
+- At 320 px width, the swap field covers a part of the shoes
+- Old photos are not encrypted again at a key change

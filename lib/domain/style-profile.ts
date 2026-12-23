@@ -1,28 +1,13 @@
-import { z } from "zod";
-import { GARMENT_TERMS, QUESTIONS, SIZE_KINDS, STEPS, type Question } from "@/lib/domain/style-questions";
+import { formatterFor, listOf, type Formatter } from "@/i18n/format";
+import { labelOr, type T } from "@/i18n/types";
+import { GARMENT_TERMS, QUESTIONS, STEPS, type Question } from "@/lib/domain/style-questions";
+import { wordFor } from "@/lib/domain/words";
 
 export type Size = { kind: string; size: string; brand: string };
 export type Marks = Record<string, string>;
 export type Answer = string | number | boolean | string[] | Marks | Size[];
 export type Answers = Record<string, Answer>;
 
-const word = z.string().trim().min(1).max(40);
-function schemaOf(q: Question): z.ZodType<Answer> {
-  switch (q.kind) {
-    case "text":
-    case "area": return z.string().trim().max(q.max);
-    case "number": return z.number().min(q.min).max(q.max);
-    case "toggle": return z.boolean();
-    case "one":
-    case "scale": return z.enum(q.options.map(([value]) => value));
-    case "many": return z.array(q.own ? word : z.enum(q.options)).max(60);
-    case "marks": return z.record(q.own ? word : z.string().refine((name) => q.options.includes(name)), z.enum(q.marks.map(([value]) => value)))
-      .refine((marks) => Object.keys(marks).length <= 80 && (!q.single || Object.values(marks).filter((m) => m === q.single).length <= 1));
-    case "sizes": return z.array(z.object({ kind: z.enum(SIZE_KINDS), size: z.string().trim().min(1).max(20), brand: z.string().trim().max(40) })).max(40);
-  }
-}
-/** A change to some answers. null takes an answer back; questions that do not exist are dropped. */
-export const answersPatch = z.object(Object.fromEntries(QUESTIONS.map((q) => [q.key, schemaOf(q).nullable().optional()])));
 export type AnswersPatch = Record<string, Answer | null>;
 
 export const isEmpty = (a: Answer | null | undefined) =>
@@ -69,57 +54,73 @@ export function likesAndDislikes(style: Answers): { liked: Terms; avoided: Terms
   return { liked: terms("like", ["patterns", "materials"]), avoided: terms("avoid", ["patterns", "materials", "colors", "styles"]) };
 }
 
-/** An answer in words, or null when there is none. */
-export function inWords(q: Question, answer: Answer | undefined): string | null {
+export const questionLabel = (t: T, q: Pick<Question, "key">): string => labelOr(t, `styleProfile.questions.${q.key}.label`, q.key);
+export const questionHint = (t: T, q: Pick<Question, "key">, part: "hint" | "placeholder" = "hint"): string | undefined => labelOr(t, `styleProfile.questions.${q.key}.${part}`, "") || undefined;
+export const stepText = (t: T, id: string, part: "title" | "intro"): string => labelOr(t, `styleProfile.steps.${id}.${part}`, id);
+/** An option or an own word, as the person reads it. */
+export const optionLabel = (t: T, q: Question, value: string): string =>
+  "words" in q && q.words ? wordFor(t, q.words, value) : labelOr(t, `styleProfile.questions.${q.key}.options.${value}`, value);
+export const markLabel = (t: T, q: Pick<Question, "key">, mark: string): string => labelOr(t, `styleProfile.questions.${q.key}.marks.${mark}`, mark);
+export const sizeKindLabel = (t: T, kind: string): string => labelOr(t, `styleProfile.questions.sizes.options.${kind}`, kind);
+
+/** An answer in words, or null when there is none. Without a formatter, measures stay as they are stored. */
+export function inWords(t: T, q: Question, answer: Answer | undefined, format?: Formatter): string | null {
   if (isEmpty(answer)) return null;
   switch (q.kind) {
     case "one":
-    case "scale": return q.options.find(([value]) => value === answer)?.[1] ?? null;
-    case "number": return `${answer} ${q.unit}`;
-    case "toggle": return "Ja";
-    case "many": return (answer as string[]).join(", ");
-    case "sizes": return (answer as Size[]).map((s) => `${s.kind}${s.brand ? ` (${s.brand})` : ""} ${s.size}`).join(", ");
-    case "marks": return q.marks.map(([mark, label]) => [label, marked(answer, mark)] as const).filter(([, names]) => names.length).map(([label, names]) => `${label}: ${names.join(", ")}`).join(" · ");
+    case "scale": return q.options.includes(answer as string) ? optionLabel(t, q, answer as string) : null;
+    case "number": {
+      if (q.unit === "eur") return (format ?? formatterFor({ locale: t.locale })).price((answer as number) * 100, { maximumFractionDigits: 0 });
+      const { value, unit } = format ? format.measure(answer as number, q.unit) : { value: answer as number, unit: q.unit };
+      return t(`styleProfile.units.${unit}`, { value: format ? format.number(value) : value });
+    }
+    case "toggle": return t("styleProfile.yes");
+    case "many": return (answer as string[]).map((value) => optionLabel(t, q, value)).join(", ");
+    case "sizes": return (answer as Size[]).map((s) => `${sizeKindLabel(t, s.kind)}${s.brand ? ` (${s.brand})` : ""} ${s.size}`).join(", ");
+    case "marks": return q.marks.map((mark) => [markLabel(t, q, mark), marked(answer, mark).map((value) => optionLabel(t, q, value))] as const)
+      .filter(([, names]) => names.length).map(([label, names]) => `${label}: ${names.join(", ")}`).join(" · ");
     default: return answer as string;
   }
 }
 
-/** The profile as the AI gets it. Body data only with consent, the name never, shopping only when it is allowed. */
-export function forAi(answers: Answers): Record<string, string> {
+/** The profile as the AI gets it, in the language of `t`. Body data only with consent, the name never, shopping only when it is allowed. */
+export function forAi(t: T, answers: Answers): Record<string, string> {
   const shopping = new Set(STEPS.find((s) => s.id === "einkauf")!.questions.map((q) => q.key).filter((k) => k !== "brands"));
   const facts: Record<string, string> = {};
   for (const q of QUESTIONS) {
     if (q.key === "displayName" || q.key === "shareBodyData" || (q.body && answers.shareBodyData !== true) || (shopping.has(q.key) && answers.shopping !== true)) continue;
-    const words = inWords(q, answers[q.key]);
-    if (words) facts[facts[q.label] ? `${q.label} (${q.key})` : q.label] = words.slice(0, 600);
+    const [label, words] = [questionLabel(t, q), inWords(t, q, answers[q.key])];
+    if (words) facts[facts[label] ? `${label} (${q.key})` : label] = words.slice(0, 600);
   }
   return facts;
 }
 
 export type DnaRow = { step: string; label: string; value: string };
-const list = (names: string[], last = "und") => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`);
 /** Only what the person said. Whatever is missing stays away instead of being filled in. */
-export function styleDna(answers: Answers): { rows: DnaRow[]; summary: string } {
-  const words = (key: string) => inWords(QUESTIONS.find((q) => q.key === key)!, answers[key]);
-  const main = marked(answers.styles, "main"), often = marked(answers.styles, "often"), some = marked(answers.styles, "some");
-  const colors = [...marked(answers.colors, "like"), ...marked(answers.colors, "often")];
-  const fits = marked(answers.fits, "like");
-  const goals = [...marked(answers.goals, "main"), ...marked(answers.goals, "also")];
-  const accessories = [words("jewelry"), (answers.metals as string[] | undefined)?.join(", "), marked(answers.accessories, "like").join(", ")].filter(Boolean).join(" · ");
+export function styleDna(t: T, answers: Answers): { rows: DnaRow[]; summary: string } {
+  const question = (key: string) => QUESTIONS.find((q) => q.key === key)!;
+  const words = (key: string) => inWords(t, question(key), answers[key]);
+  const named = (key: string, ...marks: string[]) => marks.flatMap((mark) => marked(answers[key], mark)).map((value) => optionLabel(t, question(key), value));
+  const [main, side] = [named("styles", "main"), named("styles", "often", "some")];
+  const colors = named("colors", "like", "often");
+  const fits = named("fits", "like");
+  const goals = named("goals", "main", "also");
+  const accessories = [words("jewelry"), words("metals"), named("accessories", "like").join(", ")].filter(Boolean).join(" · ");
+  const genres = (answers.genres as string[] | undefined)?.map((value) => optionLabel(t, question("genres"), value)).join(" / ") ?? "";
   const rows = ([
-    ["stil", "Hauptstil", main.join()], ["stil", "Nebenstile", [...often, ...some].join(" / ")], ["farben", "Farben", colors.join(" / ")], ["schnitt", "Passform", fits.join(" / ")],
-    ["accessoires", "Accessoires", accessories], ["kultur", "Musik", (answers.genres as string[] | undefined)?.join(" / ") ?? ""], ["ki", "Experimente", words("experiment") ?? ""], ["ziele", "Ziele", goals.join(" / ")],
-  ] as const).filter(([, , value]) => value).map(([step, label, value]) => ({ step, label, value }));
+    ["stil", "mainStyle", main.join()], ["stil", "sideStyles", side.join(" / ")], ["farben", "colors", colors.join(" / ")], ["schnitt", "fit", fits.join(" / ")],
+    ["accessoires", "accessories", accessories], ["kultur", "music", genres], ["ki", "experiments", words("experiment") ?? ""], ["ziele", "goals", goals.join(" / ")],
+  ] as const).filter(([, , value]) => value).map(([step, label, value]) => ({ step, label: t(`styleProfile.dna.${label}`), value }));
 
   const sentences: string[] = [];
-  const side = [...often, ...some].slice(0, 3);
-  if (main.length) sentences.push(`Deine Basis ist ${main[0]}${side.length ? `, dazu ${side.length > 1 ? "kommen" : "kommt"} ${list(side)}` : ""}.`);
-  else if (side.length) sentences.push(`Du bewegst dich zwischen ${list(side)}.`);
-  if (colors.length) sentences.push(`Am liebsten trägst du ${list(colors.slice(0, 4))}.`);
-  if (fits.length) sentences.push(`Beim Schnitt magst du ${list(fits.slice(0, 3))}.`);
-  if (answers.jewelry === "Dezent" || answers.jewelry === "Auffällig") sentences.push(`Schmuck ist bei dir ${low(answers.jewelry)}.`);
-  const avoided = [...marked(answers.styles, "avoid"), ...marked(answers.colors, "avoid"), ...marked(answers.fits, "avoid"), ...marked(answers.garments, "avoid")].slice(0, 4);
-  if (avoided.length) sentences.push(`Nicht deins: ${list(avoided)}.`);
-  if (goals.length) sentences.push(`Du willst: ${list(goals.slice(0, 3))}.`);
+  const few = side.slice(0, 3);
+  if (main.length) sentences.push(few.length ? t("styleProfile.dna.baseAndMore", { main: main[0], count: few.length, styles: listOf(t, few) }) : t("styleProfile.dna.base", { main: main[0] }));
+  else if (few.length) sentences.push(t("styleProfile.dna.between", { styles: listOf(t, few) }));
+  if (colors.length) sentences.push(t("styleProfile.dna.favoriteColors", { colors: listOf(t, colors.slice(0, 4)) }));
+  if (fits.length) sentences.push(t("styleProfile.dna.cut", { fits: listOf(t, fits.slice(0, 3)) }));
+  if (answers.jewelry === "subtle" || answers.jewelry === "bold") sentences.push(t(`styleProfile.dna.jewelry.${answers.jewelry}`));
+  const avoided = ["styles", "colors", "fits", "garments"].flatMap((key) => named(key, "avoid")).slice(0, 4);
+  if (avoided.length) sentences.push(t("styleProfile.dna.avoided", { names: listOf(t, avoided) }));
+  if (goals.length) sentences.push(t("styleProfile.dna.goalsSentence", { goals: listOf(t, goals.slice(0, 3)) }));
   return { rows, summary: sentences.join(" ") };
 }

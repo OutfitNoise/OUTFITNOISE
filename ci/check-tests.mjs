@@ -14,23 +14,23 @@ if (isMain(import.meta.url)) {
   if (blobs > 0) {
     for (const project of process.argv.slice(blobs + 1)) {
       const file = `reports/ci/blob/${project}.json`;
-      if (!existsSync(file) || statSync(file).size < 100) problems.push(`${file} fehlt oder ist leer. Der Job ${project === "db" ? "database" : project} muss ihn liefern.`);
+      if (!existsSync(file) || statSync(file).size < 100) problems.push(`${file} is missing or empty. The job ${project === "db" ? "database" : project} must deliver it.`);
     }
-    finish(problems, "Rohdaten aller Testjobs sind vollständig.");
+    finish(problems, "The raw data of every test job is complete.");
   } else {
     for (const project of VITEST) {
       const list = execSync(`npx vitest list --project ${project} --json`, { encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "pipe"] });
       const count = JSON.parse(list).length;
-      if (!count) problems.push(`Vitest-Projekt ${project} findet keine Tests`);
-      else console.log(`${project}: ${count} Tests`);
+      if (!count) problems.push(`Vitest project ${project} finds no tests`);
+      else console.log(`${project}: ${count} tests`);
     }
     const projects = Object.values(JOBS).flat();
     const list = JSON.parse(execSync(`npx playwright test --list --reporter=json ${projects.map((p) => `--project ${p}`).join(" ")}`, { encoding: "utf8", maxBuffer: 1 << 26 }));
     const counts = new Map();
     const walk = (suite) => { for (const spec of suite.specs ?? []) for (const t of spec.tests) counts.set(t.projectName, (counts.get(t.projectName) ?? 0) + 1); for (const s of suite.suites ?? []) walk(s); };
     for (const suite of list.suites ?? []) walk(suite);
-    for (const project of projects) if (!counts.get(project)) problems.push(`Playwright-Projekt ${project} findet keine Tests`);
+    for (const project of projects) if (!counts.get(project)) problems.push(`Playwright project ${project} finds no tests`);
     console.log(`Playwright: ${[...counts].map(([p, n]) => `${p} ${n}`).join(", ")}`);
-    finish(problems, "Testkonfiguration gültig.");
+    finish(problems, "Test configuration is valid.");
   }
 }

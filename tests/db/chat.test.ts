@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { translatorFor } from "@/i18n/translator";
 import { chatAnswerSchema } from "@/lib/ai/schemas";
 import { answerChat } from "@/lib/ai/tasks";
 import { chatMessages, items, learnedPreferences, memories, profiles } from "@/lib/db/schema";
@@ -12,6 +13,7 @@ import { createTestItem, createTestUser } from "../support/users";
 
 vi.mock("@/lib/ai/tasks", () => ({ answerChat: vi.fn() }));
 
+const t = translatorFor("en");
 let a: string, b: string, top: string, top2: string, pants: string, shoes: string;
 beforeEach(async () => {
   [a, b] = [await createTestUser(), await createTestUser()];
@@ -36,7 +38,7 @@ describe("conversation", () => {
     expect(view.state.current.map((p) => p.id)).toEqual([top, pants, shoes]);
     expect(context()).toMatchObject({ current: [], keep: [] });
     expect(context().options.map((g) => g.id)).not.toContain(foreign);
-    expect((await as(b, (tx) => chatView(tx))).messages).toEqual([]);
+    expect((await as(b, (tx) => chatView(tx, t))).messages).toEqual([]);
   });
   it("answers a repeated request from memory", async () => {
     const requestKey = randomUUID();
@@ -95,12 +97,12 @@ describe("what Noise AI learns", () => {
     expect((await ask()).messages.at(-1)!.brand).toMatchObject({ itemId: shoes, brand: "Laufgut" });
     expect(await as(b, (tx) => setBrand(tx, shoes, "Fremd"))).toBe(false);
     expect(await as(a, (tx) => setBrand(tx, shoes, "Laufgut"))).toBe(true);
-    expect((await as(a, (tx) => chatView(tx))).messages.at(-1)!.brand).toBeNull();
+    expect((await as(a, (tx) => chatView(tx, t))).messages.at(-1)!.brand).toBeNull();
   });
   it("does not ask about a brand again after a no", async () => {
     vi.mocked(answerChat).mockResolvedValue(reply({ brand: { itemId: shoes, brand: "Laufgut" } }));
     const { id } = (await ask()).messages.at(-1)!;
-    const brand = async () => (await as(a, (tx) => chatView(tx))).messages.at(-1)!.brand;
+    const brand = async () => (await as(a, (tx) => chatView(tx, t))).messages.at(-1)!.brand;
     await as(b, (tx) => declineBrand(tx, id));
     expect(await brand()).not.toBeNull();
     await as(a, (tx) => declineBrand(tx, id));
@@ -113,7 +115,7 @@ describe("what Noise AI learns", () => {
     expect(await say(a)).toBe(true);
     await as(a, (tx) => giveFeedback(tx, a, { itemIds: [top, pants, shoes], verdict: -1, reasons: [], note: "Ärmel zu lang" }));
     await ask();
-    expect(context().feedback.join("\n")).toMatch(/nicht hilfreich \(Zu allgemein, mehr Mut\)/);
+    expect(context().feedback.join("\n")).toMatch(/not helpful \(Too general, mehr Mut\)/);
     expect(context().feedback.join("\n")).toContain("Ärmel zu lang");
   });
   it("replaces an opinion about a garment and forgets it with the garment", async () => {

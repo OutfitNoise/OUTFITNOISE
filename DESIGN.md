@@ -1,38 +1,37 @@
 # OUTFITNOISE – UI/UX & Design System Guidelines
 
-## 1. Aufgabe
+## 1. Task
 
-Überarbeite und erweitere das bestehende Frontend von OUTFITNOISE anhand
-des folgenden verbindlichen Designsystems.
+Revise and extend the existing frontend of OUTFITNOISE with the following
+binding design system.
 
-OUTFITNOISE ist ein intelligenter digitaler Kleiderschrank mit
-KI-gestützter Outfitberatung, Kleidungsverwaltung, Outfitplanung und
-persönlicher Stilentwicklung.
+OUTFITNOISE is an intelligent digital wardrobe with AI-supported outfit
+advice, clothing management, outfit planning and personal style development.
 
-Analysiere vor der Implementierung die bestehende Projektstruktur,
-Komponenten, Seiten, Funktionen und vorhandenen Design Tokens.
+Before you implement anything, analyse the existing project structure,
+components, pages, functions and design tokens.
 
-Integriere das Designsystem in die bestehende Anwendung.
+Integrate the design system into the existing application.
 
-- Bestehende Funktionalitäten vollständig erhalten.
-- Bestehende APIs, Datenbankstrukturen und Business-Logik beibehalten.
-- Bestehende Komponenten bevorzugt weiterentwickeln.
-- Keine unnötigen Abhängigkeiten installieren.
-- Keine bestehenden Features durch statische Mockups ersetzen.
-- Keine grundlegende Neuentwicklung der Anwendung.
-- Fehlende Funktionen nicht durch funktionslose Buttons simulieren.
-- Alle Änderungen konsistent über die gesamte Anwendung ausrollen.
+- Keep all existing functionality.
+- Keep existing APIs, database structures and business logic.
+- Prefer to develop existing components further.
+- Do not install unnecessary dependencies.
+- Do not replace existing features with static mockups.
+- Do not rebuild the application from scratch.
+- Do not simulate missing functions with buttons that do nothing.
+- Roll out all changes consistently across the whole application.
 
-Die folgenden Vorgaben definieren die visuelle Identität und das
-Interaktionsdesign der Anwendung.
+The following rules define the visual identity and the interaction design of
+the application.
 
 ---
 
 ## 2. Design Direction
 
-Designstil: Dark Editorial Neo-Brutalism
+Design style: Dark Editorial Neo-Brutalism
 
-Kombiniere folgende Stilrichtungen:
+Combine these styles:
 
 - Swiss International Typographic Style
 - Underground Streetwear
@@ -40,22 +39,22 @@ Kombiniere folgende Stilrichtungen:
 - Industrial Minimalism
 - Alternative Fashion
 - Editorial Fashion Design
-- Punk- und Metalcore-Ästhetik
+- Punk and metalcore aesthetics
 
-Visuelle Gewichtung:
+Visual weighting:
 
-- 80 % funktionaler Minimalismus
-- 15 % Editorial Fashion
-- 5 % kontrollierte visuelle Störungen
+- 80 % functional minimalism
+- 15 % editorial fashion
+- 5 % controlled visual disturbance
 
-Die Anwendung soll sich hochwertig, rebellisch, selbstbewusst,
-authentisch und modern anfühlen.
+The application should feel high-quality, rebellious, self-confident,
+authentic and modern.
 
-Sie soll wie ein eigenständiges Fashion-Produkt wirken.
+It should look like a fashion product of its own.
 
-Die Kleidungsstücke und Outfits stehen immer im Mittelpunkt.
+Garments and outfits are always the centre of attention.
 
-Visuelle Inspiration:
+Visual inspiration:
 
 - Nothing
 - Carhartt WIP
@@ -64,19 +63,18 @@ Visuelle Inspiration:
 - Spotify
 - Underground Fashion Magazines
 - Streetwear Lookbooks
-- Konzertposter und Kleidungsetiketten
+- Concert posters and clothing labels
 
-Keine bestehenden Designs direkt kopieren.
+Do not copy existing designs directly.
 
 ---
 
 ## 3. Design Tokens
 
-Definiere sämtliche wiederkehrenden Designwerte zentral über CSS
-Custom Properties und integriere diese in das bestehende Tailwind-
-und Komponenten-System.
+Define all recurring design values centrally as CSS custom properties and
+integrate them into the existing Tailwind and component system.
 
-### Farben
+### Colours
 
 --background: #0B0B0B;
 --background-secondary: #111111;
@@ -107,68 +105,67 @@ und Komponenten-System.
 
 --focus-ring: #F2F0EB;
 
-### Farbverteilung
+### Colour distribution
 
-- 75 % Schwarz und Anthrazit
-- 20 % Off-White und Grautöne
-- 5 % Signalrot
+- 75 % black and anthracite
+- 20 % off-white and grey tones
+- 5 % signal red
 
-Signalrot ausschließlich gezielt verwenden.
+Use signal red only on purpose.
 
-Geeignete Einsatzbereiche:
+Suitable places:
 
-- Primäre Aktionen
-- Aktive Navigation
-- Ausgewählte Elemente
-- Wichtige Statusinformationen
-- Fortschrittsanzeigen
-- Kleine grafische Akzente
+- Primary actions
+- Active navigation
+- Selected elements
+- Important status information
+- Progress indicators
+- Small graphic accents
 
-Keine großflächigen roten Hintergründe für normale Inhaltsbereiche.
+No large red backgrounds for normal content areas.
 
-Keine Farbverläufe.
+No gradients.
 
-Keine Neon- oder Glow-Effekte.
+No neon or glow effects.
 
-Verwende semantische Tokens statt hartcodierter Farbwerte innerhalb
-einzelner Komponenten.
+Use semantic tokens instead of hardcoded colour values in single components.
 
 ---
 
 ## 4. Typography
 
-Verwende folgende Schriftarten, sofern technisch mit dem bestehenden
-Projekt vereinbar.
+Use the following fonts if they are technically compatible with the existing
+project.
 
 ### Anton
 
-Verwendung:
+Use:
 
-- Hero Headlines
-- Seitentitel
-- Große Statements
-- Editorial Headlines
-- Hervorgehobene Zahlen
+- Hero headlines
+- Page titles
+- Large statements
+- Editorial headlines
+- Highlighted numbers
 
-Eigenschaften:
+Properties:
 
 - Uppercase
-- Enges Letter Spacing
-- Kompakte Zeilenhöhe
-- Dominante visuelle Hierarchie
+- Tight letter spacing
+- Compact line height
+- Dominant visual hierarchy
 
 ### Barlow Condensed
 
-Verwendung:
+Use:
 
 - Navigation
 - Buttons
-- Kategorien
-- Section Headlines
+- Categories
+- Section headlines
 - Tabs
-- Filter
+- Filters
 
-Gewichte:
+Weights:
 
 - 600
 - 700
@@ -176,16 +173,16 @@ Gewichte:
 
 ### Inter
 
-Verwendung:
+Use:
 
-- Fließtexte
-- Formulare
-- Beschreibungen
-- Dialoge
-- Einstellungen
-- Chatnachrichten
+- Body text
+- Forms
+- Descriptions
+- Dialogs
+- Settings
+- Chat messages
 
-Gewichte:
+Weights:
 
 - 400
 - 500
@@ -193,24 +190,24 @@ Gewichte:
 
 ### JetBrains Mono
 
-Verwendung:
+Use:
 
-- Metadaten
-- Größenangaben
-- Materialangaben
-- Statistiken
-- Datum und Uhrzeit
-- Technische Labels
-- Nummerierungen
+- Metadata
+- Sizes
+- Materials
+- Statistics
+- Date and time
+- Technical labels
+- Numbering
 
-Gewichte:
+Weights:
 
 - 400
 - 500
 
-Schriftarten lokal ausliefern, beispielsweise über next/font.
+Deliver fonts locally, for example with next/font.
 
-### Responsive Typografie
+### Responsive typography
 
 | Element         | Mobile  | Tablet | Desktop |
 |-----------------|---------|--------|---------|
@@ -226,24 +223,23 @@ Schriftarten lokal ausliefern, beispielsweise über next/font.
 | Metadata        | 12px    | 12px   | 13px    |
 | Bottom Nav      | 12px    | 12px   | -       |
 
-Verwende clamp() für fließende Typografie.
+Use clamp() for fluid typography.
 
-Headlines dürfen niemals unkontrolliert über den Viewport hinausragen.
+Headlines must never run out of the viewport uncontrolled.
 
-Berücksichtige lange deutsche Begriffe und dynamische Inhalte.
+Consider long German terms and dynamic content.
 
-Verwende Uppercase über CSS text-transform.
+Use uppercase through CSS text-transform.
 
-Fließtexte bleiben in normaler Groß- und Kleinschreibung.
+Body text keeps normal upper and lower case.
 
 ---
 
 ## 5. Layout & Spacing
 
-Mobile First ist verpflichtend.
+Mobile first is mandatory.
 
-Die Anwendung soll sich auf Smartphones wie eine hochwertige native
-App bedienen lassen.
+On smartphones, the application should feel like a high-quality native app.
 
 ### Breakpoints
 
@@ -257,13 +253,13 @@ App bedienen lassen.
 
 ### Grid
 
-- Mobile: 4 Spalten
-- Tablet: 8 Spalten
-- Desktop: 12 Spalten
+- Mobile: 4 columns
+- Tablet: 8 columns
+- Desktop: 12 columns
 
 ### Spacing
 
-Verwende ein 4px-Basisraster mit bevorzugten 8px-Abständen.
+Use a 4px base grid and prefer 8px steps.
 
 - 4px
 - 8px
@@ -277,279 +273,273 @@ Verwende ein 4px-Basisraster mit bevorzugten 8px-Abständen.
 - 80px
 - 96px
 
-### Seitenabstände
+### Page margins
 
 - Mobile: 16px
 - Tablet: 24px
 - Desktop: 32–48px
-- Maximale Inhaltsbreite: 1600px
+- Maximum content width: 1600px
 
-### Grundregeln
+### Basic rules
 
-- Border-Radius grundsätzlich 0px.
-- Keine abgerundeten Cards.
-- Keine Pill-Buttons.
-- Keine unnötig verschachtelten Container.
-- Flächen durch Abstände und Linien strukturieren.
-- Inhalte dürfen bewusst asymmetrisch angeordnet werden.
-- Interaktive Elemente bleiben vorhersehbar positioniert.
-- Keine horizontalen Scrollbars auf Seitenebene.
-- Keine unnötigen Leerflächen.
-- Keine übermäßige Verwendung von Cards für jeden Inhalt.
+- Border radius is 0px as a rule.
+- No rounded cards.
+- No pill buttons.
+- No unnecessarily nested containers.
+- Structure surfaces with distance and lines.
+- Content may be asymmetric on purpose.
+- Interactive elements stay in predictable positions.
+- No horizontal scrollbars at page level.
+- No unnecessary empty areas.
+- Do not use a card for every piece of content.
 
 ---
 
 ## 6. Mobile App Shell
 
-Die mobile Anwendung besteht aus:
+The mobile application consists of:
 
-1. Kompaktem Header
-2. Scrollbarem Hauptinhalt
-3. Fixierter Bottom Navigation
-4. Zentraler Quick-Action-Schaltfläche
-5. Kontextabhängigen Bottom Sheets
+1. Compact header
+2. Scrollable main content
+3. Fixed bottom navigation
+4. Central quick action button
+5. Context-dependent bottom sheets
 
-Verwende 100dvh und berücksichtige mobile Browserleisten,
-virtuelle Tastaturen und Safe Areas.
+Use 100dvh and consider mobile browser bars, virtual keyboards and safe areas.
 
-### Mobile Header
+### Mobile header
 
-Höhe: 56–64px
+Height: 56–64px
 
-Startseite:
+Start page:
 
-Links:
-- OUTFITNOISE Logo oder Wortmarke
+Left:
+- OUTFITNOISE logo or wordmark
 
-Rechts:
-- Suche
-- Benachrichtigungen, sofern vorhanden
-- Optional Profilbild
+Right:
+- Search
+- Notifications, if they exist
+- Optional profile picture
 
-Unterseiten:
+Subpages:
 
-Links:
-- Zurück-Button
+Left:
+- Back button
 
-Mitte oder links daneben:
-- Seitentitel
+Middle, or next to it on the left:
+- Page title
 
-Rechts:
-- Kontextabhängige Aktionen
-- Overflow-Menü
+Right:
+- Context-dependent actions
+- Overflow menu
 
-Eigenschaften:
+Properties:
 
-- Hintergrund #0B0B0B
-- Dünne untere Trennlinie
-- Sticky Positionierung
-- Keine Transparenz
-- Kein Backdrop Blur
-- Kein überdimensionierter Header
+- Background #0B0B0B
+- Thin lower divider
+- Sticky position
+- No transparency
+- No backdrop blur
+- No oversized header
 
-Auf sehr kleinen Displays weniger wichtige Aktionen in das
-Overflow-Menü verschieben.
+On very small displays, move less important actions into the overflow menu.
 
 ---
 
 ## 7. Mobile Bottom Navigation
 
-Implementiere eine dauerhaft erreichbare Bottom Navigation für
-Smartphones und kompakte Tablets unterhalb von 1024px.
+Implement a permanently reachable bottom navigation for smartphones and
+compact tablets below 1024px.
 
-Die Bottom Navigation ist das primäre mobile Navigationskonzept.
+The bottom navigation is the primary mobile navigation concept.
 
-### Aufbau
+### Structure
 
-| Position | Funktion     | Lucide Icon    | Label     |
-|----------|--------------|----------------|-----------|
-| 1        | Dashboard    | House          | Home      |
-| 2        | Wardrobe     | Shirt          | Closet    |
-| 3        | Quick Action | Plus           | Add       |
-| 4        | Outfits      | Layers3        | Outfits   |
-| 5        | AI Stylist   | AudioLines     | Noise AI  |
+| Position | Function     | Lucide icon    | Label (English) | Label (German) |
+|----------|--------------|----------------|-----------------|----------------|
+| 1        | Dashboard    | House          | Today           | Heute          |
+| 2        | Wardrobe     | Shirt          | Closet          | Closet         |
+| 3        | Quick action | Plus           | Add             | Neu            |
+| 4        | Outfits      | Layers3        | Outfits         | Outfits        |
+| 5        | AI stylist   | AudioLines     | Noise AI        | Noise AI       |
 
-Bestehende Routen und tatsächliche Funktionen des Projekts verwenden.
+Use existing routes and real functions of the project.
 
-Profil, Einstellungen und sekundäre Funktionen über den Header
-oder ein bestehendes Profilmenü erreichbar machen.
+Make profile, settings and secondary functions reachable through the header or
+an existing profile menu.
 
-Wenn die Anwendung eine andere bestehende Informationsarchitektur
-besitzt, die Navigation entsprechend sinnvoll integrieren.
+If the application has another information architecture, integrate the
+navigation accordingly.
 
-### Visuelles Design
+### Visual design
 
 - Position fixed bottom
-- Volle Viewport-Breite
-- Grundhöhe 68–76px
-- Zusätzliche Safe Area über env(safe-area-inset-bottom)
-- Hintergrund #111111
-- Border-Top 1px solid #303030
-- Fünf gleichmäßig verteilte Bereiche
-- Keine abgerundeten Außenkanten
-- Kein schwebender Pill-Container
-- Keine Glassmorphism-Effekte
+- Full viewport width
+- Base height 68–76px
+- Additional safe area through env(safe-area-inset-bottom)
+- Background #111111
+- Border-top 1px solid #303030
+- Five evenly distributed areas
+- No rounded outer edges
+- No floating pill container
+- No glassmorphism effects
 - Icons 22–24px
-- Icon Stroke 1.75–2px
+- Icon stroke 1.75–2px
 - Labels in Barlow Condensed SemiBold
-- Labels sichtbar, auch bei inaktiven Elementen
-- Mindest-Touchfläche 48x48px
+- Labels visible, also for inactive elements
+- Minimum touch area 48x48px
 
-### Inaktiver Zustand
+### Inactive state
 
-- Icon und Label in #969696
-- Transparenter Hintergrund
+- Icon and label in #969696
+- Transparent background
 
-### Aktiver Zustand
+### Active state
 
-- Icon und Label in Signal Red
-- Zusätzlicher 2px starker roter Indikator am oberen Rand
+- Icon and label in signal red
+- Additional 2px red indicator at the upper edge
 - aria-current="page"
-- Keine übertriebenen Animationen
+- No exaggerated animations
 
-### Verhalten
+### Behaviour
 
-- Navigation bleibt beim normalen Scrollen sichtbar.
-- Bestehende Scrollpositionen pro Hauptbereich erhalten.
-- Erneuter Tap auf aktiven Tab scrollt nach oben.
-- Browser-Zurück-Navigation funktioniert erwartungsgemäß.
-- Beim Wechsel zwischen Tabs keine unnötigen vollständigen Reloads.
-- Bottom Navigation darf niemals Inhalte verdecken.
-- Bei geöffneten Vollbildeditoren oder Kameraansichten ausblenden.
-- Bei geöffneter Bildschirmtastatur Überlagerungen vermeiden.
-- In modalen Dialogen keine Interaktion mit der Navigation erlauben.
+- The navigation stays visible during normal scrolling.
+- Keep existing scroll positions for each main area.
+- Another tap on the active tab scrolls to the top.
+- Browser back works as expected.
+- No unnecessary full reloads when switching tabs.
+- The bottom navigation must never cover content.
+- Hide it in open fullscreen editors or camera views.
+- Avoid overlaps when the on-screen keyboard is open.
+- Do not allow interaction with the navigation in modal dialogs.
 
-Der Hauptinhalt erhält ausreichend unteren Abstand für Navigation,
-Quick Action und Safe Area.
+The main content gets enough lower distance for navigation, quick action and
+safe area.
 
 ---
 
-## 8. Zentrale Quick Action
+## 8. Central Quick Action
 
-Die mittlere Position der Bottom Navigation ist eine hervorgehobene
-Quick Action.
+The middle position of the bottom navigation is a highlighted quick action.
 
-Sie navigiert nicht direkt auf eine eigene Seite, sondern öffnet ein
-Quick-Action-Menü.
+It does not navigate to a page of its own but opens a quick action menu.
 
 ### Design
 
-- Größe 52x52px bis 56x56px
-- Quadratisch
-- Border-Radius 0px
-- Hintergrund Signal Red
-- Schwarzes Plus-Icon
-- Icon-Größe 28–32px
-- Leicht über die Navigation herausragend
-- Optional 3px harter schwarzer Schatten
-- Kein Kreis
-- Kein Glow
-- Kein Farbverlauf
+- Size 52x52px to 56x56px
+- Square
+- Border radius 0px
+- Background signal red
+- Black plus icon
+- Icon size 28–32px
+- Slightly above the navigation
+- Optional 3px hard black shadow
+- No circle
+- No glow
+- No gradient
 
-Die Schaltfläche soll ein wiedererkennbares Markenelement sein.
+The button should be a recognisable brand element.
 
-### Interaktion
+### Interaction
 
-Beim Öffnen:
+When it opens:
 
-- Plus-Icon rotiert um 45 Grad.
-- Quick-Action-Menü öffnet sich von unten.
-- Hintergrund wird abgedunkelt.
-- Animation maximal 200ms.
+- The plus icon rotates by 45 degrees.
+- The quick action menu opens from below.
+- The background becomes darker.
+- Animation at most 200ms.
 
-Beim Schließen:
+When it closes:
 
-- Icon kehrt in Ausgangsposition zurück.
-- Fokus kehrt zur auslösenden Schaltfläche zurück.
+- The icon returns to its initial position.
+- The focus returns to the button that opened it.
 
-### Quick-Action-Menü
+### Quick action menu
 
-Titel: CREATE
+Title: CREATE
 
-Optionales kleines Label: QUICK ACTIONS
+Optional small label: QUICK ACTIONS
 
-Biete abhängig von tatsächlich vorhandenen Funktionen folgende
-Aktionen an.
+Offer the following actions, depending on the functions that really exist.
 
-1. Kleidungsstück fotografieren
+1. Photograph a garment
    Icon: Camera
-   Beschreibung: Direkt mit der Kamera hinzufügen
+   Description: Add it directly with the camera
 
-2. Aus Galerie hinzufügen
+2. Add from the gallery
    Icon: Images
-   Beschreibung: Ein oder mehrere Bilder hochladen
+   Description: Upload one or more pictures
 
-3. Kleidungsstück manuell anlegen
+3. Add a garment by hand
    Icon: Shirt
-   Beschreibung: Details selbst eingeben
+   Description: Enter the details yourself
 
-4. Outfit erstellen
+4. Create an outfit
    Icon: Layers3
-   Beschreibung: Kleidungsstücke kombinieren
+   Description: Combine garments
 
-5. KI-Outfit generieren
+5. Generate an AI outfit
    Icon: AudioLines
-   Beschreibung: Noise AI kombiniert deinen Kleiderschrank
+   Description: Noise AI combines your wardrobe
 
-6. Outfit planen
+6. Plan an outfit
    Icon: CalendarPlus
-   Beschreibung: Einen Look für einen Tag vormerken
+   Description: Reserve a look for a day
 
-7. Zufälliges Outfit
+7. Random outfit
    Icon: Shuffle
-   Beschreibung: Lass dich überraschen
+   Description: Let it surprise you
 
-Priorisiere die wichtigsten vier Aktionen.
+Give priority to the four most important actions.
 
-Weitere vorhandene Aktionen können nachgeordnet dargestellt werden.
+Other existing actions can follow below.
 
-### Darstellung
+### Presentation
 
-- Kamera und Galerie als zwei dominante quadratische Aktionsflächen
-  nebeneinander.
-- Weitere Aktionen als kompakte vertikale Liste.
-- Linksbündige Icons.
-- Titel in Barlow Condensed Bold.
-- Beschreibung in Inter.
-- Dünne horizontale Trenner.
-- Keine isolierten, abgerundeten Kacheln.
-- Gut erreichbarer Schließen-Button.
+- Camera and gallery as two dominant square action areas next to each other.
+- Other actions as a compact vertical list.
+- Icons aligned to the left.
+- Title in Barlow Condensed Bold.
+- Description in Inter.
+- Thin horizontal dividers.
+- No isolated, rounded tiles.
+- Close button that is easy to reach.
 
-### Bottom Sheet
+### Bottom sheet
 
-- Volle Bildschirmbreite auf Smartphones
-- Maximale Höhe 85dvh
-- Eigener Scrollbereich
-- Hintergrund #141414
-- Border-Top 1px solid #565656
-- Keine abgerundeten oberen Ecken
-- Dezenter horizontaler Drag Indicator
-- Berücksichtigung der Safe Area
-- Schließen über Swipe Down, Escape, Close Button oder Overlay
-- Hintergrundscrollen sperren
-- Fokus innerhalb des Dialogs halten
-- Swipe-Gesten dürfen reguläres Scrollen nicht behindern
-- Native Zurück-Navigation soll zuerst das Sheet schließen
+- Full screen width on smartphones
+- Maximum height 85dvh
+- Own scroll area
+- Background #141414
+- Border-top 1px solid #565656
+- No rounded upper corners
+- Subtle horizontal drag indicator
+- Consideration of the safe area
+- Closes through swipe down, Escape, close button or overlay
+- Lock background scrolling
+- Keep the focus inside the dialog
+- Swipe gestures must not hinder regular scrolling
+- Native back navigation should close the sheet first
 
 ---
 
 ## 9. Desktop Navigation
 
-Ab 1024px eine vertikale Sidebar verwenden.
+From 1024px, use a vertical sidebar.
 
 ### Sidebar
 
-- Breite 240–260px
-- Optional einklappbar auf 72px
-- Feste Position
-- Hintergrund #111111
-- Rechte Border 1px solid #303030
-- Logo im oberen Bereich
-- Keine schwebenden Navigationselemente
+- Width 240–260px
+- Optionally collapsible to 72px
+- Fixed position
+- Background #111111
+- Right border 1px solid #303030
+- Logo in the upper area
+- No floating navigation elements
 
-### Struktur
+### Structure
 
-OUTFITNOISE Logo
+OUTFITNOISE logo
 
 MAIN
 - Dashboard
@@ -571,124 +561,124 @@ SYSTEM
 - Settings
 - Profile
 
-Nur tatsächlich vorhandene Funktionen anzeigen.
+Show only functions that really exist.
 
-### Desktop Quick Action
+### Desktop quick action
 
-Prominenter roter Button:
+Prominent red button:
 
 + CREATE
 
-Position unterhalb des Logos oder oberhalb der Hauptnavigation.
+Position below the logo or above the main navigation.
 
-Öffnet ein zentriertes Quick-Action-Dialogfenster oder ein
-kontextbezogenes Menü mit denselben Aktionen wie auf Mobile.
+Opens a centred quick action dialog or a contextual menu with the same actions
+as on mobile.
 
-### Sidebar Footer
+### Sidebar footer
 
-- Profilbild
-- Benutzername
-- Einstellungen
-- Optional bestehende Accountinformationen
+- Profile picture
+- User name
+- Settings
+- Optional existing account information
 
-### Aktiver Navigationspunkt
+### Active navigation item
 
-- Roter vertikaler Indikator
-- Helle Schrift
-- Dezenter dunkler Hintergrund
-- Keine abgerundete Highlight-Fläche
+- Red vertical indicator
+- Light text
+- Subtle dark background
+- No rounded highlight area
 
 ---
 
 ## 10. Dashboard / Home
 
-Das Dashboard soll wie ein personalisiertes Fashion-Magazin wirken.
+The dashboard should look like a personalised fashion magazine.
 
-Vermeide eine typische SaaS-Ansicht mit zahlreichen KPI-Karten.
+Avoid a typical SaaS view with many KPI cards.
 
-### Mobile Reihenfolge
+### Mobile order
 
-1. Personalisierte Begrüßung
-2. Wetter und Tageskontext, sofern vorhanden
+1. Personal greeting
+2. Weather and context of the day, if available
 3. Outfit of the Day
-4. Kontextabhängige Quick Actions
-5. Zuletzt hinzugefügte Kleidungsstücke
-6. Zuletzt getragene Outfits
-7. Empfehlungen und Insights
+4. Context-dependent quick actions
+5. Recently added garments
+6. Recently worn outfits
+7. Recommendations and insights
 
 ### Outfit of the Day
 
-Das empfohlene Outfit ist das visuelle Hauptelement.
+The recommended outfit is the main visual element.
 
-- Große Darstellung der Kleidungsstücke
-- Freigestellte Produktbilder
-- Bewusst arrangierte Outfit-Collage
-- Editorial Layout
-- Minimaler Hintergrund
-- Kleine technische Metadaten
-- Wetterinformationen
-- Optional Anlass und Stilrichtung
+- Large presentation of the garments
+- Cut-out product pictures
+- Deliberately arranged outfit collage
+- Editorial layout
+- Minimal background
+- Small technical metadata
+- Weather information
+- Optional occasion and style
 
-Mögliche Aktionen:
+Possible actions:
 
-- Heute tragen
-- Neu kombinieren
-- Speichern
-- Outfit bearbeiten
-- Alternativen anzeigen
+- Wear today
+- Combine again
+- Save
+- Edit outfit
+- Show alternatives
 
-Eine visuell dominante Primäraktion.
+One visually dominant primary action.
 
-Sekundäre Aktionen als dezente Icon-Buttons oder Textaktionen.
+Secondary actions as subtle icon buttons or text actions.
 
-### Dashboard Quick Actions
+### Dashboard quick actions
 
-Kompakte, maximal vier kontextbezogene Aktionen:
+Compact, at most four contextual actions:
 
 - Shuffle
 - Scan
 - Create
 - Ask AI
 
-Die Aktionen sollen auf bestehende Funktionen verweisen.
+The actions should point to existing functions.
 
-Redundante Quick Actions vermeiden, wenn die Funktion bereits
-unmittelbar im sichtbaren Bereich erreichbar ist.
+Avoid redundant quick actions if the function is already directly reachable in
+the visible area.
 
-### Horizontale Inhaltsbereiche
+### Horizontal content areas
 
-Für zuletzt verwendete Inhalte:
+For recently used content:
 
-- Horizontales Scrollen
-- CSS Scroll Snap
-- Angeschnittene nächste Elemente als Scrollhinweis
-- Sichtbare Überschrift
-- Alle anzeigen
-- Keine automatischen Karussells
+- Horizontal scrolling
+- CSS scroll snap
+- Partly visible next elements as a scroll hint
+- Visible heading
+- Show all
+- No automatic carousels
 
 ---
 
 ## 11. Digital Closet
 
-Der Kleiderschrank ist eine der wichtigsten Ansichten.
+The closet is one of the most important views.
 
-Die Darstellung orientiert sich an hochwertigen Fashion-Onlineshops
-und digitalen Produktarchiven.
+The presentation follows high-quality fashion online shops and digital product
+archives.
 
 ### Header
 
-- Große Überschrift CLOSET
-- Anzahl der Kleidungsstücke in Monospace
-- Suche
+- Large heading CLOSET
+- Number of garments in monospace
+- Search
 - Filter
-- Sortierung
-- Ansicht wechseln
+- Sorting
+- Change view
 
-### Kategorien
+### Categories
 
-Horizontal scrollbare Kategorien auf Mobile.
+Horizontally scrollable categories on mobile.
 
-Beispielsweise:
+For example:
 
 - All
 - Tops
@@ -697,91 +687,90 @@ Beispielsweise:
 - Shoes
 - Accessories
 
-Kategorien aus den bestehenden Daten verwenden.
+Use categories from the existing data.
 
-Aktive Kategorie mit roter Unterstreichung markieren.
+Mark the active category with a red underline.
 
-### Produktgrid
+### Product grid
 
-- Mobile: 2 Spalten
-- Tablet: 3–4 Spalten
-- Desktop: 4–6 Spalten
-- Gap Mobile: 8–12px
-- Gap Desktop: 16–24px
+- Mobile: 2 columns
+- Tablet: 3–4 columns
+- Desktop: 4–6 columns
+- Gap mobile: 8–12px
+- Gap desktop: 16–24px
 
-Optional kompakte Rasteransicht mit weiteren Spalten.
+Optional compact grid view with more columns.
 
-### Clothing Card
+### Clothing card
 
-- Bildverhältnis 4:5 oder 1:1
-- Einheitliche Bildflächen
-- Objekt vollständig sichtbar über object-fit: contain
-- Freigestellte Kleidungsstücke
-- Neutraler kontrastierender Hintergrund
-- Keine unnötigen Schatten
-- Keine abgerundeten Ecken
-- Favoritenaktion oben rechts
-- Optional Status unten links
-- Markenname
-- Kleidungsbezeichnung
-- Größe und Farbe als Metadaten
+- Aspect ratio 4:5 or 1:1
+- Uniform picture areas
+- Object completely visible through object-fit: contain
+- Cut-out garments
+- Neutral contrasting background
+- No unnecessary shadows
+- No rounded corners
+- Favourite action at the top right
+- Optional status at the bottom left
+- Brand name
+- Garment name
+- Size and colour as metadata
 
-Schwarze Kleidungsstücke müssen sich klar vom Hintergrund abheben.
+Black garments must stand out clearly from the background.
 
-Verwende bei Bedarf helle Produktflächen in Bone White oder
-neutralem Grau.
+If necessary, use light product surfaces in Bone White or neutral grey.
 
-Die Produktbilder erhalten optisch mehr Gewicht als die UI.
+The product pictures get more visual weight than the UI.
 
-### Interaktionen
+### Interactions
 
-- Tap öffnet Details.
-- Favoritenbutton reagiert direkt.
-- Long Press aktiviert optional Mehrfachauswahl.
-- Mehrfachauswahl muss auch ohne Long Press erreichbar sein.
-- Hover auf Desktop mit dezenter Bildvergrößerung.
-- Keine ausschließlich per Hover erreichbaren Funktionen.
+- Tap opens details.
+- The favourite button reacts directly.
+- Long press optionally activates multiple selection.
+- Multiple selection must also be reachable without a long press.
+- Hover on desktop with a subtle picture enlargement.
+- No functions that are only reachable by hover.
 
 ### Filter
 
 Mobile:
-- Bottom Sheet mit Kategorien, Farben, Marken und weiteren
-  tatsächlich vorhandenen Filtern.
+- Bottom sheet with categories, colours, brands and other filters that really
+  exist.
 
 Desktop:
-- Inline-Filter, Popover oder Filter-Sidebar.
+- Inline filters, popover or filter sidebar.
 
-Aktive Filter sichtbar darstellen.
+Show active filters visibly.
 
-Filterzustände beim Öffnen und Schließen von Detailseiten erhalten.
+Keep filter states when detail pages are opened and closed.
 
-Funktionen:
+Functions:
 
-- Alle zurücksetzen
-- Ergebnisse anzeigen
-- Einzelne Filter entfernen
+- Reset all
+- Show results
+- Remove single filters
 
 ---
 
 ## 12. Clothing Detail
 
-Mobile Detailansichten erhalten einen bildorientierten Aufbau.
+Mobile detail views get a structure that puts the picture first.
 
-Reihenfolge:
+Order:
 
-1. Großes Kleidungsbild
-2. Bildgalerie, sofern vorhanden
-3. Marke und Name
-4. Kategorie und Farbe
-5. Primäre Aktionen
-6. Eigenschaften
-7. Kombinierbare Kleidungsstücke
-8. Zugehörige Outfits
-9. Tragehistorie und Statistiken
+1. Large garment picture
+2. Picture gallery, if available
+3. Brand and name
+4. Category and colour
+5. Primary actions
+6. Attributes
+7. Garments that go with it
+8. Related outfits
+9. Wearing history and statistics
 
-Eigenschaften im Stil eines Kleidungsetiketts darstellen.
+Show attributes in the style of a clothing label.
 
-Beispiel:
+Example:
 
 BRAND       CARHARTT WIP
 SIZE        XL
@@ -789,247 +778,255 @@ COLOR       WASHED BLACK
 FIT         RELAXED
 MATERIAL    COTTON
 
-Technische Labels in JetBrains Mono.
+Technical labels in JetBrains Mono.
 
-Wichtige Aktionen:
+Important actions:
 
-- Zu Outfit hinzufügen
-- Bearbeiten
-- Favorisieren
-- Als getragen markieren
+- Add to outfit
+- Edit
+- Mark as favourite
+- Mark as worn
 
-Destruktive Aktionen ausschließlich über ein separates Menü und
-mit angemessener Bestätigung.
+Destructive actions only through a separate menu and with suitable
+confirmation.
 
 ---
 
 ## 13. Outfit Builder
 
-Der Outfit Builder soll wie ein kreativer Arbeitsbereich wirken.
+The outfit builder should feel like a creative workspace.
 
 ### Desktop
 
-- Linke Seitenleiste mit Kleidungsstücken
-- Zentraler Outfit-Canvas
-- Rechte Seitenleiste mit Einstellungen und Details
-- Drag and Drop, sofern vorhanden
-- Alternative Bedienung über Auswahl und Buttons
+- Left sidebar with garments
+- Central outfit canvas
+- Right sidebar with settings and details
+- Drag and drop, if available
+- Alternative operation through selection and buttons
 
 ### Mobile
 
-- Outfit-Canvas im oberen Bereich
-- Kleidungsbibliothek als erweiterbares Bottom Sheet
-- Horizontale Kategorien
-- Schneller Wechsel zwischen Kleidungsstücken
-- Gut erreichbare Speichern-Aktion
-- Keine konkurrierenden fixierten Navigationselemente
+- Outfit canvas in the upper area
+- Garment library as an expandable bottom sheet
+- Horizontal categories
+- Fast change between garments
+- Save action that is easy to reach
+- No competing fixed navigation elements
 
 ### Canvas
 
-- Neutraler Hintergrund
-- Optional dezentes Raster
-- Kleidungsstücke mit ausreichend Freiraum
-- Klare Auswahlmarkierung
-- Keine unnötige Werkzeugleisten-Überladung
+- Neutral background
+- Optional subtle grid
+- Garments with enough free space
+- Clear selection marking
+- No overloaded toolbars
 
-Unterstütze bestehende Funktionen wie:
+Support existing functions such as:
 
-- Austauschen
-- Entfernen
-- Verschieben
-- Skalieren
-- Rückgängig
-- Wiederholen
-- KI-Alternativen
-- Speichern
+- Exchange
+- Remove
+- Move
+- Scale
+- Undo
+- Redo
+- AI alternatives
+- Save
 
-Bei ungespeicherten Änderungen vor unbeabsichtigtem Verlassen warnen.
+Warn before leaving by accident with unsaved changes.
 
 ---
 
 ## 14. Noise AI
 
-Der KI-Assistent erhält eine eigene visuelle Identität innerhalb
-des Designsystems.
+The AI assistant gets a visual identity of its own within the design system.
 
-Keine typische KI-Oberfläche mit violetten Verläufen, Sternen oder
-generischen Roboter-Avataren.
+No typical AI interface with purple gradients, stars or generic robot avatars.
 
 ### Branding
 
 - Name: NOISE AI
-- Icon: AudioLines oder vereinfachte Soundwelle aus dem Logo
-- Akzentfarbe: Signal Red
-- Technische Statusanzeigen in JetBrains Mono
+- Icon: AudioLines or a simplified sound wave from the logo
+- Accent colour: signal red
+- Technical status displays in JetBrains Mono
 
-### Einstieg
+### Entry
 
-Große Headline, beispielsweise:
+Large headline, for example:
 
 WHAT'S THE
 VIBE TODAY?
 
-Darunter kontextbezogene Vorschläge:
+Below it, contextual suggestions:
 
-- Was soll ich heute anziehen?
-- Bewerte mein Outfit.
-- Kombiniere meine schwarze Cargo.
-- Was passt zum aktuellen Wetter?
-- Was fehlt in meinem Kleiderschrank?
+- What should I wear today?
+- Rate my outfit.
+- Combine my black cargo trousers.
+- What suits the current weather?
+- What is missing in my wardrobe?
 
-Vorschläge entsprechend der verfügbaren Daten und Funktionen
-personalisieren.
+Personalise the suggestions according to the available data and functions.
 
 ### Chat
 
-- Ruhige, gut lesbare Konversation
-- Keine überdimensionierten Chatblasen
-- Klare Trennung zwischen Benutzer und KI
-- Benutzertexte in dezent abgesetzten Flächen
-- KI-Antworten mit großzügigem Textlayout
-- Visuelle Outfit-Cards direkt innerhalb der Antworten
-- Interaktive Kleidungsstücke
-- Möglichkeit zum Speichern vorgeschlagener Outfits
+- Calm, readable conversation
+- No oversized chat bubbles
+- Clear separation between user and AI
+- User texts in slightly separated areas
+- AI answers with generous text layout
+- Visual outfit cards directly inside the answers
+- Interactive garments
+- Possibility to save suggested outfits
 
-### Eingabebereich
+### Input area
 
-- Sticky am unteren Bildschirmrand
-- Automatisch mitwachsendes Textfeld
-- Bild hinzufügen, sofern verfügbar
-- Kamera, sofern verfügbar
-- Roter Send-Button
-- Berücksichtigung der virtuellen Tastatur
-- Ausreichend Abstand zur Bottom Navigation
+- Sticky at the lower edge of the screen
+- Text field that grows automatically
+- Add a picture, if available
+- Camera, if available
+- Red send button
+- Consideration of the virtual keyboard
+- Enough distance to the bottom navigation
 
-### Ladezustand
+### Loading state
 
-Verwende eine dezente animierte Soundwelle.
+Use a subtle animated sound wave.
 
-Keine künstlichen Wartezeiten oder vorgetäuschten Analysephasen.
-
----
-
-## 15. Upload & Kamera
-
-Der Upload soll möglichst reibungslos funktionieren.
-
-### Mobile Ablauf
-
-1. Kamera oder Galerie auswählen.
-2. Bildvorschau anzeigen.
-3. Bestehende Bilderkennung starten.
-4. Erkannte Informationen anzeigen.
-5. Korrekturen ermöglichen.
-6. Kleidungsstück speichern.
-7. Optional direkt weiteres Kleidungsstück hinzufügen.
-
-### UX-Regeln
-
-- Große Touchflächen.
-- Kamerazugriff erst nach bewusster Benutzeraktion.
-- Bei verweigerten Berechtigungen alternative Auswahl anbieten.
-- Uploadfortschritt sichtbar anzeigen.
-- Abbruch und erneuter Versuch ermöglichen.
-- Mehrfach-Uploads übersichtlich darstellen.
-- Fehler pro Bild behandeln.
-- Erkannte KI-Daten vor dem Speichern korrigierbar machen.
-- Bereits eingegebene Daten bei Fehlern erhalten.
-
-Keine Kamera- oder Bilddaten an zusätzliche externe Dienste senden.
+No artificial waiting times or pretended analysis phases.
 
 ---
 
-## 16. Komponenten
+## 15. Upload & Camera
 
-Erstelle oder erweitere wiederverwendbare Komponenten.
+The upload should work as smoothly as possible.
+
+### Mobile flow
+
+1. Choose camera or gallery.
+2. Show a picture preview.
+3. Start the existing picture recognition.
+4. Show the recognised information.
+5. Allow corrections.
+6. Save the garment.
+7. Optionally add the next garment directly.
+
+### UX rules
+
+- Large touch areas.
+- Camera access only after a deliberate user action.
+- Offer an alternative choice if permission is denied.
+- Show the upload progress visibly.
+- Allow cancelling and trying again.
+- Show multiple uploads clearly.
+- Handle errors per picture.
+- Make recognised AI data correctable before saving.
+- Keep data that was already entered when errors occur.
+
+Do not send camera or picture data to additional external services.
+
+---
+
+## 16. Components
+
+Create or extend reusable components.
 
 ### Buttons
 
 Primary:
-- Signal Red Background
-- Noise Black Text
+- Signal red background
+- Noise black text
 - Barlow Condensed Bold
 - Uppercase
-- 48px Mindesthöhe
-- 0px Radius
-- Optional Lucide Icon
+- 48px minimum height
+- 0px radius
+- Optional Lucide icon
 
 Secondary:
-- Transparenter Hintergrund
-- Sichtbare Border
-- Bone White Text
+- Transparent background
+- Visible border
+- Bone white text
 
 Ghost:
-- Keine Border
-- Dezenter Hover-Hintergrund
+- No border
+- Subtle hover background
 
 Destructive:
-- Eindeutige Beschriftung
-- Separate Darstellung
-- Fehlerfarbe
+- Unambiguous label
+- Separate presentation
+- Error colour
 
-Icon Button:
-- 44–48px Touchfläche
+Icon button:
+- 44–48px touch area
 - Icon 20–24px
-- Zugängliches Label
+- Accessible label
 
 ### Inputs
 
-- Mindesthöhe 48px
-- Hintergrund #141414
-- 1px Border mit ausreichendem Kontrast
-- 0px Radius
-- Textgröße mindestens 16px auf Mobile
-- Sichtbares Label
-- Eindeutiger Focus State
-- Fehlermeldung unterhalb des Felds
-- Keine Placeholder als alleinige Beschriftung
+- Minimum height 48px
+- Background #141414
+- 1px border with enough contrast
+- 0px radius
+- Text size at least 16px on mobile
+- Visible label
+- Unambiguous focus state
+- Error message below the field
+- No placeholder as the only label
 
 ### Badges
 
-- Rechteckig
-- Kleine Monospace-Schrift
-- Kompakt
-- Klare Statuskennzeichnung
-- Keine Pill-Form
+- Rectangular
+- Small monospace font
+- Compact
+- Clear status marking
+- No pill shape
 
 ### Tabs
 
-- Textbasiert
-- Aktive Unterstreichung in Signal Red
-- Keine abgerundeten Container
-- Auf Mobile horizontal scrollbar
+- Text-based
+- Active underline in signal red
+- No rounded containers
+- Horizontally scrollable on mobile
 
-### Dialoge
+### Dialogs
 
 Mobile:
-- Bottom Sheets für kompakte Interaktionen
-- Vollbildansichten für komplexe Formulare
+- Bottom sheets for compact interactions
+- Fullscreen views for complex forms
 
 Desktop:
-- Zentrierte Dialoge oder Side Panels
-- Klarer Titel
-- Eindeutige Aktionen
-- Sichtbarer Close Button
+- Centred dialogs or side panels
+- Clear title
+- Unambiguous actions
+- Visible close button
 
 ### Toasts
 
-- Rechteckig
-- Farbiger Statusindikator
-- Klare kurze Texte
-- Optional Undo-Aktion
-- Mobile oberhalb der Bottom Navigation
-- Desktop unten rechts
-- Keine kritischen Informationen ausschließlich als Toast darstellen
+- Rectangular
+- Coloured status indicator
+- Clear short texts
+- Optional undo action
+- On mobile above the bottom navigation
+- On desktop at the bottom right
+- Do not show critical information only as a toast
+
+### Language switcher
+
+- One component, `LanguageSwitcher`, on sign-in, setup, invitation, password
+  pages and onboarding. In the settings, the same list is part of "Language and
+  formats"
+- Lucide icon Languages, no flags
+- Every language in its own name: English, Deutsch
+- Mobile: bottom sheet. Desktop: dropdown
+- The current language is marked visibly and for screen readers
+- A change never signs out, changes the page or discards entries
 
 ---
 
 ## 17. Icons
 
-Verwende ein konsistentes Icon-System mit Lucide React, sofern bereits
-vorhanden oder mit dem Projekt vereinbar.
+Use a consistent icon system with Lucide React, if it already exists or is
+compatible with the project.
 
-Standardgrößen:
+Standard sizes:
 
 - Small: 16px
 - Default: 20px
@@ -1037,9 +1034,9 @@ Standardgrößen:
 - Large: 28px
 - Feature: 32px
 
-Stroke Width: 1.75–2
+Stroke width: 1.75–2
 
-Geeignete Icons:
+Suitable icons:
 
 - House
 - Shirt
@@ -1061,71 +1058,72 @@ Geeignete Icons:
 - ChartNoAxesCombined
 - Bookmark
 - RotateCcw
+- Languages
 
-Keine Emojis als funktionale UI-Icons.
+No emojis as functional UI icons.
 
-Das bestehende OUTFITNOISE SVG als Markensymbol verwenden.
+Use the existing OUTFITNOISE SVG as the brand symbol.
 
-Das Logo mit currentColor integrieren, sofern es inline gerendert wird.
+Integrate the logo with currentColor if it is rendered inline.
 
 ---
 
 ## 18. Motion & Microinteractions
 
-Animationen kurz, direkt und funktional halten.
+Keep animations short, direct and functional.
 
 ### Timing
 
-- Button Feedback: 80–120ms
+- Button feedback: 80–120ms
 - Hover: 120–150ms
 - Dropdown: 150ms
-- Bottom Sheet: 180–220ms
+- Bottom sheet: 180–220ms
 - Dialog: 180–220ms
-- Seitenwechsel: maximal 200ms
+- Page change: at most 200ms
 
 ### Easing
 
 cubic-bezier(0.22, 1, 0.36, 1)
 
-### Erlaubte Animationen
+### Allowed animations
 
-- Dezente Translation
+- Subtle translation
 - Opacity
-- Scale zwischen 0.98 und 1.03
-- Rotierendes Plus-Icon
-- Animierte Soundwelle
-- Kleine Statusübergänge
-- Aktive Navigationsindikatoren
+- Scale between 0.98 and 1.03
+- Rotating plus icon
+- Animated sound wave
+- Small status transitions
+- Active navigation indicators
 
-### Vermeiden
+### Avoid
 
-- Übertriebene Spring-Animationen
-- Dauerhaft bewegte Hintergründe
-- Parallax-Effekte
-- Lange Seitenübergänge
-- Dauerhafte Glitches
-- Blinkende Elemente
-- Animationen, die Benutzeraktionen verzögern
+- Exaggerated spring animations
+- Permanently moving backgrounds
+- Parallax effects
+- Long page transitions
+- Permanent glitches
+- Flashing elements
+- Animations that delay user actions
 
-prefers-reduced-motion vollständig berücksichtigen.
+Respect prefers-reduced-motion completely.
 
 ---
 
 ## 19. Brand Details
 
-Nutze sparsam wiederkehrende grafische Elemente.
+Use recurring graphic elements sparingly.
 
-- Soundwellen aus dem Logo
-- Barcode-Elemente
-- Technische Nummerierungen
-- Editorial-Trennlinien
-- Kleidungsetiketten
-- Kleine diagonale Markierungen
-- Dezente Noise-Texturen
-- Stickerartige Labels
-- Übergroße typografische Zahlen
+- Sound waves from the logo
+- Barcode elements
+- Technical numbering
+- Editorial dividers
+- Clothing labels
+- Small diagonal markings
+- Subtle noise textures
+- Sticker-like labels
+- Oversized typographic numbers
 
-Beispiele:
+Examples:
 
 01 / 06
 ITEM_024
@@ -1135,151 +1133,160 @@ RECENTLY WORN
 STYLE PROFILE
 ON REPEAT
 
-Dekorative Elemente dürfen weder Lesbarkeit noch Bedienbarkeit
-beeinträchtigen.
+Decorative elements must impair neither readability nor usability.
 
-Keine zufälligen technischen Texte ohne inhaltlichen Zusammenhang.
+No random technical texts without a connection to the content.
 
-Grain-Texturen nur auf ausgewählten dekorativen Flächen einsetzen.
+Use grain textures only on selected decorative surfaces.
 
 ---
 
-## 20. Sprache und Microcopy
+## 20. Language and Microcopy
 
-Die Anwendung soll selbstbewusst, direkt und menschlich kommunizieren.
+The application should communicate in a self-confident, direct and human way.
 
-Bestehende Lokalisierung erhalten.
+English is the default and the canonical source. German is complete. How texts
+are stored and checked: docs/INTERNATIONALIZATION.md.
 
-Keine unkontrollierte Mischung aus Deutsch und Englisch.
+Do not mix German and English without a rule.
 
-Kurze englische Markennamen und Navigationsbegriffe sind möglich,
-wenn diese als Teil der Produktidentität konsistent eingesetzt werden.
+Short English brand names and navigation terms are possible if they are used
+consistently as a part of the product identity: OUTFITNOISE, Noise AI, Style
+DNA, Closet, Wardrobe Check. They stay the same in every language.
 
-Beispiele für deutsche Texte:
+Address people directly: "you" in English, the informal "du" in German.
 
-- Dein Look für heute
-- Neu kombinieren
-- Heute tragen
-- In den Closet
-- Outfit speichern
-- Was passt dazu?
-- Zeig mir Alternativen
-- Noch nichts im Schrank?
-- Zeit für deinen ersten Look.
-- Lass uns etwas Neues kombinieren.
+Examples:
 
-Keine übertriebene Jugendsprache.
-Keine erzwungenen Anglizismen.
-Keine unnötigen Emojis.
-Keine generischen KI-Marketingtexte.
+| English | German |
+|---------|--------|
+| Your look for today | Dein Look für heute |
+| Combine again | Neu kombinieren |
+| Wear today | Heute tragen |
+| Save outfit | Outfit speichern |
+| What goes with it? | Was passt dazu? |
+| Show me alternatives | Zeig mir Alternativen |
+
+No exaggerated youth slang.
+No forced anglicisms in German.
+No unnecessary emojis.
+No generic AI marketing texts.
+
+### Space for other languages
+
+- Plan 30 to 40 % more length than the English text needs.
+- Buttons, tabs and labels may wrap. Never cut off a text that a person needs.
+- No fixed widths for texts and no text in pictures.
+- Use logical CSS properties (start and end) where direction matters.
+- Check each new view in both languages at 320 px and at 200 % font size.
 
 ---
 
 ## 21. Loading, Empty & Error States
 
-Jede datenabhängige Ansicht benötigt definierte Zustände.
+Every data-dependent view needs defined states.
 
 ### Loading
 
-- Skeletons passend zum späteren Layout
-- Dezente Animation
-- Keine Layout Shifts
-- Bestehende Inhalte bei Hintergrundaktualisierungen erhalten
+- Skeletons that match the later layout
+- Subtle animation
+- No layout shifts
+- Keep existing content during background updates
 
 ### Empty
 
-- Kurze aussagekräftige Headline
-- Kleine Illustration oder passendes Icon
-- Konkrete nächste Aktion
-- Keine leeren weißen Flächen
+- Short meaningful headline
+- Small illustration or suitable icon
+- Concrete next action
+- No empty white areas
 
-Beispiel:
+Example:
 
 EMPTY CLOSET
 
-Dein erster Look beginnt mit deinem ersten Kleidungsstück.
+Your first look starts with your first garment.
 
-[ Kleidungsstück hinzufügen ]
+[ Add garment ]
 
 ### Error
 
-- Verständliche Fehlermeldung
-- Erneut versuchen
-- Vorhandene Eingaben erhalten
-- Keine technischen Stacktraces im Frontend
+- Understandable error message
+- Try again
+- Keep existing input
+- No technical stack traces in the frontend
 
 ### Offline
 
-- Verbindungsprobleme eindeutig kommunizieren
-- Bereits verfügbare Daten weiterhin anzeigen, sofern möglich
-- Wiederholen ermöglichen
-- Keine erfolgreiche Speicherung vortäuschen
+- Communicate connection problems unambiguously
+- Continue to show data that is already available, if possible
+- Allow a retry
+- Do not pretend that something was saved
 
 ---
 
 ## 22. Accessibility
 
-Orientiere dich an WCAG 2.2 AA.
+Follow WCAG 2.2 AA.
 
-- Ausreichende Farbkontraste prüfen.
-- Mindestens 4.5:1 für normalen Text.
-- Mindestens 3:1 für große Schrift.
-- Ausreichender Kontrast für relevante UI-Grenzen und Icons.
-- Touchflächen bevorzugt mindestens 44x44px.
-- Sichtbare Focus-Ringe.
-- Vollständige Tastaturbedienbarkeit.
-- Semantisches HTML.
-- Sinnvolle ARIA-Attribute.
-- Screenreader-Unterstützung.
-- Keine ausschließlich farbbasierten Statusmeldungen.
-- Keine ausschließlich gestenbasierten Aktionen.
-- Keine ausschließlich hoverbasierten Aktionen.
-- Fokusmanagement in Dialogen und Bottom Sheets.
-- Reduced Motion berücksichtigen.
-- Zoom und Textvergrößerung ermöglichen.
-- Aussagekräftige Alternativtexte für Kleidungsbilder.
-- Dekorative Elemente für Screenreader ausblenden.
+- Check for sufficient colour contrast.
+- At least 4.5:1 for normal text.
+- At least 3:1 for large text.
+- Sufficient contrast for relevant UI borders and icons.
+- Touch areas preferably at least 44x44px.
+- Visible focus rings.
+- Full keyboard operation.
+- Semantic HTML.
+- Meaningful ARIA attributes.
+- Screen reader support, with labels in the language of the page.
+- No status messages that only use colour.
+- No actions that only work with gestures.
+- No actions that only work with hover.
+- Focus management in dialogs and bottom sheets.
+- Respect reduced motion.
+- Allow zoom and text enlargement.
+- Meaningful alternative texts for garment pictures.
+- Hide decorative elements from screen readers.
 
-Passe Farbwerte an, falls die vorgesehenen Kombinationen die
-erforderlichen Kontraste nicht erreichen.
+Adjust colour values if the planned combinations do not reach the necessary
+contrast.
 
 ---
 
 ## 23. Responsive & Performance
 
-- Mobile First entwickeln.
-- Bestehende Server- und Client-Component-Struktur respektieren.
-- Keine unnötigen Client Components.
-- Bilder responsiv ausliefern.
-- Lazy Loading für nicht sichtbare Produktbilder.
-- Bildgrößen und Seitenverhältnisse reservieren.
-- Keine unnötigen Re-Renders.
-- Große Bibliotheken effizient rendern.
-- Pagination oder Virtualisierung bei Bedarf.
-- Animationen bevorzugt über transform und opacity.
-- Keine externen Font-Requests zur Laufzeit.
-- Keine zusätzlichen Tracking-Dienste.
-- Keine unnötigen Netzwerkrequests.
+- Develop mobile first.
+- Respect the existing server and client component structure.
+- No unnecessary client components.
+- Deliver pictures responsively.
+- Lazy loading for product pictures that are not visible.
+- Reserve picture sizes and aspect ratios.
+- No unnecessary re-renders.
+- Render large libraries efficiently.
+- Pagination or virtualisation if necessary.
+- Prefer transform and opacity for animations.
+- No external font requests at runtime.
+- No additional tracking services.
+- No unnecessary network requests.
 
-Bei bestehender PWA-Unterstützung zusätzlich berücksichtigen:
+With the existing PWA support, also consider:
 
-- Standalone Display Mode
-- App Icons
-- Theme Color
-- Safe Areas
-- Status Bar
-- Navigation ohne Browser-Chrome
-- Bestehende Offline-Funktionalität
+- Standalone display mode
+- App icons
+- Theme colour
+- Safe areas
+- Status bar
+- Navigation without browser chrome
+- Existing offline functionality
 
-Keine neue PWA-Infrastruktur ohne funktionalen Bedarf einführen.
+Do not introduce new PWA infrastructure without a functional need.
 
 ---
 
-## 24. Empfohlene Komponentenstruktur
+## 24. Recommended Component Structure
 
-Orientiere dich an der bestehenden Projektarchitektur.
+Follow the existing project architecture.
 
-Folgende logische Aufteilung ist anzustreben:
+Aim for the following logical division:
 
 components/
   layout/
@@ -1335,107 +1342,105 @@ components/
     noise-pattern
     editorial-label
 
-Vorhandene Komponenten wiederverwenden und keine parallelen
-Komponentensysteme aufbauen.
+Reuse existing components and do not build parallel component systems.
 
 ---
 
-## 25. Verbotene Designentscheidungen
+## 25. Forbidden Design Decisions
 
-Folgende Muster ausdrücklich vermeiden:
+Avoid these patterns explicitly:
 
 - Glassmorphism
 - Neumorphism
-- Bunte Farbverläufe
-- Lila KI-Ästhetik
-- Übermäßige Glow-Effekte
-- Runde Floating Action Buttons
-- Pill-förmige Navigation
-- Große Border-Radien
-- Übermäßige Card-Verschachtelung
-- Generische SaaS-Dashboards
-- Unnötige KPI-Kacheln
-- Zufällige Illustrationen
-- Emojis als Navigation
-- Überladene Grunge-Texturen
-- Dauerhafte Glitch-Effekte
-- Übertriebene Animationen
-- Funktionslose UI-Elemente
-- Fake-Daten in produktiven Ansichten
-- Desktop-Layouts, die lediglich auf Mobile verkleinert werden
-- Horizontales Überlaufen der Anwendung
-- Unnötige Bestätigungsdialoge
-- Mehrere konkurrierende primäre Aktionen
+- Colourful gradients
+- Purple AI aesthetics
+- Excessive glow effects
+- Round floating action buttons
+- Pill-shaped navigation
+- Large border radii
+- Excessive nesting of cards
+- Generic SaaS dashboards
+- Unnecessary KPI tiles
+- Random illustrations
+- Emojis as navigation
+- Overloaded grunge textures
+- Permanent glitch effects
+- Exaggerated animations
+- UI elements without a function
+- Fake data in production views
+- Desktop layouts that are only made smaller for mobile
+- Horizontal overflow of the application
+- Unnecessary confirmation dialogs
+- Several competing primary actions
 
 ---
 
-## 26. Implementierungsreihenfolge
+## 26. Order of Implementation
 
-Arbeite schrittweise und prüfe jede Phase auf Regressionen.
+Work step by step and check each phase for regressions.
 
-Phase 1 – Bestandsaufnahme
-- Projektstruktur analysieren.
-- Bestehende Komponenten erfassen.
-- Routen und Funktionen identifizieren.
-- Bestehende Designentscheidungen prüfen.
+Phase 1 – Inventory
+- Analyse the project structure.
+- Record existing components.
+- Identify routes and functions.
+- Check existing design decisions.
 
 Phase 2 – Foundation
-- Design Tokens
-- Farben
-- Typografie
+- Design tokens
+- Colours
+- Typography
 - Spacing
-- Globale Styles
-- Basiskomponenten
+- Global styles
+- Basic components
 
 Phase 3 – App Shell
-- Mobile Header
-- Bottom Navigation
-- Quick Actions
-- Desktop Sidebar
-- Responsive Seitenstruktur
+- Mobile header
+- Bottom navigation
+- Quick actions
+- Desktop sidebar
+- Responsive page structure
 
 Phase 4 – Core Features
 - Dashboard
 - Closet
-- Clothing Details
+- Clothing details
 - Upload
 - Outfits
-- Outfit Builder
+- Outfit builder
 - Noise AI
 
 Phase 5 – Secondary Features
-- Profil
-- Einstellungen
-- Statistiken
-- Kalender
-- Weitere bestehende Seiten
+- Profile
+- Settings
+- Statistics
+- Calendar
+- Other existing pages
 
 Phase 6 – Polish
 - Microinteractions
-- Loading States
-- Empty States
-- Error States
+- Loading states
+- Empty states
+- Error states
 - Accessibility
 - Performance
 
 Phase 7 – Testing
-- Funktionstests
-- Responsive Tests
-- Visuelle Prüfung
-- Regressionstests
+- Function tests
+- Responsive tests
+- Visual check
+- Regression tests
 
-Führe die Implementierung eigenständig durch.
+Do the implementation independently.
 
-Nicht nach jeder Phase auf eine Bestätigung warten.
+Do not wait for a confirmation after each phase.
 
 ---
 
-## 27. Qualitätssicherung mit Playwright
+## 27. Quality Assurance with Playwright
 
-Verwende vorhandene Playwright-Tests und den Playwright MCP,
-sofern verfügbar.
+Use existing Playwright tests and the Playwright MCP, if available.
 
-Prüfe die tatsächliche Anwendung im Browser.
+Check the real application in the browser.
 
 ### Viewports
 
@@ -1450,92 +1455,91 @@ Prüfe die tatsächliche Anwendung im Browser.
 - 1440x900
 - 1920x1080
 
-### Prüfszenarien
+### Scenarios
 
-- Bottom Navigation auf allen Hauptseiten
-- Aktive Navigationszustände
-- Quick-Action-Menü öffnen und schließen
-- Navigation über alle vorhandenen Routen
-- Scrollpositionen
-- Suche
+- Bottom navigation on all main pages
+- Active navigation states
+- Open and close the quick action menu
+- Navigation across all existing routes
+- Scroll positions
+- Search
 - Filter
-- Sortierung
-- Kleidungsstück hinzufügen
-- Kleidungsstück bearbeiten
-- Outfit erstellen
-- Outfit speichern
-- KI-Chat
-- Mobile Eingabefelder und Tastaturverhalten
-- Lange deutsche Texte
-- Leere Zustände
-- Ladezustände
-- Fehlerzustände
-- Dialoge und Bottom Sheets
-- Mehrfachauswahl
-- Tastaturnavigation
-- Fokusmanagement
-- Browser-Zurück-Navigation
-- Horizontales Überlaufen
-- Überlappende oder verdeckte Elemente
-- Sehr kleine Displays
-- Mobile Landscape
+- Sorting
+- Add a garment
+- Edit a garment
+- Create an outfit
+- Save an outfit
+- AI chat
+- Mobile input fields and keyboard behaviour
+- Both languages, with long German texts
+- Change of the language in the middle of a form
+- Empty states
+- Loading states
+- Error states
+- Dialogs and bottom sheets
+- Multiple selection
+- Keyboard navigation
+- Focus management
+- Browser back
+- Horizontal overflow
+- Overlapping or covered elements
+- Very small displays
+- Mobile landscape
 
-Verwende für schreibende Tests isolierte Testdaten und keine
-produktiven Benutzerdaten.
+For writing tests, use isolated test data and no production user data.
 
-Erstelle Screenshots der wichtigsten Ansichten auf Mobile und Desktop.
+Take screenshots of the most important views on mobile and desktop.
 
-Bewerte die Screenshots visuell und korrigiere festgestellte
-Designfehler eigenständig.
+Judge the screenshots visually and correct design errors independently.
 
-Nutze bestehende Test-, Lint-, Typecheck- und Build-Befehle.
+Use existing test, lint, typecheck and build commands.
 
-Keine Tests entfernen oder abschwächen, um Fehler zu umgehen.
+Do not remove or weaken tests to get around errors.
 
-Dokumentiere nicht ausführbare Tests und verbleibende Probleme
-transparent.
+Document tests that cannot be run and remaining problems openly.
 
 ---
 
 ## 28. Definition of Done
 
-Die Umsetzung ist abgeschlossen, wenn:
+The implementation is complete when:
 
-- Alle bestehenden Funktionen weiterhin funktionieren.
-- Alle Seiten das gemeinsame Designsystem verwenden.
-- Die mobile Bedienung vollständig umgesetzt ist.
-- Die Bottom Navigation zuverlässig funktioniert.
-- Quick Actions mit echten Funktionen verbunden sind.
-- Keine Inhalte von fixierten Elementen verdeckt werden.
-- Alle relevanten Zustände berücksichtigt wurden.
-- Keine unbeabsichtigten horizontalen Scrollbars existieren.
-- Die Anwendung auf kleinen und großen Displays funktioniert.
-- Keine neuen TypeScript- oder Build-Fehler vorhanden sind.
-- Die verfügbaren automatisierten Tests erfolgreich sind.
-- Die wichtigsten Ansichten visuell geprüft wurden.
-- Das Ergebnis einen konsistenten Markenauftritt besitzt.
+- All existing functions still work.
+- All pages use the common design system.
+- Mobile operation is fully implemented.
+- The bottom navigation works reliably.
+- Quick actions are connected to real functions.
+- Fixed elements cover no content.
+- All relevant states are considered.
+- No unintended horizontal scrollbars exist.
+- The application works on small and large displays.
+- Every view is complete in English and German.
+- There are no new TypeScript or build errors.
+- The available automatic tests pass.
+- The most important views were checked visually.
+- The result has a consistent brand presence.
 
-Erstelle abschließend eine kurze Zusammenfassung der Änderungen,
-der geprüften Funktionen und eventuell verbleibender Einschränkungen.
+At the end, write a short summary of the changes, the checked functions and
+remaining limits.
 
 ---
 
-## 29. Übergeordnete Designphilosophie
+## 29. Design Philosophy
 
-OUTFITNOISE ist eine Fashion-App mit eigener Persönlichkeit.
+OUTFITNOISE is a fashion app with a personality of its own.
 
-Die Bedienung muss intuitiv, schnell und unkompliziert bleiben.
+Operation must stay intuitive, fast and simple.
 
-Die visuelle Identität darf laut sein.
-Die Benutzerführung muss ruhig bleiben.
+The visual identity may be loud.
+The user guidance must stay calm.
 
-Jede Designentscheidung soll mindestens einem dieser Ziele dienen:
+Every design decision should serve at least one of these goals:
 
-- Bessere Bedienbarkeit
-- Klarere Informationshierarchie
-- Stärkere Markenidentität
-- Bessere Präsentation der Kleidung
-- Schnellere Erreichbarkeit wichtiger Funktionen
+- Better usability
+- Clearer information hierarchy
+- Stronger brand identity
+- Better presentation of the clothes
+- Faster access to important functions
 
 OUTFITNOISE
 

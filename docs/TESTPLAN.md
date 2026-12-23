@@ -1,66 +1,73 @@
-# Testplan für alles, was echte Menschen braucht
+# Test plan for everything that needs real people
 
-Stand: Kein Test mit Menschen hat stattgefunden. Alle Ziele auf dieser Seite sind **noch ungeprüft**. Es gibt weder Testpersonen noch Stylisten noch Messwerte von Menschen.
+Status: no test with people has taken place. All targets on this page are **not yet tested**. There are no test persons, no stylists and no measurements from people.
 
-Vor jedem Test: Einwilligung einholen, nur eigene oder synthetische Fotos zeigen, Rohdaten nach der Auswertung löschen.
+Before each test: get consent, show only your own or synthetic photos, delete raw data after the evaluation.
 
-## A. Drei Bedienkonzepte
+## A. Three interaction concepts
 
-| Punkt | Festlegung |
+| Point | Definition |
 | --- | --- |
-| Material | `prototypes/konzepte.html`, Adresse mit `?person=1`, `?person=2` … Das ergibt automatisch alle sechs Reihenfolgen. |
-| Konzepte | A: großer Favorit mit zwei Alternativen. B: drei gleichwertige Looks. C: Aufbau um ein festes Teil. |
-| Teilnehmer | Mindestens 12, also jede Reihenfolge zweimal. Keine Vorkenntnis. |
-| Aufgabe | Der Text auf der Startseite. Keine Hilfe, keine weiteren Worte. |
-| Messung | Sekunden bis zur Wahl, Fehltipps, Rücksprünge, Sicherheit von 1 bis 5. Die Seite zeigt die Werte am Ende als JSON. |
-| Entscheidung | Das Konzept mit der kürzesten mittleren Zeit gewinnt, wenn seine Sicherheit höchstens 0,5 Punkte unter der besten liegt. Bei Gleichstand gewinnt das mit weniger Elementen. |
+| Material | `prototypes/konzepte.html` (German), address with `?person=1`, `?person=2` … This gives all six orders automatically. |
+| Concepts | A: large favourite with two alternatives. B: three equal looks. C: built around one fixed piece. |
+| Participants | At least 12, so each order twice. No previous knowledge. |
+| Task | The text on the start page. No help, no other words. |
+| Measurement | Seconds until the choice, wrong taps, steps back, confidence from 1 to 5. The page shows the values at the end as JSON. |
+| Decision | The concept with the shortest mean time wins, if its confidence is at most 0.5 points below the best. In a tie, the one with fewer elements wins. |
 
-Die App setzt vorläufig Konzept A um. Das ist eine Designentscheidung, kein Testergebnis.
+For now the app uses concept A. This is a design decision, not a test result.
 
-## B. 20 Sekunden am Morgen
+## B. 20 seconds in the morning
 
-- **Ziel:** Mindestens 9 von 10 neuen Personen wählen, tauschen ein Paar Schuhe und tippen „Heute getragen“ in 20 Sekunden.
-- **Ablauf:** Profil und Schrank sind eingerichtet, die App ist offen. Satz an die Person: „Du willst gleich los. Nimm andere Schuhe und bestätige dein Outfit.“
-- **Uhr:** vom letzten Wort des Satzes bis zur Anzeige „Für heute eingetragen“. Bildschirm aufnehmen, nicht von Hand stoppen.
+- **Target:** at least 9 of 10 new people choose, swap one pair of shoes and tap "Worn today" in 20 seconds.
+- **Procedure:** profile and wardrobe are set up, the app is open. Sentence to the person: "You want to leave now. Take other shoes and confirm your outfit."
+- **Clock:** from the last word of the sentence until "Entered for today" appears. Record the screen, do not stop the time by hand.
 
-## C. Einstieg zum Schuhwechsel ohne Erklärung
+## C. Finding the shoe change without an explanation
 
-- **Ziel:** 19 von 20 finden ihn beim ersten Versuch, je zehn mit der linken und der rechten Hand.
-- **Fehlversuch:** erster Tipp außerhalb von Schuhbild und „Teil tauschen“.
+- **Target:** 19 of 20 find it at the first attempt, ten with the left and ten with the right hand.
+- **Failed attempt:** first tap outside the picture of the shoes and "Swap a piece".
 
-## D. Blick in den Spiegel
+## D. A look in the mirror
 
-- **Ziel:** 18 von 20 Besitzern erkennen nach drei Sekunden aus einem Meter Entfernung Jacke und Hose unter ähnlichen eigenen Teilen.
-- **Ablauf:** eigenes Smartphone, eigene Fotos, danach vier ähnliche Teile zur Auswahl legen.
+- **Target:** after three seconds, 18 of 20 owners recognise jacket and trousers among similar own pieces from a distance of one metre.
+- **Procedure:** own smartphone, own photos, then present four similar pieces to choose from.
 
-## E. Verdeckter Vergleich mit einem Stylisten
+## E. Blind comparison with a stylist
 
-1. Mindestens 20 Besitzer, je fünf bisher ungesehene Situationen aus Wetter, Anlass und Verfügbarkeit.
-2. App und Stylist bekommen dieselben freien Teile, Vorlieben, Referenzlooks, Wetterdaten und Anlässe. Beide liefern genau einen Favoriten.
-3. Beide Looks erscheinen in derselben Collage, in zufälliger Reihenfolge, ohne Herkunft. Wer die Bilder zeigt, kennt die Zuordnung nicht.
-4. Antworten: links, rechts, gleich gut, keines. **Gleich gut** und **keines** zählen nicht als Sieg.
-5. Auswertung pro Person und insgesamt. **Ziel:** Die App gewinnt in mindestens zwei von drei Fällen aller gezeigten Paare.
-6. Getrennt erfassen: Was wurde wirklich getragen? Würde die Person es abends wieder wählen?
+1. At least 20 owners, five situations each that they have not seen before, from weather, occasion and availability.
+2. App and stylist get the same available pieces, preferences, reference looks, weather data and occasions. Both give exactly one favourite.
+3. Both looks appear in the same collage, in random order, without their origin. The person who shows the pictures does not know the assignment.
+4. Answers: left, right, equally good, neither. **Equally good** and **neither** do not count as a win.
+5. Evaluation per person and in total. **Target:** the app wins in at least two of three cases of all pairs shown.
+6. Record separately: what was really worn? Would the person choose it again in the evening?
 
-| Person | Situation | Links ist (versiegelt) | Wahl | Getragen | Abends wieder |
+| Person | Situation | Left is (sealed) | Choice | Worn | Again in the evening |
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-## F. Was erkennt das Foto wirklich?
+## F. What does the photo really show?
 
-Braucht einen echten Anbieter und echte Fotos. Beides kostet Geld und übergibt Daten, deshalb erst nach deiner Freigabe.
+Needs a real provider and real photos. Both cost money and hand over data, so only after your approval.
 
-- 50 eigene Teile fotografieren und die Merkmale vorher von Hand festhalten.
-- Pro Merkmal zählen: richtig, falsch, als unbekannt markiert, Zahl der Korrekturen.
-- 10 Outfit-Fotos: gefundene, übersehene und erfundene Teile zählen, dazu Ausschnitte, die du nachstellen musst, und falsche Marken.
-- Eine falsche Angabe mit „erkannt“ wiegt doppelt so schwer wie „unbekannt“.
+- Photograph 50 own pieces and write down the attributes by hand first.
+- Count per attribute: correct, wrong, marked as unknown, number of corrections.
+- 10 outfit photos: count found, missed and invented pieces, crops that you must adjust, and wrong brands.
+- A wrong value marked as "recognised" counts twice as much as "unknown".
+- Do the same photos once in English and once in German, and compare the values.
 
-## G. Geräte
+## G. Devices
 
-| Gerät | Zu prüfen | Stand |
+| Device | To check | Status |
 | --- | --- | --- |
-| iPhone, Safari und installierte App | sichere Ränder, Tastatur, Kamera, VoiceOver | ungeprüft |
-| Android, Chrome und installierte App | Kamera, Zurück-Geste, TalkBack | ungeprüft |
-| Tablet, Querformat | Anordnung, Fokus | nur simuliert |
+| iPhone, Safari and installed app | safe areas, keyboard, camera, VoiceOver | not yet tested |
+| Android, Chrome and installed app | camera, back gesture, TalkBack | not yet tested |
+| Tablet, landscape | arrangement, focus | only simulated |
 
-Ablauf für den Screenreader: Look anhören, Schuhe ersetzen, rückgängig machen, Tragen bestätigen. Angesagt werden darf nur die geänderte Auswahl. Nach dem Schließen liegt der Fokus wieder auf den Schuhen.
+Procedure for the screen reader: listen to the look, replace the shoes, undo, confirm wearing. Only the changed selection may be announced. After closing, the focus is on the shoes again. Repeat it after a change of the language: the voice must change with it.
+
+## H. Native reader for each language
+
+- **Target:** a native speaker reads every page once in English and once in German and finds no wrong, stiff or unclear text.
+- **Procedure:** sign-in, onboarding, Today, Closet, one piece, rating, conversation, settings, error messages, email. Write down the page and the sentence.
+- **Status:** not yet tested. The texts were written and checked by software only.

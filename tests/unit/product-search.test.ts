@@ -1,20 +1,26 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { translatorFor } from "@/i18n/translator";
 import { createAiClient } from "@/lib/ai/client";
 import { canSearch, searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb } from "@/lib/ai/web-search";
-import { ranked, searchWords } from "@/lib/domain/product-search";
+import { ranked, searchWords as wordsFor } from "@/lib/domain/product-search";
 import { withoutTracking } from "@/lib/domain/shop-url";
 import { startMockProvider, type MockProvider } from "@/tests/support/mock-provider";
 import { openPolicy } from "./ai/open-policy";
 
+const searchWords = (g: Parameters<typeof wordsFor>[1], locale: "de" | "en" = "de") => wordsFor(translatorFor(locale), g);
+
 describe("searchWords", () => {
-  const hoodie = { brand: "Bandshop", lettering: "CURSED", detail: "weißer Rückenprint", subcategory: "Hoodie", colorName: "Schwarz", category: "top" as const };
+  const hoodie = { brand: "Bandshop", lettering: "CURSED", detail: "weißer Rückenprint", subcategory: "Hoodie", colorName: "black", category: "top" as const };
   it("puts what identifies a garment first and says nothing twice", () => {
-    expect(searchWords(hoodie)).toBe("Bandshop CURSED Hoodie Schwarz weißer Rückenprint");
+    expect(searchWords(hoodie)).toBe("Bandshop CURSED Hoodie schwarz weißer Rückenprint");
     expect(searchWords({ ...hoodie, name: "Hoodie Cursed Schwarz", product: { sku: "H-S" } })).toBe("Bandshop Hoodie Cursed Schwarz weißer Rückenprint H-S");
   });
+  it("speaks the language of the person", () => {
+    expect(searchWords({ ...hoodie, detail: null }, "en")).toBe("Bandshop CURSED Hoodie black");
+  });
   it("falls back to the kind of garment and stays short", () => {
-    expect(searchWords({ brand: null, lettering: null, detail: "Rundhals", subcategory: null, colorName: "Rot", category: "shoes" })).toBe("Schuhe Rot");
+    expect(searchWords({ brand: null, lettering: null, detail: "Rundhals", subcategory: null, colorName: "red", category: "shoes" })).toBe("Schuhe rot");
     expect(searchWords({ ...hoodie, detail: "ein langes Wort ".repeat(3) + Array.from({ length: 60 }, (_, i) => `wort${i}`).join(" ") }).length).toBeLessThanOrEqual(120);
   });
 });

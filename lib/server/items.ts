@@ -8,12 +8,16 @@ import { items, learnedPreferences, media } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { COLORS } from "@/lib/domain/labels";
 import { shopUrl } from "@/lib/domain/shop-url";
-import { ATTRIBUTES, ITEM_CATEGORIES, type Attribute, type Provenance } from "@/lib/domain/types";
+import { ATTRIBUTES, ITEM_CATEGORIES, SEASONS, type Attribute, type Provenance } from "@/lib/domain/types";
+import { canonical } from "@/lib/domain/vocabulary";
+import type { VocabularyKind } from "@/lib/domain/words";
 import { processPhoto } from "@/lib/media/process";
 import { storePictures } from "@/lib/media/store";
 import { getProfile } from "@/lib/server/profile";
 
 const optionalText = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
+/** Known words of any language become ids, own words stay. */
+const term = (kind: VocabularyKind, max: number) => optionalText(max).transform((word) => word && canonical(kind, word));
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i).transform((v) => v.toLowerCase());
 const scale = z.int().min(1).max(5).nullable();
 const price = z.int().min(0).max(100_000_00).nullable();
@@ -30,15 +34,15 @@ export const itemEditSchema = z.object({
   category: z.enum(ITEM_CATEGORIES),
   layer: z.enum(["base", "mid"]).nullable(),
   subcategory: optionalText(60),
-  colorName: optionalText(40),
+  colorName: term("colors", 40),
   colorHex: hex.nullable(),
-  pattern: optionalText(40),
-  material: optionalText(60),
+  pattern: term("patterns", 40),
+  material: term("materials", 60),
   warmth: scale,
   formality: scale,
   waterproof: z.boolean().nullable(),
   length: z.enum(["short", "regular", "long"]).nullable(),
-  seasons: z.array(z.enum(["frühling", "sommer", "herbst", "winter"])).max(4),
+  seasons: z.array(z.enum(SEASONS)).max(4),
   styleTags: tags,
   detail: optionalText(80),
   lettering: optionalText(80),
@@ -61,7 +65,7 @@ export const foundItemSchema = z.object({
   name: z.string().trim().max(80),
   layer: z.enum(["base", "mid"]).nullable(),
   subcategory: optionalText(60),
-  material: optionalText(60),
+  material: term("materials", 60),
   brand: optionalText(60),
   size: optionalText(20).default(null),
   shopUrl: shopLink,
@@ -90,11 +94,11 @@ function foundColumns(category: (typeof ITEM_CATEGORIES)[number], found: FoundIt
 
 /** Only a colour with a known shade is of use here. "Black/White" stays with the facts of the shop. */
 function shopColor(name: string | null | undefined): { colorName?: string; colorHex?: string } {
-  const known = COLORS.find(([color]) => color === name?.toLocaleLowerCase("de"));
+  const known = name && COLORS.find(([color]) => color === canonical("colors", name));
   return known ? { colorName: known[0], colorHex: known[1] } : {};
 }
 
-export const shopFactsSchema = z.object({ name: z.string().trim().max(80), brand: optionalText(60), material: optionalText(60), shopUrl: shopLink.pipe(z.string()), product });
+export const shopFactsSchema = z.object({ name: z.string().trim().max(80), brand: optionalText(60), material: term("materials", 60), shopUrl: shopLink.pipe(z.string()), product });
 export type ShopFacts = z.output<typeof shopFactsSchema>;
 
 /** Adds what a shop says to an own garment. Whatever the person has typed or confirmed stays. False when the garment is gone. */
@@ -154,7 +158,7 @@ export async function updateItem(tx: Tx, itemId: string, edit: ItemEdit): Promis
   return true;
 }
 
-/** "Stimmt so": everything that is currently shown becomes confirmed. */
+/** "That is right": everything that is currently shown becomes confirmed. */
 export async function confirmItem(tx: Tx, itemId: string): Promise<void> {
   const [row] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
   if (!row) return;

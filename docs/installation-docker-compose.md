@@ -1,115 +1,115 @@
-# Installation mit Docker Compose
+# Installation with Docker Compose
 
-Für einen eigenen Server ohne Coolify. Grundlage ist `docker-compose.yml`. Coolify-Nutzer lesen [installation-coolify.md](installation-coolify.md). Beide Dateien beschreiben dieselbe Installation mit demselben Image; `ci/compose-check.mjs` prüft das bei jeder Änderung.
+For your own server without Coolify. The basis is `docker-compose.yml`. For Coolify, read [installation-coolify.md](installation-coolify.md). Both files describe the same installation with the same image. `ci/compose-check.mjs` checks this at every change.
 
-## Was du brauchst
+## What you need
 
-- Docker mit Compose v2 (`docker compose version`).
-- Ein Image von OUTFITNOISE mit fester Version oder Digest, zum Beispiel `ghcr.io/<konto>/outfitnoise:1.2.3`. Wie ein Image entsteht: [ci.md](ci.md#veröffentlichen).
-- Für ein privates Image einmal `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
+- Docker with Compose v2 (`docker compose version`).
+- An image of OUTFITNOISE with a fixed version or digest, for example `ghcr.io/<account>/outfitnoise:1.2.3`. How an image is made: [ci.md](ci.md#publishing).
+- For a private image, once `docker login ghcr.io` with a token that has only `read:packages`.
 
-## Erste Einrichtung
+## First setup
 
-Im Ordner mit `docker-compose.yml`:
+In the folder with `docker-compose.yml`:
 
 ```sh
-sh scripts/setup.sh --image ghcr.io/<konto>/outfitnoise:1.2.3 --url https://kleider.example.org
+sh scripts/setup.sh --image ghcr.io/<account>/outfitnoise:1.2.3 --url https://clothes.example.org
 docker compose up -d --wait
 ```
 
-Unter Windows (PowerShell 5.1 oder 7):
+On Windows (PowerShell 5.1 or 7):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/<konto>/outfitnoise:1.2.3 -Url https://kleider.example.org
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/<account>/outfitnoise:1.2.3 -Url https://clothes.example.org
 docker compose up -d --wait
 ```
 
-Das Skript legt `.env` an und nur dann, wenn es noch keine gibt:
+The script creates `.env`, and only if there is none yet:
 
-- Jedes Geheimnis kommt aus dem Zufallsgenerator des Systems: 32 Byte, als 64 Hex-Zeichen oder als Base64 für die beiden Schlüssel. Es gibt keine Standardpasswörter.
-- Die Datei ist nur für dich lesbar (Linux und macOS: Modus 600, Windows: nur du, SYSTEM und Administratoren).
-- Es gibt keinen Wert auf dem Bildschirm aus.
-- Gibt es `.env` schon, ändert es nichts. Fehlt darin ein Pflichtwert, bricht es ab und ändert ebenfalls nichts.
-- Gibt es schon Volumes dieser Installation, aber keine `.env`, bricht es ab. Dann fehlen die alten Schlüssel; stelle `.env` aus der Sicherung wieder her (siehe unten).
+- Every secret comes from the random generator of the system: 32 bytes, as 64 hex characters or as Base64 for the two keys. There are no default passwords.
+- Only you can read the file (Linux and macOS: mode 600, Windows: only you, SYSTEM and administrators).
+- It prints no value on the screen.
+- If `.env` already exists, it changes nothing. If a required value is missing in it, the script stops and also changes nothing.
+- If volumes of this installation exist but no `.env`, it stops. Then the old keys are missing. Restore `.env` from the backup (see below).
 
-Es erzeugt nie neue Schlüssel oder Datenbankpasswörter für eine bestehende Installation, auch nicht bei einem zweiten Lauf.
+It never creates new keys or database passwords for an existing installation, also not in a second run.
 
-| Angabe | Standard | Bedeutung |
+| Option | Default | Meaning |
 | --- | --- | --- |
-| `--image` / `-Image` | Pflicht | Image mit Version oder Digest |
-| `--url` / `-Url` | `http://localhost:<Port>` | Adresse, unter der Menschen die App öffnen, ohne Pfad |
-| `--port` / `-Port` | `3000` | Port auf dem Host |
-| `--dir` / `-Dir` | Ordner über `scripts` | Ort von `.env` |
+| `--image` / `-Image` | required | Image with version or digest |
+| `--url` / `-Url` | `http://localhost:<port>` | Address where people open the app, without a path |
+| `--port` / `-Port` | `3000` | Port on the host |
+| `--dir` / `-Dir` | Folder above `scripts` | Place of `.env` |
 
-## Erstes Konto
+## First account
 
-1. Die Adresse aus `--url` öffnen.
-2. Den Einrichtungscode aus `.env` (Zeile `SETUP_TOKEN`) eingeben. Er gilt genau einmal.
-3. Weitere Menschen lädst du unter Einstellungen → Einladungen ein. Eine offene Registrierung gibt es nicht.
+1. Open the address from `--url`. You can choose the language at the top of the page.
+2. Enter the setup code from `.env` (line `SETUP_TOKEN`). It works exactly once.
+3. Invite more people under Settings → Invitations. There is no open registration.
 
-**Sofort danach:** `ENCRYPTION_KEY` und `MEDIA_ENCRYPTION_KEY` aus `.env` in deinen Passwortmanager kopieren. Ohne sie sind API-Keys und Fotos auch mit Backup verloren.
+**Immediately after that:** copy `ENCRYPTION_KEY` and `MEDIA_ENCRYPTION_KEY` from `.env` into your password manager. Without them, API keys and photos are lost, even with a backup.
 
-## Variablen in `.env`
+## Variables in `.env`
 
-| Name | Pflicht | Inhalt |
+| Name | Required | Content |
 | --- | --- | --- |
-| `GARDEROBE_IMAGE` | ja | Image mit Version oder Digest |
-| `BETTER_AUTH_URL` | ja | Öffentliche Adresse, genau wie im Browser |
-| `BETTER_AUTH_SECRET` | ja | Signiert Sitzungen |
-| `SETUP_TOKEN` | ja | Einmalcode für das erste Konto |
-| `ENCRYPTION_KEY`, `MEDIA_ENCRYPTION_KEY` | ja | Base64 für 32 Byte. Getrennt von den Volumes sichern |
-| `DB_PASSWORD`, `AUTH_DB_PASSWORD` | ja | Passwörter der App-Rolle und der Konto-Rolle |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD` | ja | Verwaltungskonto der Datenbank. Nur Datenbank und Migrationsjob bekommen es, nie die App |
-| `GARDEROBE_BIND` | nein, `127.0.0.1` | Adresse auf dem Host. `0.0.0.0` macht die App im Netz erreichbar |
-| `GARDEROBE_PORT` | nein, `3000` | Port auf dem Host |
-| `*_KEY_VERSION`, `*_KEY_PREVIOUS` | nein | Nur beim Schlüsselwechsel, siehe README |
-| `SMTP_URL`, `MAIL_FROM`, `AI_ALLOWED_PRIVATE_HOSTS`, `DEFAULT_AI_*`, `WEATHER_URL`, `GEOCODING_URL`, `MEDIA_QUOTA_MB` | nein | Wie in `.env.example` beschrieben |
+| `GARDEROBE_IMAGE` | yes | Image with version or digest |
+| `BETTER_AUTH_URL` | yes | Public address, exactly as in the browser |
+| `BETTER_AUTH_SECRET` | yes | Signs sessions |
+| `SETUP_TOKEN` | yes | One-time code for the first account |
+| `ENCRYPTION_KEY`, `MEDIA_ENCRYPTION_KEY` | yes | Base64 for 32 bytes. Back them up separately from the volumes |
+| `DB_PASSWORD`, `AUTH_DB_PASSWORD` | yes | Passwords of the app role and the account role |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | yes | Administration account of the database. Only the database and the migration job get it, never the app |
+| `GARDEROBE_BIND` | no, `127.0.0.1` | Address on the host. `0.0.0.0` makes the app reachable in the network |
+| `GARDEROBE_PORT` | no, `3000` | Port on the host |
+| `*_KEY_VERSION`, `*_KEY_PREVIOUS` | no | Only for a key change, see the [README](../README.md#configuration) |
+| `SMTP_URL`, `MAIL_FROM`, `AI_ALLOWED_PRIVATE_HOSTS`, `DEFAULT_AI_*`, `WEATHER_URL`, `GEOCODING_URL`, `MEDIA_QUOTA_MB` | no | As described in `.env.example` |
 
-Fehlt ein Pflichtwert oder ist er leer, startet Compose keinen Container und nennt den Namen.
+If a required value is missing or empty, Compose starts no container and gives the name.
 
-## Hinter einem Reverse Proxy
+## Behind a reverse proxy
 
-Die App hört standardmäßig nur auf `127.0.0.1:3000`. Leite deinen Proxy (Caddy, nginx, Traefik) mit HTTPS dorthin und setze `BETTER_AUTH_URL` auf die HTTPS-Adresse. Die Datenbank bekommt nie einen Port auf dem Host.
+By default the app listens only on `127.0.0.1:3000`. Point your proxy (Caddy, nginx, Traefik) with HTTPS to it and set `BETTER_AUTH_URL` to the HTTPS address. The database never gets a port on the host. The proxy should wait at least 180 seconds for an answer, because an online search can take that long.
 
-Im Heimnetz ohne Proxy: `GARDEROBE_BIND=0.0.0.0` und `BETTER_AUTH_URL=http://<IP>:3000`. Ohne HTTPS laufen Kamera und Installation als App in vielen Browsern nicht.
+In a home network without a proxy: `GARDEROBE_BIND=0.0.0.0` and `BETTER_AUTH_URL=http://<IP>:3000`. Without HTTPS, camera and installation as an app do not work in many browsers.
 
-## Sichern
+## Backup
 
-Auf dem Docker-Host, die App steht für die Kopie kurz still:
+On the Docker host. The app stops for a short time during the copy:
 
 ```sh
-ops/backup.sh "$(docker compose ps -q garderobe)" "$(docker compose ps -q postgresql)" /sicherung/2026-12-22
+ops/backup.sh "$(docker compose ps -q garderobe)" "$(docker compose ps -q postgresql)" /backup/2026-12-22
 ```
 
-Das ergibt `database.dump`, `media.tar` und Prüfsummen. Kopiere den Ordner und **getrennt davon** `.env` auf einen anderen Rechner. Die Schlüssel liegen absichtlich nicht im Backup.
+This gives `database.dump`, `media.tar` and checksums. Copy the folder and, **separately from it**, `.env` to another computer. The keys are not in the backup on purpose.
 
-## Wiederherstellen
+## Restore
 
-1. `docker-compose.yml` und die gesicherte `.env` in einen leeren Ordner legen. Nicht `setup.sh` laufen lassen: Es würde neue Schlüssel erzeugen, mit denen die alten Fotos nicht lesbar sind.
+1. Put `docker-compose.yml` and the saved `.env` into an empty folder. Do not run `setup.sh`: it would create new keys that cannot read the old photos.
 2. `docker compose up -d --wait`.
-3. `ops/restore.sh "$(docker compose ps -q garderobe)" "$(docker compose ps -q postgresql)" /sicherung/2026-12-22`
-4. Anmelden und ein Foto öffnen.
+3. `ops/restore.sh "$(docker compose ps -q garderobe)" "$(docker compose ps -q postgresql)" /backup/2026-12-22`
+4. Sign in and open a photo.
 
-Mit einem falschen Fotoschlüssel läuft die App, zeigt aber keine Bilder und ändert keine Datei.
+With a wrong photo key the app runs, but shows no pictures and changes no file.
 
-## Aktualisieren
+## Update
 
-1. Sichern.
-2. In `.env` `GARDEROBE_IMAGE` auf die neue Version setzen.
-3. `docker compose up -d --wait`. Der Job `migrate` läuft vor der App, jede Migration in einer eigenen Transaktion. Scheitert eine, endet der Job mit Fehler, die App startet nicht neu und die Datenbank bleibt auf dem letzten guten Stand.
+1. Make a backup.
+2. Set `GARDEROBE_IMAGE` in `.env` to the new version.
+3. `docker compose up -d --wait`. The job `migrate` runs before the app, each migration in its own transaction. If one fails, the job ends with an error, the app does not start again and the database stays in the last good state.
 
-## Zurück zur alten Version
+## Back to the old version
 
-1. Alte Version in `GARDEROBE_IMAGE` eintragen, `docker compose up -d --wait`.
-2. Hat die neue Version das Schema geändert, zusätzlich das Backup aus Schritt 1 wiederherstellen. Migrationen laufen nur vorwärts.
+1. Enter the old version in `GARDEROBE_IMAGE`, `docker compose up -d --wait`.
+2. If the new version changed the database, also restore the backup of step 1. Migrations only run forward. This applies to the step from 0.2.1 to a later version (`0011_languages`).
 
-## Fehler finden
+## Troubleshooting
 
-| Zeichen | Ursache und Lösung |
+| Sign | Cause and solution |
 | --- | --- |
-| `required variable … is missing a value: fehlt in .env` | Ein Pflichtwert fehlt. `.env` aus der Sicherung nehmen, nichts neu erzeugen |
-| `migrate` endet mit Fehler | `docker compose logs migrate`. Die Datenbank ist zurückgerollt. Alte Version eintragen oder die Ursache beheben |
-| `garderobe` bleibt ungesund | `docker compose logs garderobe`. Häufig: falsches Format eines Schlüssels (die Meldung nennt den Namen, nie den Wert) |
-| Links in Einladungen zeigen auf die falsche Adresse | `BETTER_AUTH_URL` muss genau die Adresse aus dem Browser sein |
-| Keine Fotos sichtbar | Falscher `MEDIA_ENCRYPTION_KEY`. Den alten aus dem Passwortmanager eintragen und neu starten |
-| `setup.sh` bricht wegen vorhandener Volumes ab | Es lief schon eine Installation. `.env` wiederherstellen, statt eine neue zu erzeugen |
+| `required variable … is missing a value: missing in .env` | A required value is missing. Take `.env` from the backup, create nothing new |
+| `migrate` ends with an error | `docker compose logs migrate`. The database is rolled back. Enter the old version or fix the cause |
+| `garderobe` stays unhealthy | `docker compose logs garderobe`. Often a key has the wrong format (the message gives the name, never the value) |
+| Links in invitations point to the wrong address | `BETTER_AUTH_URL` must be exactly the address in the browser |
+| No photos visible | Wrong `MEDIA_ENCRYPTION_KEY`. Enter the old one from the password manager and restart |
+| `setup.sh` stops because of existing volumes | There was already an installation. Restore `.env` instead of creating a new one |

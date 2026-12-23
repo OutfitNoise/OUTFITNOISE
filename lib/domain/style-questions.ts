@@ -1,155 +1,156 @@
-import { COLORS } from "@/lib/domain/labels";
+import { COLOR_IDS } from "@/lib/domain/labels";
 import { OMITTABLE } from "@/lib/domain/rating";
+import type { VocabularyKind } from "@/lib/domain/words";
 
-type Option = readonly [value: string, label: string];
-type Base = { key: string; label: string; hint?: string; /** Sits behind "Mehr angeben". */ more?: boolean; /** Leaves the server only when the person allows it. */ body?: boolean };
+type Base = { key: string; /** Sits behind "Tell us more". */ more?: boolean; /** Leaves the server only when the person allows it. */ body?: boolean };
+/** Options and marks are ids. Labels live in messages/<locale>.json below styleProfile; colours, patterns and materials below vocabulary. */
 export type Question = Base & (
-  | { kind: "text" | "area"; max: number; placeholder?: string }
-  | { kind: "number"; unit: string; min: number; max: number }
-  | { kind: "one"; options: readonly Option[] }
-  | { kind: "scale"; options: readonly Option[] }
-  | { kind: "many"; options: readonly string[]; own?: boolean }
+  | { kind: "text" | "area"; max: number }
+  | { kind: "number"; unit: "cm" | "kg" | "eur"; min: number; max: number }
+  | { kind: "one"; options: readonly string[] }
+  | { kind: "scale"; options: readonly string[] }
+  | { kind: "many"; options: readonly string[]; own?: boolean; words?: VocabularyKind }
   /** Pick a mark, then tap what it applies to. Marks in `single` fit one entry only. */
-  | { kind: "marks"; marks: readonly Option[]; single?: string; options: readonly string[]; own?: boolean; look?: "color" | "pattern" | "fit" }
+  | { kind: "marks"; marks: readonly string[]; single?: string; options: readonly string[]; own?: boolean; look?: "color" | "pattern" | "fit"; words?: VocabularyKind }
   | { kind: "toggle" }
   | { kind: "sizes" }
 );
-export type Step = { id: string; title: string; intro: string; questions: readonly Question[] };
+export type Step = { id: string; questions: readonly Question[] };
 
-const same = (...labels: string[]): Option[] => labels.map((l) => [l, l]);
-const LIKES = [["like", "Mag ich"], ["some", "Gelegentlich"], ["avoid", "Meide ich"]] as const;
-export const SIZE_KINDS = ["Oberteile", "Hosen", "Kleider und Röcke", "Jacken", "Schuhe"] as const;
+const LIKES = ["like", "some", "avoid"] as const;
+export const SIZE_KINDS = ["tops", "trousers", "dresses_skirts", "jackets", "shoes"] as const;
 
-/** Plurals and compounds people tick, and how such a garment is called in the wardrobe. */
+/** Answers people tick, and how such a garment is called in the wardrobe, in every language. Endings count: "jacke" fits "Regenjacke". */
 export const GARMENT_TERMS: Record<string, string[]> = {
-  "T-Shirts": ["t-shirt"], "Graphic Shirts": ["graphic shirt", "print-shirt"], Bandshirts: ["bandshirt"], Hemden: ["hemd"], Blusen: ["bluse"], Hoodies: ["hoodie", "kapuzenpullover"],
-  "Zip-Hoodies": ["zip-hoodie"], Sweatshirts: ["sweatshirt"], Pullover: ["pullover"], Jacken: ["jacke"], Mäntel: ["mantel"], Westen: ["weste"], Jeans: ["jeans"],
-  "Cargo-Hosen": ["cargohose", "cargo-hose"], Stoffhosen: ["stoffhose", "chino"], Shorts: ["shorts"], Röcke: ["rock"], Kleider: ["kleid"], Sneaker: ["sneaker"], Boots: ["boots", "stiefel"],
+  t_shirts: ["t-shirt"], graphic_shirts: ["graphic shirt", "graphic tee", "print-shirt"], band_shirts: ["bandshirt", "band shirt", "band tee"], shirts: ["hemd", "button-up", "button-down", "dress shirt"],
+  blouses: ["bluse", "blouse"], hoodies: ["hoodie", "kapuzenpullover"], zip_hoodies: ["zip-hoodie", "zip hoodie"], sweatshirts: ["sweatshirt"], sweaters: ["pullover", "sweater", "jumper"],
+  jackets: ["jacke", "jacket"], coats: ["mantel", "coat"], vests: ["weste", "vest", "waistcoat", "gilet"], jeans: ["jeans"], cargo_trousers: ["cargohose", "cargo-hose", "cargo trousers", "cargo pants", "cargos"],
+  cloth_trousers: ["stoffhose", "chino", "chinos", "dress trousers"], shorts: ["shorts"], skirts: ["rock", "skirt"], dresses: ["kleid", "dress"], sneakers: ["sneaker", "sneakers", "trainers"], boots: ["boots", "stiefel"],
 };
 
 /** Every question of the style profile. The wizard, the validation, the summary and the AI context all read this list. */
 export const STEPS: readonly Step[] = [
   {
-    id: "du", title: "Über dich", intro: "Alles ist freiwillig. Größe, Gewicht, Alter und Geschlecht bleiben auf deinem Server, solange du sie unten nicht freigibst.",
+    id: "du",
     questions: [
-      { key: "displayName", kind: "text", label: "Wie heißt du?", max: 60 },
-      { key: "sizes", kind: "sizes", label: "Deine Größen", hint: "Je Kategorie, auf Wunsch auch je Marke.", body: true },
-      { key: "height", kind: "number", label: "Körpergröße", unit: "cm", min: 80, max: 250, body: true },
-      { key: "ageGroup", kind: "one", label: "Alter", options: same("unter 18", "18–24", "25–34", "35–44", "45–54", "55–64", "ab 65"), body: true, more: true },
-      { key: "gender", kind: "one", label: "Geschlecht", options: same("Frau", "Mann", "Nicht-binär", "Anders"), body: true, more: true },
-      { key: "genderText", kind: "text", label: "In deinen Worten", max: 80, body: true, more: true },
-      { key: "pronouns", kind: "text", label: "Pronomen", max: 40, body: true, more: true },
-      { key: "weight", kind: "number", label: "Gewicht", unit: "kg", min: 25, max: 300, body: true, more: true },
-      { key: "bodyShape", kind: "text", label: "Deine Körperform, wie du sie beschreibst", max: 120, body: true, more: true },
-      { key: "special", kind: "area", label: "Was sollte Kleidung bei dir berücksichtigen?", max: 300, placeholder: "lange Arme, Rollstuhl, Wollallergie", body: true, more: true },
-      { key: "comfort", kind: "area", label: "Was muss bequem sein?", max: 300, body: true, more: true },
-      { key: "shareBodyData", kind: "toggle", label: "Diese Angaben an meinen KI-Anbieter geben", hint: "Gilt für Größen, Körpergröße, Gewicht, Alter, Geschlecht und alles zum Körper. Ausgeschaltet verlassen sie deinen Server nicht." },
+      { key: "displayName", kind: "text", max: 60 },
+      { key: "sizes", kind: "sizes", body: true },
+      { key: "height", kind: "number", unit: "cm", min: 80, max: 250, body: true },
+      { key: "ageGroup", kind: "one", options: ["under_18", "18–24", "25–34", "35–44", "45–54", "55–64", "65_plus"], body: true, more: true },
+      { key: "gender", kind: "one", options: ["woman", "man", "non_binary", "other"], body: true, more: true },
+      { key: "genderText", kind: "text", max: 80, body: true, more: true },
+      { key: "pronouns", kind: "text", max: 40, body: true, more: true },
+      { key: "weight", kind: "number", unit: "kg", min: 25, max: 300, body: true, more: true },
+      { key: "bodyShape", kind: "text", max: 120, body: true, more: true },
+      { key: "special", kind: "area", max: 300, body: true, more: true },
+      { key: "comfort", kind: "area", max: 300, body: true, more: true },
+      { key: "shareBodyData", kind: "toggle" },
     ],
   },
   {
-    id: "stil", title: "Dein Stil", intro: "Mehrere Richtungen passen zusammen. Wähle oben eine Markierung und tippe dann auf die Stile.",
+    id: "stil",
     questions: [
       {
-        key: "styles", kind: "marks", label: "Stilrichtungen", own: true, single: "main", marks: [["main", "Hauptstil"], ["often", "Oft"], ["some", "Manchmal"], ["avoid", "Nicht meins"]],
+        key: "styles", kind: "marks", own: true, single: "main", marks: ["main", "often", "some", "avoid"],
         options: ["Streetwear", "Casual", "Smart Casual", "Business", "Business Casual", "Minimalist", "Classic", "Alternative", "Soft Alternative", "Metalcore", "Punk", "Gothic", "Grunge", "Skate", "Workwear", "Techwear", "Vintage", "Y2K", "Outdoor", "Sporty", "Dark Academia", "Old Money", "Luxury", "Bohemian", "Preppy", "Rock", "Emo", "Avantgarde"],
       },
-      { key: "styleText", kind: "area", label: "So ziehst du dich heute an", max: 600 },
-      { key: "direction", kind: "area", label: "So möchtest du dich entwickeln", max: 400 },
+      { key: "styleText", kind: "area", max: 600 },
+      { key: "direction", kind: "area", max: 400 },
     ],
   },
   {
-    id: "farben", title: "Deine Farben", intro: "Nicht markierte Farben gelten als neutral.",
+    id: "farben",
     questions: [
-      { key: "colors", kind: "marks", label: "Farben", look: "color", marks: [["like", "Liebste"], ["often", "Trage ich oft"], ["some", "Gelegentlich"], ["avoid", "Meide ich"]], options: COLORS.map(([name]) => name), own: true },
-      { key: "contrast", kind: "scale", label: "Farben zusammen", options: [["-2", "Fast nur Ton in Ton"], ["-1", "Eher ruhig"], ["0", "Beides"], ["1", "Eher kontrastreich"], ["2", "Kräftige Kontraste"]] },
-      { key: "patterns", kind: "marks", label: "Muster", look: "pattern", marks: LIKES, options: ["uni", "gestreift", "kariert", "gepunktet", "geblümt", "Print", "Camouflage", "Batik"] },
-      { key: "palette", kind: "one", label: "Am liebsten", options: same("Einfarbig", "Wenige Farben", "Farbenfroh"), more: true },
-      { key: "newColors", kind: "one", label: "Neue Farben", options: same("Lieber nicht", "Als Akzent", "Gern"), more: true },
-      { key: "accents", kind: "many", label: "Akzentfarben", options: COLORS.map(([name]) => name), more: true },
-      { key: "colorCombos", kind: "text", label: "Lieblingskombinationen", max: 200, placeholder: "Schwarz mit Oliv", more: true },
+      { key: "colors", kind: "marks", words: "colors", look: "color", marks: ["like", "often", "some", "avoid"], options: COLOR_IDS, own: true },
+      { key: "contrast", kind: "scale", options: ["-2", "-1", "0", "1", "2"] },
+      { key: "patterns", kind: "marks", words: "patterns", look: "pattern", marks: LIKES, options: ["plain", "striped", "checked", "dotted", "floral", "print", "camouflage", "tie_dye"] },
+      { key: "palette", kind: "one", options: ["one_color", "few_colors", "colorful"], more: true },
+      { key: "newColors", kind: "one", options: ["rather_not", "as_accent", "gladly"], more: true },
+      { key: "accents", kind: "many", words: "colors", options: COLOR_IDS, more: true },
+      { key: "colorCombos", kind: "text", max: 200, more: true },
     ],
   },
   {
-    id: "schnitt", title: "Schnitt und Kleidung", intro: "Was du meidest, schlagen wir seltener vor. Was du nie trägst, steht in den Einstellungen.",
+    id: "schnitt",
     questions: [
-      { key: "fits", kind: "marks", label: "Passform", look: "fit", marks: LIKES, options: ["Slim", "Regular", "Straight", "Relaxed", "Oversized", "Baggy", "Cropped", "Tailored"] },
-      { key: "garments", kind: "marks", label: "Kleidungsstücke", marks: LIKES, options: Object.keys(GARMENT_TERMS), own: true },
-      { key: "materials", kind: "marks", label: "Materialien", marks: LIKES, options: ["Baumwolle", "Leinen", "Wolle", "Kaschmir", "Seide", "Denim", "Leder", "Kunstleder", "Cord", "Fleece", "Polyester", "Viskose"], own: true, more: true },
-      { key: "fabricWeight", kind: "one", label: "Stoffstärke", options: same("Leicht", "Mittel", "Schwer"), more: true },
-      { key: "layering", kind: "one", label: "Schichten", options: same("Lieber wenige", "Manchmal", "Gern mehrere"), more: true },
-      { key: "trouserLength", kind: "one", label: "Hosenlänge", options: same("Kurz", "Knöchelfrei", "Regulär", "Lang mit Falten"), more: true },
-      { key: "silhouettes", kind: "many", label: "Silhouetten", options: ["Gerade", "Oben weit, unten schmal", "Oben schmal, unten weit", "Durchgehend weit", "Tailliert"], more: true },
-      { key: "emphasize", kind: "text", label: "Das darf betont sein", max: 120, body: true, more: true },
-      { key: "deemphasize", kind: "text", label: "Das lieber nicht", max: 120, body: true, more: true },
+      { key: "fits", kind: "marks", look: "fit", marks: LIKES, options: ["Slim", "Regular", "Straight", "Relaxed", "Oversized", "Baggy", "Cropped", "Tailored"] },
+      { key: "garments", kind: "marks", marks: LIKES, options: Object.keys(GARMENT_TERMS), own: true },
+      { key: "materials", kind: "marks", words: "materials", marks: LIKES, options: ["cotton", "linen", "wool", "cashmere", "silk", "denim", "leather", "faux_leather", "corduroy", "fleece", "polyester", "viscose"], own: true, more: true },
+      { key: "fabricWeight", kind: "one", options: ["light", "medium", "heavy"], more: true },
+      { key: "layering", kind: "one", options: ["few", "sometimes", "several"], more: true },
+      { key: "trouserLength", kind: "one", options: ["short", "ankle", "regular", "stacked"], more: true },
+      { key: "silhouettes", kind: "many", options: ["straight", "wide_top", "wide_bottom", "wide", "waisted"], more: true },
+      { key: "emphasize", kind: "text", max: 120, body: true, more: true },
+      { key: "deemphasize", kind: "text", max: 120, body: true, more: true },
     ],
   },
   {
-    id: "accessoires", title: "Accessoires", intro: "Was du gern trägst und was nicht.",
+    id: "accessoires",
     questions: [
-      { key: "accessories", kind: "marks", label: "Was trägst du?", marks: LIKES, own: true, options: ["Halsketten", "Armbänder", "Ringe", "Ohrringe", "Piercings", "Uhren", "Gürtel", "Caps", "Beanies", "Sonnenbrillen", "Brillen", "Taschen", "Rucksäcke", "Schals", "Socken"] },
-      { key: "metals", kind: "many", label: "Material", options: ["Silber", "Gold", "Roségold", "Schwarz", "Leder", "Holz", "Perlen"], own: true },
-      { key: "jewelry", kind: "one", label: "Schmuck", options: same("Dezent", "Mal so, mal so", "Auffällig") },
-      { key: "chainWidth", kind: "one", label: "Kettenstärke", options: same("Fein", "Mittel", "Kräftig"), more: true },
-      { key: "chainLength", kind: "one", label: "Kettenlänge", options: same("Eng am Hals", "Schlüsselbein", "Brust"), more: true },
-      { key: "accessoryCount", kind: "one", label: "Gleichzeitig", options: same("Keine", "1–2", "3–4", "5 und mehr"), more: true },
-      { key: "accessoryCombos", kind: "text", label: "Lieblingskombinationen", max: 200, more: true },
+      { key: "accessories", kind: "marks", marks: LIKES, own: true, options: ["necklaces", "bracelets", "rings", "earrings", "piercings", "watches", "belts", "caps", "beanies", "sunglasses", "glasses", "bags", "backpacks", "scarves", "socks"] },
+      { key: "metals", kind: "many", options: ["silver", "gold", "rose_gold", "black", "leather", "wood", "pearls"], own: true },
+      { key: "jewelry", kind: "one", options: ["subtle", "mixed", "bold"] },
+      { key: "chainWidth", kind: "one", options: ["fine", "medium", "chunky"], more: true },
+      { key: "chainLength", kind: "one", options: ["choker", "collarbone", "chest"], more: true },
+      { key: "accessoryCount", kind: "one", options: ["none", "1–2", "3–4", "5_plus"], more: true },
+      { key: "accessoryCombos", kind: "text", max: 200, more: true },
     ],
   },
   {
-    id: "kultur", title: "Musik und Kultur", intro: "Nur ein möglicher Einfluss auf deinen Stil. Wir schließen daraus nichts über dich.",
+    id: "kultur",
     questions: [
-      { key: "genres", kind: "many", label: "Musik", own: true, options: ["Metalcore", "Deathcore", "Hardcore", "Metal", "Punk", "Rock", "Alternative", "Indie", "Hip-Hop", "Rap", "Techno", "Electronic", "Pop", "Jazz", "Klassik"] },
-      { key: "artists", kind: "text", label: "Bands und Künstler", max: 300 },
-      { key: "icons", kind: "text", label: "Stilvorbilder und Inspiration", max: 300 },
-      { key: "subcultures", kind: "text", label: "Subkulturen", max: 200, more: true },
-      { key: "aesthetics", kind: "text", label: "Ästhetik, die du magst", max: 200, more: true },
-      { key: "hobbies", kind: "text", label: "Interessen und Hobbys", max: 300, more: true },
+      { key: "genres", kind: "many", own: true, options: ["Metalcore", "Deathcore", "Hardcore", "Metal", "Punk", "Rock", "Alternative", "Indie", "Hip-Hop", "Rap", "Techno", "Electronic", "Pop", "Jazz", "Classical"] },
+      { key: "artists", kind: "text", max: 300 },
+      { key: "icons", kind: "text", max: 300 },
+      { key: "subcultures", kind: "text", max: 200, more: true },
+      { key: "aesthetics", kind: "text", max: 200, more: true },
+      { key: "hobbies", kind: "text", max: 300, more: true },
     ],
   },
   {
-    id: "alltag", title: "Dein Alltag", intro: "Damit Vorschläge zu deinen Tagen passen.",
+    id: "alltag",
     questions: [
-      { key: "life", kind: "marks", label: "Wofür ziehst du dich an?", own: true, marks: [["often", "Oft"], ["some", "Manchmal"]], options: ["Büro", "Homeoffice", "Freizeit", "Sport", "Spaziergänge", "Konzerte", "Festivals", "Familienfeiern", "Restaurant", "Dates", "Reisen", "Draußen aktiv"] },
-      { key: "commute", kind: "one", label: "Meistens unterwegs", options: [["bike", "Mit dem Rad"], ["walk", "Zu Fuß"], ["transit", "Bus und Bahn"], ["car", "Mit dem Auto"]] },
-      { key: "temperature", kind: "one", label: "Dir ist schnell", options: [["cold", "Kalt"], ["normal", "Weder noch"], ["warm", "Warm"]] },
-      { key: "dresscode", kind: "one", label: "Dresscode bei der Arbeit", options: same("Keiner", "Leger", "Gepflegt", "Förmlich", "Arbeitskleidung"), more: true },
-      { key: "job", kind: "text", label: "Beruflicher Alltag", max: 200, more: true },
-      { key: "movement", kind: "one", label: "Bewegungsfreiheit", options: same("Egal", "Wichtig", "Sehr wichtig"), more: true },
-      { key: "comfortPriority", kind: "scale", label: "Bequem oder schick?", options: [["1", "Vor allem bequem"], ["2", "Eher bequem"], ["3", "Beides"], ["4", "Eher schick"], ["5", "Vor allem schick"]], more: true },
-      { key: "morning", kind: "one", label: "Zeit am Morgen", options: same("Unter 2 Minuten", "Etwa 5 Minuten", "Ich nehme mir Zeit"), more: true },
-      { key: "changes", kind: "one", label: "Umziehen am Tag", options: same("Nie", "Manchmal", "Oft"), more: true },
+      { key: "life", kind: "marks", own: true, marks: ["often", "some"], options: ["office", "home_office", "leisure", "sport", "walks", "concerts", "festivals", "family", "restaurant", "dates", "travel", "outdoors"] },
+      { key: "commute", kind: "one", options: ["bike", "walk", "transit", "car"] },
+      { key: "temperature", kind: "one", options: ["cold", "normal", "warm"] },
+      { key: "dresscode", kind: "one", options: ["none", "casual", "neat", "formal", "workwear"], more: true },
+      { key: "job", kind: "text", max: 200, more: true },
+      { key: "movement", kind: "one", options: ["any", "important", "very_important"], more: true },
+      { key: "comfortPriority", kind: "scale", options: ["1", "2", "3", "4", "5"], more: true },
+      { key: "morning", kind: "one", options: ["under_2", "about_5", "take_time"], more: true },
+      { key: "changes", kind: "one", options: ["never", "sometimes", "often"], more: true },
     ],
   },
   {
-    id: "ziele", title: "Deine Ziele", intro: "Was soll sich verändern?",
+    id: "ziele",
     questions: [
-      { key: "goals", kind: "marks", label: "Ziele", own: true, marks: [["main", "Am wichtigsten"], ["also", "Auch"]], options: ["Eigenen Stil finden", "Stil verbessern", "Mutiger werden", "Erwachsener wirken", "Alternativer wirken", "Eleganter wirken", "Professioneller wirken", "Mehr Abwechslung", "Vorhandenes besser nutzen", "Weniger kaufen", "Nachhaltiger leben", "Capsule Wardrobe", "Signature Look", "Selbstbewusster auftreten", "Fehlkäufe vermeiden"] },
+      { key: "goals", kind: "marks", own: true, marks: ["main", "also"], options: ["find_style", "improve_style", "bolder", "more_mature", "more_alternative", "more_elegant", "more_professional", "more_variety", "use_existing", "buy_less", "sustainable", "capsule_wardrobe", "signature_look", "more_confident", "fewer_mistakes"] },
     ],
   },
   {
-    id: "einkauf", title: "Einkaufen", intro: "Vorschläge kommen immer zuerst aus deinem Closet.",
+    id: "einkauf",
     questions: [
-      { key: "shopping", kind: "toggle", label: "Kaufideen erlauben", hint: "Ausgeschaltet nennt die KI nur Teile, die du schon hast, und erfährt nichts über dein Einkaufen." },
-      { key: "brands", kind: "marks", label: "Marken", marks: [["like", "Mag ich"], ["avoid", "Lehne ich ab"]], options: [], own: true },
-      { key: "price", kind: "one", label: "Preisklasse", options: same("Günstig", "Mittel", "Hochwertig", "Luxus"), more: true },
-      { key: "budget", kind: "number", label: "Budget im Monat", unit: "€", min: 0, max: 100000, more: true },
-      { key: "secondhand", kind: "one", label: "Secondhand", options: same("Nein", "Auch", "Am liebsten"), more: true },
-      { key: "sustainability", kind: "one", label: "Nachhaltigkeit", options: same("Egal", "Wichtig", "Sehr wichtig"), more: true },
-      { key: "quality", kind: "one", label: "Qualität", options: same("Hauptsache günstig", "Gutes Verhältnis", "Soll Jahre halten"), more: true },
-      { key: "frequency", kind: "one", label: "Du kaufst", options: same("Selten", "Einige Male im Jahr", "Jeden Monat"), more: true },
-      { key: "newBrands", kind: "one", label: "Neue Marken", options: same("Lieber Bekanntes", "Gern"), more: true },
+      { key: "shopping", kind: "toggle" },
+      { key: "brands", kind: "marks", marks: ["like", "avoid"], options: [], own: true },
+      { key: "price", kind: "one", options: ["low", "medium", "high", "luxury"], more: true },
+      { key: "budget", kind: "number", unit: "eur", min: 0, max: 100000, more: true },
+      { key: "secondhand", kind: "one", options: ["no", "also", "preferred"], more: true },
+      { key: "sustainability", kind: "one", options: ["any", "important", "very_important"], more: true },
+      { key: "quality", kind: "one", options: ["cheap", "balanced", "lasting"], more: true },
+      { key: "frequency", kind: "one", options: ["rarely", "yearly", "monthly"], more: true },
+      { key: "newBrands", kind: "one", options: ["familiar", "gladly"], more: true },
     ],
   },
   {
-    id: "ki", title: "So spricht Noise AI", intro: "Gilt, wenn du einen KI-Anbieter eingerichtet hast.",
+    id: "ki",
     questions: [
-      { key: "tone", kind: "one", label: "Ton", options: same("Direkt und ehrlich", "Konstruktiv", "Motivierend", "Zurückhaltend", "Kritisch", "Locker", "Professionell") },
-      { key: "length", kind: "one", label: "Länge", options: same("Kurz", "Normal", "Ausführlich") },
-      { key: "experiment", kind: "scale", label: "Wie mutig dürfen Vorschläge sein?", options: [["1", "Sehr konservativ"], ["2", "Leicht experimentierfreudig"], ["3", "Offen für Neues"], ["4", "Sehr experimentierfreudig"], ["5", "Überrasch mich"]] },
-      { key: "focus", kind: "one", label: "Schwerpunkt", options: same("Das ganze Outfit", "Jedes Teil einzeln", "Beides") },
-      { key: "omit", kind: "many", label: "Weglassen", hint: "Das willst du in einer Beurteilung nicht lesen.", options: OMITTABLE, more: true },
-      { key: "tasteFirst", kind: "toggle", label: "Vorlieben stärker gewichten", hint: "Dein Geschmack zählt mehr als übliche Stilregeln.", more: true },
-      { key: "newStyles", kind: "toggle", label: "Neue Stilrichtungen vorschlagen", hint: "Auch Looks, die du noch nicht als deinen Stil genannt hast.", more: true },
+      { key: "tone", kind: "one", options: ["direct", "constructive", "motivating", "reserved", "critical", "relaxed", "professional"] },
+      { key: "length", kind: "one", options: ["short", "normal", "detailed"] },
+      { key: "experiment", kind: "scale", options: ["1", "2", "3", "4", "5"] },
+      { key: "focus", kind: "one", options: ["whole", "pieces", "both"] },
+      { key: "omit", kind: "many", options: OMITTABLE, more: true },
+      { key: "tasteFirst", kind: "toggle", more: true },
+      { key: "newStyles", kind: "toggle", more: true },
     ],
   },
 ];

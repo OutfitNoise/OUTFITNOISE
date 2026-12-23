@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "@/i18n/translator";
 import { planDay } from "@/lib/domain/day";
 import { differenceNote, explainLook } from "@/lib/domain/explain";
 import { PairBook } from "@/lib/domain/rules";
@@ -6,6 +7,7 @@ import { lookKey, slotOf, type Garment, type Look, type PairFact } from "@/lib/d
 import { dayWeather, weatherLine, type DayWeather, type HourWeather } from "@/lib/domain/weather";
 import { clientDay, garment, RAINY_MORNING } from "../support/wardrobe";
 
+const t = translatorFor("de");
 const COLD_DAY: DayWeather = RAINY_MORNING.map((p) => ({ ...p, feels: 5, temperature: 5, rain: false }));
 const dry = planDay({ occasion: "client", commute: "bike", weather: COLD_DAY });
 
@@ -17,7 +19,7 @@ const boots = garment("boots", "shoes");
 
 function explain(garments: Garment[], { needs = clientDay, pairs = [] as PairFact[], worn = 0 } = {}) {
   const look: Look = garments.map((g) => ({ slot: slotOf(g), itemId: g.id }));
-  return explainLook({
+  return explainLook(t, {
     look, needs, pairs: new PairBook(pairs), favoriteColors: [],
     garments: new Map(garments.map((g) => [g.id, g])),
     wornCombos: new Map(worn ? [[lookKey(look), worn]] : []),
@@ -63,11 +65,11 @@ describe("the reasons for a look claim only what the data says", () => {
   });
 
   it("speaks of a shared colour only for two close, real colours", () => {
-    const green = { colorName: "grün", colorHex: "#2f7a3d" };
+    const green = { colorName: "green", colorHex: "#2f7a3d" };
     const other = (extra: Partial<Garment>) => texts(explain([{ ...shirt, ...green }, { ...trousers, ...extra }, boots]));
-    expect(other({ colorName: "dunkelgrün", colorHex: "#1f5a2b" })).toContain("greifen dieselbe Farbe auf");
-    expect(other({ colorName: "rot", colorHex: "#c02020" })).not.toContain("dieselbe Farbe");
-    expect(other({ colorName: "grau", colorHex: "#808080" })).not.toContain("dieselbe Farbe");
+    expect(other({ colorName: "dark_green", colorHex: "#1f5a2b" })).toContain("greifen dieselbe Farbe auf");
+    expect(other({ colorName: "red", colorHex: "#c02020" })).not.toContain("dieselbe Farbe");
+    expect(other({ colorName: "grey", colorHex: "#808080" })).not.toContain("dieselbe Farbe");
   });
 
   it("mentions formality only when it is known for the whole look", () => {
@@ -84,8 +86,8 @@ describe("the reasons for a look claim only what the data says", () => {
 });
 
 it("shows the most useful difference in the swap tray and none that is unknown", () => {
-  const current = garment("current", "top", { warmth: 2, formality: 2, colorName: "blau" });
-  const note = (extra: Partial<Garment>, needs = dry) => differenceNote({ ...current, id: "option", ...extra }, current, needs);
+  const current = garment("current", "top", { warmth: 2, formality: 2, colorName: "blue" });
+  const note = (extra: Partial<Garment>, needs = dry) => differenceNote(t, { ...current, id: "option", ...extra }, current, needs);
   expect(note({ waterproof: true, warmth: 5 }, clientDay)).toBe("Wasserfest");
   expect(note({ waterproof: false }, clientDay)).toBe("Nicht wasserfest");
   expect(note({ waterproof: true })).toBeNull();
@@ -93,8 +95,8 @@ it("shows the most useful difference in the swap tray and none that is unknown",
   expect(note({ warmth: 0 })).toBe("Leichter");
   expect(note({ formality: 4 })).toBe("Förmlicher");
   expect(note({ formality: 0 })).toBe("Lässiger");
-  expect(note({ warmth: null, formality: null, colorName: "grün" })).toBe("Grün");
-  expect(note({ pattern: "gestreift" })).toBe("gestreift");
+  expect(note({ warmth: null, formality: null, colorName: "green" })).toBe("Grün");
+  expect(note({ pattern: "striped" })).toBe("gestreift");
 });
 
 describe("the forecast for a day", () => {
@@ -114,7 +116,7 @@ describe("the forecast for a day", () => {
   });
   it("calls it rain for real rain or likely rain, not for a chance without water", () => {
     const line = (extra: Partial<HourWeather>, at = 8) =>
-      weatherLine(dayWeather(forecast(all.map((h, i) => (i === at ? hour(i, extra) : h))), "2026-03-10")!);
+      weatherLine(t, dayWeather(forecast(all.map((h, i) => (i === at ? hour(i, extra) : h))), "2026-03-10")!);
     expect(line({ precipitation: 0.2 })).toBe("6° und Regen · mittags 16°");
     expect(line({ precipitation: 0.1, precipitationProbability: 50 })).toContain("und Regen");
     expect(line({ precipitation: 0, precipitationProbability: 90 })).toBe("6° · mittags 16°");

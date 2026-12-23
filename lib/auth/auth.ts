@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { authPool } from "@/lib/db/pools";
 import { env } from "@/lib/env";
-import { sendPasswordResetMail } from "@/lib/auth/mail";
+import { RESET_MINUTES, sendPasswordResetMail } from "@/lib/auth/mail";
 
 function create() {
   const { baseUrl, authSecret, smtpUrl } = env();
@@ -25,8 +25,8 @@ function create() {
       minPasswordLength: 10,
       maxPasswordLength: 128,
       revokeSessionsOnPasswordReset: true,
-      resetPasswordTokenExpiresIn: 60 * 30,
-      sendResetPassword: smtpUrl ? async ({ user, url }) => sendPasswordResetMail(user.email, url) : undefined,
+      resetPasswordTokenExpiresIn: 60 * RESET_MINUTES,
+      sendResetPassword: smtpUrl ? async ({ user, url }) => sendPasswordResetMail(user, url) : undefined,
     },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24, cookieCache: { enabled: false } },
     rateLimit: {

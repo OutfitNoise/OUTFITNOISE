@@ -15,8 +15,8 @@ const TABLES = {
 /** Everything the app knows about the signed-in person, as one file. Row-level security limits every query to their rows. */
 export async function GET() {
   const user = await getSessionUser();
-  if (!user) return problem(401, "Melde dich an.");
-  if (!(await throttle(`export:${user.id}`, 10, 300))) return problem(429, "Zu viele Versuche. Warte fünf Minuten.");
+  if (!user) return problem(401, "errors.signInAgain");
+  if (!(await throttle(`export:${user.id}`, 10, 300))) return problem(429, "errors.tooManyAttemptsLong");
   const data: Record<string, unknown> = { erstellt: new Date().toISOString(), konto: { name: user.name, email: user.email } };
   await runAsUser(user.id, async (tx) => {
     for (const [name, table] of Object.entries(TABLES)) {

@@ -2,6 +2,8 @@
 !app
 !OUTFITNOISE.svg
 !components
+!i18n
+!messages
 !db/migrations
 !lib
 !public

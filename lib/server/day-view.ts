@@ -1,13 +1,15 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
+import { listOf } from "@/i18n/format";
+import type { T } from "@/i18n/types";
 import { outfits, wearLog } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
-import { OCCASIONS, type OccasionId } from "@/lib/domain/day";
-import { differenceNote, explainLook, garmentLabel, SLOT_LABEL, type LookNotes } from "@/lib/domain/explain";
+import type { OccasionId } from "@/lib/domain/day";
+import { differenceNote, explainLook, garmentLabel, slotLabel, type LookNotes } from "@/lib/domain/explain";
 import { blockOf, checkLook, lookDistance, MIN_DISTANCE, type Block } from "@/lib/domain/rules";
 import { repair, suggest, type Conflict, type Role } from "@/lib/domain/search";
 import { slotOf, type Crop, type ItemCategory, type Look, type Slot } from "@/lib/domain/types";
-import { weatherLine } from "@/lib/domain/weather";
+import { weatherLine, type DayPart } from "@/lib/domain/weather";
 import type { DayContext, WeatherSource } from "@/lib/server/day-context";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 
@@ -33,7 +35,7 @@ export type Fix =
   | { kind: "add"; button: string };
 export type DayView = {
   day: string; weatherLine: string | null; weatherSource: WeatherSource;
-  hours: { part: string; temperature: number; rain: boolean; windy: boolean }[];
+  hours: { part: DayPart; temperature: number; rain: boolean; windy: boolean }[];
   occasion: OccasionId; eveningOccasion: OccasionId | null; note: string;
   pinned: PieceView | null;
   looks: LookView[];
@@ -46,44 +48,33 @@ export type DayView = {
   wantsIdea: boolean;
 };
 
-const BLOCK_TEXT: Record<Block, string> = {
-  never_wear: "steht auf „Trage ich nie“", never_term: "steht auf „Trage ich nie“", lent: "ist verliehen",
-  laundry: "ist in der Wäsche", not_today: "hast du für heute abgelehnt",
-};
-const PLURAL = /schuhe|sneaker|boots|stiefel|sandalen|jeans$/i;
-/** "ist" or "sind" after a garment name. */
-const verb = (label: string, text: string) => (PLURAL.test(label) ? text.replace(/^ist /, "sind ").replace(/^steht /, "stehen ") : text);
-export const blockText = (g: WardrobeItem, block: Block) => `${garmentLabel(g)} ${verb(garmentLabel(g), BLOCK_TEXT[block])}`;
+/** Names that take the plural, in every language, because people name garments as they like. */
+const PLURAL = /schuhe|sneaker|boots|stiefel|sandalen|jeans$|\b(shoes|trainers|sandals|loafers|heels|jeans|trousers|pants|shorts|chinos|leggings|tights|socks|gloves|glasses|sunglasses)(,|$)/i;
+export function blockText(t: T, g: WardrobeItem, block: Block): string {
+  const name = garmentLabel(t, g);
+  return t(`day.block.${block}`, { name, many: String(PLURAL.test(name)) });
+}
 
-export function pieceView(g: WardrobeItem, slot: Slot = slotOf(g)): PieceView {
+export function pieceView(t: T, g: WardrobeItem, slot: Slot = slotOf(g)): PieceView {
   return {
-    id: g.id, slot, category: g.category, label: garmentLabel(g), brand: g.brand, detail: g.detail, mediaId: g.mediaId, cutout: g.hasCutout,
+    id: g.id, slot, category: g.category, label: garmentLabel(t, g), brand: g.brand, detail: g.detail, mediaId: g.mediaId, cutout: g.hasCutout,
     aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, long: g.length === "long",
   };
 }
 
 const MAX_OPTIONS = 8;
-/** [nothing else is free, nothing free fits] */
-const NO_REPLACEMENT: Record<Slot, [string, string]> = {
-  top: ["Kein anderes Oberteil", "Kein freies Oberteil"], mid: ["Kein anderer Pullover", "Kein freier Pullover"],
-  outer: ["Keine andere Jacke", "Keine freie Jacke"], bottom: ["Keine andere Hose", "Keine freie Hose"],
-  dress: ["Kein anderes Kleid", "Kein freies Kleid"], shoes: ["Kein anderes Paar Schuhe", "Kein freies Paar Schuhe"],
-  accessory: ["Kein anderes Accessoire", "Kein freies Accessoire"],
-};
-
 function swapView(context: DayContext, look: Look, itemId: string): SwapView {
+  const { t } = context;
   const current = context.byId.get(itemId)!;
   const result = repair(context.search, look, itemId);
   if (result.kind === "preview") {
     return { kind: "preview", look: piecesOf(context, result.look), changes: result.changes };
   }
   if (result.kind === "none") {
-    const [nothingElse, nothingFitting] = NO_REPLACEMENT[result.slot];
     const text =
-      result.reason === "pinned" ? `${garmentLabel(current)} ist dein festes Teil. Löse es oben, wenn du es tauschen willst.`
-      : !result.proven ? "Die Suche hat zu lange gedauert. Versuch es noch einmal."
-      : result.reason === "nothing_free" ? `${nothingElse} ist heute frei. Schau im Closet nach Teilen in der Wäsche.`
-      : `${nothingFitting} passt zu den übrigen Teilen.`;
+      result.reason === "pinned" ? t("day.pinnedPiece", { name: garmentLabel(t, current) })
+      : !result.proven ? t("day.searchTooLong")
+      : t(`day.${result.reason === "nothing_free" ? "nothingFree" : "nothingFits"}.${result.slot}`);
     return { kind: "none", text };
   }
   return {
@@ -91,21 +82,21 @@ function swapView(context: DayContext, look: Look, itemId: string): SwapView {
     removable: result.options.length === 0,
     options: result.options.slice(0, MAX_OPTIONS).map((id) => {
       const g = context.byId.get(id)!;
-      return { ...pieceView(g), note: differenceNote(g, current, context.needs) };
+      return { ...pieceView(t, g), note: differenceNote(t, g, current, context.needs) };
     }),
   };
 }
 
 const DRAW_ORDER: Slot[] = ["bottom", "dress", "top", "mid", "outer", "shoes", "accessory"];
 const piecesOf = (context: DayContext, look: Look): PieceView[] =>
-  [...look].sort((a, b) => DRAW_ORDER.indexOf(a.slot) - DRAW_ORDER.indexOf(b.slot)).map((w) => pieceView(context.byId.get(w.itemId)!, w.slot));
+  [...look].sort((a, b) => DRAW_ORDER.indexOf(a.slot) - DRAW_ORDER.indexOf(b.slot)).map((w) => pieceView(context.t, context.byId.get(w.itemId)!, w.slot));
 
 export function lookView(context: DayContext, look: Look, role: LookView["role"]): LookView {
   return {
     key: look.map((w) => w.itemId).sort().join("+"), role, pieces: piecesOf(context, look),
-    notes: explainLook({
+    notes: explainLook(context.t, {
       look, garments: context.byId, needs: context.needs, pairs: context.pairs,
-      wornCombos: context.search.history.wornCombos, favoriteColors: context.search.taste.favoriteColors,
+      wornCombos: context.search.history.wornCombos, favoriteColors: context.search.taste.favoriteColors, degrees: context.degrees,
     }),
     swaps: Object.fromEntries(look.map((w) => [w.itemId, swapView(context, look, w.itemId)])),
   };
@@ -128,38 +119,40 @@ export function objection(context: DayContext, look: Look, requireOuter = false)
     garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs, needsOuter: requireOuter && context.needs.needsOuter,
   });
   if (!violation) return null;
-  const name = (id: string) => garmentLabel(context.byId.get(id)!);
+  const { t } = context;
+  const name = (id: string) => garmentLabel(t, context.byId.get(id)!);
   switch (violation.kind) {
-    case "blocked": return `${blockText(context.byId.get(violation.itemId)!, violation.block)}.`;
-    case "forbidden_pair": return `${name(violation.itemIds[0])} und ${name(violation.itemIds[1])} trägst du nicht zusammen.`;
-    case "missing_slot": return `Es fehlt noch: ${SLOT_LABEL[violation.slot]}.`;
-    case "slot_taken": return `Zwei Teile belegen dieselbe Stelle: ${SLOT_LABEL[violation.slot]}.`;
-    default: return "Diese Auswahl ist nicht mehr gültig.";
+    case "blocked": return `${blockText(t, context.byId.get(violation.itemId)!, violation.block)}.`;
+    case "forbidden_pair": return t("day.objection.pair", { first: name(violation.itemIds[0]), second: name(violation.itemIds[1]) });
+    case "missing_slot": return t("day.objection.missing", { slot: slotLabel(t, violation.slot) });
+    case "slot_taken": return t("day.objection.taken", { slot: slotLabel(t, violation.slot) });
+    default: return t("day.objection.invalid");
   }
 }
 
 function conflictView(context: DayContext, conflict: Conflict): DayView["conflict"] {
-  const { pinnedId } = context.plan;
+  const { t, plan: { pinnedId } } = context;
   const pinned = pinnedId ? context.byId.get(pinnedId) : undefined;
   const pinnedBlock = pinned ? blockOf(pinned, context.search.restrictions) : null;
-  const missing = conflict.slots.map((s) => SLOT_LABEL[s]).join(" und ");
+  const missing = listOf(t, conflict.slots.map((s) => slotLabel(t, s)));
   const text =
-    conflict.reason === "pinned_blocked" && pinned && pinnedBlock ? `${blockText(pinned, pinnedBlock)}.`
-    : conflict.reason === "missing_slot" ? `Für einen vollständigen Look fehlt heute: ${missing}.`
-    : "Die freien Teile schließen sich nach deinen Angaben gegenseitig aus.";
+    conflict.reason === "pinned_blocked" && pinned && pinnedBlock ? `${blockText(t, pinned, pinnedBlock)}.`
+    : conflict.reason === "missing_slot" ? t("day.conflict.missing", { slots: missing })
+    : t("day.conflict.exclusive");
   const fix = conflict.relaxation;
-  if (!fix) return { text, fix: conflict.reason === "missing_slot" ? { kind: "add", button: "Teil hinzufügen" } : null };
-  if (fix.kind === "waive_outer") return { text, fix: { kind: "waive_outer", button: "Look ohne Jacke zeigen" } };
-  if (fix.kind === "unpin") return { text, fix: { kind: "unpin", button: "Festes Teil lösen" } };
+  if (!fix) return { text, fix: conflict.reason === "missing_slot" ? { kind: "add", button: t("day.conflict.add") } : null };
+  if (fix.kind === "waive_outer") return { text, fix: { kind: "waive_outer", button: t("day.conflict.waiveOuter") } };
+  if (fix.kind === "unpin") return { text, fix: { kind: "unpin", button: t("day.conflict.unpin") } };
   const g = context.byId.get(fix.itemId)!;
   return {
-    text: `${text} ${fix.itemId === pinnedId ? "" : `${blockText(g, fix.block)}.`}`.trim(),
-    fix: { kind: "release", itemId: fix.itemId, label: garmentLabel(g), button: fix.block === "not_today" ? "Heute doch erlauben" : "Ist wieder da" },
+    text: `${text} ${fix.itemId === pinnedId ? "" : `${blockText(t, g, fix.block)}.`}`.trim(),
+    fix: { kind: "release", itemId: fix.itemId, label: garmentLabel(t, g), button: fix.block === "not_today" ? t("day.conflict.allowToday") : t("day.conflict.back") },
   };
 }
 
 /** The current choice of the day, repaired when a garment has become unavailable in the meantime. */
 function currentLook(context: DayContext): { look: Look; notice: string | null } | null {
+  const { t } = context;
   let look = context.plan.currentLook ? toLook(context, context.plan.currentLook) : null;
   if (!look) return null;
   const notices: string[] = [];
@@ -170,8 +163,8 @@ function currentLook(context: DayContext): { look: Look; notice: string | null }
     const result = repair(context.search, look, worn.itemId);
     if (result.kind === "none") return null;
     look = result.look;
-    const replacements = result.changes.map((c) => (c.to ? garmentLabel(context.byId.get(c.to)!) : null)).filter(Boolean).join(" und ");
-    notices.push(`${blockText(g, block)}.${replacements ? ` Jetzt: ${replacements}.` : " Alles andere ist geblieben."}`);
+    const replacements = result.changes.flatMap((c) => (c.to ? [garmentLabel(t, context.byId.get(c.to)!)] : []));
+    notices.push(`${blockText(t, g, block)}. ${replacements.length ? t("day.notice.replaced", { names: listOf(t, replacements) }) : t("day.notice.unchanged")}`);
   }
   const { pinnedId } = context.plan;
   if (pinnedId && !look.some((w) => w.itemId === pinnedId)) return null;
@@ -179,7 +172,7 @@ function currentLook(context: DayContext): { look: Look; notice: string | null }
 }
 
 export async function buildDayView(tx: Tx, context: DayContext, options: { waiveOuter?: boolean; wantsIdea?: boolean } = {}): Promise<DayView> {
-  const { plan } = context;
+  const { plan, t } = context;
   const result = suggest({ ...context.search, waiveOuter: options.waiveOuter });
   const chosen = currentLook(context);
   const looks: { look: Look; role: LookView["role"] }[] = result.suggestions.map(({ look, role }) => ({ look, role }));
@@ -190,29 +183,27 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { waive
   }
   const limit =
     looks.length > 0 && looks.length < 3 && !chosen
-      ? !result.proven ? "Mehr Looks waren in der kurzen Suchzeit nicht zu finden."
+      ? !result.proven ? t("day.limit.time")
         : result.scarceSlots.length > 0
-          ? `Mehr ${looks.length === 1 ? "Looks" : "verschiedene Looks"} gibt es heute nicht. ${result.scarceSlots.length > 1 ? "Je nur" : "Nur"} ein Teil ist frei: ${result.scarceSlots.map((s) => SLOT_LABEL[s]).join(", ")}.`
-          : "Mehr deutlich verschiedene Looks gibt dein Closet heute nicht her."
+          ? t("day.limit.scarce", { looks: looks.length, slots: result.scarceSlots.length, names: result.scarceSlots.map((s) => slotLabel(t, s)).join(", ") })
+          : t("day.limit.variety")
       : null;
   const [worn] = await tx.select({ id: wearLog.id, lookKey: outfits.comboKey }).from(wearLog)
     .innerJoin(outfits, eq(outfits.id, wearLog.outfitId)).where(eq(wearLog.wornOn, context.day)).orderBy(desc(wearLog.createdAt)).limit(1);
   const pinned = plan.pinnedId ? context.byId.get(plan.pinnedId) : undefined;
   return {
     day: context.day,
-    weatherLine: context.weather ? weatherLine(context.weather) : null,
+    weatherLine: context.weather ? weatherLine(t, context.weather, context.degrees) : null,
     weatherSource: context.weatherSource,
     hours: (context.weather ?? []).map((p) => ({ part: p.part, temperature: p.temperature, rain: p.rain, windy: p.windy })),
     occasion: plan.occasion, eveningOccasion: plan.eveningOccasion, note: plan.note,
-    pinned: pinned ? pieceView(pinned) : null,
+    pinned: pinned ? pieceView(t, pinned) : null,
     looks: looks.map(({ look, role }) => lookView(context, look, role)),
     limit, notice: chosen?.notice ?? null,
     conflict: looks.length === 0
-      ? result.conflict ? conflictView(context, result.conflict) : { text: "Die Suche hat zu lange gedauert. Das heißt nicht, dass nichts passt.", fix: null }
+      ? result.conflict ? conflictView(context, result.conflict) : { text: t("day.searchTooLongOpen"), fix: null }
       : null,
     worn: worn ?? null, itemCount: context.wardrobe.length,
     wantsIdea: options.wantsIdea ?? false,
   };
 }
-
-export const occasionLabel = (id: OccasionId) => OCCASIONS[id].label;

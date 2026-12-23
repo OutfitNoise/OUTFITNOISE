@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
 import { AccountSection, type InvitationView } from "@/components/settings/account-section";
 import { AiSection } from "@/components/settings/ai-section";
+import { LanguageSection } from "@/components/settings/language-section";
 import { ProfileSection } from "@/components/settings/profile-section";
+import { Localized, titled } from "@/i18n/localized";
+import { getT } from "@/i18n/server";
 import { defaultProviderOffer } from "@/lib/ai/client";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { tokensUsed } from "@/lib/ai/limits";
@@ -10,7 +12,7 @@ import { authPool } from "@/lib/db/pools";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { getProfile } from "@/lib/server/profile";
 
-export const metadata: Metadata = { title: "Einstellungen" };
+export const generateMetadata = titled("settings");
 
 async function invitations(): Promise<InvitationView[]> {
   const { rows } = await authPool().query(`SELECT id, note, expires_at AS "expiresAt",
@@ -26,12 +28,16 @@ export default async function SettingsPage() {
     ai: await readAiSettings(tx, user.id),
     tokens: await tokensUsed(tx),
   }));
+  const t = await getT();
   return (
+    <Localized use={["settings", "auth", "aiErrors"]}>
     <div className="page max-w-2xl space-y-14">
-      <h1>Einstellungen</h1>
+      <h1>{t("settings.title")}</h1>
+      <LanguageSection formats={profile.formats} timeZone={profile.timezone} />
       <ProfileSection profile={profile} />
       <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />
       <AccountSection email={user.email} invitations={user.role === "operator" ? await invitations() : null} />
     </div>
+    </Localized>
   );
 }

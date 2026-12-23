@@ -22,16 +22,16 @@ describe("itemAnalysisSchema", () => {
       detail: { value: "x".repeat(500), certainty: "recognized" },
     });
     expect(result.subcategory.value).toBe("Strick pullover");
-    expect(result.color.value).toEqual({ name: "dunkelgrün", hex: "#1f4d3a" });
-    expect(result.secondaryColors.value).toEqual([{ name: "weiß", hex: "#ffffff" }]);
-    expect(result.seasons.value).toEqual(["herbst", "winter"]);
+    expect(result.color.value).toEqual({ name: "dark_green", hex: "#1f4d3a" });
+    expect(result.secondaryColors.value).toEqual([{ name: "white", hex: "#ffffff" }]);
+    expect(result.seasons.value).toEqual(["autumn", "winter"]);
     expect(result.styleTags.value).toEqual(["klassisch", "ruhig"]);
     expect(result.detail.value).toHaveLength(80);
   });
 
   it("never lets a photo prove fabric or rain protection", () => {
     const result = analysis({ waterproof: { value: true, certainty: "recognized" } });
-    expect(result.material).toEqual({ value: "Wolle", certainty: "estimated" });
+    expect(result.material).toEqual({ value: "wool", certainty: "estimated" });
     expect(result.waterproof).toEqual({ value: true, certainty: "estimated" });
   });
 
@@ -66,7 +66,7 @@ describe("itemAnalysisSchema", () => {
 describe("ratingAnswerSchema and checkedRating", () => {
   const criterion = { score: 7, note: "gut" };
   const blind = { score: null, note: "Nicht im Bild" };
-  const all = (c: object) => Object.fromEntries(CRITERIA.map(([id]) => [id, c]));
+  const all = (c: object) => Object.fromEntries(CRITERIA.map((id) => [id, c]));
   const change = (text: string, kind: string, inItemId: string | null = null, outGarment: number | null = null) => ({ text, kind, inItemId, outGarment });
   const rating = {
     overall: 7, summary: "Ruhig.", criteria: all(criterion), strengths: ["a", " ", "b"], garments: MOCK_SCAN.garments,
@@ -99,10 +99,10 @@ describe("ratingAnswerSchema and checkedRating", () => {
   });
   it("leaves out what the person does not want, whatever the model says", () => {
     expect(check({ shopping: false }).shopping).toBeNull();
-    const quiet = check({ omit: ["Accessoires", "Alternativer Look"] });
+    const quiet = check({ omit: ["accessories", "alternative"] });
     expect(quiet.changes.map((c) => c.kind)).toEqual(["swap", "styling"]);
     expect([quiet.alternative, quiet.criteria.accessories]).toEqual([null, undefined]);
-    expect(check({ omit: ["Verbesserungsvorschläge"] })).toMatchObject({ changes: [], shopping: null });
+    expect(check({ omit: ["improvements"] })).toMatchObject({ changes: [], shopping: null });
   });
 });
 
@@ -135,7 +135,7 @@ describe("mergeAnalysis", () => {
       { category: "top", brand: null, provenance: { color: "confirmed", pattern: "estimated", waterproof: "recognized" } },
       analysis(),
     );
-    expect(columns).toMatchObject({ material: "Wolle", pattern: "uni", layer: "mid", warmth: 4 });
+    expect(columns).toMatchObject({ material: "wool", pattern: "plain", layer: "mid", warmth: 4 });
     expect(columns).not.toHaveProperty("colorName");
     expect(columns).not.toHaveProperty("waterproof");
     expect(columns).not.toHaveProperty("category");

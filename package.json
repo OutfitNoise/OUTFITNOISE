@@ -28,6 +28,8 @@
     "test:integration": "vitest run --project integration",
     "test:smoke": "tsx tests/ops/smoke.mts",
     "setup": "sh scripts/setup.sh",
+    "i18n:check": "node ci/check-i18n.mjs",
+    "docs:check": "node ci/check-docs.mjs",
     "ci:quick": "node ci/run.mjs quick",
     "ci:full": "node ci/run.mjs full",
     "ci": "node ci/run.mjs"
@@ -54,6 +56,7 @@
     "sharp": "0.35.6",
     "tailwind-merge": "3.7.3",
     "undici": "8.14.1",
+    "use-intl": "4.16.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

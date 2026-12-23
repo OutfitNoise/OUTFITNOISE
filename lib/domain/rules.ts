@@ -1,4 +1,5 @@
 import type { DayNeeds } from "@/lib/domain/day";
+import { spellings } from "@/lib/domain/vocabulary";
 import { slotOf, type Garment, type Look, type PairFact, type PairRelation, type Slot } from "@/lib/domain/types";
 
 /** Why a garment cannot be used today. Order = which reason is shown first. */
@@ -14,9 +15,11 @@ const normalize = (value: string) => value.trim().toLocaleLowerCase("de");
 
 export function blockOf(garment: Garment, restrictions: Pick<Restrictions, "neverTerms" | "excludedToday">): Block | null {
   if (garment.neverWear) return "never_wear";
-  const terms = restrictions.neverTerms.length === 0 ? [] : [garment.subcategory, garment.colorName, garment.pattern, garment.material, ...garment.styleTags]
-    .filter((t): t is string => !!t)
-    .map(normalize);
+  const terms = restrictions.neverTerms.length === 0 ? [] : [
+    ...[garment.subcategory, ...garment.styleTags].flatMap((word) => (word ? [normalize(word)] : [])),
+    // People write these rules in their own language, the garment carries ids.
+    ...([["colors", garment.colorName], ["patterns", garment.pattern], ["materials", garment.material]] as const).flatMap(([kind, word]) => (word ? spellings(kind, word) : [])),
+  ];
   if (restrictions.neverTerms.some((never) => terms.includes(normalize(never)))) return "never_term";
   if (garment.availability === "lent") return "lent";
   if (garment.availability === "laundry") return "laundry";

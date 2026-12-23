@@ -1,3 +1,5 @@
+import type { T } from "@/i18n/types";
+
 export type HourWeather = {
   /** Local wall-clock time at the chosen place, "YYYY-MM-DDTHH:00". */
   time: string;
@@ -52,10 +54,11 @@ export function manualDayWeather(manual: ManualWeather): DayWeather {
   }));
 }
 
-export function weatherLine(weather: DayWeather): string {
+/** `degrees` turns Celsius into what the person reads. */
+export function weatherLine(t: T, weather: DayWeather, degrees: (celsius: number) => number = Math.round): string {
   const [morning, midday] = weather;
-  const degrees = (p: PartWeather) => `${Math.round(p.temperature)}°`;
-  const sky = morning.rain ? " und Regen" : morning.windy ? " und Wind" : "";
-  const later = !morning.rain && weather.some((p) => p.rain) ? ", später Regen" : "";
-  return `${degrees(morning)}${sky} · mittags ${degrees(midday)}${later}`;
+  return t("day.weather.line", {
+    morning: degrees(morning.temperature), midday: degrees(midday.temperature),
+    sky: morning.rain ? "rain" : morning.windy ? "wind" : "none", later: String(!morning.rain && weather.some((p) => p.rain)),
+  });
 }

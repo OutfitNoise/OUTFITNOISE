@@ -598,7 +598,7 @@ jobs:
     permissions: {}
     needs: [validate, quality, security, unit, database, integration, coverage, build, e2e, visual, a11y, performance, image, smoke, scan]
     steps:
-      - name: Vollständigkeit und Erfolg prüfen
+      - name: Check completeness and success
         env:
           JOBS: ${{ toJSON(needs) }}
         run: |

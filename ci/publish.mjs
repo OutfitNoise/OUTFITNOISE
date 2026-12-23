@@ -21,13 +21,13 @@ const lookup = (...args) => {
   const r = crane(...args);
   if (r.ok) return r.out;
   if (isMissing(r.err)) return null;
-  throw new Error(`Die Registry ließ sich nicht lesen: ${r.err.slice(0, 300)}`);
+  throw new Error(`Cannot read the registry: ${r.err.slice(0, 300)}`);
 };
 const digestOf = (ref) => lookup("digest", ref);
 
 const manifest = await load();
-if (manifest.sha !== SHA) throw new Error("Das Image-Archiv gehört zu einem anderen Commit");
-if (manifest.version !== VERSION) throw new Error("Das Archiv trägt eine andere Version");
+if (manifest.sha !== SHA) throw new Error("The image archive belongs to another commit");
+if (manifest.version !== VERSION) throw new Error("The archive carries another version");
 // load() has just calculated this digest from the archive and compared it with the manifest of the tested run.
 const DIGEST = manifest.ociManifest;
 mkdirSync(".data/ci/image-layout", { recursive: true });
@@ -35,14 +35,14 @@ mkdirSync(".data/ci/image-layout", { recursive: true });
 // All tags are checked before the first push, so a conflict never leaves half a release behind.
 const tags = releaseTags(VERSION, SHA).map((tag) => `${repository}:${tag}`).map((ref) => ({ ref, existing: digestOf(ref) }));
 for (const { ref, existing } of tags) {
-  if (existing && existing !== DIGEST) throw new Error(`${ref} gibt es schon mit einem anderen Inhalt. Tags werden nie überschrieben.`);
+  if (existing && existing !== DIGEST) throw new Error(`${ref} already exists with other content. Tags are never overwritten.`);
 }
 for (const { ref, existing } of tags) {
   if (!existing) {
     const push = crane("push", "/ci/image-layout", ref);
-    if (!push.ok) throw new Error(`Push von ${ref} fehlgeschlagen: ${push.err.slice(0, 300)}`);
+    if (!push.ok) throw new Error(`Push of ${ref} failed: ${push.err.slice(0, 300)}`);
   }
-  if (digestOf(ref) !== DIGEST) throw new Error(`${ref} hat nach dem Push einen anderen Digest`);
+  if (digestOf(ref) !== DIGEST) throw new Error(`${ref} has another digest after the push`);
 }
 
 if (STABLE === "true") {
@@ -50,9 +50,9 @@ if (STABLE === "true") {
   const current = config && JSON.parse(config).config?.Labels?.["org.opencontainers.image.version"];
   if (movesLatest(VERSION, current)) {
     const tag = crane("tag", `${repository}@${DIGEST}`, "latest");
-    if (!tag.ok || digestOf(`${repository}:latest`) !== DIGEST) throw new Error("latest ließ sich nicht setzen");
-  } else console.log(`latest bleibt auf ${current}, ${VERSION} ist nicht neuer.`);
+    if (!tag.ok || digestOf(`${repository}:latest`) !== DIGEST) throw new Error("Cannot set latest");
+  } else console.log(`latest stays on ${current}, ${VERSION} is not newer.`);
 }
 const reference = `${repository}@${DIGEST}`;
 appendFileSync(GITHUB_OUTPUT, `reference=${reference}\nrepository=${repository}\ndigest=${DIGEST}\n`);
-appendFileSync(GITHUB_STEP_SUMMARY, `## Veröffentlicht\n\n- ${repository}:${VERSION}\n- Digest ${DIGEST}\n- Commit ${SHA}\n`);
+appendFileSync(GITHUB_STEP_SUMMARY, `## Published\n\n- ${repository}:${VERSION}\n- Digest ${DIGEST}\n- Commit ${SHA}\n`);

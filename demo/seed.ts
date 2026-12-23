@@ -34,7 +34,7 @@ await auth.query("UPDATE auth.setup_state SET consumed_at = coalesce(consumed_at
 
 await runAsUser(userId, async (tx) => {
   await getProfile(tx, userId);
-  await tx.update(profiles).set({ displayName: "Demo", commute: "bike", locationName: "Berlin", latitude: 52.52, longitude: 13.41, favoriteColors: ["dunkelgrün"], defaultOccasion: "client", onboarding: "done" }).where(eq(profiles.userId, userId));
+  await tx.update(profiles).set({ displayName: "Demo", commute: "bike", locationName: "Berlin", latitude: 52.52, longitude: 13.41, favoriteColors: ["dark_green"], defaultOccasion: "client", onboarding: "done" }).where(eq(profiles.userId, userId));
 });
 
 const wardrobe = createWardrobe(Number(values.items), 7);

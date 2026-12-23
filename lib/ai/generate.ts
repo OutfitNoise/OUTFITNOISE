@@ -116,9 +116,9 @@ export async function generateStructured<T>(request: ModelRequest & { schema: z.
     if (result.success) return result.data;
     if (corrected) throw new AiError("invalid_output");
     corrected = true;
-    const problems = result.error.issues.slice(0, 10).map((issue) => `${issue.path.join(".") || "Antwort"}: ${issue.message}`);
+    const problems = result.error.issues.slice(0, 10).map((issue) => `${issue.path.join(".") || "answer"}: ${issue.message}`);
     messages.push(
-      { role: "assistant", content: text.slice(0, 8_000) || "(leer)" },
+      { role: "assistant", content: text.slice(0, 8_000) || "(empty)" },
       { role: "user", content: correctionRequest(problems, schemaText) },
     );
   }

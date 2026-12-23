@@ -3,6 +3,7 @@
  * and every photo is drawn by demo/render.ts. The first 24 items are hand-written for the 07:12 morning,
  * the rest is generated deterministically from `seed`.
  */
+import { readFileSync } from "node:fs";
 import type { Attribute, Certainty, Garment, Provenance, SecondaryColor } from "@/lib/domain/types";
 
 export type Kind =
@@ -607,7 +608,17 @@ const WHITE_TSHIRT_DETAILS = ["Rundhals · schmaler Kragen", "Rundhals · Brustt
  * Deterministic wardrobe of `count` pieces. The first 24 are the curated morning set. Everything after that is
  * generated from `seed`, including groups of near-identical items that differ only in their detail.
  */
-export function createWardrobe(count: number, seed: number): DemoItem[] {
+/** The clothes below are described in German. The database holds ids, so the known words become ids at the end. */
+const { vocabulary } = JSON.parse(readFileSync("messages/de.json", "utf8")) as { vocabulary: Record<"colors" | "patterns" | "materials" | "seasons", Record<string, string>> };
+const PATTERN_IDS: Record<PatternName, string> = { Uni: "plain", Streifen: "striped", Karo: "checked", Blumen: "floral" };
+const idFor = (kind: keyof typeof vocabulary, word: string) => Object.entries(vocabulary[kind]).find(([, label]) => label.toLowerCase() === word.toLowerCase())?.[0] ?? word;
+
+export const createWardrobe = (count: number, seed: number): DemoItem[] => drawWardrobe(count, seed).map((item) => ({
+  ...item, colorName: item.colorName && idFor("colors", item.colorName), pattern: item.pattern && PATTERN_IDS[item.pattern as PatternName], material: item.material && idFor("materials", item.material),
+  seasons: item.seasons.map((s) => idFor("seasons", s)), secondaryColors: item.secondaryColors.map((c) => ({ ...c, name: idFor("colors", c.name) })),
+}));
+
+function drawWardrobe(count: number, seed: number): DemoItem[] {
   const curated = curatedSpecs.map(toCurated);
   if (count <= curated.length) return curated.slice(0, Math.max(0, count));
   const r = mulberry32(seed) as Rng;

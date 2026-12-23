@@ -6,6 +6,7 @@ import { useEffect, type MouseEvent } from "react";
 import { ActionRow } from "@/components/action-row";
 import { Sheet } from "@/components/ui";
 import { Upload } from "@/components/wardrobe/upload";
+import { useT } from "@/i18n/client";
 
 const here = (neu: string | null) => {
   const next = new URLSearchParams(window.location.search);
@@ -29,6 +30,7 @@ function close() {
 }
 
 export function AddSheet({ canRead, canSearch }: { /** An AI provider that understands pictures is set up. */ canRead: boolean; /** It can search the web, and the person wants that. */ canSearch: boolean }) {
+  const t = useT();
   const open = useSearchParams().get("neu") === "1";
   useEffect(() => {
     if (open) return;
@@ -38,17 +40,17 @@ export function AddSheet({ canRead, canSearch }: { /** An AI provider that under
     opener = null;
   }, [open]);
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && close()} title="Neu" description="Für ein Teil genügen ein Foto und die Kategorie.">
+    <Sheet open={open} onOpenChange={(o) => !o && close()} title={t("navigation.addSheet.title")} description={t("navigation.addSheet.description")}>
       <Upload onDone={close} />
       <div className="mt-5 border-t border-line">
         {canRead
-          ? <ActionRow replace href="/schrank?neu=outfit" Icon={ScanLine} title="Alle Teile aus einem Outfit-Foto" text="Ein Foto, mehrere neue Einträge" />
-          : <p className="border-b border-line py-4 text-small text-muted">Mit einem <Link href="/einstellungen#ki" replace className="link">eigenen KI-Anbieter</Link> liest OUTFITNOISE auch alle Teile aus einem Outfit-Foto.</p>}
-        <ActionRow replace href="/schrank?neu=link" Icon={Link2} title="Teil aus einem Shop-Link" text="Bild und Daten von der Produktseite" />
-        {canSearch && <ActionRow replace href="/schrank?neu=suche" Icon={Search} title="Produkt online suchen" text="Mit Marke, Aufdruck oder Namen" />}
-        <ActionRow replace href="/outfits/neu" Icon={Layers} title="Outfit zusammenstellen" text="Aus deinen eigenen Teilen" />
-        <ActionRow replace href="/outfits/kritik" Icon={AudioLines} title="Outfit beurteilen" text="Noise AI schaut auf dein Foto" />
-        <ActionRow replace href="/?tag=morgen" Icon={CalendarPlus} title="Look für morgen" text="Heute Abend schon festlegen" />
+          ? <ActionRow replace href="/schrank?neu=outfit" Icon={ScanLine} title={t("navigation.addSheet.scan")} text={t("navigation.addSheet.scanText")} />
+          : <p className="border-b border-line py-4 text-small text-muted">{t.rich("navigation.addSheet.needsAi", { link: (text) => <Link href="/einstellungen#ki" replace className="link">{text}</Link> })}</p>}
+        <ActionRow replace href="/schrank?neu=link" Icon={Link2} title={t("navigation.addSheet.link")} text={t("navigation.addSheet.linkText")} />
+        {canSearch && <ActionRow replace href="/schrank?neu=suche" Icon={Search} title={t("navigation.addSheet.search")} text={t("navigation.addSheet.searchText")} />}
+        <ActionRow replace href="/outfits/neu" Icon={Layers} title={t("navigation.addSheet.build")} text={t("navigation.addSheet.buildText")} />
+        <ActionRow replace href="/outfits/kritik" Icon={AudioLines} title={t("navigation.addSheet.rate")} text={t("navigation.addSheet.rateText")} />
+        <ActionRow replace href="/?tag=morgen" Icon={CalendarPlus} title={t("navigation.addSheet.tomorrow")} text={t("navigation.addSheet.tomorrowText")} />
       </div>
     </Sheet>
   );

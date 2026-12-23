@@ -1,4 +1,6 @@
 import "server-only";
+import { translatorFor } from "@/i18n/translator";
+import { languageOf } from "@/lib/ai/language";
 import { getUserAiClient, type AiClient, type ModelKind } from "@/lib/ai/client";
 import { AiError, type AiErrorCode } from "@/lib/ai/errors";
 import { generatePlain, generateStructured, parseJson } from "@/lib/ai/generate";
@@ -17,7 +19,8 @@ import { searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { slotOf, type Look } from "@/lib/domain/types";
-import { featureOptions, type Kind } from "@/lib/domain/inspiration";
+import { featureOptions } from "@/lib/domain/inspiration";
+import type { Kind } from "@/lib/domain/inspiration-kinds";
 
 // Order in every task: settings (free), picture (free), limit (committed), provider call.
 
@@ -30,7 +33,7 @@ export async function analyzeItemPhoto(userId: string, photo: Buffer): Promise<I
   client.model("vision");
   const image = await prepareImage(photo);
   await consumeAiLimit(userId, "analysis");
-  return generateStructured({ client, kind: "vision", prompt: analysisPrompt(), image, schema: itemAnalysisSchema });
+  return generateStructured({ client, kind: "vision", prompt: analysisPrompt(await languageOf(userId)), image, schema: itemAnalysisSchema });
 }
 
 /** Every garment on one photo with its place and attributes. The photo stays in memory. */
@@ -40,7 +43,7 @@ export async function scanOutfit(userId: string, photo: Buffer): Promise<Scanned
   const image = await prepareImage(photo);
   await consumeAiLimit(userId, "scan");
   const { garments } = await generateStructured({
-    client, kind: "vision", prompt: outfitScanPrompt(), image, schema: outfitScanSchema,
+    client, kind: "vision", prompt: outfitScanPrompt(await languageOf(userId)), image, schema: outfitScanSchema,
     // Up to twelve full descriptions in one answer.
     timeoutMs: 100_000, maxOutputTokens: 12_000,
   });
@@ -53,7 +56,7 @@ export async function rateOutfit(userId: string, input: { image: Buffer; context
   client.model("vision");
   const image = await prepareImage(input.image);
   await consumeAiLimit(userId, "rating");
-  const prompt = ratingPrompt({ ...input.context, options: input.context.options.slice(0, MAX_GARMENTS) });
+  const prompt = ratingPrompt({ ...input.context, options: input.context.options.slice(0, MAX_GARMENTS) }, await languageOf(userId));
   // The rating and up to twelve full descriptions in one answer.
   return generateStructured({ client, kind: "vision", prompt, image, schema: ratingAnswerSchema, signal: input.signal, timeoutMs: 120_000, maxOutputTokens: 14_000 });
 }
@@ -75,7 +78,7 @@ export async function findProducts(userId: string, input: { query: string; count
   const dialect = searchDialect(client.baseUrl);
   if (!dialect) throw new AiError("search_unsupported");
   await consumeAiLimit(userId, "search");
-  const { text, sources, images } = await searchWeb(client, dialect, productSearchPrompt(input), input.country);
+  const { text, sources, images } = await searchWeb(client, dialect, productSearchPrompt(input, await languageOf(userId)), input.country);
   // Without readable picks the pages named by the search tool still count.
   return { sources, images, products: foundProductsSchema.safeParse(parseJson(text)).data?.products ?? null };
 }
@@ -84,7 +87,7 @@ export async function judgeProducts(userId: string, input: { sheet: Buffer; cand
   const client = await getUserAiClient(userId);
   client.model("vision");
   await consumeAiLimit(userId, "compare");
-  const { products } = await generateStructured({ client, kind: "vision", prompt: productMatchPrompt(input.candidates), image: input.sheet, schema: productVerdictSchema, timeoutMs: 80_000 });
+  const { products } = await generateStructured({ client, kind: "vision", prompt: productMatchPrompt(input.candidates, await languageOf(userId)), image: input.sheet, schema: productVerdictSchema, timeoutMs: 80_000 });
   return products;
 }
 
@@ -106,7 +109,7 @@ export async function readInspiration(userId: string, input: { sheet: Buffer; co
   // Up to six pictures share this one, so it may be larger than a single photo.
   const image = await prepareImage(input.sheet, 1536);
   await consumeAiLimit(userId, "inspiration");
-  const prompt = inspirationPrompt({ count: input.count, worn: input.kind === "worn", features: featureOptions });
+  const prompt = inspirationPrompt({ count: input.count, worn: input.kind === "worn", features: featureOptions(translatorFor("en")) }, await languageOf(userId));
   return generateStructured({ client, kind: "vision", prompt, image, schema: inspirationSchema, signal: input.signal, timeoutMs: 100_000 });
 }
 
@@ -115,7 +118,7 @@ export async function answerChat(userId: string, context: ChatContext, signal?: 
   const client = await getUserAiClient(userId);
   client.model("text");
   await consumeAiLimit(userId, "chat");
-  const prompt = chatPrompt({ ...context, options: context.options.slice(0, MAX_GARMENTS) });
+  const prompt = chatPrompt({ ...context, options: context.options.slice(0, MAX_GARMENTS) }, await languageOf(userId));
   return generateStructured({ client, kind: "text", prompt, schema: chatAnswerSchema, signal, timeoutMs: 60_000 });
 }
 
@@ -136,7 +139,7 @@ export async function rerank(
   const client = await getUserAiClient(userId);
   client.model("text");
   await consumeAiLimit(userId, "rerank");
-  const prompt = rerankPrompt({ occasion: input.occasion, taste: input.taste, garments, looks });
+  const prompt = rerankPrompt({ occasion: input.occasion, taste: input.taste, garments, looks }, await languageOf(userId));
   const result = await generateStructured({ client, kind: "text", prompt, schema: rerankResultSchema });
   return acceptLooks(result, garments, input.check);
 }

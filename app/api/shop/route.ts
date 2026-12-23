@@ -7,17 +7,17 @@ import { lookUpShop, ShopError } from "@/lib/shop/look-up";
 const body = z.object({ url: z.string().max(2000).transform(shopUrl), color: z.string().max(80).nullable().default(null) });
 
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) return problem(403, "Anfrage abgelehnt.");
+  if (!isSameOrigin(request)) return problem(403, "errors.refused");
   const user = await getSessionUser();
-  if (!user) return problem(401, "Melde dich neu an.");
-  if (Number(request.headers.get("content-length") ?? Infinity) > 10_000) return problem(413, "Dieser Link ist zu lang.");
+  if (!user) return problem(401, "errors.signInAgain");
+  if (Number(request.headers.get("content-length") ?? Infinity) > 10_000) return problem(413, "errors.linkTooLong");
   const { url, color } = body.safeParse(await request.json().catch(() => null)).data ?? {};
-  if (!url) return problem(400, "Das ist kein Link zu einer Shop-Seite. Kopiere ihn aus der Adresszeile.");
+  if (!url) return problem(400, "errors.linkInvalid");
   try {
     return Response.json(await lookUpShop(user.id, url, color), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof ShopError) return problem(error.code === "limit" ? 429 : 502, error.message);
+    if (error instanceof ShopError) return problem(error.code === "limit" ? 429 : 502, `errors.shop.${error.code}`);
     console.error("shop lookup failed", { name: (error as Error).name });
-    return problem(500, "Die Shop-Seite ließ sich nicht lesen. Versuch es noch einmal.");
+    return problem(500, "errors.shopUnreadable");
   }
 }

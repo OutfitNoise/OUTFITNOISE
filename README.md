@@ -1,198 +1,354 @@
 # OUTFITNOISE
 
-Dein Kleiderschrank als private Web-App: eigene Teile fotografieren, morgens ein fertiges Outfit sehen, ein Teil tauschen, losgehen. Läuft auf deinem eigenen Server, für dich und Menschen, die du einlädst. KI ist freiwillig, die Auswahl funktioniert ohne sie.
+🌐 **English** | [Deutsch](./README.de.md)
 
-Gestaltung und Komponenten folgen [DESIGN.md](DESIGN.md). Technisch heißt das Projekt weiter `garderobe` (Image, Datenbank, Umgebungsvariablen), damit bestehende Installationen weiterlaufen.
+## Introduction
 
-## Stilprofil und Noise AI Memory
+Your wardrobe as a private web app: take photos of your own clothes, see a finished outfit in the morning, swap a piece, go. It runs on your own server, for you and the people you invite. AI is optional, the outfit selection works without it.
 
-Nach dem ersten Anmelden fragt OUTFITNOISE in zehn Schritten nach Stil, Farben, Schnitt und Alltag. Bestehende Konten bekommen die Fragen einmal nach dem Update. Alles ist freiwillig, „Später“ merkt sich die Stelle. Unter **Einstellungen → Style DNA** steht das Ergebnis, jede Angabe lässt sich einzeln ändern.
+The interface speaks English and German. Each person chooses their own language, before sign-in or later in the settings.
 
-- **Ohne KI** wirken Stilrichtungen, Farben, Muster, Materialien, Kleidungsstücke, Kontrast, Wärmegefühl und Weg auf die Vorschläge.
-- **An den KI-Anbieter** geht das Profil nur für Beurteilungen und zusätzliche Outfit-Ideen. Größen, Alter, Geschlecht und alles zum Körper bleiben auf dem Server, bis die Person sie freigibt. Der Name geht nie mit.
-- **Noise AI Memory** hält Sätze fest, auf Wunsch mit Ablaufdatum, und zeigt, was aus Feedback gelernt wurde. Alles lässt sich ausschalten, löschen und zurücksetzen.
-- **Meine Daten herunterladen** (Einstellungen → Konto) liefert eine JSON-Datei ohne Fotos und ohne API-Key.
+The technical name of the project is still `garderobe` (image, database, environment variables), so that existing installations keep running.
 
-Die Fragen stehen an einer Stelle, `lib/domain/style-questions.ts`. Wizard, Prüfung, Style DNA und KI-Kontext lesen dieselbe Liste.
+## Features
 
-**Aus Bildern ableiten** (unter Style DNA) liest bis zu sechs Lieblingsoutfits, Inspirationsbilder oder Moodboards. Der Browser legt sie verkleinert und ohne Metadaten auf einen Bogen, der in einer Anfrage an deinen Anbieter geht. OUTFITNOISE speichert die Bilder nicht. Übernommen wird nur, was du markierst.
+- **Today:** one look and two alternatives that fit the weather, the occasion and what is clean and at home. Swap one piece, everything else stays.
+- **Closet:** photos, categories, search, filters, favourites, statistics.
+- **Outfits:** put looks together yourself, save them, plan tomorrow.
+- **Outfit rating:** Noise AI looks at a photo of you and names the changes with the most effect.
+- **Noise AI:** a conversation about looks from your own pieces.
+- **Style DNA and memory:** what you like, and what the app learned from your feedback. You can see, change and delete all of it.
+- **Product discovery:** fill in a piece from a shop link or an online search.
+- **Installable app (PWA)** for phone and desktop, with a page for the time without a connection.
+- **Invitation-only accounts**, separated in the database.
 
-## Beurteilung und Wardrobe Check
+## Screenshots
 
-Ein Outfit-Foto geht mit Profil, Memory, gelernten Vorlieben, Wetter, Anlass, letzten Looks und einer Auswahl freier Teile an deinen Anbieter. Zurück kommen Ersteindruck, Noten, die wirksamsten Änderungen und die Teile auf dem Foto. Der Server streicht jedes Teil, das dir nicht gehört oder gerade nicht frei ist.
+| Today | Closet | Noise AI | Outfit rating |
+| --- | --- | --- | --- |
+| ![Today with a look](tests/e2e/__screenshots__/visual-phone-en/heute.png) | ![Closet with pieces](tests/e2e/__screenshots__/visual-phone-en/closet.png) | ![Noise AI](tests/e2e/__screenshots__/visual-phone-en/noise-ai.png) | ![Outfit rating](tests/e2e/__screenshots__/visual-phone-en/outfitbewertung.png) |
 
-- **Wardrobe Check** vergleicht die Teile mit dem Closet, nach Farbe, Art, Muster, Marke und Schnitt. Automatisch zugeordnet wird ein Teil erst, wenn du es einmal bestätigt hast und kein ähnliches daneben liegt. Sonst fragt OUTFITNOISE. Nichts landet ohne dein Speichern im Closet.
-- **Eine zweite Anfrage** gibt es höchstens einmal je Beurteilung und nur bei unklaren Teilen. Sie enthält Ausschnitte aus dem Foto und Bilder ähnlicher Teile.
-- **Outfit-Foto einlesen** nutzt denselben Vergleich: höchstens eine zweite Anfrage, nur wenn etwas einem Teil im Closet ähnelt. Das Ergebnis ist ein Hinweis, du entscheidest.
-- **Verbrauch** steht unter Einstellungen → KI-Anbieter, gezählt in Tokens, wie der Anbieter sie meldet.
+The pictures come from the automatic tests and show synthetic clothes.
 
-Die Schwellen (0,92 sicher, 0,70 möglich) stehen in `lib/domain/recognize.ts`. Sie sind Startwerte und noch nicht an echten Fotos geprüft.
+## AI capabilities
 
-## Mit Noise AI sprechen
+All of this is optional and uses your own AI provider. Answers come in the language that you chose.
 
-Unter **Noise AI** fragst du nach einem Look, tauschst einzelne Teile oder sprichst über eine Beurteilung. Dafür brauchst du ein Text-Modell. Je Nachricht geht eine Anfrage an deinen Anbieter, mit Stilprofil, Memory, Wetter, den letzten zehn Nachrichten und den Angaben zu passenden Teilen, aber ohne Fotos. Ungültige Antworten werden einmal nachgebessert.
+| Function | Needs | What happens |
+| --- | --- | --- |
+| Recognise one piece | Vision model | Suggests category, colour, pattern, material, brand and lettering. You confirm |
+| Read an outfit photo | Vision model | One request per photo. You decide for each piece: new, already there, or leave out |
+| Rate an outfit | Vision model | First impression, grades, the best changes, and the pieces in the photo |
+| Wardrobe Check | Vision model | Compares the pieces in a photo with your closet. At most one more request, only for uncertain pieces |
+| Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
+| Extra outfit ideas | Text model | Adds ideas to the look of the day |
+| Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
+| Search for products online | Text model with tools, OpenAI or OpenRouter | Finds the product page of a piece that you own |
+| Remove background | Image model, OpenAI or OpenRouter | Only if the server cannot do it without AI |
 
-- **Behalten** fixiert ein Teil. Der Server streicht jeden Vorschlag, der es weglässt, ein fremdes oder erfundenes Teil enthält oder gerade nicht tragbar ist.
-- **Memory-Vorschläge** aus dem Gespräch zählen erst, wenn du zustimmst. Dasselbe gilt für Marken.
-- **Feedback** gibt es zu Looks, einzelnen Teilen und Antworten. Einmal Gesagtes zählt halb und verblasst mit einer Halbwertszeit von einem halben Jahr, bis du es bestätigst.
-- Gespeichert werden die letzten 200 Nachrichten. „Neu beginnen“ löscht das Gespräch. Höchstens 60 Nachrichten je Stunde und 250 am Tag.
+- The server removes every suggested piece that is not yours, does not exist, or is not available at the moment.
+- **Keep** fixes a piece in the conversation. The server refuses every suggestion that leaves it out.
+- Memory suggestions and brands from a conversation count only after you agree.
+- An invalid answer is corrected once with a second request. The app keeps the last 200 messages. **Start over** deletes the conversation. The limit is 60 messages per hour and 250 per day.
+- The usage is under Settings → AI provider, counted in tokens as the provider reports them.
+- The thresholds of the Wardrobe Check (0.92 certain, 0.70 possible) are in `lib/domain/recognize.ts`. They are initial values, not yet tested with real photos.
 
-## Installieren
+The quality of the answers with a real model is not yet tested systematically. See [docs/STATUS.md](docs/STATUS.md).
 
-Zwei gleichwertige Wege mit demselben Image:
+## Supported AI providers
 
-- **Coolify:** `docker-compose.coolify.yml` als Docker Compose Empty. Anleitung: [docs/installation-coolify.md](docs/installation-coolify.md).
-- **Docker Compose ohne Plattform:** `docker-compose.yml` mit `scripts/setup.sh` (Windows: `scripts/setup.ps1`), das alle Geheimnisse einmal erzeugt und nie überschreibt. Anleitung: [docs/installation-docker-compose.md](docs/installation-docker-compose.md).
+Any provider with an OpenAI-compatible interface. The settings offer the addresses of these providers:
 
-Bei beiden: Nach dem ersten Konto sofort die beiden Schlüssel (Fotos und API-Keys) in den Passwortmanager kopieren. Ohne sie sind die Daten auch mit Backup verloren.
+| Provider | Address | Online search and AI background removal |
+| --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | Yes |
+| OpenRouter | `https://openrouter.ai/api/v1` | Yes |
+| Groq | `https://api.groq.com/openai/v1` | No |
+| Mistral | `https://api.mistral.ai/v1` | No |
+| Ollama | `http://ollama:11434/v1` | No |
+| LM Studio | `http://lmstudio:1234/v1` | No |
 
-## Image
+Which functions work depends on the model. The provider can charge you.
 
-Ein Push auf `master` prüft alles, veröffentlicht aber kein Image. Ein Release-Tag wie `v1.2.3` startet die ganze Pipeline. Ist sie grün, veröffentlichst du das geprüfte Image von Hand unter Actions → „Release veröffentlichen“, als `ghcr.io/<konto>/<repository>:1.2.3` mit Digest. Ablauf, Pipeline und nötige GitHub-Einstellungen: [docs/ci.md](docs/ci.md).
+## Bring your own API key
 
-Für ein privates Image auf dem Server einmal `docker login ghcr.io` mit einem GitHub-Token, das nur `read:packages` darf. Nimm im Betrieb eine feste Version oder den Digest, nicht `:latest`.
+Each person enters their own provider, key and models under Settings → AI provider. The key is encrypted and bound to the person **and** the address. A new address discards it. The browser never gets the key back, only its last four characters.
 
-**Von Hand** (nur zum Ausprobieren, ungeprüft):
+For an AI server in your own network, the operator allows the address with `AI_ALLOWED_PRIVATE_HOSTS=host:port`. Without this, only public HTTPS addresses are possible. The operator can also offer one provider to everybody (`DEFAULT_AI_*`). Each person switches it on themselves and sees where their data goes.
+
+## Invitation-only registration
+
+There is no open registration. The first account needs the setup code of the installation. After that:
+
+Settings → Invitations → choose the language of the invitation → **Create link**. The link is valid for seven days, works once, and is only visible directly after you create it. Invited people see nothing of yours.
+
+## Personal style profiles
+
+After the first sign-in, OUTFITNOISE asks in ten steps about style, colours, fit and daily life. Everything is optional, **Later** remembers the position. The result is under **Settings → Style DNA**, and you can change each entry.
+
+- **Without AI**, styles, colours, patterns, materials, garments, contrast, feeling for warmth and your way to work affect the suggestions.
+- **The AI provider** gets the profile only for ratings, conversations and extra ideas. Sizes, age, gender and everything about the body stay on the server until the person shares them. The name is never sent.
+- **Noise AI Memory** keeps sentences, with an end date if you want, and shows what the app learned from feedback. You can switch off, delete and reset all of it. Feedback that you gave once counts half and fades with a half-life of half a year, until you confirm it.
+- **Learn from pictures** (under Style DNA) reads up to six favourite outfits, inspiration pictures or mood boards. The browser puts them on one sheet, smaller and without metadata, and the sheet goes to your provider in one request. OUTFITNOISE does not store the pictures. It takes over only what you select.
+
+The questions are in one place, `lib/domain/style-questions.ts`.
+
+## Smart wardrobe management
+
+- **Add → photo:** a photo and the category are enough for one piece.
+- **Add → All pieces from an outfit photo:** nothing is stored before you save, and after that only the crop with the piece.
+- **Remove background:** the server removes a plain background, for example in shop pictures, itself, without AI and without cost. For other photos, an image model of your provider can help. For this, enter a "Model for background removal" that creates transparent pictures. Such a picture costs much more than an analysis and can take two minutes. The limit is 15 per hour and 40 per day.
+- You see before and after side by side, and nothing is stored without your yes. AI can change details, so such pictures are marked. Your photo stays: **Show original photo** brings it back.
+
+## Outfit ratings
+
+An outfit photo goes to your provider with profile, memory, learned preferences, weather, occasion, last looks and a selection of available pieces. You get a first impression, grades, the changes with the most effect, and the pieces in the photo.
+
+The **Wardrobe Check** compares these pieces with the closet by colour, type, pattern, brand and fit. It assigns a piece automatically only if you confirmed it once before and no similar piece is close to it. In all other cases OUTFITNOISE asks. Nothing gets into the closet unless you save it.
+
+## Product discovery
+
+**From a shop link** (Add → "Piece from a shop link", or "Get data from the shop" on a piece). It works without AI and is free. OUTFITNOISE reads name, brand, material, colour, article number, the price in euros and up to seven pictures from the product page. If there are several colours, you choose yours. On an existing piece, the shop fills only gaps. If the product is already in the closet, the app says so before you save.
+
+The shop price is shown with its date. Only what you enter yourself counts as the purchase price, and you also enter your size yourself. Size and shop data go to no AI provider. Only the search words of the online search can contain lettering and article number, and you see them first. Some shops block the request. Then the link stays, and you choose a picture yourself. Shop pictures are usually protected by copyright: keep them in your closet and do not pass them on.
+
+**Online search** finds the product page of a piece that you already own.
+
+- You start each search yourself. Only the words in the search field are sent, no photo.
+- Your server opens each page itself, and results that do not exist are removed. If a shop blocks the request, the result stays only if the search tool named the page.
+- If there is a photo, your vision model then compares up to five shop pictures with it. This is a second request. Nothing is selected automatically.
+- Cost: up to three web searches per click, in addition to the tokens. Prices: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search). The same search shows the stored result for one week. The limit is 20 searches per hour and 60 per day.
+- A search can take more than one minute. A proxy in front of the server should wait at least 180 seconds.
+- For an outfit photo, one action searches for all new pieces, at most two at the same time. The app shows the number of pieces and the maximum number of searches first. You can stop it.
+
+Search words and results stay in your database for 90 days, are part of the export, and disappear with the piece or the account. To switch it off: Settings → "Offer online search".
+
+## Privacy and data handling
+
+What can leave your server:
+
+| Recipient | What | When |
+| --- | --- | --- |
+| Open-Meteo | Coordinates rounded to about 1 km, search text of the place search | Only with a selected place |
+| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo, inspiration sheet, description of available pieces and occasion, style profile and memory, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
+| A shop | Request for the page and picture whose link you enter or that an online search found. The shop sees the address of your server, not you | Only if you have the page read or search online |
+| Your mail server | Address and link | Only with SMTP |
+
+- **Download my data** (Settings → Account) gives a JSON file without photos and without the API key.
+- Photos and API keys are encrypted on the disk.
+- The app has no tracking and loads no fonts or scripts from other servers.
+- What you write, and earlier answers of Noise AI, keep their language. OUTFITNOISE sends nothing to a translation service.
+
+## Self-hosting
+
+Two equal ways with the same image:
+
+| Way | File | Guide |
+| --- | --- | --- |
+| Docker Compose, no platform | `docker-compose.yml` | [docs/installation-docker-compose.md](docs/installation-docker-compose.md) |
+| Coolify | `docker-compose.coolify.yml` | [docs/installation-coolify.md](docs/installation-coolify.md) |
+
+Both start three services: `postgresql` (PostgreSQL 16, internal only), `migrate` (runs once and stops) and `garderobe` (the app). Images are published as `ghcr.io/<account>/<repository>:1.2.3` with a digest. In operation use a fixed version or the digest, not `:latest`. How an image is made and published: [docs/ci.md](docs/ci.md).
+
+To build an image by hand (only to try it, not tested by the pipeline):
 
 ```sh
 docker build -t garderobe:0.1.0 .
 ```
 
-Es braucht keine Build-Argumente und enthält keine Secrets. Beim Bauen lädt Next.js die Schriften einmal von Google Fonts; ohne Internet bricht der Build ab. Geprüft ist bisher nur `linux/amd64`.
+It needs no build arguments and contains no secrets. During the build, Next.js downloads the fonts once from Google Fonts. Without internet access the build stops.
 
-## Lokal entwickeln
+## System requirements
 
-Braucht Node 24 oder neuer, pnpm 11 und Docker.
+- A server with Docker and Compose v2, or with Coolify.
+- `linux/amd64`. Other platforms, for example `arm64`, are not tested and not published.
+- HTTPS for the public address. Without it, camera and installation as an app do not work in many browsers.
+- For a private image, once `docker login ghcr.io` with a token that has only `read:packages`.
+
+## Docker Compose installation
+
+In the folder with `docker-compose.yml`:
 
 ```sh
-pnpm install
-pnpm dev:env      # .env.local mit zufälligen Testschlüsseln
-pnpm dev:db       # PostgreSQL, nur auf diesem Rechner erreichbar
-pnpm migrate
-pnpm seed         # 60 synthetische Teile, Passwort in .data/demo/login.txt
-pnpm dev          # http://localhost:3200
+sh scripts/setup.sh --image ghcr.io/<account>/outfitnoise:1.2.3 --url https://clothes.example.org
+docker compose up -d --wait
 ```
 
-| Befehl | Prüft |
-| --- | --- |
-| `pnpm lint`, `pnpm typecheck` | Stil und Typen |
-| `pnpm test` | Regeln, Auswahl gegen vollständige Aufzählung (2 × 10.000 Fälle), KI-Schicht, SSRF |
-| `pnpm test:db` | RLS, Registrierung, Tragen, Fotos, Schlüssel gegen echtes PostgreSQL in einem Wegwerf-Container |
-| `pnpm test:e2e` | 18 Abläufe im Browser gegen das fertige Image und die Coolify-Datei |
-| `pnpm test:ops` | Containertausch, Migration, Backup, Wiederherstellung, falsche Schlüssel |
-| `pnpm test:perf` | Tempo mit 1.000 Teilen. Vorher `pnpm seed --items 1000 --email perf@garderobe.test` |
-| `pnpm test:compare` | Auswahlverfahren im Vergleich |
-| `pnpm demo` | derselbe Morgen zweimal, Bilder in `docs/evidence` |
-| `node ops/stack.mjs up` | Coolify-Datei lokal auf http://localhost:3300, mit `down` wieder weg |
-| `pnpm test:integration` | API-Verträge, beide Installationen, Setup-Skripte und die Pipeline selbst |
-| `pnpm test:smoke` | Beide Compose-Dateien mit einem fertigen Image (`GARDEROBE_IMAGE`) |
-| `pnpm ci:quick` | Schnelle Prüfung der eigenen Änderung vor einem Push |
-| `pnpm ci:full` | Alle 15 Jobs der Pipeline wie in GitHub, siehe [docs/ci.md](docs/ci.md) |
+On Windows:
 
-Die Tests ab `test:e2e` brauchen das gebaute Image `garderobe:0.1.0`.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/<account>/outfitnoise:1.2.3 -Url https://clothes.example.org
+docker compose up -d --wait
+```
 
-## Menschen einladen
+The script creates `.env` with random secrets, once. It never overwrites an existing file and never creates new keys for an existing installation. By default the app listens only on `127.0.0.1:3000`, for a reverse proxy with HTTPS. All options, the proxy and operation in a home network: [docs/installation-docker-compose.md](docs/installation-docker-compose.md).
 
-Einstellungen → Einladungen → **Link erstellen**. Der Link gilt sieben Tage, einmal, und ist nur direkt nach dem Erstellen sichtbar. Eine offene Registrierung gibt es nicht. Eingeladene sehen nichts von dir.
+## Coolify installation
 
-## E-Mail und vergessene Passwörter
+1. **Services → Docker Compose Empty**, paste the content of `docker-compose.coolify.yml`.
+2. Set `GARDEROBE_IMAGE` to your image with version or digest.
+3. Give an HTTPS domain to the service `garderobe` only.
+4. **Deploy**. Coolify creates all secrets itself (`SERVICE_*`) and keeps them in later deployments.
 
-Mit `SMTP_URL` (`smtps://nutzer:passwort@mail.example.org:465`) und `MAIL_FROM` schickt die App einen Link zum Zurücksetzen. Ohne SMTP setzt du das Passwort auf dem Server:
+Details and the assignment of all variables: [docs/installation-coolify.md](docs/installation-coolify.md).
+
+## Initial administrator setup
+
+1. Open the address of the installation and choose the language.
+2. Enter the setup code. Docker Compose: `SETUP_TOKEN` in `.env`. Coolify: `SERVICE_PASSWORD_64_SETUP`. It works exactly once.
+3. **Immediately after that**, copy the two keys into your password manager. Without them, API keys and photos are lost, even with a backup.
+
+| Key for | Docker Compose | Coolify |
+| --- | --- | --- |
+| API keys | `ENCRYPTION_KEY` | `SERVICE_REALBASE64_32_AIKEY` |
+| Photos | `MEDIA_ENCRYPTION_KEY` | `SERVICE_REALBASE64_32_MEDIAKEY` |
+
+## Environment variables
+
+| Name | Required | Content |
+| --- | --- | --- |
+| `GARDEROBE_IMAGE` | yes | Image with version or digest |
+| `BETTER_AUTH_URL` | yes | Public address, exactly as in the browser |
+| `BETTER_AUTH_SECRET` | yes | Signs sessions |
+| `SETUP_TOKEN` | yes | One-time code for the first account |
+| `ENCRYPTION_KEY`, `MEDIA_ENCRYPTION_KEY` | yes | Base64 for 32 bytes each |
+| `DB_PASSWORD`, `AUTH_DB_PASSWORD` | yes | Passwords of the two database roles of the app |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | yes | Administration of the database, only for database and migration |
+| `GARDEROBE_BIND`, `GARDEROBE_PORT` | no | Address and port on the host, only Docker Compose |
+| `ENCRYPTION_KEY_VERSION`, `ENCRYPTION_KEY_PREVIOUS` | no | Only for a key change |
+| `MEDIA_ENCRYPTION_KEY_VERSION`, `MEDIA_ENCRYPTION_KEY_PREVIOUS` | no | Only for a key change |
+| `SMTP_URL`, `MAIL_FROM` | no | Mail server for password links |
+| `AI_ALLOWED_PRIVATE_HOSTS` | no | Allowed AI servers in your own network, `host:port` |
+| `DEFAULT_AI_ENABLED`, `DEFAULT_AI_BASE_URL`, `DEFAULT_AI_API_KEY`, `DEFAULT_AI_VISION_MODEL`, `DEFAULT_AI_TEXT_MODEL` | no | Provider that the operator offers to everybody |
+| `WEATHER_URL`, `GEOCODING_URL` | no | Another weather source with the interface of Open-Meteo |
+| `MEDIA_QUOTA_MB` | no | Storage limit per person |
+
+With Coolify you set only `GARDEROBE_IMAGE`, all other required values come from Coolify. `.env.example` describes each value.
+
+## Configuration
+
+**Language and formats.** Each person sets language, region, time zone, measures, temperature, date and time under Settings. Prices are always in euros and are never converted. How translations work and how to add a language: [docs/INTERNATIONALIZATION.md](docs/INTERNATIONALIZATION.md).
+
+**Email.** With `SMTP_URL` (`smtps://user:password@mail.example.org:465`) and `MAIL_FROM`, the app sends a link to reset the password, in the language of the recipient. Without SMTP you set the password on the server:
 
 ```sh
 docker exec -it <web-container> node /app/scripts/reset-password.mjs person@example.org
 ```
 
-Die Eingabe bleibt unsichtbar, alle Geräte der Person werden abgemeldet.
+The input stays invisible, and all devices of the person are signed out.
 
-## Sichern und wiederherstellen
+**Change a key.**
 
-Auf dem Docker-Host. Die App steht für die Kopie kurz still.
+1. Write down the old value, for example version 1.
+2. Create a new value (`openssl rand -base64 32`) and enter it as `ENCRYPTION_KEY` (Coolify: `SERVICE_REALBASE64_32_AIKEY`), together with `ENCRYPTION_KEY_VERSION=2` and `ENCRYPTION_KEY_PREVIOUS=1:<old value>`.
+3. Deploy again. API keys are encrypted again when they are used next.
+
+The same applies to photos with `MEDIA_ENCRYPTION_KEY` (Coolify: `SERVICE_REALBASE64_32_MEDIAKEY`) and `MEDIA_ENCRYPTION_KEY_*`. Old photos are **not** encrypted again: keep the old photo key as long as old photos exist. Only one previous key can be active at a time.
+
+## Backup and restore
+
+On the Docker host. The app stops for a short time during the copy.
 
 ```sh
-ops/backup.sh <web-container> <postgres-container> /sicherung/2026-12-19
+ops/backup.sh <web-container> <postgres-container> /backup/2026-12-19
 ```
 
-Das ergibt `database.dump`, `media.tar` und Prüfsummen. Kopiere den Ordner **auf einen anderen Host**: Volumes überstehen ein Redeploy, aber nicht den Verlust des Servers. Die beiden Schlüssel und ihre Versionsnummern liegen absichtlich nicht im Backup. Bewahre sie getrennt auf.
+This gives `database.dump`, `media.tar` and checksums. Copy the folder **to another host**: volumes survive a new deployment, but not the loss of the server. The two keys and their version numbers are not in the backup on purpose. Keep them separately.
 
-Wiederherstellen auf einem neuen Server:
+To restore on a new server:
 
-1. Neuen Dienst anlegen (Docker Compose: die gesicherte `.env` verwenden, nicht `setup.sh`) und `SERVICE_REALBASE64_32_AIKEY`, `SERVICE_REALBASE64_32_MEDIAKEY` sowie die Versionsvariablen auf die **alten Werte** setzen. Datenbankpasswörter dürfen neu sein.
-2. Einmal starten, bis `garderobe` gesund ist.
-3. `ops/restore.sh <web-container> <postgres-container> /sicherung/2026-12-19`
-4. Anmelden und ein Foto öffnen.
+1. Create the new service and set the two keys and the version variables to the **old values**. Docker Compose: use the saved `.env`, not `setup.sh`. In Coolify, database passwords may be new.
+2. Start it once, until `garderobe` is healthy.
+3. Run the restore:
 
-Mit einem falschen Fotoschlüssel läuft die App, zeigt aber keine Bilder. Sie erzeugt nie still einen neuen Schlüssel und ändert keine Datei. Trage den richtigen ein und starte neu.
+   ```sh
+   ops/restore.sh <web-container> <postgres-container> /backup/2026-12-19
+   ```
 
-## Aktualisieren und zurück
+4. Sign in and open a photo.
 
-1. Sichern.
-2. `GARDEROBE_IMAGE` auf die neue Version setzen, **Redeploy**. `migrate` läuft vor der App, jede Migration in einer eigenen Transaktion. Scheitert eine, beendet sich der Job mit Fehler und die Datenbank bleibt auf dem letzten guten Stand.
-3. Zurück: alte Version eintragen und neu deployen. Hat die neue Version das Schema geändert, stelle zusätzlich das Backup von Schritt 1 wieder her.
+With a wrong photo key the app runs but shows no pictures. It never creates a new key silently and changes no file. Enter the correct key and restart.
 
-Eine angewendete Migration wird nie nachträglich bearbeitet (Prüfsumme). Neue Änderungen bekommen die nächste Nummer in `db/migrations`.
+## Updating
 
-## Schlüssel wechseln
+1. Make a backup.
+2. Set `GARDEROBE_IMAGE` to the new version and deploy again. `migrate` runs before the app, each migration in its own transaction. If one fails, the job stops with an error and the database stays in the last good state.
+3. To go back: enter the old version and deploy again. If the new version changed the database, also restore the backup of step 1.
 
-1. Alten Wert notieren, zum Beispiel Version 1.
-2. Neuen Wert erzeugen (`openssl rand -base64 32`) und bei `SERVICE_REALBASE64_32_AIKEY` eintragen, dazu `ENCRYPTION_KEY_VERSION=2` und `ENCRYPTION_KEY_PREVIOUS=1:<alter Wert>`.
-3. Redeploy. API-Keys werden beim nächsten Benutzen umgeschlüsselt.
+**From 0.2.1 or older:** migration `0011_languages` changes stored words such as colours and materials from German to language-independent values. Existing accounts stay in German. To go back to 0.2.1 you need the backup.
 
-Für Fotos gilt dasselbe mit `SERVICE_REALBASE64_32_MEDIAKEY` und `MEDIA_ENCRYPTION_KEY_*`. Alte Fotos werden **nicht** umgeschlüsselt: Lass den alten Fotoschlüssel eingetragen, solange es alte Fotos gibt. Es kann immer nur ein vorheriger Schlüssel aktiv sein.
+An applied migration is never edited later (checksum). New changes get the next number in `db/migrations`.
 
-## Eigene KI
+## Troubleshooting
 
-Jede Person trägt unter Einstellungen einen OpenAI-kompatiblen Anbieter ein. Der Key wird an Person **und** Adresse gebunden verschlüsselt. Eine neue Adresse verwirft ihn. Für einen KI-Server im eigenen Netz gibt der Betreiber ihn mit `AI_ALLOWED_PRIVATE_HOSTS=host:port` frei, sonst sind nur öffentliche HTTPS-Adressen erlaubt. Beim Provider können Kosten entstehen.
+| Sign | Cause and solution |
+| --- | --- |
+| Compose stops with `is missing a value` | A required value is missing in `.env`. Take it from your backup, do not create new keys |
+| `migrate` ends with an error | Read its log. The database is rolled back. Enter the old version or fix the cause |
+| `garderobe` stays unhealthy | Read its log. Often a key has the wrong format. The message gives the name, never the value |
+| Links in invitations or emails are wrong | `BETTER_AUTH_URL` must be exactly the address in the browser |
+| No photos visible | Wrong photo key. Enter the old one from the password manager and restart |
+| The camera does not open | The address has no HTTPS |
+| The image cannot be loaded | `docker login ghcr.io` on the server with a token with `read:packages` |
+| The online search stops | The proxy must wait at least 180 seconds |
 
-## Teile aus einem Outfit-Foto
+## Development
 
-Closet → Hinzufügen → „Alle Teile aus einem Outfit-Foto“. Braucht einen KI-Anbieter mit Bildmodell und kostet dort eine Anfrage pro Foto. Bei jedem Teil entscheidest du: neu, habe ich schon oder weglassen. Vorher wird nichts gespeichert, danach nur der Ausschnitt mit dem Teil.
+Needs Node 24 or newer, pnpm 11 and Docker.
 
-## Teile aus einem Shop-Link
+```sh
+pnpm install
+pnpm dev:env      # .env.local with random test keys
+pnpm dev:db       # PostgreSQL, only reachable on this computer
+pnpm migrate
+pnpm seed         # 60 synthetic pieces, password in .data/demo/login.txt
+pnpm dev          # http://localhost:3200
+```
 
-Neu → „Teil aus einem Shop-Link“, oder an einem vorhandenen Teil „Daten vom Shop holen“. Geht ohne KI-Anbieter und kostet nichts. OUTFITNOISE liest Name, Marke, Material, Farbe, Artikelnummer, den Preis in Euro und bis zu sieben Bilder von der Produktseite. Gibt es das Produkt in mehreren Farben, wählst du deine. An einem vorhandenen Teil füllt der Shop nur Lücken; was du eingetragen oder bestätigt hast, bleibt. Liegt das Produkt schon im Closet, sagt die App es vor dem Speichern.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 16 with row level security, Drizzle, Better Auth.
 
-Der Preis im Shop steht mit Datum beim Teil. Als Kaufpreis zählt nur, was du selbst einträgst. Auch deine Größe trägst du selbst ein. Größe und Shopdaten gehen an keinen KI-Anbieter. Nur die Suchworte der Online-Suche können Schriftzug und Artikelnummer enthalten; du siehst sie vorher.
+Read before a change: [AGENTS.md](AGENTS.md) (rules), [DESIGN.md](DESIGN.md) (interface), [LOGO.md](LOGO.md) (brand), [CI.md](CI.md) (specification of the pipeline).
 
-Manche Shops sperren den Abruf; dann bleibt der Link und du wählst selbst ein Bild. Shopbilder sind meist urheberrechtlich geschützt: Sie liegen nur in deinem Closet, gib sie nicht weiter.
+## Testing
 
-## Produkte online suchen
+| Command | Tests |
+| --- | --- |
+| `pnpm lint`, `pnpm typecheck` | Style and types |
+| `pnpm test` | Rules, selection against a complete enumeration (2 × 10,000 cases), AI layer, SSRF, languages |
+| `pnpm test:db` | Row level security, registration, wearing, photos, keys, against a real PostgreSQL in a throwaway container |
+| `pnpm test:integration` | API contracts, both installations, setup scripts |
+| `pnpm test:e2e` | Flows in the browser against the finished image and the Coolify file |
+| `pnpm test:smoke` | Both Compose files with a finished image (`GARDEROBE_IMAGE`) |
+| `pnpm test:ops` | Container change, migration, backup, restore, wrong keys |
+| `pnpm test:perf` | Speed with 1,000 pieces. First run `pnpm seed --items 1000 --email perf@garderobe.test` |
+| `pnpm test:compare` | Comparison of the selection methods |
+| `pnpm i18n:check` | Both languages complete, no fixed text in the interface |
+| `pnpm docs:check` | Links, language of the documents, both READMEs in step |
+| `pnpm demo` | The same morning twice, pictures in `docs/evidence` |
+| `pnpm ci:quick` | Fast check of your own change before a push |
+| `pnpm ci:full` | All 15 jobs of the pipeline as on GitHub, see [docs/ci.md](docs/ci.md) |
 
-Findet die Produktseite zu einem Teil, das du schon hast: unter Neu, an einem vorhandenen Teil und beim Erkennen eines Outfit-Fotos. Geht mit OpenAI (`https://api.openai.com/v1`) und OpenRouter (`https://openrouter.ai/api/v1`) und einem Textmodell, das Werkzeuge nutzen kann. Bei anderen Anbietern bleibt der Shop-Link.
+`node ops/stack.mjs up` starts the Coolify file locally on `http://localhost:3300`, `down` removes it. `test:e2e`, `test:ops` and `test:perf` need the image `garderobe:0.1.0`.
 
-- Jede Suche startest du selbst. In die Suche gehen nur die Worte im Suchfeld, kein Foto.
-- Dein Server öffnet jede gefundene Seite selbst. Was es nicht gibt, fällt weg. Sperrt ein Shop den Abruf, bleibt der Treffer nur, wenn das Suchwerkzeug die Seite genannt hat.
-- Gibt es ein Foto, vergleicht dein Bildmodell danach bis zu fünf Shopbilder damit. Das ist eine zweite Anfrage. Ausgewählt wird nichts von allein.
-- Kosten: bis zu drei Web-Suchen pro Klick. Sie kommen zu den Tokens dazu. Preise: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search). Dieselbe Suche zeigt eine Woche lang das gespeicherte Ergebnis. OUTFITNOISE erlaubt 20 Suchen pro Stunde und 60 pro Tag; die Zahl der letzten 30 Tage steht in den Einstellungen.
-- Eine Suche kann über eine Minute dauern. Ein Proxy vor dem Server sollte mindestens 180 Sekunden warten.
+What is reached, missed or not yet tested, with evidence: [docs/STATUS.md](docs/STATUS.md). Scripts for tests with people and devices: [docs/TESTPLAN.md](docs/TESTPLAN.md).
 
-Beim Outfit-Foto sucht „… neue Teile online suchen“ alle neuen Teile nacheinander, höchstens zwei zugleich. Vorher steht dort, wie viele Teile es sind und wie viele Web-Suchen es höchstens werden. Du kannst die Suche anhalten und schon speichern.
+## Contributing
 
-Suchworte und Treffer liegen 90 Tage in deiner Datenbank, sind im Export enthalten und verschwinden mit dem Teil oder dem Konto. Abschalten: Einstellungen → „Online-Suche anbieten“.
+1. Work on a branch and keep the change small.
+2. Every visible text needs an English and a German version, see [docs/INTERNATIONALIZATION.md](docs/INTERNATIONALIZATION.md).
+3. Change `README.md` and `README.de.md` together.
+4. Run `pnpm ci:quick`, open a pull request with a Conventional Commit title and fill in the template.
 
-## Hintergrund entfernen
+## Security
 
-An einem Teil mit Foto: „Hintergrund entfernen“. Einen einfarbigen Hintergrund, etwa auf Shopbildern, entfernt dein Server selbst, ohne KI und ohne Kosten. Bei anderen Fotos kann ein Bildmodell deines Anbieters helfen. Dafür trägst du in den Einstellungen ein „Modell zum Freistellen“ ein, das transparente Bilder erzeugt (nur OpenAI und OpenRouter). Ein solches Bild kostet deutlich mehr als eine Analyse und kann zwei Minuten dauern. OUTFITNOISE erlaubt 15 pro Stunde und 40 pro Tag.
+- **Row level security** catches a query that forgets the owner. But the web server sets the user context. Whoever takes over the web server completely can also set the context.
+- **Encrypted photos and keys** protect copied volumes and backups. They do not protect against somebody with access to the running server, because the keys are there.
+- **As the operator** you see no wardrobes of other people in the app. Technically you have the server.
+- Addresses from people and shops are checked before each request. Internal network addresses are refused.
+- The sign-in limit counts each internet address separately. Use a long, unique password.
 
-Du siehst vorher und nachher nebeneinander, gespeichert wird erst mit deinem Ja. Eine KI kann Einzelheiten verändern, deshalb sind solche Bilder gekennzeichnet. Dein Foto bleibt erhalten: „Originalfoto zeigen“ holt es zurück.
+Report a vulnerability to the owner of the repository in private, not in a public issue.
 
-## Was dein Server verlassen kann
+## License
 
-| Empfänger | Was | Wann |
-| --- | --- | --- |
-| Open-Meteo | Koordinaten auf etwa 1 km gerundet, Suchtext der Ortssuche | nur mit gewähltem Ort |
-| Dein KI-Anbieter | Foto eines Teils (auch zum Freistellen, wenn du es verlangst), Outfit-Foto, Bewertungsfoto, Beschreibung freier Teile und Anlass, Suchworte und Region der Online-Suche. Nie Name, E-Mail oder Ort | nur wenn du ihn einrichtest |
-| Ein Shop | Abruf der Seite und des Bildes, deren Link du einträgst oder die eine Online-Suche gefunden hat. Der Shop sieht die Adresse deines Servers, nicht dich | nur wenn du die Seite lesen lässt oder online suchst |
-| Dein Mailserver | Adresse und Link | nur mit SMTP |
-
-## Grenzen des Schutzes
-
-- **RLS** fängt ab, wenn eine Abfrage den Besitzer vergisst. Den Nutzerkontext setzt aber der Webserver. Wer ihn vollständig übernimmt, kann auch den Kontext setzen.
-- **Verschlüsselte Fotos und Keys** schützen kopierte Volumes und Backups. Sie schützen nicht vor jemandem mit Zugriff auf den laufenden Server, denn dort liegen die Schlüssel.
-- **Als Betreiber** siehst du in der App keine fremden Schränke. Technisch hast du den Server.
-
-## Nachweise
-
-- [docs/STATUS.md](docs/STATUS.md): was erreicht, verfehlt oder ungeprüft ist, mit Beleg
-- [docs/TESTPLAN.md](docs/TESTPLAN.md): fertige Skripte für Tests mit Menschen und Geräten
-- [docs/ci.md](docs/ci.md): Pipeline, Coverage, Leistungswerte und Ausnahmen
+The repository contains no license file. No rights to use, copy or distribute the code are granted beyond what the law allows. Ask the owner first.

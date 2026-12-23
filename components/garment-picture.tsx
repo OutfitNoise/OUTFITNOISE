@@ -1,5 +1,7 @@
+"use client";
 import type { CSSProperties } from "react";
 import { cn } from "@/components/style";
+import { useT } from "@/i18n/client";
 import type { Crop } from "@/lib/domain/types";
 
 export type Pictured = { mediaId: string | null; /** A picture that exists only in this browser so far. */ src?: string; cutout: boolean; aspect: number | null; crop: Crop | null; colorHex: string | null; label: string };
@@ -11,6 +13,7 @@ export type Pictured = { mediaId: string | null; /** A picture that exists only 
 export function GarmentPicture({ piece, align = "center", eager, large, className }: {
   piece: Pictured; align?: "center" | "top" | "bottom"; eager?: boolean; large?: boolean; className?: string;
 }) {
+  const t = useT();
   const crop = piece.cutout ? null : piece.crop;
   const ratio = (piece.mediaId || piece.src) && piece.aspect ? (piece.aspect * (crop?.width ?? 1)) / (crop?.height ?? 1) : 0.8;
   const frame: CSSProperties = { aspectRatio: ratio, width: `min(100cqw, ${ratio * 100}cqh)` };
@@ -27,7 +30,7 @@ export function GarmentPicture({ piece, align = "center", eager, large, classNam
               : { inset: 0, width: "100%", height: "100%" }}
           />
         ) : (
-          <span className="grid h-full w-full place-items-center p-1 text-center text-small text-on-tile" style={{ borderBottom: `0.5rem solid ${piece.colorHex ?? "var(--border-interactive)"}` }}>Kein Foto</span>
+          <span className="grid h-full w-full place-items-center p-1 text-center text-small text-on-tile" style={{ borderBottom: `0.5rem solid ${piece.colorHex ?? "var(--border-interactive)"}` }}>{t("wardrobe.photo.none")}</span>
         )}
       </span>
     </span>

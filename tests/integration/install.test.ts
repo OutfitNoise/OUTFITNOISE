@@ -26,7 +26,7 @@ describe("the two Compose files", () => {
   });
 
   it.each([
-    ["a wrong variable reference", (s: string) => change(s, 'DB_PASSWORD: "${DB_PASSWORD:?fehlt in .env}"', 'DB_PASSWORD: "${AUTH_DB_PASSWORD:?fehlt in .env}"'), "services.garderobe.environment.DB_PASSWORD"],
+    ["a wrong variable reference", (s: string) => change(s, 'DB_PASSWORD: "${DB_PASSWORD:?missing in .env}"', 'DB_PASSWORD: "${AUTH_DB_PASSWORD:?missing in .env}"'), "services.garderobe.environment.DB_PASSWORD"],
     ["a published database port", (s: string) => change(s, "  postgresql:\n    image: postgres:16-alpine\n", "  postgresql:\n    image: postgres:16-alpine\n    ports:\n      - \"127.0.0.1:5432:5432\"\n"), "services.postgresql.ports"],
     ["a looser dependency", (s: string) => change(s, "condition: service_completed_successfully", "condition: service_started"), "services.garderobe.depends_on.migrate.condition"],
     ["another database version", (s: string) => change(s, "image: postgres:16-alpine", "image: postgres:17-alpine"), "services.postgresql.image"],
@@ -40,18 +40,18 @@ describe("the two Compose files", () => {
 
   it("finds a Coolify file whose secret reaches the wrong service", async () => {
     const problems = await compare(standard, change(coolify, 'DB_ADMIN_PASSWORD: "${SERVICE_PASSWORD_64_PGADMIN}"', 'DB_ADMIN_PASSWORD: "${SERVICE_PASSWORD_64_APPDB}"'));
-    expect(problems).toContain("Unterschied: services.migrate.environment.DB_ADMIN_PASSWORD");
+    expect(problems).toContain("Difference: services.migrate.environment.DB_ADMIN_PASSWORD");
   });
 
   it("keeps the health check exception of Coolify on the migration job only", async () => {
     expect(await compare(standard, change(coolify, "  postgresql:\n    image:", "  postgresql:\n    exclude_from_hc: true\n    image:"))).toContain(`${COOLIFY}: services.postgresql.exclude_from_hc`);
     expect(() => normaliseCoolify(change(coolify, "    exclude_from_hc: true\n", ""))).toThrow(/exclude_from_hc/);
-    expect(await compare(change(standard, "    restart: \"no\"\n", "    restart: \"no\"\n    exclude_from_hc: true\n"), coolify)).toContain(`${STANDARD}: services.migrate.exclude_from_hc gehört nur in die Coolify-Datei`);
+    expect(await compare(change(standard, "    restart: \"no\"\n", "    restart: \"no\"\n    exclude_from_hc: true\n"), coolify)).toContain(`${STANDARD}: services.migrate.exclude_from_hc belongs in the Coolify file only`);
   });
 
   it("finds a Coolify variable in the standard file and an unknown one in the Coolify file", async () => {
-    expect(await compare(change(standard, "${SETUP_TOKEN:?fehlt in .env}", "${SERVICE_PASSWORD_64_SETUP}"), coolify)).toContain(`${STANDARD}: unerwartete Variable SERVICE_PASSWORD_64_SETUP`);
-    expect(await compare(standard, change(coolify, "${SERVICE_PASSWORD_64_SETUP}", "${SERVICE_PASSWORD_SETUP}"))).toContain(`${COOLIFY}: unerwartete Variable SERVICE_PASSWORD_SETUP`);
+    expect(await compare(change(standard, "${SETUP_TOKEN:?missing in .env}", "${SERVICE_PASSWORD_64_SETUP}"), coolify)).toContain(`${STANDARD}: unexpected variable SERVICE_PASSWORD_64_SETUP`);
+    expect(await compare(standard, change(coolify, "${SERVICE_PASSWORD_64_SETUP}", "${SERVICE_PASSWORD_SETUP}"))).toContain(`${COOLIFY}: unexpected variable SERVICE_PASSWORD_SETUP`);
   });
 
   it("names fields, never values", async () => {
@@ -112,8 +112,8 @@ describe.each(scripts)("$name", ({ name, run, image }) => {
     const before = readFileSync(path.join(dir, ".env"));
     const result = run(dir);
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toMatch(/unvollständig.*ENCRYPTION_KEY/s);
-    expect(result.stderr).toMatch(/Wiederherstellen/);
+    expect(result.stderr).toMatch(/incomplete.*ENCRYPTION_KEY/s);
+    expect(result.stderr).toMatch(/Restore/);
     expect(readFileSync(path.join(dir, ".env")).equals(before)).toBe(true);
   });
 
@@ -123,7 +123,7 @@ describe.each(scripts)("$name", ({ name, run, image }) => {
     expect(readFileSync.bind(null, path.join(dir, ".env"))).toThrow();
   });
 
-  it.skipIf(isWindows)("leaves no partial file when the directory cannot be written (nur Linux und macOS)", () => {
+  it.skipIf(isWindows)("leaves no partial file when the directory cannot be written (Linux and macOS only)", () => {
     const dir = empty();
     mkdirSync(path.join(dir, "locked"));
     chmodSync(path.join(dir, "locked"), 0o500);

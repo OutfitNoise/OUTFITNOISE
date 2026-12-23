@@ -1,9 +1,9 @@
-# OUTFITNOISE (technisch: Garderobe) | Installation mit Coolify → Services → Docker Compose Empty
+# OUTFITNOISE (technical name: garderobe) | Installation with Coolify → Services → Docker Compose Empty
 # Anleitung: docs/installation-coolify.md. Ohne Coolify nimmst du docker-compose.yml.
-# GARDEROBE_IMAGE auf die Image-Referenz mit Version oder Digest setzen. Coolify muss das Image laden können.
-# Nur der App eine HTTPS-Domain zuweisen. Keine Datenbank-Ports veröffentlichen.
-# SERVICE_* wird von Coolify aufgelöst. Die Schlüssel getrennt von den Volumes sichern.
-# Beide Compose-Dateien beschreiben dieselbe Installation. ci/compose-check.mjs vergleicht sie.
+# Set GARDEROBE_IMAGE to the image reference with version or digest. Coolify must be able to pull the image.
+# Assign an HTTPS domain to the app only. Do not publish database ports.
+# Coolify fills in SERVICE_*. Back up the keys separately from the volumes.
+# Both Compose files describe the same installation. ci/compose-check.mjs compares them.
 
 services:
   garderobe:
@@ -21,7 +21,7 @@ services:
       SETUP_TOKEN: "${SERVICE_PASSWORD_64_SETUP}"
       ENCRYPTION_KEY: "${SERVICE_REALBASE64_32_AIKEY}"
       MEDIA_ENCRYPTION_KEY: "${SERVICE_REALBASE64_32_MEDIAKEY}"
-      # Nur für einen Schlüsselwechsel, siehe README. Normalerweise leer.
+      # Only for a key change, see README. Normally empty.
       ENCRYPTION_KEY_VERSION: "${ENCRYPTION_KEY_VERSION:-1}"
       ENCRYPTION_KEY_PREVIOUS: "${ENCRYPTION_KEY_PREVIOUS:-}"
       MEDIA_ENCRYPTION_KEY_VERSION: "${MEDIA_ENCRYPTION_KEY_VERSION:-1}"
@@ -66,8 +66,8 @@ services:
       start_period: 30s
       retries: 5
 
-  # Kurzlebiger Job aus demselben Image. Nur er richtet Rollen und Tabellen ein.
-  # exclude_from_hc ist eine Coolify-Erweiterung für einmalige Jobs.
+  # Short job from the same image. Only this job creates roles and tables.
+  # exclude_from_hc is a Coolify extension for one-time jobs.
   migrate:
     image: "${GARDEROBE_IMAGE:?}"
     restart: "no"

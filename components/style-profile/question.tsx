@@ -2,8 +2,10 @@
 import { Plus, X } from "lucide-react";
 import { useId, useState, type CSSProperties } from "react";
 import { Area, Button, Choice, cn, Field, IconButton, Input, Select, Toggle } from "@/components/ui";
+import { useFormat, useT } from "@/i18n/client";
+import type { T } from "@/i18n/types";
 import { COLORS } from "@/lib/domain/labels";
-import type { Answer, Marks, Size } from "@/lib/domain/style-profile";
+import { markLabel, optionLabel, questionHint, questionLabel, sizeKindLabel, type Answer, type Marks, type Size } from "@/lib/domain/style-profile";
 import { SIZE_KINDS, type Question } from "@/lib/domain/style-questions";
 
 type Change = (answer: Answer | null) => void;
@@ -12,8 +14,8 @@ type Of<K extends Question["kind"]> = Extract<Question, { kind: K }>;
 const HEX = new Map(COLORS);
 const stripes = (angle: number) => `repeating-linear-gradient(${angle}deg, transparent 0 4px, var(--tile-foreground) 4px 6px)`;
 const PATTERN: Record<string, CSSProperties> = {
-  uni: {}, gestreift: { backgroundImage: stripes(90) }, kariert: { backgroundImage: `${stripes(0)}, ${stripes(90)}` },
-  gepunktet: { backgroundImage: "radial-gradient(var(--tile-foreground) 25%, transparent 28%)", backgroundSize: "8px 8px" },
+  plain: {}, striped: { backgroundImage: stripes(90) }, checked: { backgroundImage: `${stripes(0)}, ${stripes(90)}` },
+  dotted: { backgroundImage: "radial-gradient(var(--tile-foreground) 25%, transparent 28%)", backgroundSize: "8px 8px" },
 };
 /** Width and length of the top, width of one leg. A drawing of cuts, not of bodies. */
 const CUT: Record<string, [top: number, length: number, leg: number]> = {
@@ -36,22 +38,27 @@ function Look({ look, name }: { look: Of<"marks">["look"]; name: string }) {
 }
 
 function OwnEntry({ label, onAdd }: { label: string; onAdd: (name: string) => void }) {
+  const t = useT();
   const [text, setText] = useState("");
   const add = () => { if (text.trim()) onAdd(text.trim()); setText(""); };
   return (
     <div className="mt-2 flex max-w-sm gap-2">
-      <Input aria-label={`${label}: eigener Eintrag`} placeholder="Eigener Eintrag" maxLength={40} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-      <IconButton label={`${label}: hinzufügen`} className="size-12 border border-control" onClick={add}><Plus aria-hidden className="size-5" /></IconButton>
+      <Input aria-label={t("styleProfile.input.ownEntryFor", { label })} placeholder={t("styleProfile.input.ownEntry")} maxLength={40} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+      <IconButton label={t("styleProfile.input.add", { label })} className="size-12 border border-control" onClick={add}><Plus aria-hidden className="size-5" /></IconButton>
     </div>
   );
 }
-const known = (options: readonly string[], name: string) => options.find((o) => o.toLocaleLowerCase("de") === name.toLocaleLowerCase("de")) ?? name;
+const low = (s: string) => s.toLocaleLowerCase("de");
+/** The option somebody means who types its name, otherwise the own word. */
+const known = (t: T, q: Question, options: readonly string[], name: string) => options.find((o) => low(o) === low(name) || low(optionLabel(t, q, o)) === low(name)) ?? name;
 const legend = "text-small font-medium text-secondary";
 const chip = "relative inline-flex min-h-11 items-center gap-2 border border-control px-3 py-1 text-left font-condensed text-action font-semibold hover:bg-hover active:bg-active";
 const chosen = "border-ink bg-ink text-background hover:bg-ink active:bg-ink";
 
 function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onChange: Change }) {
-  const [mark, setMark] = useState(q.marks[0][0]);
+  const t = useT();
+  const label = questionLabel(t, q);
+  const [mark, setMark] = useState(q.marks[0]);
   const names = [...q.options, ...Object.keys(value).filter((name) => !q.options.includes(name))];
   function tap(name: string, added = false) {
     const next = { ...value };
@@ -63,83 +70,94 @@ function MarksInput({ q, value, onChange }: { q: Of<"marks">; value: Marks; onCh
     onChange(next);
   }
   return (
-    <div role="group" aria-label={q.label}>
-      <Choice legend={q.label} options={q.marks.map(([m, label]) => ({ value: m, label }))} value={mark} onChange={setMark} />
+    <div role="group" aria-label={label}>
+      <Choice legend={label} options={q.marks.map((m) => ({ value: m, label: markLabel(t, q, m) }))} value={mark} onChange={setMark} />
       {names.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2 border-l border-line-strong pl-3">
           {names.map((name) => {
-            const at = q.marks.findIndex(([m]) => m === value[name]);
-            const word = q.marks[at]?.[1];
+            const at = q.marks.indexOf(value[name]);
+            const word = at >= 0 && markLabel(t, q, value[name]);
+            const shown = optionLabel(t, q, name);
             const avoid = value[name] === "avoid";
             return (
               <li key={name}>
-                <button type="button" aria-label={word ? `${name}, ${word}` : name} aria-pressed={at >= 0} onClick={() => tap(name)}
+                <button type="button" aria-label={word ? t("styleProfile.input.marked", { name: shown, mark: word }) : shown} aria-pressed={at >= 0} onClick={() => tap(name)}
                   className={cn(chip, at === 0 && chosen, at > 0 && "border-ink", avoid && "text-muted")}>
                   <Look look={q.look} name={name} />
-                  <span><span className={cn("block", avoid && "line-through")}>{name}</span>{" "}{word && <span className="block font-sans text-small font-normal">{word}</span>}</span>
+                  <span><span className={cn("block", avoid && "line-through")}>{shown}</span>{" "}{word && <span className="block font-sans text-small font-normal">{word}</span>}</span>
                 </button>
               </li>
             );
           })}
         </ul>
       )}
-      {q.own && <div className="pl-3"><OwnEntry label={q.label} onAdd={(name) => tap(known(names, q.look === "color" ? name.toLocaleLowerCase("de") : name), true)} /></div>}
+      {q.own && <div className="pl-3"><OwnEntry label={label} onAdd={(name) => tap(known(t, q, names, q.look === "color" ? low(name) : name), true)} /></div>}
     </div>
   );
 }
 
 function ManyInput({ q, value, onChange }: { q: Of<"many">; value: string[]; onChange: Change }) {
+  const t = useT();
   const names = [...q.options, ...value.filter((name) => !q.options.includes(name))];
   return (
     <fieldset>
-      <legend className={cn(legend, "mb-2")}>{q.label}</legend>
+      <legend className={cn(legend, "mb-2")}>{questionLabel(t, q)}</legend>
       <div className="flex flex-wrap gap-2">
         {names.map((name) => {
           const on = value.includes(name);
-          return <button key={name} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((v) => v !== name) : [...value, name])} className={cn(chip, on && chosen)}><Look look="color" name={name} />{name}</button>;
+          return <button key={name} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((v) => v !== name) : [...value, name])} className={cn(chip, on && chosen)}><Look look="color" name={name} />{optionLabel(t, q, name)}</button>;
         })}
       </div>
-      {q.own && <OwnEntry label={q.label} onAdd={(name) => { const entry = known(names, name); if (!value.includes(entry)) onChange([...value, entry]); }} />}
+      {q.own && <OwnEntry label={questionLabel(t, q)} onAdd={(name) => { const entry = known(t, q, names, name); if (!value.includes(entry)) onChange([...value, entry]); }} />}
     </fieldset>
   );
 }
 
 /** Five steps from little to much. Nothing is set until the person sets it, unlike a slider. */
 function ScaleInput({ q, value, onChange }: { q: Of<"scale">; value: string | null; onChange: Change }) {
+  const t = useT();
   const name = useId();
   return (
     <fieldset>
-      <legend className={cn(legend, "mb-2")}>{q.label}</legend>
+      <legend className={cn(legend, "mb-2")}>{questionLabel(t, q)}</legend>
       <div className="flex max-w-md border border-control">
-        {q.options.map(([v, label], i) => (
+        {q.options.map((v, i) => (
           <label key={v} className="relative h-12 flex-1 border-l border-control first:border-l-0 hover:bg-hover has-checked:bg-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-            <input type="radio" name={name} aria-label={label} checked={value === v} onChange={() => onChange(v)} className="peer absolute inset-0 size-full cursor-pointer opacity-0" />
+            <input type="radio" name={name} aria-label={optionLabel(t, q, v)} checked={value === v} onChange={() => onChange(v)} className="peer absolute inset-0 size-full cursor-pointer opacity-0" />
             <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-1.5 bg-control peer-checked:bg-primary" style={{ height: 8 + i * 5 }} />
           </label>
         ))}
       </div>
-      <p aria-hidden className="mt-2 text-small">{q.options.find(([v]) => v === value)?.[1] ?? <span className="text-muted">{q.options[0][1]} bis {q.options.at(-1)![1]}</span>}</p>
+      <p aria-hidden className="mt-2 text-small">{value !== null && q.options.includes(value) ? optionLabel(t, q, value) : <span className="text-muted">{t("styleProfile.input.scale", { from: optionLabel(t, q, q.options[0]), to: optionLabel(t, q, q.options.at(-1)!) })}</span>}</p>
     </fieldset>
   );
 }
 
 const toNumber = (text: string) => Number(text.trim().replace(",", "."));
 function NumberInput({ q, value, onChange }: { q: Of<"number">; value: number | null; onChange: Change }) {
-  const [text, setText] = useState(value === null ? "" : String(value).replace(".", ","));
+  const t = useT();
+  const format = useFormat();
+  // Typed in the person's unit, checked and stored in centimetres, kilograms or euros.
+  const shown = (stored: number) => (q.unit === "eur" ? { value: stored, unit: "€" } : format.measure(stored, q.unit));
+  const plain = (n: number) => format.number(n, { useGrouping: false, maximumFractionDigits: 2 });
+  const stored = (typed: string) => (q.unit === "eur" ? toNumber(typed) : format.fromMeasure(toNumber(typed), q.unit));
+  const [text, setText] = useState(value === null ? "" : plain(shown(value).value));
   const fits = (n: number) => n >= q.min && n <= q.max;
-  const wrong = text.trim() !== "" && !fits(toNumber(text));
+  const wrong = text.trim() !== "" && !fits(stored(text));
   return (
-    <Field label={`${q.label} in ${q.unit}`} hint={wrong ? <span className="text-error">Bitte eine Zahl von {q.min} bis {q.max}.</span> : q.hint}>
+    <Field label={t("styleProfile.input.inUnit", { label: questionLabel(t, q), unit: shown(0).unit })} hint={wrong ? <span className="text-error">{t("styleProfile.input.range", { min: plain(shown(q.min).value), max: plain(shown(q.max).value) })}</span> : questionHint(t, q)}>
       <Input inputMode="decimal" aria-invalid={wrong || undefined} className="max-w-32" value={text} onChange={(e) => {
         setText(e.target.value);
         if (!e.target.value.trim()) onChange(null);
-        else if (fits(toNumber(e.target.value))) onChange(toNumber(e.target.value));
+        else if (fits(stored(e.target.value))) onChange(stored(e.target.value));
       }} />
     </Field>
   );
 }
 
 function SizesInput({ q, value, onChange }: { q: Of<"sizes">; value: Size[]; onChange: Change }) {
+  const t = useT();
+  const [label, hint] = [questionLabel(t, q), questionHint(t, q)];
   // Unfinished rows stay here until they say something.
   const [brands, setBrands] = useState(() => value.filter((s) => s.brand));
   const [usual, setUsual] = useState(() => Object.fromEntries(value.filter((s) => !s.brand).map((s) => [s.kind, s.size])));
@@ -150,39 +168,41 @@ function SizesInput({ q, value, onChange }: { q: Of<"sizes">; value: Size[]; onC
   }
   const edit = (i: number, change: Partial<Size>) => save(usual, brands.map((b, n) => (n === i ? { ...b, ...change } : b)));
   return (
-    <div role="group" aria-label={q.label} className="space-y-3">
-      <div><p className={legend}>{q.label}</p>{q.hint && <p className="text-small text-muted">{q.hint}</p>}</div>
+    <div role="group" aria-label={label} className="space-y-3">
+      <div><p className={legend}>{label}</p>{hint && <p className="text-small text-muted">{hint}</p>}</div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {SIZE_KINDS.map((kind) => <Field key={kind} label={kind}><Input maxLength={20} value={usual[kind] ?? ""} onChange={(e) => save({ ...usual, [kind]: e.target.value }, brands)} /></Field>)}
+        {SIZE_KINDS.map((kind) => <Field key={kind} label={sizeKindLabel(t, kind)}><Input maxLength={20} value={usual[kind] ?? ""} onChange={(e) => save({ ...usual, [kind]: e.target.value }, brands)} /></Field>)}
       </div>
       {brands.map((b, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2 border-l border-line-strong pl-3">
-          <Select aria-label="Kategorie" className="w-auto min-w-36 flex-1" value={b.kind} onChange={(e) => edit(i, { kind: e.target.value })}>{SIZE_KINDS.map((k) => <option key={k}>{k}</option>)}</Select>
-          <Input aria-label="Marke" placeholder="Marke" maxLength={40} className="w-auto min-w-28 flex-1" value={b.brand} onChange={(e) => edit(i, { brand: e.target.value })} />
-          <Input aria-label="Größe" placeholder="Größe" maxLength={20} className="w-24" value={b.size} onChange={(e) => edit(i, { size: e.target.value })} />
-          <IconButton label="Markengröße entfernen" onClick={() => save(usual, brands.filter((_, n) => n !== i))}><X aria-hidden className="size-5" /></IconButton>
+          <Select aria-label={t("styleProfile.input.category")} className="w-auto min-w-36 flex-1" value={b.kind} onChange={(e) => edit(i, { kind: e.target.value })}>{SIZE_KINDS.map((k) => <option key={k} value={k}>{sizeKindLabel(t, k)}</option>)}</Select>
+          <Input aria-label={t("styleProfile.input.brand")} placeholder={t("styleProfile.input.brand")} maxLength={40} className="w-auto min-w-28 flex-1" value={b.brand} onChange={(e) => edit(i, { brand: e.target.value })} />
+          <Input aria-label={t("styleProfile.input.size")} placeholder={t("styleProfile.input.size")} maxLength={20} className="w-24" value={b.size} onChange={(e) => edit(i, { size: e.target.value })} />
+          <IconButton label={t("styleProfile.input.removeSize")} onClick={() => save(usual, brands.filter((_, n) => n !== i))}><X aria-hidden className="size-5" /></IconButton>
         </div>
       ))}
-      {brands.length < 30 && <Button size="small" onClick={() => setBrands([...brands, { kind: SIZE_KINDS[0], size: "", brand: "" }])}><Plus aria-hidden className="size-5" />Größe bei einer Marke</Button>}
+      {brands.length < 30 && <Button size="small" onClick={() => setBrands([...brands, { kind: SIZE_KINDS[0], size: "", brand: "" }])}><Plus aria-hidden className="size-5" />{t("styleProfile.input.addSize")}</Button>}
     </div>
   );
 }
 
 export function QuestionInput({ q, value, onChange }: { q: Question; value: Answer | null; onChange: Change }) {
+  const t = useT();
+  const [label, hint, placeholder] = [questionLabel(t, q), questionHint(t, q), questionHint(t, q, "placeholder")];
   switch (q.kind) {
-    case "text": return <Field label={q.label} hint={q.hint}><Input maxLength={q.max} placeholder={q.placeholder} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></Field>;
-    case "area": return <Field label={q.label} hint={q.hint}><Area maxLength={q.max} placeholder={q.placeholder} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></Field>;
+    case "text": return <Field label={label} hint={hint}><Input maxLength={q.max} placeholder={placeholder} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></Field>;
+    case "area": return <Field label={label} hint={hint}><Area maxLength={q.max} placeholder={placeholder} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></Field>;
     case "number": return <NumberInput q={q} value={value as number | null} onChange={onChange} />;
-    case "toggle": return <Toggle label={q.label} hint={q.hint} checked={value === true} onChange={onChange} />;
+    case "toggle": return <Toggle label={label} hint={hint} checked={value === true} onChange={onChange} />;
     case "many": return <ManyInput q={q} value={(value as string[]) ?? []} onChange={onChange} />;
     case "marks": return <MarksInput q={q} value={(value as Marks) ?? {}} onChange={onChange} />;
     case "sizes": return <SizesInput q={q} value={(value as Size[]) ?? []} onChange={onChange} />;
     case "scale": return <ScaleInput q={q} value={value as string | null} onChange={onChange} />;
     case "one": return (
       <div>
-        <Choice legend={q.label} options={q.options.map(([v, label]) => ({ value: v, label }))} value={value as string | null} onChange={onChange} />
+        <Choice legend={label} options={q.options.map((v) => ({ value: v, label: optionLabel(t, q, v) }))} value={value as string | null} onChange={onChange} />
         {/* The way to work always has a value, because the suggestions need one. */}
-        {value && q.key !== "commute" && <button type="button" aria-label={`${q.label}: Angabe entfernen`} className="min-h-11 text-small text-muted underline underline-offset-4 hover:text-ink" onClick={() => onChange(null)}>Angabe entfernen</button>}
+        {value && q.key !== "commute" && <button type="button" aria-label={t("styleProfile.input.clearFor", { label })} className="min-h-11 text-small text-muted underline underline-offset-4 hover:text-ink" onClick={() => onChange(null)}>{t("styleProfile.input.clear")}</button>}
       </div>
     );
   }

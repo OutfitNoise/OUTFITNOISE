@@ -138,5 +138,5 @@ export async function itemPhoto(userId: string, itemId: string): Promise<{ data:
 }
 export const sentPhoto = async (upload: Buffer) => ({ data: (await processPhoto(upload)).find((p) => p.variant === "full")!.data, crop: null });
 
-/** "Keiner davon": these pages are not offered for this garment again. */
+/** "None of these": these pages are not offered for this garment again. */
 export const rejectProducts = (tx: Tx, searchId: string) => tx.update(productSearches).set({ rejected: true }).where(and(eq(productSearches.id, searchId), eq(productSearches.rejected, false)));

@@ -39,7 +39,7 @@ export const ALLOWED = ["name", "services.garderobe.environment.SERVICE_URL_GARD
 
 export function parse(text) {
   const doc = parseDocument(text, { uniqueKeys: true });
-  if (doc.errors.length) throw new Error(`YAML: ${doc.errors.map((e) => `${e.code} in Zeile ${e.linePos?.[0].line}`).join(", ")}`);
+  if (doc.errors.length) throw new Error(`YAML: ${doc.errors.map((e) => `${e.code} in line ${e.linePos?.[0].line}`).join(", ")}`);
   return doc.toJS();
 }
 
@@ -50,9 +50,9 @@ export function checkStandardSource(text) {
   const problems = [];
   const file = parse(text);
   const used = variables(text);
-  for (const name of missing([...REQUIRED, ...OPTIONAL, ...STANDARD_ONLY], used)) problems.push(`${STANDARD}: ${name} fehlt`);
-  for (const name of used) if (![...REQUIRED, ...OPTIONAL, ...STANDARD_ONLY].includes(name)) problems.push(`${STANDARD}: unerwartete Variable ${name}`);
-  for (const [name, service] of Object.entries(file.services ?? {})) if ("exclude_from_hc" in service) problems.push(`${STANDARD}: services.${name}.exclude_from_hc gehört nur in die Coolify-Datei`);
+  for (const name of missing([...REQUIRED, ...OPTIONAL, ...STANDARD_ONLY], used)) problems.push(`${STANDARD}: ${name} is missing`);
+  for (const name of used) if (![...REQUIRED, ...OPTIONAL, ...STANDARD_ONLY].includes(name)) problems.push(`${STANDARD}: unexpected variable ${name}`);
+  for (const [name, service] of Object.entries(file.services ?? {})) if ("exclude_from_hc" in service) problems.push(`${STANDARD}: services.${name}.exclude_from_hc belongs in the Coolify file only`);
   return problems;
 }
 
@@ -61,12 +61,12 @@ export function checkCoolifySource(text) {
   const file = parse(text);
   const used = variables(text);
   const expected = ["GARDEROBE_IMAGE", ...Object.values(CONTRACT), ...OPTIONAL];
-  for (const name of missing(expected, used)) problems.push(`${COOLIFY}: ${name} fehlt`);
-  for (const name of used) if (!expected.includes(name)) problems.push(`${COOLIFY}: unerwartete Variable ${name}`);
-  if (file.services?.garderobe?.environment?.SERVICE_URL_GARDEROBE_3000 !== "/") problems.push(`${COOLIFY}: services.garderobe.environment.SERVICE_URL_GARDEROBE_3000 muss "/" sein`);
+  for (const name of missing(expected, used)) problems.push(`${COOLIFY}: ${name} is missing`);
+  for (const name of used) if (!expected.includes(name)) problems.push(`${COOLIFY}: unexpected variable ${name}`);
+  if (file.services?.garderobe?.environment?.SERVICE_URL_GARDEROBE_3000 !== "/") problems.push(`${COOLIFY}: services.garderobe.environment.SERVICE_URL_GARDEROBE_3000 must be "/"`);
   for (const [name, service] of Object.entries(file.services ?? {})) {
     if (name === "migrate" ? service.exclude_from_hc !== true : "exclude_from_hc" in service) problems.push(`${COOLIFY}: services.${name}.exclude_from_hc`);
-    if ("ports" in service) problems.push(`${COOLIFY}: services.${name}.ports, der Zugang läuft über den Proxy von Coolify`);
+    if ("ports" in service) problems.push(`${COOLIFY}: services.${name}.ports, access goes through the proxy of Coolify`);
   }
   if (JSON.stringify(file.services?.garderobe?.expose) !== '["3000"]') problems.push(`${COOLIFY}: services.garderobe.expose`);
   return problems;
@@ -77,7 +77,7 @@ export function normaliseCoolify(text) {
   const problems = checkCoolifySource(text);
   if (problems.length) throw new Error(problems.join("\n"));
   const parts = text.split(/^    exclude_from_hc: true\r?\n/m);
-  if (parts.length !== 2) throw new Error(`${COOLIFY}: exclude_from_hc steht nicht genau einmal in der Datei`);
+  if (parts.length !== 2) throw new Error(`${COOLIFY}: exclude_from_hc is not in the file exactly once`);
   return parts.join("");
 }
 
@@ -107,7 +107,7 @@ export async function resolve(text, values) {
     const text = String(error.stderr ?? error.message);
     const names = [...text.matchAll(/required variable (\w+)/g)].map((m) => m[1]);
     const fields = [...text.matchAll(/(services\.[\w.-]+)/g)].map((m) => m[1]);
-    throw new Error(`docker compose config abgelehnt${names.length ? `, Variable ${[...new Set(names)].join(", ")}` : ""}${fields.length ? `, Feld ${[...new Set(fields)].join(", ")}` : ""}`, { cause: names });
+    throw new Error(`docker compose config refused${names.length ? `, variable ${[...new Set(names)].join(", ")}` : ""}${fields.length ? `, field ${[...new Set(fields)].join(", ")}` : ""}`, { cause: names });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -151,7 +151,7 @@ export function checkResolved(file, label) {
 /** Names the app and the migration job insist on, read from their own code. */
 export function checkEnvironmentNames(file, read = (name) => readFileSync(name, "utf8")) {
   const names = (source, call) => [...read(source).matchAll(new RegExp(`\\b${call}\\("([A-Z0-9_]+)"\\)`, "g"))].map((m) => m[1]);
-  const lacking = (service, wanted) => [...new Set(wanted)].filter((name) => !(name in (file.services[service].environment ?? {}))).map((name) => `services.${service}.environment.${name} fehlt`);
+  const lacking = (service, wanted) => [...new Set(wanted)].filter((name) => !(name in (file.services[service].environment ?? {}))).map((name) => `services.${service}.environment.${name} is missing`);
   return [...lacking("garderobe", [...names("lib/env.ts", "required"), ...names("lib/env.ts", "keyring")]), ...lacking("migrate", names("scripts/migrate.mjs", "need"))];
 }
 
@@ -163,7 +163,7 @@ export async function compare(standard, coolify) {
   for (const optional of [false, true]) {
     const values = testValues({ optional });
     const [a, b] = await Promise.all([resolve(standard, values), resolve(copy, forCoolify(values))]);
-    problems.push(...differences(a, b).map((field) => `Unterschied: ${field}`), ...checkResolved(a, STANDARD), ...checkResolved(b, COOLIFY), ...checkEnvironmentNames(a));
+    problems.push(...differences(a, b).map((field) => `Difference: ${field}`), ...checkResolved(a, STANDARD), ...checkResolved(b, COOLIFY), ...checkEnvironmentNames(a));
     const [port] = a.services?.garderobe?.ports ?? [];
     if (a.services?.garderobe?.ports?.length !== 1 || port.host_ip !== "127.0.0.1" || port.published !== "3000" || port.target !== 3000) problems.push(`${STANDARD}: services.garderobe.ports`);
   }
@@ -172,14 +172,14 @@ export async function compare(standard, coolify) {
 
 /** Each required value, missing and empty: Compose must refuse and name exactly this variable. */
 export async function checkRequired(standard) {
-  const cases = REQUIRED.flatMap((name) => ["fehlt", "leer"].map((kind) => ({ name, kind })));
+  const cases = REQUIRED.flatMap((name) => ["missing", "empty"].map((kind) => ({ name, kind })));
   const results = [];
   for (let i = 0; i < cases.length; i += 5) {
     results.push(...await Promise.all(cases.slice(i, i + 5).map(async ({ name, kind }) => {
       const values = testValues();
       delete values[name];
-      try { await resolve(standard, kind === "leer" ? { ...values, [name]: "" } : values); } catch (error) { return error.cause?.includes(name) ? null : `${STANDARD}: ${name} ${kind}, falscher Grund`; }
-      return `${STANDARD}: ${name} ${kind}, wird trotzdem angenommen`;
+      try { await resolve(standard, kind === "empty" ? { ...values, [name]: "" } : values); } catch (error) { return error.cause?.includes(name) ? null : `${STANDARD}: ${name} ${kind}, wrong reason`; }
+      return `${STANDARD}: ${name} ${kind}, but is accepted`;
     })));
   }
   return { count: cases.length, problems: results.filter(Boolean) };
@@ -192,7 +192,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const problems = [...await compare(standard, coolify), ...required.problems];
     for (const problem of problems) console.error(problem);
     if (problems.length) process.exitCode = 1;
-    else console.log(`Beide Compose-Dateien stimmen überein. ${required.count} fehlende oder leere Pflichtwerte werden abgelehnt.`);
+    else console.log(`Both Compose files match. ${required.count} missing or empty required values are refused.`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

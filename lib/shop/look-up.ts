@@ -6,17 +6,12 @@ import { createSafeFetch } from "@/lib/ai/safe-fetch";
 import { MAX_UPLOAD_BYTES, processPhoto, type Picture } from "@/lib/media/process";
 import { readShopPage, type ShopPage, type ShopProduct, type ShopVariant } from "@/lib/shop/page";
 
-const MESSAGES = {
-  blocked: "Dieser Shop lässt OUTFITNOISE nicht auf die Seite. Der Link bleibt gespeichert; das Bild kannst du selbst hochladen.",
-  missing: "Diese Seite gibt es im Shop nicht mehr. Prüfe den Link.",
-  unreachable: "Der Shop ist nicht erreichbar. Prüfe den Link oder versuch es später noch einmal.",
-  empty: "Auf dieser Seite stehen keine lesbaren Produktdaten. Nimm den Link direkt vom Produkt oder lade das Bild selbst hoch.",
-  limit: "Du hast gerade sehr viele Shop-Seiten abgefragt. In einer Stunde geht es weiter.",
-} as const;
+/** The sentences are in messages/<locale>/errors.json under "shop". */
+export type ShopErrorCode = "blocked" | "missing" | "unreachable" | "empty" | "limit";
 export class ShopError extends Error {
   override readonly name = "ShopError";
-  constructor(readonly code: keyof typeof MESSAGES) {
-    super(MESSAGES[code]);
+  constructor(readonly code: ShopErrorCode) {
+    super(code);
   }
 }
 

@@ -1,12 +1,13 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
+import { translatorFor } from "@/i18n/translator";
 import { getUserAiClient } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { rateOutfit } from "@/lib/ai/tasks";
 import { outfitRatings } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
-import { OCCASIONS, type OccasionId } from "@/lib/domain/day";
+import { occasionLabel, type OccasionId } from "@/lib/domain/day";
 import { checkedRating } from "@/lib/domain/rating";
 import { blockOf, checkLook } from "@/lib/domain/rules";
 import { createScorer, scoreGarment } from "@/lib/domain/score";
@@ -57,7 +58,7 @@ export async function createRating(
       .values({ userId, requestKey: input.requestKey, occasion: input.occasion, providerHost: new URL(client.baseUrl).host, model })
       .onConflictDoNothing().returning();
     if (!created) return null;
-    return { id: created.id, ai: await ratingContext(tx, context, OCCASIONS[input.occasion].label, swapOptions(context)) };
+    return { id: created.id, ai: await ratingContext(tx, context, occasionLabel(translatorFor("en"), input.occasion), swapOptions(context)) };
   });
   if (!started) return runAsUser(userId, (tx) => byKey(tx, input.requestKey));
   const { id } = started;

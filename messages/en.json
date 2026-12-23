@@ -1,0 +1,1975 @@
+{
+  "aiErrors": {
+    "not_configured": "No AI provider with a suitable model is set up yet. Add one in the settings.",
+    "invalid_url": "This provider address cannot be used. Enter the full https address of the API without credentials, parameters or redirects, for example https://api.openai.com/v1.",
+    "blocked_address": "This address is in a blocked network. Use a public address or ask the operator to release the private target in AI_ALLOWED_PRIVATE_HOSTS.",
+    "unauthorized": "The API key is missing or not accepted. Enter it again in the settings.",
+    "model_not_found": "The provider does not know this model or address. Check the model name and base URL.",
+    "images_unsupported": "This model does not process images. Choose a vision model in the settings.",
+    "timeout": "The provider did not answer in time. Try again or choose a faster model.",
+    "rate_limited": "The provider’s limit or credit is used up. Wait a moment or check your account with the provider.",
+    "unreachable": "The provider cannot be reached. Check the base URL and whether the service is running.",
+    "invalid_output": "The model’s answer could not be used. Try again or choose another model.",
+    "provider_error": "The provider ended the request with an error. Try again later.",
+    "search_unsupported": "This model or provider does not search the web. It works with OpenAI or OpenRouter and a text model that can use tools. A shop link works without it.",
+    "edit_unsupported": "This model does not cut out images. Enter an image model in the settings that can produce transparent backgrounds.",
+    "limit_reached": "The limit for AI requests in OUTFITNOISE is reached. It continues after the hour or the day is over.",
+    "photo_missing": "There is no readable photo for this piece. Upload a new one.",
+    "interrupted": "The analysis was interrupted. Start it again."
+  },
+  "auth": {
+    "info": {
+      "resetSent": "If there is an account with this address, an email is on its way. The link is valid for {minutes} minutes.",
+      "passwordChanged": "Password changed. All other devices are signed out."
+    },
+    "email": "Email",
+    "password": "Password",
+    "name": "What should we call you?",
+    "passwordHint": "At least {min} characters.",
+    "createAccount": "Create account",
+    "newPassword": "New password",
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "passwordReady": "Your new password is active. Sign in with it.",
+      "forgot": "Forgot your password?"
+    },
+    "invitation": {
+      "title": "You are invited",
+      "text": "Create your own account. Only you see your closet. The person who invited you does not see it either.",
+      "codeMissing": "The invitation code is missing in this link. Open the complete link again."
+    },
+    "setup": {
+      "title": "Create the first account",
+      "text": "You find the setup code in Coolify under {variable}. It is valid exactly once.",
+      "code": "Setup code"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "submit": "Request a link",
+      "noMail": "This installation does not send emails. The person who runs it can reset your password on the server.",
+      "back": "Back to sign-in"
+    },
+    "reset": {
+      "submit": "Save password",
+      "linkBroken": "This link is incomplete or has expired. Request a new one."
+    }
+  },
+  "common": {
+    "saved": "Saved.",
+    "close": "Close",
+    "save": "Save",
+    "change": "Change",
+    "delete": "Delete",
+    "keep": "Keep",
+    "search": "Search",
+    "tryAgain": "Try again",
+    "failed": "That did not work.",
+    "copied": "Copied.",
+    "language": {
+      "label": "Language",
+      "current": "Language: {language}. Change"
+    },
+    "offline": {
+      "server": "No connection to the server.",
+      "unchanged": "No connection. Nothing was changed.",
+      "inputKept": "No connection. Your entries are still here.",
+      "deleted": "No connection. Nothing was deleted."
+    },
+    "error": {
+      "title": "That did not work",
+      "text": "Your closet is unchanged. Check your connection and try again."
+    },
+    "notFound": {
+      "title": "This page does not exist",
+      "back": "Go to Today"
+    },
+    "cancel": "Cancel",
+    "done": "Done",
+    "next": "Next",
+    "back": "Back",
+    "failedAgain": "That did not work. Try again."
+  },
+  "day": {
+    "weather": {
+      "line": "{morning}°{sky, select, rain { and rain} wind { and wind} other {}} · {midday}° at midday{later, select, true {, rain later} other {}}"
+    },
+    "block": {
+      "never_wear": "{name} {many, select, true {are} other {is}} on your “Never wear” list",
+      "never_term": "{name} {many, select, true {are} other {is}} on your “Never wear” list",
+      "lent": "{name} {many, select, true {are} other {is}} lent out",
+      "laundry": "{name} {many, select, true {are} other {is}} in the laundry",
+      "not_today": "You ruled out {name} for today"
+    },
+    "nothingFree": {
+      "top": "No other top is free today. Look in your closet for pieces in the laundry.",
+      "mid": "No other sweater is free today. Look in your closet for pieces in the laundry.",
+      "outer": "No other jacket is free today. Look in your closet for pieces in the laundry.",
+      "bottom": "No other trousers are free today. Look in your closet for pieces in the laundry.",
+      "dress": "No other dress is free today. Look in your closet for pieces in the laundry.",
+      "shoes": "No other pair of shoes is free today. Look in your closet for pieces in the laundry.",
+      "accessory": "No other accessory is free today. Look in your closet for pieces in the laundry."
+    },
+    "nothingFits": {
+      "top": "No free top goes with the other pieces.",
+      "mid": "No free sweater goes with the other pieces.",
+      "outer": "No free jacket goes with the other pieces.",
+      "bottom": "No free trousers go with the other pieces.",
+      "dress": "No free dress goes with the other pieces.",
+      "shoes": "No free pair of shoes goes with the other pieces.",
+      "accessory": "No free accessory goes with the other pieces."
+    },
+    "pinnedPiece": "{name} is your fixed piece. Release it above if you want to swap it.",
+    "searchTooLong": "The search took too long. Try again.",
+    "searchTooLongOpen": "The search took too long. That does not mean nothing fits.",
+    "objection": {
+      "pair": "You do not wear {first} and {second} together.",
+      "missing": "Still missing: {slot}.",
+      "taken": "Two pieces take the same place: {slot}.",
+      "invalid": "This selection is no longer valid."
+    },
+    "conflict": {
+      "missing": "For a complete look, this is missing today: {slots}.",
+      "exclusive": "By your own rules, the free pieces rule each other out.",
+      "add": "Add a piece",
+      "waiveOuter": "Show a look without a jacket",
+      "unpin": "Release the fixed piece",
+      "allowToday": "Allow it today after all",
+      "back": "It is back"
+    },
+    "notice": {
+      "replaced": "Now: {names}.",
+      "unchanged": "Everything else stayed the same."
+    },
+    "limit": {
+      "time": "No more looks could be found in the short search time.",
+      "scarce": "There are no more {looks, plural, one {looks} other {different looks}} today. Only one piece is free{slots, plural, one {} other { for each of these}}: {names}.",
+      "variety": "Your closet has no more clearly different looks today."
+    },
+    "error": {
+      "gone": "A piece of this look no longer exists. Reload the page.",
+      "noReplacement": "There is no suitable replacement right now. Your selection stays as it is.",
+      "needsMore": "Another piece would have to change as well. Look at the preview.",
+      "keepsSelection": "{reason} Your current selection stays.",
+      "nothingLogged": "{reason} Nothing was logged.",
+      "learningOff": "Learning from feedback is switched off. You can change that in Noise AI Memory."
+    }
+  },
+  "errors": {
+    "shop": {
+      "blocked": "This shop does not let OUTFITNOISE onto the page. The link stays saved; you can upload the picture yourself.",
+      "missing": "This page no longer exists in the shop. Check the link.",
+      "unreachable": "The shop cannot be reached. Check the link or try again later.",
+      "empty": "This page has no readable product data. Use the link of the product itself or upload the picture yourself.",
+      "limit": "You have just looked up very many shop pages. It continues in an hour."
+    },
+    "tooManyAttempts": "Too many attempts. Wait one minute.",
+    "tooManyAttemptsLong": "Too many attempts. Wait five minutes.",
+    "nameMissing": "Enter a name.",
+    "emailIncomplete": "This email address is not complete.",
+    "passwordShort": "The password needs at least {min} characters.",
+    "newPasswordShort": "The new password needs at least {min} characters.",
+    "passwordLong": "The password can have at most {max} characters.",
+    "nameLong": "The name can have at most {max} characters.",
+    "emailTaken": "There is already an account for this email address.",
+    "setupCodeWrong": "This setup code is wrong or was already used.",
+    "invitationInvalid": "This invitation has expired or was already used. Ask for a new link.",
+    "credentialsWrong": "The email address or password is wrong.",
+    "noMail": "This installation does not send emails. The operator can reset your password on the server.",
+    "resetLinkInvalid": "This link has expired or was already used. Request a new one.",
+    "currentPasswordWrong": "The current password is wrong.",
+    "deletePasswordWrong": "The password is wrong. Nothing was deleted.",
+    "profileInvalid": "An entry is too long or invalid.",
+    "aiAddressMissing": "Enter a complete address.",
+    "memoryInvalid": "Write one sentence of at most {max} characters.",
+    "entryGone": "This entry no longer exists.",
+    "memoriesFull": "More than {max} entries are not possible. Delete one first.",
+    "memoriesFullInspiration": "More than {max} entries in Noise AI Memory are not possible. Delete one there first or deselect the sentences.",
+    "profileQuestionsChanged": "This no longer matches the questions in the style profile. Reload the page.",
+    "itemInvalid": "An entry does not fit. Check price, colour, shop link and text length.",
+    "factsInvalid": "An entry does not fit. Check the shop link and the text length.",
+    "itemGone": "This piece no longer exists.",
+    "itemOrPhotoGone": "This piece or its photo no longer exists.",
+    "answerGone": "This answer no longer exists.",
+    "ratingGone": "This rating does not exist.",
+    "searchGone": "This search or its photo no longer exists.",
+    "refused": "Request refused.",
+    "signInAgain": "Sign in again.",
+    "incomplete": "The request arrived incomplete. Try again.",
+    "failed": "That did not work. Try again.",
+    "messageTooLong": "This message is too long.",
+    "messageInvalid": "Write a message of at most {max} characters.",
+    "noiseStillAnswering": "Noise AI is still answering. Reload the page in a moment.",
+    "keptPieceBlocked": "{reason}. Release the piece or change it in your closet.",
+    "picturesKind": "Say what the pictures show.",
+    "categoryMissing": "Choose a category.",
+    "occasionMissing": "Choose an occasion.",
+    "cutoutFailed": "The cutout did not work. Your photo is unchanged.",
+    "photoChanged": "The photo was changed in the meantime. Cut it out again.",
+    "searchTooLong": "This search is too long.",
+    "searchWordsMissing": "Write a few words about the piece, for example brand and type.",
+    "searchFailed": "The search did not work. Try again.",
+    "linkTooLong": "This link is too long.",
+    "linkInvalid": "This is not a link to a shop page. Copy it from the address bar.",
+    "shopUnreadable": "The shop page could not be read. Try again.",
+    "photoSizeMissing": "The size of the photo is missing.",
+    "photoTooLarge": "The photo is too large. {max} MB are allowed.",
+    "photoMissing": "No photo was transferred.",
+    "photoUnreadable": "This picture cannot be read. Use a photo as JPEG, PNG or WebP.",
+    "storageFull": "The picture storage is full. The photo was not saved.",
+    "photoNotSaved": "The photo was not saved. Try again."
+  },
+  "feedback": {
+    "reasons": {
+      "too_colorful": "Too bold",
+      "too_plain": "Too boring",
+      "not_my_style": "Not my style",
+      "wrong_colors": "Wrong colours",
+      "bad_fit": "Does not fit well",
+      "too_formal": "Too dressy",
+      "too_casual": "Too casual",
+      "too_warm": "Too warm",
+      "too_cold": "Too cold",
+      "my_style": "My style",
+      "colors": "The colours",
+      "comfortable": "Comfortable"
+    },
+    "answers": {
+      "too_strict": "Too strict",
+      "too_vague": "Too general",
+      "wrong_seen": "Wrongly recognised",
+      "off_style": "Not my style",
+      "precise": "Spot on",
+      "new_idea": "New idea"
+    },
+    "like": "I like it",
+    "dislike": "Not really",
+    "why": "What is the reason? You can leave this out.",
+    "own": "In your own words",
+    "example": "For example: sleeves too long",
+    "send": "Send",
+    "notSaved": "Not saved.",
+    "offline": "Not saved. Check your connection and try again.",
+    "look": "How do you like it?",
+    "lookDone": "Noted. You can change what was learned under Noise AI Memory.",
+    "answerDone": "Thank you. This flows into the next answer."
+  },
+  "learned": {
+    "axis": {
+      "contrast": {
+        "less": "You like it calmer",
+        "more": "You like more contrast"
+      },
+      "formality": {
+        "less": "You like it more casual",
+        "more": "You like it dressier"
+      },
+      "warmth": {
+        "less": "You get warm easily",
+        "more": "You get cold easily"
+      }
+    },
+    "color": {
+      "liked": "{name} goes down well",
+      "disliked": "{name} does not go down well"
+    },
+    "tag": {
+      "liked": "Style “{name}” goes down well",
+      "disliked": "Style “{name}” does not go down well"
+    },
+    "item": {
+      "liked": "{name}: you like wearing it",
+      "disliked": "{name}: you do not like wearing it much"
+    }
+  },
+  "look": {
+    "article": {
+      "nom": {
+        "m": "the {noun}",
+        "f": "the {noun}",
+        "n": "the {noun}"
+      },
+      "acc": {
+        "m": "the {noun}",
+        "f": "the {noun}",
+        "n": "the {noun}"
+      }
+    },
+    "withColor": "{type}, {color}",
+    "basis": {
+      "confirmed": "confirmed by you",
+      "recognized": "recognised in the photo",
+      "estimated": "estimated",
+      "unknown": "origin unknown",
+      "noInformation": "no information",
+      "colors": "Colours {first} and {second}",
+      "formality": "Formality of the pieces",
+      "history": "your wear history",
+      "provider": "Opinion of your AI provider"
+    },
+    "hint": {
+      "outerOff": "Put on {outer} in the morning; at midday {inner} is enough.",
+      "rain": "It rains in the morning, {midday}° at midday. Keep {outer} on.",
+      "cool": "{morning}° in the morning, {midday}° at midday. Keep {outer} on.",
+      "noOuter": "It may rain today. This look has no jacket."
+    },
+    "reason": {
+      "waterproof": "{name}: waterproof.",
+      "notWaterproof": "{name}: not waterproof.",
+      "waterproofUnknown": "{name}: rain protection unknown.",
+      "sameColor": "{first} and {second} pick up the same colour.",
+      "formality": "Its formality suits {occasion}.",
+      "dayAndEvening": "{day} and {evening} in the evening",
+      "worn": "Worn like this {count, plural, one {once} =2 {twice} other {# times}}.",
+      "notWorn": "This combination is not in your wear history yet.",
+      "fitsOver": "{outer} fits over {inner}."
+    },
+    "fitQuestion": "Does “{outer}” fit comfortably over “{inner}”?",
+    "difference": {
+      "waterproof": "Waterproof",
+      "notWaterproof": "Not waterproof",
+      "warmer": "Warmer",
+      "lighter": "Lighter",
+      "moreFormal": "More formal",
+      "moreCasual": "More casual"
+    }
+  },
+  "mail": {
+    "reset": {
+      "subject": "New password for OUTFITNOISE",
+      "body": "Use this link to set a new password. It is valid for {minutes} minutes and only once.\n\n{url}\n\nYou did not request this? Then you do not need to do anything."
+    }
+  },
+  "metadata": {
+    "description": "Your closet and what you wear from it today.",
+    "signIn": "Sign in",
+    "invitation": "Invitation",
+    "setup": "Set up",
+    "forgotPassword": "Forgot password",
+    "newPassword": "New password",
+    "settings": "Settings",
+    "memory": "Noise AI Memory",
+    "style": "Style DNA",
+    "inspiration": "Learn from pictures",
+    "styleQuestions": "Your style profile",
+    "wardrobe": "Closet",
+    "statistics": "What do I really wear?",
+    "outfits": "Outfits",
+    "critique": "Rate outfit photo",
+    "builder": "Build your own",
+    "noise": "Noise AI"
+  },
+  "navigation": {
+    "label": "Main areas",
+    "home": "OUTFITNOISE, go to the start page",
+    "skip": "Skip to content",
+    "today": "Today",
+    "closet": "Closet",
+    "outfits": "Outfits",
+    "noise": "Noise AI",
+    "add": "Add",
+    "styleDna": "Style DNA",
+    "insights": "Insights",
+    "statistics": "Statistics",
+    "system": "System",
+    "settings": "Settings",
+    "searchCloset": "Search closet",
+    "addSheet": {
+      "title": "Add",
+      "description": "A photo and the category are enough for one piece.",
+      "scan": "All pieces from an outfit photo",
+      "scanText": "One photo, several new entries",
+      "needsAi": "With <link>your own AI provider</link>, OUTFITNOISE also reads all pieces from an outfit photo.",
+      "link": "Piece from a shop link",
+      "linkText": "Picture and data from the product page",
+      "search": "Search for a product online",
+      "searchText": "By brand, print or name",
+      "build": "Put an outfit together",
+      "buildText": "From your own pieces",
+      "rate": "Rate an outfit",
+      "rateText": "Noise AI looks at your photo",
+      "tomorrow": "Look for tomorrow",
+      "tomorrowText": "Decide this evening"
+    }
+  },
+  "noise": {
+    "aborted": "Cancelled. Your provider can still count what it has already computed.",
+    "setUp": "Set up AI provider",
+    "chat": {
+      "lost": "No connection. Your message is still in the text field.",
+      "answering": "Noise AI is answering …",
+      "notSaved": "Not saved.",
+      "notSavedOffline": "No connection. Not saved.",
+      "more": "Noted: appears more often.",
+      "less": "Noted: appears less often.",
+      "clearOffline": "No connection. Your conversation is still there.",
+      "chips": {
+        "other": "Another combination",
+        "bolder": "A bit bolder",
+        "why": "Why this look?"
+      },
+      "quick": "Quick answers",
+      "restart": "Start over",
+      "rate": "Rate outfit",
+      "log": "Conversation",
+      "you": "You:",
+      "suggestions": "Suggestions",
+      "droppedMore": "Another suggestion did not fit your closet or what you want to keep. That is why it is missing here.",
+      "dropped": "The suggested look did not fit your closet or what you want to keep. That is why it is missing here.",
+      "remember": "Should I remember this? “{text}”",
+      "rememberYes": "Remember",
+      "no": "No",
+      "brand": "{name}: enter the brand “{brand}” in the closet?",
+      "brandYes": "Enter",
+      "judge": "Rate answer",
+      "about": "You are talking about this",
+      "stays": "{name}, stays",
+      "message": "Message to Noise AI",
+      "placeholder": "Ask Noise AI",
+      "send": "Send",
+      "staysInLook": "Stays in the look",
+      "swap": "Swap only this piece: {name}",
+      "suggestOther": "Suggest another piece",
+      "like": "I like it",
+      "likeLess": "I like it less",
+      "inCloset": "Open in the closet",
+      "helpful": "Was the answer helpful?",
+      "clear": "Start over?",
+      "clearText": "Your conversation is deleted. Memory, saved looks and your closet stay.",
+      "memory": "Memory"
+    },
+    "card": {
+      "offline": "No connection. The look is not saved.",
+      "gone": "A piece of this look no longer exists.",
+      "look": "Look",
+      "use": "Continue with this",
+      "saved": "Now under Outfits",
+      "save": "Save",
+      "feedback": "Feedback"
+    },
+    "page": {
+      "followUps": {
+        "apply": "How do I do that with my pieces?",
+        "main": "What is the most important change?",
+        "better": "What makes this look better?"
+      },
+      "suggestions": {
+        "first": "Which pieces should I add first?",
+        "today": "What should I wear today?",
+        "weather": "What suits the current weather?",
+        "combine": "Combine: {name}",
+        "missing": "What is missing in my closet?"
+      },
+      "connected": "Connected to {host}",
+      "notSetUp": "Not set up",
+      "intro": "Knows your closet and your style. Ask for a look, swap single pieces or talk about an outfit.",
+      "privacy": "Your message goes to <strong>{host}</strong> together with your style profile, memory, the weather and the details of your pieces. Photos are not included.",
+      "noModel": "The conversation still needs a text model. <link>Choose a model</link>",
+      "rateText": "What works and which one change helps most",
+      "scanText": "One photo, several new entries in the closet",
+      "lookToday": "Look for today",
+      "withAi": "With an extra idea from the AI",
+      "withoutAi": "By your rules, without AI",
+      "dnaText": "View and change your style profile",
+      "memoryText": "What Noise AI remembers and what it has learned",
+      "provider": "AI provider",
+      "providerText": "Access and models",
+      "none": "No provider yet",
+      "noneText": "You need an AI provider for the conversation, outfit ratings and outfit photos. Your look for today works without one."
+    }
+  },
+  "outfits": {
+    "looks": "{count, plural, one {1 look} other {# looks}}",
+    "list": {
+      "empty": "Worn and saved looks collect here.",
+      "wornOn": "Worn on {date}",
+      "saved": "Saved look",
+      "missing": "Not free right now: {names}",
+      "lastOn": "Last on {date}",
+      "wornTimes": "Worn {count} times",
+      "today": "For today",
+      "unsave": "Remove from saved",
+      "notSaved": "Not saved."
+    },
+    "builder": {
+      "first": "Choose your first piece.",
+      "chosen": "Chosen: {names}",
+      "nothing": "Nothing chosen yet",
+      "name": "Name",
+      "save": "Save",
+      "offline": "No connection. Your selection is still here.",
+      "what": "What do you want to choose?",
+      "search": "Search {slot}",
+      "empty": "Your closet has none of these.",
+      "more": "Show more"
+    },
+    "critique": {
+      "kind": {
+        "styling": "Wear it differently",
+        "accessory": "Accessory",
+        "swap": "Swap"
+      },
+      "takeSwap": "Take over swap",
+      "build": "Build a look with it",
+      "replacedBy": "is replaced by",
+      "overall": "Overall {score} out of 10",
+      "score": "{score} out of 10",
+      "noScore": "cannot be judged",
+      "best": "The one change that helps most",
+      "none": "Change nothing",
+      "noneText": "There is no change here that makes it clearly better.",
+      "next": "After that",
+      "more": "More suggestions",
+      "works": "This works",
+      "alternative": "Another look from your closet",
+      "open": "Open look",
+      "shopping": "What is missing",
+      "ask": "Ask something about it",
+      "helpful": "Was the rating helpful?",
+      "compareFailed": "The picture comparison did not work. The suggestions are based on colour and type only.",
+      "offline": "No connection. Your photo was not rated.",
+      "failed": "The rating did not work.",
+      "what": "What are you wearing this for?",
+      "privacy": "The photo, a list of free pieces, your style profile, your memory entries and your feedback go to <strong>{receiver}</strong>. If pieces are unclear, a second request follows with crops from the photo and pictures of similar pieces from your closet. That provider decides what happens with them there. {keep, select, true {OUTFITNOISE keeps the photo encrypted.} other {OUTFITNOISE does not store the photo, only the rating.}} <change>Change</change>",
+      "sending": "Rating …",
+      "send": "Send and rate",
+      "forOccasion": "For: {occasion}",
+      "rating": "Rating",
+      "older": "Earlier ratings",
+      "needsAi": "For this, OUTFITNOISE needs an AI provider that understands pictures. You choose it yourself and enter your own access.",
+      "aborted": "Cancelled. Your provider can still count what it has already computed."
+    }
+  },
+  "products": {
+    "match": {
+      "same": "Very likely",
+      "likely": "Likely",
+      "possible": "Possibly",
+      "similar": "Similar item"
+    },
+    "shopOffline": "No connection. The shop was not asked.",
+    "itemOffline": "No connection. The piece was not saved.",
+    "twin": "This product is already in your closet: “{name}”.",
+    "shopPicture": "Shop picture",
+    "shopPictureNo": "Shop picture {number}",
+    "ownPicture": "Own picture",
+    "yourPhoto": "Your photo",
+    "whichPicture": "Which picture?",
+    "optional": "optional",
+    "link": {
+      "label": "Link to the product page",
+      "invalid": "This is not a link to a shop page. Copy it from the address bar.",
+      "hint": "Your server opens the page. The shop sees only the server’s address.",
+      "example": "shop.com/product",
+      "read": "Read product",
+      "readAgain": "Read again",
+      "twinSecond": "This product is already in your closet: “{name}”. Saving adds a second one.",
+      "viewTwin": "View the existing one",
+      "details": "Product details",
+      "replace": "New picture? It replaces your current one.",
+      "ownOther": "Other own picture",
+      "ownTake": "Use own picture",
+      "keep": "Keep current picture",
+      "rights": "Shop pictures are usually protected. They stay in your closet only, do not pass them on.",
+      "fills": "Name, brand, material and colour only go where you have not entered anything yourself.",
+      "name": "Name",
+      "size": "Your size",
+      "noData": "The shop gave no data. You can still save the link.",
+      "noPicture": "A picture is still missing.",
+      "noCategory": "Say what it is.",
+      "take": "Take over",
+      "saveAnyway": "Save anyway",
+      "save": "Save piece"
+    },
+    "search": {
+      "label": "Online search",
+      "offline": "No connection. If the search was already running, the same search shows the result shortly.",
+      "compareOffline": "No connection.",
+      "notCompared": "The results are not compared with your photo yet.",
+      "rejected": "These results will not come back for this piece. Change the words and search again, or use a link.",
+      "retry": "No connection. Try again.",
+      "what": "What to search for?",
+      "hint": "Only these words go into the search, no photo. This costs money at your provider.",
+      "hintCompare": "Only these words go into the search, no photo. Then your AI provider compares the shop pictures with your photo. Both cost money at your provider.",
+      "example": "Brand, print, type, colour",
+      "start": "Search online",
+      "again": "Search again",
+      "searching": "Searching …",
+      "queued": "Waits until another piece is done.",
+      "takes": "This usually takes less than a minute. You can leave: the same search shows the result later at no new cost.",
+      "comparing": "{count} found. Comparing with your photo …",
+      "results": "{count, plural, =0 {Nothing suitable found. Try other words, such as the text on the piece, or use a link.} one {One result.} other {# results.}}",
+      "noPicture": "No readable picture",
+      "beingCompared": "Being compared",
+      "uncompared": "Not compared",
+      "view": "View {name} at {host}",
+      "pick": "This is it",
+      "pickThis": "This is it: {name}, {host}",
+      "none": "None of them"
+    },
+    "shop": {
+      "sku": "Item {number}",
+      "price": "Price in the shop: {price}",
+      "from": "From the shop: {facts}",
+      "none": "From the shop: no details",
+      "variant": "Which colour do you have?"
+    },
+    "scan": {
+      "offline": "No connection. Your photo was not read.",
+      "nothing": "No clothing can be recognised in this photo. Use a photo that shows the whole outfit.",
+      "photo": "Your outfit photo",
+      "other": "Other photo",
+      "choose": "Photo of the whole outfit",
+      "privacy": "The photo goes to <strong>{receiver}</strong>. If something resembles a piece from your closet, a second request follows with crops from the photo and pictures of the similar pieces. That provider decides what happens with them there. OUTFITNOISE stores only the crops of the pieces you take over.",
+      "searching": "Looking for pieces …",
+      "send": "Send and find pieces",
+      "takes": "Depending on the provider this takes up to two minutes. You can close this window, the result waits in the closet."
+    },
+    "review": {
+      "verdicts": {
+        "new": "New",
+        "owned": "I already have it",
+        "skip": "Leave out",
+        "never": "Never ask again"
+      },
+      "seenAs": "The picture comparison says: it is “{name}”. Is that right?",
+      "seenNone": "The picture comparison says: it is none of them.",
+      "noShopPicture": "The page has no readable picture. The picture from your photo stays.",
+      "itemOffline": "No connection. This piece was not saved.",
+      "answerOffline": "No connection. This answer was not saved.",
+      "gone": "This piece no longer exists. Choose another one.",
+      "undecided": "{count, plural, one {Decide on one more piece.} other {Decide on # more pieces.}}",
+      "noCategory": "One piece has no category.",
+      "whichOwn": "Say which piece from your closet it is.",
+      "badLink": "A shop link is not readable. Copy it from the address bar.",
+      "found": "{count, plural, one {One piece found} other {# pieces found}}",
+      "comparing": "Similar pieces are still being compared. You can already decide.",
+      "searchAllLabel": "Search for all new pieces",
+      "stop": "Stop search",
+      "searchAll": "Search for {count} new pieces online",
+      "searchAllCost": "At most {searches} web searches and {count} picture comparisons at your provider. You decide which result is right.",
+      "running": "{count, plural, one {Online search: one piece left. You can carry on.} other {Online search: # pieces left. You can carry on.}}",
+      "saveAnswers": "Save answers",
+      "save": "{count, plural, one {Save 1 piece} other {Save # pieces}}",
+      "discard": "Discard result",
+      "discardText": "Discard the result? A new one needs another AI request.",
+      "discardYes": "Discard",
+      "noted": "Noted.",
+      "nothing": "Nothing to save.",
+      "stored": "{count, plural, one {1 piece is now in the closet.} other {# pieces are now in the closet.}}",
+      "closeSearch": "Close search",
+      "searchQueued": "Search is waiting",
+      "searching": "Searching …",
+      "comparingOne": "Comparing …",
+      "viewResults": "{count, plural, =0 {Nothing found} one {View 1 result} other {View # results}}",
+      "unknown": "Unknown piece",
+      "readOnPhoto": "Read in the photo.",
+      "saved": "Saved",
+      "saving": "Saving …",
+      "takeOver": "{name}: take over?",
+      "oneOfThese": "Is it one of these from your closet?",
+      "whichOne": "Which piece from your closet is it?",
+      "otherOne": "Or another piece",
+      "piece": "Piece",
+      "choose": "Choose from the closet",
+      "fromShop": "Get picture and data from the shop",
+      "whichShopPicture": "Which shop picture?",
+      "change": "Change details and picture",
+      "otherPicture": "Choose another picture",
+      "otherPictureFor": "Choose another picture for {name}"
+    },
+    "check": {
+      "title": "Wardrobe Check",
+      "recognized": "{count} recognised",
+      "known": "{count} in the closet",
+      "unclear": "{count} unclear",
+      "fresh": "{count} new",
+      "wrong": "Not right",
+      "wrongFor": "{name}: not right",
+      "comparing": "Comparing unclear pieces …",
+      "review": "{count, plural, one {Check # piece} other {Check # pieces}}",
+      "leftOpen": "{count, plural, one {# piece was left open. Its photo is no longer there.} other {# pieces were left open. Their photo is no longer there.}}",
+      "text": "Only what you answer is saved. The rating stays as it is."
+    }
+  },
+  "rating": {
+    "criteria": {
+      "fit": "Fit and proportions",
+      "color": "Colours",
+      "layers": "Layers",
+      "shoes": "Shoes",
+      "accessories": "Accessories",
+      "occasion": "Occasion",
+      "weather": "Weather",
+      "personal": "Suits you",
+      "coherence": "Coherence"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "regional": {
+      "title": "Language and formats",
+      "hint": "Texts you wrote and earlier answers of Noise AI keep their language.",
+      "region": "Region",
+      "byLanguage": "By language ({region})",
+      "byRegion": "By region",
+      "timeZone": "Time zone",
+      "timeZoneHint": "Decides when a new day starts. A place for the weather sets it too.",
+      "dateOrder": "Date",
+      "hourCycle": "Time",
+      "h23": "24 hours",
+      "h12": "12 hours",
+      "units": "Measures",
+      "metric": "Centimetres and kilograms",
+      "imperial": "Inches and pounds",
+      "temperature": "Temperature",
+      "celsius": "Celsius (°C)",
+      "fahrenheit": "Fahrenheit (°F)",
+      "currency": "Prices are stored and shown in euros. They are never converted.",
+      "example": "Example: {date}, {time}, {temperature}, {price}.",
+      "save": "Save formats"
+    },
+    "profile": {
+      "title": "Your everyday life",
+      "place": "Place for the weather",
+      "placeSearch": "Search for a place",
+      "placeExample": "Town or postcode",
+      "placeOffline": "The place search does not answer right now. Try again later.",
+      "placeNone": "No place found.",
+      "placePrivacy": "The search and the coordinates go to Open-Meteo and to nobody else.",
+      "commute": "How you usually get around",
+      "commutes": {
+        "bike": "By bike",
+        "walk": "On foot",
+        "transit": "Bus and train",
+        "car": "By car"
+      },
+      "occasion": "Usual occasion",
+      "style": "Your style",
+      "styleDnaText": "See and change your style profile",
+      "memoryText": "What Noise AI remembers and what it has learned",
+      "never": "I never wear",
+      "neverHint": "Colours, types, materials or patterns, separated by commas. We do not suggest pieces that match.",
+      "neverExample": "yellow, turtleneck",
+      "keepPhotos": "Keep rating photos",
+      "keepPhotosHint": "When off, only the rating stays and the photo is never stored."
+    },
+    "ai": {
+      "title": "AI provider",
+      "intro": "Optional. With it, OUTFITNOISE reads colour and type from photos and rates outfit photos. Suggestions, swaps and closet work without it.",
+      "provider": "Provider",
+      "offer": "Provided by the operator",
+      "own": "Own address",
+      "baseUrl": "Base URL",
+      "apiKey": "API key",
+      "keySet": "Set. Leave empty to keep it.",
+      "keySetLast4": "Set, ends with {last4}. Leave empty to keep it.",
+      "keyGoes": "The current key belongs to the old address and will be deleted. Enter a new one.",
+      "keyNew": "Stored encrypted and never shown again.",
+      "visionModel": "Model for pictures",
+      "textModel": "Model for text",
+      "textModelHint": "Can be the same.",
+      "imageModel": "Model for background removal",
+      "imageModelHint": "Optional, only with OpenAI and OpenRouter. Removes backgrounds when you ask for it on a piece. It must be able to make transparent pictures, for example {model}. Costs money per picture. Empty: no AI edits your pictures.",
+      "ideas": "Extra outfit ideas",
+      "ideasHint": "Sends features of matching pieces, your style profile, your memory entries and the occasion to the provider. No photos, no place. The idea is added and replaces no suggestion.",
+      "search": {
+        "title": "Search for products online",
+        "intro": "Finds the product page for clothes you already own. You start every search yourself.",
+        "cost": "Your provider charges web searches in addition to the tokens.",
+        "unavailable": "This provider has no web search that OUTFITNOISE can use. It works with OpenAI and OpenRouter. Shop links always work.",
+        "offer": "Offer online search",
+        "offerHint": "Only the words you see and can change there go into the search.",
+        "used": "Include second-hand offers",
+        "usedHint": "Helps with old pieces that no shop sells any more.",
+        "country": "Search in"
+      },
+      "models": "Load models",
+      "modelsLoaded": "{count, plural, one {# model} other {# models}} loaded. Choose one or write the name yourself.",
+      "test": "Test connection",
+      "testText": "Text",
+      "testVision": "Picture",
+      "works": "{part}: works.",
+      "fails": "{part}: {reason}",
+      "remove": "Remove",
+      "removed": "Provider and key are deleted.",
+      "usage": "Used in the last 30 days, as reported by your provider: {input} tokens sent, {output} received. Your provider shows what this costs.",
+      "usageSearches": "Used in the last 30 days, as reported by your provider: {input} tokens sent, {output} received, {searches} web searches. Your provider shows what this costs."
+    },
+    "invitations": {
+      "title": "Invitations",
+      "text": "Every invited person gets their own closet. You see nothing of it.",
+      "who": "For whom?",
+      "language": "Language of the invitation",
+      "create": "Create link",
+      "link": "Visible only now, usable once, valid for 7 days",
+      "copy": "Copy link",
+      "unnamed": "No name",
+      "revoke": "Withdraw",
+      "state": {
+        "open": "open until {date}",
+        "used": "used",
+        "revoked": "withdrawn",
+        "expired": "expired"
+      }
+    },
+    "account": {
+      "title": "Account",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "newPasswordHint": "At least {min} characters. Other devices are signed out.",
+      "signOut": "Sign out",
+      "signOutFailed": "Signing out did not work. Check your connection.",
+      "signOutOthers": "Sign out other devices",
+      "othersSignedOut": "All other devices are signed out.",
+      "export": "Download my data",
+      "exportText": "A JSON file with profile, closet, outfits and ratings. Photos and your API key are not included.",
+      "delete": "Delete account",
+      "deleteText": "Account, closet, photos and AI access are deleted at once. They stay in backups of the server until those expire.",
+      "deletePassword": "Your password to confirm",
+      "deleteFinal": "Delete account for good",
+      "deleteOffline": "No connection. Nothing was deleted."
+    },
+    "memory": {
+      "title": "Noise AI Memory",
+      "intro": "Your AI provider receives what you keep here when Noise AI talks to you, rates your outfit or gives you an extra idea. The AI model itself learns nothing from it.",
+      "remember": "Remember something",
+      "edit": "Change entry",
+      "what": "What should Noise AI know?",
+      "until": "Valid until",
+      "untilHint": "Leave empty if it is permanent.",
+      "kept": "Kept by you",
+      "keptEmpty": "Nothing yet. For example: “I never wear shorts at the office.”",
+      "temporary": "Temporary",
+      "open": "Is that right?",
+      "learned": "From your feedback",
+      "learnedEmpty": "Nothing yet. OUTFITNOISE learns only when you give a reason for a look. “Not today” counts only for that day.",
+      "ignored": "Do not ask again",
+      "ignoredNote": "No longer appears in the Wardrobe Check",
+      "askAgain": "Ask again",
+      "validUntil": "Valid until {date}",
+      "expiredOn": "Expired on {date}",
+      "off": "{note}, switched off",
+      "turnOn": "Switch on",
+      "turnOff": "Switch off",
+      "guess": "Suggestion from your conversation, does not count yet",
+      "right": "Correct",
+      "no": "No",
+      "confirmed": "Confirmed by you",
+      "said": "{count, plural, one {Said once} other {Said # times}}",
+      "pausedNote": "{note}, does not count now",
+      "useAgain": "Consider again",
+      "wrong": "Not correct",
+      "learning": "Learn from my feedback",
+      "learningHint": "When off, nothing new is added. What is already there still counts.",
+      "forgetAll": "Forget everything",
+      "forgetTitle": "Forget everything?",
+      "forget": "Forget",
+      "forgetText": "All entries, everything learned, your conversation with Noise AI and your answers from the Wardrobe Check disappear. Your style profile and your closet stay."
+    }
+  },
+  "styleProfile": {
+    "steps": {
+      "du": {
+        "title": "About you",
+        "intro": "Everything is optional. Height, weight, age and gender stay on your server unless you share them below."
+      },
+      "stil": {
+        "title": "Your style",
+        "intro": "Several directions can go together. Pick a mark above, then tap the styles."
+      },
+      "farben": {
+        "title": "Your colours",
+        "intro": "Colours without a mark count as neutral."
+      },
+      "schnitt": {
+        "title": "Fit and clothes",
+        "intro": "We suggest what you avoid less often. What you never wear is listed in the settings."
+      },
+      "accessoires": {
+        "title": "Accessories",
+        "intro": "What you like to wear and what you don’t."
+      },
+      "kultur": {
+        "title": "Music and culture",
+        "intro": "Just one possible influence on your style. We draw no conclusions about you from it."
+      },
+      "alltag": {
+        "title": "Your everyday life",
+        "intro": "So that suggestions fit your days."
+      },
+      "ziele": {
+        "title": "Your goals",
+        "intro": "What would you like to change?"
+      },
+      "einkauf": {
+        "title": "Shopping",
+        "intro": "Suggestions always come from your closet first."
+      },
+      "ki": {
+        "title": "How Noise AI talks",
+        "intro": "Applies once you have set up an AI provider."
+      }
+    },
+    "questions": {
+      "displayName": {
+        "label": "What is your name?"
+      },
+      "sizes": {
+        "label": "Your sizes",
+        "hint": "Per category, and per brand if you like.",
+        "options": {
+          "tops": "Tops",
+          "trousers": "Trousers",
+          "dresses_skirts": "Dresses and skirts",
+          "jackets": "Jackets",
+          "shoes": "Shoes"
+        }
+      },
+      "height": {
+        "label": "Height"
+      },
+      "ageGroup": {
+        "label": "Age",
+        "options": {
+          "under_18": "under 18",
+          "65_plus": "65 and over"
+        }
+      },
+      "gender": {
+        "label": "Gender",
+        "options": {
+          "woman": "Woman",
+          "man": "Man",
+          "non_binary": "Non-binary",
+          "other": "Other"
+        }
+      },
+      "genderText": {
+        "label": "In your own words"
+      },
+      "pronouns": {
+        "label": "Pronouns"
+      },
+      "weight": {
+        "label": "Weight"
+      },
+      "bodyShape": {
+        "label": "Your body shape, as you describe it"
+      },
+      "special": {
+        "label": "What should clothes take into account for you?",
+        "placeholder": "long arms, wheelchair, wool allergy"
+      },
+      "comfort": {
+        "label": "What has to be comfortable?"
+      },
+      "shareBodyData": {
+        "label": "Share these details with my AI provider",
+        "hint": "Covers sizes, height, weight, age, gender and everything about your body. Switched off, they never leave your server."
+      },
+      "styles": {
+        "label": "Styles",
+        "marks": {
+          "main": "Main style",
+          "often": "Often",
+          "some": "Sometimes",
+          "avoid": "Not for me"
+        }
+      },
+      "styleText": {
+        "label": "How you dress today"
+      },
+      "direction": {
+        "label": "Where you want your style to go"
+      },
+      "colors": {
+        "label": "Colours",
+        "marks": {
+          "like": "Favourites",
+          "often": "I wear these often",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        }
+      },
+      "contrast": {
+        "label": "Colours together",
+        "options": {
+          "0": "Both",
+          "1": "Rather high-contrast",
+          "2": "Strong contrasts",
+          "-2": "Almost only tone on tone",
+          "-1": "Rather calm"
+        }
+      },
+      "patterns": {
+        "label": "Patterns",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        }
+      },
+      "palette": {
+        "label": "You prefer",
+        "options": {
+          "one_color": "One colour",
+          "few_colors": "A few colours",
+          "colorful": "Colourful"
+        }
+      },
+      "newColors": {
+        "label": "New colours",
+        "options": {
+          "rather_not": "Rather not",
+          "as_accent": "As an accent",
+          "gladly": "Gladly"
+        }
+      },
+      "accents": {
+        "label": "Accent colours"
+      },
+      "colorCombos": {
+        "label": "Favourite combinations",
+        "placeholder": "Black with olive"
+      },
+      "fits": {
+        "label": "Fit",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        }
+      },
+      "garments": {
+        "label": "Clothes",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        },
+        "options": {
+          "t_shirts": "T-shirts",
+          "graphic_shirts": "Graphic shirts",
+          "band_shirts": "Band shirts",
+          "shirts": "Shirts",
+          "blouses": "Blouses",
+          "hoodies": "Hoodies",
+          "zip_hoodies": "Zip hoodies",
+          "sweatshirts": "Sweatshirts",
+          "sweaters": "Sweaters",
+          "jackets": "Jackets",
+          "coats": "Coats",
+          "vests": "Vests",
+          "jeans": "Jeans",
+          "cargo_trousers": "Cargo trousers",
+          "cloth_trousers": "Smart trousers",
+          "shorts": "Shorts",
+          "skirts": "Skirts",
+          "dresses": "Dresses",
+          "sneakers": "Trainers",
+          "boots": "Boots"
+        }
+      },
+      "materials": {
+        "label": "Materials",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        }
+      },
+      "fabricWeight": {
+        "label": "Fabric weight",
+        "options": {
+          "light": "Light",
+          "medium": "Medium",
+          "heavy": "Heavy"
+        }
+      },
+      "layering": {
+        "label": "Layers",
+        "options": {
+          "few": "Rather few",
+          "sometimes": "Sometimes",
+          "several": "Several, gladly"
+        }
+      },
+      "trouserLength": {
+        "label": "Trouser length",
+        "options": {
+          "short": "Short",
+          "ankle": "Ankle length",
+          "regular": "Regular",
+          "stacked": "Long and stacked"
+        }
+      },
+      "silhouettes": {
+        "label": "Silhouettes",
+        "options": {
+          "straight": "Straight",
+          "wide_top": "Wide on top, slim below",
+          "wide_bottom": "Slim on top, wide below",
+          "wide": "Wide all over",
+          "waisted": "Fitted at the waist"
+        }
+      },
+      "emphasize": {
+        "label": "You like to emphasise"
+      },
+      "deemphasize": {
+        "label": "You would rather not emphasise"
+      },
+      "accessories": {
+        "label": "What do you wear?",
+        "marks": {
+          "like": "I like",
+          "some": "Now and then",
+          "avoid": "I avoid"
+        },
+        "options": {
+          "necklaces": "Necklaces",
+          "bracelets": "Bracelets",
+          "rings": "Rings",
+          "earrings": "Earrings",
+          "piercings": "Piercings",
+          "watches": "Watches",
+          "belts": "Belts",
+          "caps": "Caps",
+          "beanies": "Beanies",
+          "sunglasses": "Sunglasses",
+          "glasses": "Glasses",
+          "bags": "Bags",
+          "backpacks": "Backpacks",
+          "scarves": "Scarves",
+          "socks": "Socks"
+        }
+      },
+      "metals": {
+        "label": "Material",
+        "options": {
+          "silver": "Silver",
+          "gold": "Gold",
+          "rose_gold": "Rose gold",
+          "black": "Black",
+          "leather": "Leather",
+          "wood": "Wood",
+          "pearls": "Pearls"
+        }
+      },
+      "jewelry": {
+        "label": "Jewellery",
+        "options": {
+          "subtle": "Subtle",
+          "mixed": "A bit of both",
+          "bold": "Bold"
+        }
+      },
+      "chainWidth": {
+        "label": "Chain thickness",
+        "options": {
+          "fine": "Fine",
+          "medium": "Medium",
+          "chunky": "Chunky"
+        }
+      },
+      "chainLength": {
+        "label": "Chain length",
+        "options": {
+          "choker": "Close to the neck",
+          "collarbone": "Collarbone",
+          "chest": "Chest"
+        }
+      },
+      "accessoryCount": {
+        "label": "At the same time",
+        "options": {
+          "none": "None",
+          "5_plus": "5 or more"
+        }
+      },
+      "accessoryCombos": {
+        "label": "Favourite combinations"
+      },
+      "genres": {
+        "label": "Music",
+        "options": {
+          "Classical": "Classical"
+        }
+      },
+      "artists": {
+        "label": "Bands and artists"
+      },
+      "icons": {
+        "label": "Style icons and inspiration"
+      },
+      "subcultures": {
+        "label": "Subcultures"
+      },
+      "aesthetics": {
+        "label": "Aesthetics you like"
+      },
+      "hobbies": {
+        "label": "Interests and hobbies"
+      },
+      "life": {
+        "label": "What do you dress for?",
+        "marks": {
+          "often": "Often",
+          "some": "Sometimes"
+        },
+        "options": {
+          "office": "Office",
+          "home_office": "Working from home",
+          "leisure": "Free time",
+          "sport": "Sport",
+          "walks": "Walks",
+          "concerts": "Concerts",
+          "festivals": "Festivals",
+          "family": "Family gatherings",
+          "restaurant": "Restaurants",
+          "dates": "Dates",
+          "travel": "Travel",
+          "outdoors": "Active outdoors"
+        }
+      },
+      "commute": {
+        "label": "How you usually get around",
+        "options": {
+          "bike": "By bike",
+          "walk": "On foot",
+          "transit": "Public transport",
+          "car": "By car"
+        }
+      },
+      "temperature": {
+        "label": "You easily feel",
+        "options": {
+          "cold": "Cold",
+          "normal": "Neither",
+          "warm": "Warm"
+        }
+      },
+      "dresscode": {
+        "label": "Dress code at work",
+        "options": {
+          "none": "None",
+          "casual": "Casual",
+          "neat": "Smart",
+          "formal": "Formal",
+          "workwear": "Work clothes"
+        }
+      },
+      "job": {
+        "label": "Your working day"
+      },
+      "movement": {
+        "label": "Freedom of movement",
+        "options": {
+          "any": "Doesn’t matter",
+          "important": "Important",
+          "very_important": "Very important"
+        }
+      },
+      "comfortPriority": {
+        "label": "Comfortable or smart?",
+        "options": {
+          "1": "Comfort first",
+          "2": "Rather comfortable",
+          "3": "Both",
+          "4": "Rather smart",
+          "5": "Smart first"
+        }
+      },
+      "morning": {
+        "label": "Time in the morning",
+        "options": {
+          "under_2": "Under 2 minutes",
+          "about_5": "About 5 minutes",
+          "take_time": "I take my time"
+        }
+      },
+      "changes": {
+        "label": "Changing during the day",
+        "options": {
+          "never": "Never",
+          "sometimes": "Sometimes",
+          "often": "Often"
+        }
+      },
+      "goals": {
+        "label": "Goals",
+        "marks": {
+          "main": "Most important",
+          "also": "Also"
+        },
+        "options": {
+          "find_style": "Find my own style",
+          "improve_style": "Improve my style",
+          "bolder": "Be bolder",
+          "more_mature": "Look more mature",
+          "more_alternative": "Look more alternative",
+          "more_elegant": "Look more elegant",
+          "more_professional": "Look more professional",
+          "more_variety": "More variety",
+          "use_existing": "Make better use of what I own",
+          "buy_less": "Buy less",
+          "sustainable": "Live more sustainably",
+          "capsule_wardrobe": "Capsule wardrobe",
+          "signature_look": "Signature look",
+          "more_confident": "Appear more confident",
+          "fewer_mistakes": "Avoid buying the wrong things"
+        }
+      },
+      "shopping": {
+        "label": "Allow shopping ideas",
+        "hint": "Switched off, the AI only names clothes you already own and learns nothing about how you shop."
+      },
+      "brands": {
+        "label": "Brands",
+        "marks": {
+          "like": "I like",
+          "avoid": "I reject"
+        }
+      },
+      "price": {
+        "label": "Price range",
+        "options": {
+          "low": "Affordable",
+          "medium": "Mid-range",
+          "high": "High-end",
+          "luxury": "Luxury"
+        }
+      },
+      "budget": {
+        "label": "Monthly budget"
+      },
+      "secondhand": {
+        "label": "Second-hand",
+        "options": {
+          "no": "No",
+          "also": "Also",
+          "preferred": "Preferred"
+        }
+      },
+      "sustainability": {
+        "label": "Sustainability",
+        "options": {
+          "any": "Doesn’t matter",
+          "important": "Important",
+          "very_important": "Very important"
+        }
+      },
+      "quality": {
+        "label": "Quality",
+        "options": {
+          "cheap": "As long as it’s cheap",
+          "balanced": "Good value",
+          "lasting": "Should last for years"
+        }
+      },
+      "frequency": {
+        "label": "You buy clothes",
+        "options": {
+          "rarely": "Rarely",
+          "yearly": "A few times a year",
+          "monthly": "Every month"
+        }
+      },
+      "newBrands": {
+        "label": "New brands",
+        "options": {
+          "familiar": "I prefer what I know",
+          "gladly": "Gladly"
+        }
+      },
+      "tone": {
+        "label": "Tone",
+        "options": {
+          "direct": "Direct and honest",
+          "constructive": "Constructive",
+          "motivating": "Motivating",
+          "reserved": "Reserved",
+          "critical": "Critical",
+          "relaxed": "Relaxed",
+          "professional": "Professional"
+        }
+      },
+      "length": {
+        "label": "Length",
+        "options": {
+          "short": "Short",
+          "normal": "Normal",
+          "detailed": "Detailed"
+        }
+      },
+      "experiment": {
+        "label": "How bold may suggestions be?",
+        "options": {
+          "1": "Very conservative",
+          "2": "Slightly adventurous",
+          "3": "Open to new things",
+          "4": "Very adventurous",
+          "5": "Surprise me"
+        }
+      },
+      "focus": {
+        "label": "Focus",
+        "options": {
+          "whole": "The whole outfit",
+          "pieces": "Each piece on its own",
+          "both": "Both"
+        }
+      },
+      "omit": {
+        "label": "Leave out",
+        "hint": "What you do not want to read in a rating.",
+        "options": {
+          "scores": "Scores",
+          "improvements": "Suggestions for improvement",
+          "alternative": "Alternative look",
+          "accessories": "Accessories"
+        }
+      },
+      "tasteFirst": {
+        "label": "Give my preferences more weight",
+        "hint": "Your taste counts more than the usual style rules."
+      },
+      "newStyles": {
+        "label": "Suggest new styles",
+        "hint": "Including looks you have not named as your style yet."
+      }
+    },
+    "yes": "Yes",
+    "units": {
+      "cm": "{value} cm",
+      "kg": "{value} kg",
+      "eur": "€{value}",
+      "in": "{value} in",
+      "lb": "{value} lb"
+    },
+    "kinds": {
+      "worn": "This is how I dress",
+      "liked": "I like this"
+    },
+    "dna": {
+      "mainStyle": "Main style",
+      "sideStyles": "Side styles",
+      "colors": "Colours",
+      "fit": "Fit",
+      "accessories": "Accessories",
+      "music": "Music",
+      "experiments": "Experiments",
+      "goals": "Goals",
+      "base": "Your base is {main}.",
+      "baseAndMore": "Your base is {main}, plus {styles}.",
+      "between": "You move between {styles}.",
+      "favoriteColors": "You like wearing {colors} best.",
+      "cut": "For the cut, you like {fits}.",
+      "jewelry": {
+        "subtle": "Your jewellery is subtle.",
+        "bold": "Your jewellery is bold."
+      },
+      "avoided": "Not for you: {names}.",
+      "goalsSentence": "You want to: {goals}."
+    },
+    "input": {
+      "ownEntry": "Own entry",
+      "ownEntryFor": "{label}: own entry",
+      "add": "{label}: add",
+      "marked": "{name}, {mark}",
+      "scale": "{from} to {to}",
+      "inUnit": "{label} in {unit}",
+      "range": "Enter a number from {min} to {max}.",
+      "category": "Category",
+      "brand": "Brand",
+      "size": "Size",
+      "removeSize": "Remove brand size",
+      "addSize": "Size at one brand",
+      "clear": "Remove answer",
+      "clearFor": "{label}: remove answer"
+    },
+    "wizard": {
+      "step": "Step {step} of {steps}",
+      "later": "Later",
+      "progress": "Progress",
+      "more": "Tell us more",
+      "answered": "{given} of {all} answered",
+      "moreQuestions": "{count, plural, one {# more question} other {# more questions}}",
+      "failed": "Not saved. Your answers are still here. <again>Try again</again>",
+      "idle": "Saves by itself",
+      "saving": "Saving …",
+      "saved": "Saved",
+      "skip": "Skip"
+    },
+    "page": {
+      "made": "Put together from your answers, without AI.",
+      "emptyTitle": "Nothing known yet",
+      "emptyText": "Answer a few questions about style, colours and fit. They become your Style DNA, and suggestions suit you better.",
+      "all": "Go through all questions",
+      "create": "Create style profile",
+      "fromPictures": "Learn from pictures",
+      "fromPicturesText": "Show favourite outfits or inspiration and confirm what you like",
+      "answers": "All answers",
+      "count": "{given} of {all}",
+      "shared": "Sizes and details about your body go to your AI provider. You change this under “About you”.",
+      "private": "Sizes and details about your body stay on your server. You change this under “About you”.",
+      "delete": "Delete style profile",
+      "deleteTitle": "Delete style profile?",
+      "deleteText": "All answers disappear. Your closet, your everyday life and Noise AI Memory stay."
+    },
+    "inspiration": {
+      "intro": "Show up to six favourite outfits, inspiration pictures or mood boards. Noise AI looks for colours, cuts and styles in them, and you decide what is right.",
+      "needsAi": "For this, OUTFITNOISE needs an AI provider that understands pictures. You can also fill in your style profile without one.",
+      "setUpAi": "Set up an AI provider",
+      "pictures": "Your pictures",
+      "picture": "Picture {number}",
+      "removePicture": "Remove picture {number}",
+      "nothing": "Nothing new",
+      "check": "Is that right?",
+      "nothingText": "What is clearly visible in the pictures is already in your style profile.",
+      "checkText": "This is visible in your pictures and missing in your style profile. Only what is marked is taken over.",
+      "onPictures": ", in {pictures} of {all} pictures",
+      "against": "Your style profile says you avoid “{value}”. Mark it only if that is no longer right.",
+      "memory": "For Noise AI Memory",
+      "accept": "{count, plural, one {Take over # answer} other {Take over # answers}}",
+      "otherPictures": "Other pictures",
+      "discard": "Discard",
+      "notTaken": "No connection. Nothing was taken over.",
+      "taken": "{count, plural, one {# answer is} other {# answers are}} now in your profile.",
+      "seeDna": "See Style DNA",
+      "more": "More pictures",
+      "choose": "Choose pictures",
+      "kind": "What do the pictures show?",
+      "privacy": "The pictures go together in one request to <strong>{receiver}</strong>, reduced in size and without location. People in them are visible there too. OUTFITNOISE does not store the pictures.",
+      "reading": "Looking at them …",
+      "send": "Send and find preferences",
+      "unreadable": "Your browser cannot read picture {number}. Remove it or use a JPEG, PNG or WebP.",
+      "notPrepared": "The pictures could not be prepared.",
+      "tooMany": "At most {max} pictures are possible at once. The rest are missing here.",
+      "cancelled": "Cancelled. Your provider can still charge for what it has already computed.",
+      "offline": "No connection. Your pictures are still here."
+    }
+  },
+  "today": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "hello": "Hello {name}",
+    "parts": {
+      "morning": "Morning",
+      "midday": "Midday",
+      "evening": "Evening"
+    },
+    "role": {
+      "idea": "AI idea",
+      "favorite": "Familiar",
+      "surprise": "Something new",
+      "practical": "Practical",
+      "current": "Your choice"
+    },
+    "offline": {
+      "swap": "No connection to the server. The swap is not saved yet.",
+      "look": "No connection to the server. Your look stays here.",
+      "entry": "No connection to the server. The entry is still there.",
+      "unchanged": "No connection to the server. Nothing was changed."
+    },
+    "swapped": {
+      "now": "Now: {names}.",
+      "today": "For today: {names}.",
+      "tomorrow": "For tomorrow: {names}.",
+      "without": "Without {name}.",
+      "again": "{name} is back."
+    },
+    "entryUndone": "Entry taken back.",
+    "askWeather": "What will the weather be like?",
+    "occasion": "Occasion: {occasion}. Change",
+    "occasionEvening": "Occasion: {occasion}, in the evening {evening}. Change",
+    "then": "then {occasion}",
+    "timeOfDay": "Time of day",
+    "missing": "Something is missing today",
+    "jacketOff": "Take the jacket off, the rest stays on.",
+    "allFree": "All of it is free and goes together.",
+    "undo": "Undo",
+    "viewReplacement": "View replacement",
+    "saveAgain": "Save again",
+    "why": "Why?",
+    "suggestions": "Suggestions",
+    "wornToday": "Entered for today",
+    "keptTomorrow": "Saved for tomorrow",
+    "correct": "Correct",
+    "swapPiece": "Swap a piece",
+    "wear": "Worn today",
+    "keep": "Save for tomorrow",
+    "resume": "Continue style profile",
+    "resumeText": "Continue with “{step}”",
+    "look": {
+      "label": "Your look",
+      "pinned": "Pinned",
+      "off": "Take off",
+      "view": "View large",
+      "piece": "{name}{pinned, select, true {, pinned} other {}}{off, select, true {, take off at midday} other {}}. Swap",
+      "pinnedSlot": "{slot}, pinned"
+    },
+    "swap": {
+      "title": "What do you want to swap?",
+      "searching": "Looking for matching pieces …",
+      "notToday": "Not today",
+      "notTomorrow": "Not tomorrow",
+      "choose": "Or choose yourself. Everything else stays.",
+      "together": "This cannot be swapped on its own. Together it works:",
+      "dropped": "is left out",
+      "both": "Swap both",
+      "all": "Swap all",
+      "closet": "To the closet"
+    },
+    "plan": {
+      "title": "What are your plans?",
+      "show": "Show suggestions",
+      "occasion": "Occasion",
+      "evening": "Straight on in the evening",
+      "no": "No",
+      "unpin": "Unpin",
+      "pinHint": "Do you want to wear a certain piece? Open it in the closet and choose “Wear it today”.",
+      "manual": "Enter the weather yourself",
+      "rain": "It is raining",
+      "wind": "It is windy",
+      "note": "Note for the day",
+      "noteHint": "Only sent to your AI provider if you switched on extra ideas there."
+    },
+    "reasons": {
+      "title": "Why this look?",
+      "notSaved": "Not saved. Check your connection and try again.",
+      "notSavedShort": "Not saved.",
+      "basis": "Based on: {basis}",
+      "unknown": "Your data does not say. Try it on quickly.",
+      "fits": "Fits",
+      "fitsNot": "Does not fit",
+      "notedFits": "Noted: they go together.",
+      "notedNot": "Noted. These two will not be layered anymore.",
+      "weather": "Weather",
+      "hour": "{temperature}°, {rain, select, true {rain} other {dry}}{wind, select, true {, windy} other {}}",
+      "manual": "Entered by you.",
+      "forecast": "Open-Meteo, as of {time}.",
+      "forecastFor": "Open-Meteo for {place}, as of {time}.",
+      "noWeather": "There is no weather for this day. The look only follows the occasion.",
+      "savedLook": "Now under Outfits.",
+      "save": "Save for later",
+      "name": "Name, if you like",
+      "remember": "Save",
+      "talk": "Talk about it with Noise AI"
+    },
+    "recent": {
+      "added": "Recently added",
+      "worn": "Recently worn",
+      "all": "Show all"
+    }
+  },
+  "vocabulary": {
+    "colors": {
+      "black": "black",
+      "anthracite": "anthracite",
+      "grey": "grey",
+      "light_grey": "light grey",
+      "white": "white",
+      "off_white": "off-white",
+      "beige": "beige",
+      "camel": "camel",
+      "brown": "brown",
+      "navy": "navy",
+      "blue": "blue",
+      "light_blue": "light blue",
+      "petrol": "petrol",
+      "dark_green": "dark green",
+      "olive": "olive green",
+      "green": "green",
+      "burgundy": "burgundy",
+      "red": "red",
+      "pink": "pink",
+      "purple": "purple",
+      "orange": "orange",
+      "yellow": "yellow"
+    },
+    "patterns": {
+      "plain": "plain",
+      "striped": "striped",
+      "checked": "checked",
+      "dotted": "polka dot",
+      "floral": "floral",
+      "print": "print",
+      "camouflage": "camouflage",
+      "tie_dye": "tie-dye"
+    },
+    "materials": {
+      "cotton": "cotton",
+      "linen": "linen",
+      "wool": "wool",
+      "cashmere": "cashmere",
+      "silk": "silk",
+      "denim": "denim",
+      "leather": "leather",
+      "faux_leather": "faux leather",
+      "corduroy": "corduroy",
+      "fleece": "fleece",
+      "polyester": "polyester",
+      "viscose": "viscose"
+    },
+    "seasons": {
+      "spring": "spring",
+      "summer": "summer",
+      "autumn": "autumn",
+      "winter": "winter"
+    },
+    "categories": {
+      "top": "Top",
+      "pants": "Trousers",
+      "skirt": "Skirt",
+      "dress": "Dress",
+      "outerwear": "Jacket",
+      "shoes": "Shoes",
+      "accessory": "Accessory"
+    },
+    "slots": {
+      "top": "Top",
+      "mid": "Sweater",
+      "outer": "Jacket",
+      "bottom": "Trousers",
+      "dress": "Dress",
+      "shoes": "Shoes",
+      "accessory": "Accessory"
+    },
+    "occasions": {
+      "casual": "Free time",
+      "work": "Work",
+      "client": "Client meeting",
+      "culture": "Exhibition",
+      "dinner": "Dinner out",
+      "celebration": "Celebration",
+      "sport": "Active outdoors"
+    }
+  },
+  "wardrobe": {
+    "pieces": "{count, plural, one {1 piece} other {# pieces}}",
+    "add": "Add",
+    "status": {
+      "queued": "Waiting",
+      "running": "Analysing",
+      "failed": "Analysis failed"
+    },
+    "places": {
+      "available": "Available",
+      "laundry": "In the laundry",
+      "lent": "Lent out"
+    },
+    "worn": "{count, plural, =0 {Never worn yet} other {Worn #×}}",
+    "formality": {
+      "1": "sporty",
+      "2": "casual",
+      "3": "smart",
+      "4": "formal",
+      "5": "festive"
+    },
+    "warmth": {
+      "1": "very light",
+      "2": "light",
+      "3": "medium",
+      "4": "warm",
+      "5": "very warm"
+    },
+    "list": {
+      "scanning": "Reading your outfit photo …",
+      "scanOpen": "{count, plural, one {Outfit photo: 1 piece left} other {Outfit photo: # pieces left}}",
+      "placeholder": "Name, brand, colour",
+      "filter": "Filter",
+      "filterActive": "Filter, {count} active",
+      "all": "All",
+      "category": "Category",
+      "activeFilters": "Active filters",
+      "removeFilter": "Remove filter {name}",
+      "empty": "Nothing here yet.",
+      "noMatch": "No piece matches this selection.",
+      "showAll": "Show all pieces",
+      "reset": "Reset",
+      "show": "{count, plural, one {Show 1 piece} other {Show # pieces}}",
+      "sort": "Sort",
+      "newest": "Newest",
+      "mostWorn": "Most worn",
+      "lastWorn": "Last worn",
+      "color": "Colour",
+      "season": "Season",
+      "formality": "Formality",
+      "place": "Where is it?",
+      "link": "Piece from a shop link",
+      "linkText": "For clothes you already own. Sold-out products work too, as long as the page exists.",
+      "search": "Search for a product online",
+      "searchText": "For clothes you already own. Only what you confirm is saved.",
+      "scan": "Pieces from an outfit photo",
+      "scanText": "Only what you confirm is saved."
+    },
+    "detail": {
+      "back": "Back to the closet",
+      "notSaved": "Not saved. Check your connection and try again.",
+      "notDone": "That did not work. Check your connection.",
+      "facts": {
+        "type": "Type",
+        "color": "Colour",
+        "material": "Material",
+        "pattern": "Pattern",
+        "lettering": "Lettering",
+        "size": "Size",
+        "seasons": "Season",
+        "rain": "Rain",
+        "shopColor": "Colour in the shop",
+        "sku": "Item number",
+        "shopPrice": "Price in the shop"
+      },
+      "waterproof": "waterproof",
+      "notWaterproof": "not waterproof",
+      "priceOn": "{price} on {date}",
+      "noCost": "Never worn yet, so there is no cost per wear.",
+      "cost": "{price} per wear",
+      "cutout": "Remove background",
+      "cutoutSaved": "The cut-out picture is saved.",
+      "aiCutout": "Background removed by an AI. Details may differ.",
+      "inShop": "View in the shop ({host})",
+      "queued": "Waiting for the analysis. You can already fill in everything yourself.",
+      "running": "Being analysed. You can already fill in everything yourself.",
+      "analysisFailed": "Your photo is saved. The analysis did not work.",
+      "colorMissing": "Your photo is saved. The colour is still missing.",
+      "wearToday": "Wear it today",
+      "build": "Build a look with it",
+      "pickColor": "Choose a colour",
+      "analyze": "Analyse photo",
+      "analyzeAgain": "Analyse again",
+      "confirm": "Details are right",
+      "confirmed": "All details confirmed.",
+      "shop": "Data from the shop",
+      "taken": "Taken over.",
+      "search": "Search online",
+      "place": "Where is it right now?",
+      "worn": "Worn",
+      "loading": "Loading …",
+      "noEntry": "No entry yet.",
+      "wornDays": "{count, plural, one {Once} other {On # days}}, last on {date}",
+      "edit": "Change details",
+      "fromShop": "Get data from the shop",
+      "crop": "Adjust crop",
+      "original": "Show original photo",
+      "originalBack": "You see your photo again.",
+      "remove": "Delete piece",
+      "removeText": "Delete {name} and its photo? Looks with it disappear too. This cannot be undone.",
+      "removeFinal": "Delete for good"
+    },
+    "form": {
+      "certainty": {
+        "confirmed": "confirmed",
+        "recognized": "recognised",
+        "estimated": "estimated",
+        "unknown": "unknown"
+      },
+      "dontKnow": "I don’t know",
+      "name": "Name",
+      "nameHint": "Without a name we show type and colour.",
+      "category": "Category",
+      "layer": "Worn as",
+      "base": "Directly on the skin",
+      "mid": "Layer on top",
+      "length": "Length",
+      "short": "Short",
+      "regular": "Regular",
+      "long": "Long",
+      "type": "Type",
+      "typeExample": "for example rain jacket",
+      "color": "Colour",
+      "colorName": "Name of the colour",
+      "pattern": "Pattern",
+      "material": "Material",
+      "warmth": "Warmth",
+      "formality": "Formality",
+      "waterproof": "Keeps rain out",
+      "yes": "Yes",
+      "no": "No",
+      "seasons": "Seasons",
+      "detail": "How do you recognise it?",
+      "detailHint": "Helps with pieces that look almost the same.",
+      "detailExample": "Crew neck · ribbed hem",
+      "lettering": "Lettering on the piece",
+      "letteringExample": "for example a band name",
+      "style": "Style",
+      "styleHint": "Separate several with commas.",
+      "brand": "Brand",
+      "size": "Size",
+      "shopUrl": "Link to the shop",
+      "price": "Purchase price in €",
+      "priceHint": "What you paid, for the cost per wear. Optional.",
+      "neverWear": "I never wear this. Do not suggest it anymore."
+    },
+    "photo": {
+      "none": "No photo",
+      "unreadable": "Your browser cannot read this picture. Use a photo as JPEG, PNG or WebP.",
+      "notPrepared": "The photo could not be prepared.",
+      "offline": "No connection. The photo was not uploaded.",
+      "notSaved": "The photo was not saved.",
+      "take": "Take a photo",
+      "choose": "Choose photos",
+      "yours": "Your photo",
+      "what": "What is this?",
+      "sortAll": "Sort all open photos",
+      "allAre": "All {count} photos are …",
+      "sortOne": "Sort photo {number}",
+      "saving": "Saving …",
+      "saved": "{category} saved",
+      "again": "Again",
+      "retry": "Repeat only the {count} that failed"
+    },
+    "crop": {
+      "left": "Trim left",
+      "right": "Trim right",
+      "top": "Trim top",
+      "bottom": "Trim bottom",
+      "percent": "{value} percent",
+      "notSaved": "Not saved. Try again.",
+      "whole": "Whole photo",
+      "save": "Save crop"
+    },
+    "cutout": {
+      "offline": "No connection. Your photo is unchanged.",
+      "saveOffline": "No connection. The picture was not saved.",
+      "notSaved": "The picture was not saved. Try again.",
+      "before": "Before",
+      "after": "After",
+      "afterAi": "After, edited by AI",
+      "working": "Cutting out …",
+      "nothing": "No picture yet",
+      "wait": "This can take two minutes. Stay here until then.",
+      "unevenAi": "The background is not plain enough. Your picture model can try it.",
+      "uneven": "The background is not plain enough. A photo in front of a smooth, plain wall is easier. Or enter a model for cutting out in the settings.",
+      "checkAi": "An AI can change details. Compare colour, print and cut closely. Your photo is kept.",
+      "check": "If a part of the piece is missing, keep the photo. Your photo is kept.",
+      "take": "Use cut-out picture",
+      "ai": "Cut out with AI",
+      "aiAgain": "Again with AI",
+      "aiCost": "This photo goes to your AI provider for this. A picture costs much more there than an analysis."
+    },
+    "first": {
+      "title": "Photograph a piece you like to wear",
+      "text": "Lay it flat or hang it on the door. One photo and the category are enough."
+    },
+    "statistics": {
+      "mostWorn": "Most worn",
+      "mostWornEmpty": "No entry yet. Tap “Worn today” in the morning.",
+      "days": "{count, plural, one {1 day} other {# days}}",
+      "dormant": "Not worn for 90 days",
+      "dormantEmpty": "Nothing has been lying around that long.",
+      "never": "never",
+      "recent": "{count, plural, one {# unworn piece has} other {# unworn pieces have}} only recently joined the closet and {count, plural, one {does} other {do}} not count here.",
+      "colors": "Colours",
+      "noColor": "{count, plural, one {# piece has no color.} other {# pieces have no color.}}",
+      "cost": "Cost per wear",
+      "costEmpty": "Enter the purchase price of a piece you have worn.",
+      "unworn": "{count, plural, one {# piece with a price has never been worn.} other {# pieces with a price have never been worn.}}",
+      "noPrice": "{count, plural, one {# piece has no purchase price.} other {# pieces have no purchase price.}}",
+      "paidUnworn": "Paid for, but never worn",
+      "showAll": "Show all {count}"
+    }
+  }
+}

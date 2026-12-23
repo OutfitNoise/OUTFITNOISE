@@ -50,7 +50,7 @@ for (const [route, budget] of Object.entries(budgets.routes)) {
     await (context.pages()[0] ?? await context.newPage()).goto(route);
     for (let i = 0; i < RUNS; i++) {
       const result = await lighthouse(`${baseURL}${route}`, { port: PORT, output: "json", logLevel: "error", onlyCategories: categories, disableStorageReset: true, skipAudits: Object.keys(budgets.skipAudits) });
-      expect(result?.lhr.runtimeError, "Lighthouse konnte nicht messen").toBeUndefined();
+      expect(result?.lhr.runtimeError, "Lighthouse could not measure").toBeUndefined();
       const lhr = result!.lhr;
       runs.push({
         scores: Object.fromEntries(categories.map((c) => [c, Math.round((lhr.categories[c].score ?? 0) * 100)])),
@@ -68,7 +68,7 @@ for (const [route, budget] of Object.entries(budgets.routes)) {
     expect(measured.lcpMs, `${route} LCP`).toBeLessThanOrEqual(budget.lcpMs);
     expect(measured.cls, `${route} CLS`).toBeLessThanOrEqual(budget.cls);
     expect(measured.tbtMs, `${route} TBT`).toBeLessThanOrEqual(budget.tbtMs);
-    expect(measured.scriptKb, `${route}: keine JavaScript-Datei gemessen, die Messung ist kaputt`).toBeGreaterThan(0);
+    expect(measured.scriptKb, `${route}: no JavaScript file was measured, so the measurement is broken`).toBeGreaterThan(0);
     expect(measured.scriptKb, `${route} JavaScript`).toBeLessThanOrEqual(budget.scriptKb);
     expect(measured.styleKb, `${route} CSS`).toBeLessThanOrEqual(budget.styleKb);
   });

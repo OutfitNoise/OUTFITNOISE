@@ -78,8 +78,8 @@ function promptData(body: any): any {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
   const data = promptData(body);
-  if (Array.isArray(data.optionen)) {
-    const id = mode === "invented_ids" ? INVENTED_ID : (data.optionen[0]?.id ?? null);
+  if (data.task === "rate") {
+    const id = mode === "invented_ids" ? INVENTED_ID : (data.options[0]?.id ?? null);
     const criterion = { score: 7, note: "Stimmig." };
     return JSON.stringify({
       overall: 7,
@@ -98,39 +98,39 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
       garments: MOCK_SCAN.garments,
     });
   }
-  if (data.vergleichen) return JSON.stringify({ rows: data.kandidaten.map((_: number, i: number) => ({ row: i + 1, same: i ? null : 1, certain: !i })) });
-  if (Array.isArray(data.looks)) {
+  if (data.task === "compare") return JSON.stringify({ rows: data.candidates.map((_: number, i: number) => ({ row: i + 1, same: i ? null : 1, certain: !i })) });
+  if (data.task === "rerank") {
     const looks = data.looks.slice(0, 3).map((itemIds: string[]) => ({ itemIds, title: "Ruhig und klar", reason: "Die Farben passen zusammen." }));
     // One idea of its own: the first look with another shirt and other shoes.
-    const spare = (old: { category: string; layer: string | null }) => data.teile.find((t: { id: string; category: string; layer: string | null }) => t.category === old.category && t.layer === old.layer && !data.looks.flat().includes(t.id))?.id;
+    const spare = (old: { category: string; layer: string | null }) => data.pieces.find((t: { id: string; category: string; layer: string | null }) => t.category === old.category && t.layer === old.layer && !data.looks.flat().includes(t.id))?.id;
     const own = data.looks[0]?.map((id: string) => {
-      const old = data.teile.find((t: { id: string }) => t.id === id);
+      const old = data.pieces.find((t: { id: string }) => t.id === id);
       return old && ["top", "shoes"].includes(old.category) ? (spare(old) ?? id) : id;
     });
     if (mode === "ok" && data.looks.length === 3 && own.join() !== data.looks[0].join()) looks[2] = { itemIds: own, title: "Neu gemischt", reason: "Ruhige Farben mit einem helleren Hemd." };
     if (mode === "invented_ids") looks.unshift({ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." });
     return JSON.stringify({ looks });
   }
-  if (data.inspiration) return JSON.stringify({
+  if (data.task === "inspiration") return JSON.stringify({
     findings: [
       { feature: "fits", value: "oversized", pictures: 99 }, { feature: "colors", value: "Schwarz", pictures: 2 }, { feature: "styles", value: "Punk", pictures: 1 },
       { feature: "fits", value: "Erfunden", pictures: 1 }, { feature: "weight", value: "80 kg", pictures: 1 },
     ],
     notes: ["Mag weite Hosen zu kurzen Jacken."],
   });
-  if (data.nachricht) {
+  if (data.task === "chat") {
     type Garment = { id: string; category: string; layer: string | null; name?: string; subcategory: string | null };
-    const teile = data.teile as Garment[];
-    const says = (part: string) => data.nachricht.includes(part);
+    const teile = data.pieces as Garment[];
+    const says = (part: string) => data.message.includes(part);
     // Swapping changes one garment; everything else builds a new look around what stays.
     const same = (a: Garment, b: Garment) => a.category === b.category && a.layer === b.layer;
-    const old = teile.find((t) => t.id === data.tauschen);
-    const spare = old && teile.find((t) => same(t, old) && !data.aktuell.includes(t.id));
-    const look: string[] = data.tauschen ? data.aktuell.flatMap((id: string) => (id === data.tauschen ? (spare?.id ?? []) : id)) : [...data.behalten];
-    if (!data.tauschen) for (const category of ["top", "pants", "shoes"]) {
+    const old = teile.find((t) => t.id === data.swap);
+    const spare = old && teile.find((t) => same(t, old) && !data.current.includes(t.id));
+    const look: string[] = data.swap ? data.current.flatMap((id: string) => (id === data.swap ? (spare?.id ?? []) : id)) : [...data.keep];
+    if (!data.swap) for (const category of ["top", "pants", "shoes"]) {
       if (teile.some((t) => look.includes(t.id) && t.category === category)) continue;
       const free = teile.filter((t) => t.category === category && (category !== "top" || t.layer !== "outer"));
-      const next = free.find((t) => !data.aktuell.includes(t.id)) ?? free[0];
+      const next = free.find((t) => !data.current.includes(t.id)) ?? free[0];
       if (next) look.push(next.id);
     }
     const wanted = !says("Warum") && !says("Marke") && !says("nie ");
@@ -142,9 +142,9 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
       brand: says("Marke") && teile[0] ? { itemId: teile[0].id, brand: "Laufgut" } : null,
     });
   }
-  if (data.zerlegen) return JSON.stringify(MOCK_SCAN);
-  if (data.aufgabe) return JSON.stringify(MOCK_ANALYSIS);
-  return hasImage && mode !== "images_ignored" ? "Rot" : "bereit";
+  if (data.task === "scan") return JSON.stringify(MOCK_SCAN);
+  if (data.task === "describe") return JSON.stringify(MOCK_ANALYSIS);
+  return hasImage && mode !== "images_ignored" ? "Red" : "ready";
 }
 
 export async function startMockProvider(options: { port?: number; host?: string; mode?: MockMode; slowMs?: number } = {}) {

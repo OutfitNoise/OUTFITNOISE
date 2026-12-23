@@ -1,10 +1,8 @@
-// Rules that ESLint and TypeScript do not know: client-server borders, design tokens, logo, languages.
+// Rules that ESLint and TypeScript do not know: client-server borders, design tokens, logo. Languages: check-i18n.mjs.
 //   node ci/check-code.mjs
 import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { finish, git, isMain } from "./util.mjs";
+import { files, finish, isMain } from "./util.mjs";
 
-const files = () => git("ls-files", "-co", "--exclude-standard").split("\n").filter((f) => existsSync(f));
 const read = (f) => readFileSync(f, "utf8");
 
 /** Target file of an "@/..." import, or null for packages. */
@@ -20,11 +18,11 @@ export function checkClientBorder(name, text, readFile = read) {
   const problems = [];
   for (const [, kind, spec] of text.matchAll(/^import\s+(type\s+)?[^;]*?from\s+["']([^"']+)["']/gm)) {
     if (kind) continue;
-    if (/^(node:|pg$|sharp$|server-only$|better-auth\/crypto|nodemailer|undici)/.test(spec)) problems.push(`${name}: Client-Code importiert ${spec}`);
+    if (/^(node:|pg$|sharp$|server-only$|better-auth\/crypto|nodemailer|undici)/.test(spec)) problems.push(`${name}: client code imports ${spec}`);
     const file = target(spec);
-    if (file && /^import ["']server-only["']/m.test(readFile(file))) problems.push(`${name}: Client-Code importiert das Servermodul ${spec}`);
+    if (file && /^import ["']server-only["']/m.test(readFile(file))) problems.push(`${name}: client code imports the server module ${spec}`);
   }
-  for (const [, variable] of text.matchAll(/process\.env\.(\w+)/g)) if (!variable.startsWith("NEXT_PUBLIC_") && variable !== "NODE_ENV") problems.push(`${name}: Client-Code liest ${variable}`);
+  for (const [, variable] of text.matchAll(/process\.env\.(\w+)/g)) if (!variable.startsWith("NEXT_PUBLIC_") && variable !== "NODE_ENV") problems.push(`${name}: client code reads ${variable}`);
   return problems;
 }
 
@@ -33,6 +31,7 @@ const PALETTE = /\b(?:bg|text|border|ring|fill|stroke|outline|from|to|via|decora
 /** Places that may name a colour themselves, with the reason. */
 const OWN_COLOURS = {
   "app/layout.tsx": "theme-color of the browser bar, same value as --background",
+  "app/manifest.webmanifest/route.ts": "colors of the installed app, same value as --background",
   "components/style-profile/inspiration-draft.ts": "canvas drawing of the picture sheet, never shown as interface",
 };
 export function checkDesign(name, text) {
@@ -40,10 +39,10 @@ export function checkDesign(name, text) {
   const problems = [];
   text.split("\n").forEach((line, i) => {
     const at = `${name}:${i + 1}`;
-    if (PALETTE.test(line)) problems.push(`${at}: Farbklasse außerhalb der Design Tokens`);
-    if (/\b(?:bg|text|border|ring|fill|stroke)-\[(?:#|rgb|hsl|oklch)/.test(line)) problems.push(`${at}: freie Farbe statt Design Token`);
-    if (!(name in OWN_COLOURS) && /["'`](?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(line)) problems.push(`${at}: Farbwert im Code, nimm einen Token aus app/globals.css`);
-    if (/OUTFITNOISE\.svg/.test(line) && name !== "components/brand-logo.tsx" && name !== "app/globals.css") problems.push(`${at}: Das Logo kommt nur über BrandLogo`);
+    if (PALETTE.test(line)) problems.push(`${at}: color class outside the design tokens`);
+    if (/\b(?:bg|text|border|ring|fill|stroke)-\[(?:#|rgb|hsl|oklch)/.test(line)) problems.push(`${at}: free color instead of a design token`);
+    if (!(name in OWN_COLOURS) && /["'`](?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(line)) problems.push(`${at}: color value in the code, use a token from app/globals.css`);
+    if (/OUTFITNOISE\.svg/.test(line) && name !== "components/brand-logo.tsx" && name !== "app/globals.css") problems.push(`${at}: the logo comes from BrandLogo only`);
   });
   return problems;
 }
@@ -52,32 +51,12 @@ export function checkDesign(name, text) {
 export function checkBrand(list, readFile = read) {
   const problems = [];
   const logos = list.filter((f) => /\.svg$/i.test(f) && !f.startsWith("docs/"));
-  if (logos.join() !== "OUTFITNOISE.svg") problems.push(`Logo-Dateien: erwartet nur OUTFITNOISE.svg, gefunden ${logos.join(", ") || "keine"}`);
-  if (!readFile("app/globals.css").includes("OUTFITNOISE.svg")) problems.push("app/globals.css: die Bildmarke kommt nicht aus OUTFITNOISE.svg");
+  if (logos.join() !== "OUTFITNOISE.svg") problems.push(`Logo files: expected only OUTFITNOISE.svg, found ${logos.join(", ") || "none"}`);
+  if (!readFile("app/globals.css").includes("OUTFITNOISE.svg")) problems.push("app/globals.css: the symbol does not come from OUTFITNOISE.svg");
   const layout = readFile("app/layout.tsx");
-  if (!/Exo_2\(/.test(layout) || !/"900"/.test(layout) || !/italic/.test(layout)) problems.push("app/layout.tsx: Exo 2 Black Italic (900, italic) fehlt");
-  if (!/<html[^>]*lang="de"/.test(layout)) problems.push('app/layout.tsx: <html lang="de"> fehlt');
+  if (!/Exo_2\(/.test(layout) || !/"900"/.test(layout) || !/italic/.test(layout)) problems.push("app/layout.tsx: Exo 2 Black Italic (900, italic) is missing");
+  if (!/<html[^>]*lang=\{/.test(layout)) problems.push("app/layout.tsx: <html lang> must follow the language of the page");
   return problems;
-}
-
-/** The app has one language, German. Language files, once they exist, need the same keys and no empty values. */
-export function checkLanguages(list, readFile = read) {
-  const groups = new Map();
-  for (const file of list.filter((f) => /(^|\/)(locales|messages|i18n)\/.+\.json$/.test(f))) {
-    const dir = path.dirname(file);
-    groups.set(dir, [...(groups.get(dir) ?? []), file]);
-  }
-  const problems = [];
-  const flat = (value, prefix = "") => Object.entries(value).flatMap(([k, v]) => (v && typeof v === "object" ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]));
-  for (const group of groups.values()) {
-    const tables = group.map((f) => [f, new Map(flat(JSON.parse(readFile(f))))]);
-    const keys = new Set(tables.flatMap(([, t]) => [...t.keys()]));
-    for (const [file, table] of tables) for (const key of keys) {
-      if (!table.has(key)) problems.push(`${file}: ${key} fehlt`);
-      else if (typeof table.get(key) !== "string" || !table.get(key).trim()) problems.push(`${file}: ${key} ist leer`);
-    }
-  }
-  return { problems, languageFiles: groups.size };
 }
 
 if (isMain(import.meta.url)) {
@@ -87,7 +66,6 @@ if (isMain(import.meta.url)) {
     const text = read(name);
     problems.push(...checkClientBorder(name, text), ...checkDesign(name, text));
   }
-  const languages = checkLanguages(list);
-  problems.push(...checkBrand(list), ...languages.problems);
-  finish(problems, `Client-Grenzen, Design Tokens und Logo geprüft. ${languages.languageFiles ? `${languages.languageFiles} Sprachordner geprüft.` : "Sprachdateien: keine, die App ist nur deutsch."}`);
+  problems.push(...checkBrand(list));
+  finish(problems, "Client boundaries, design tokens and logo checked.");
 }

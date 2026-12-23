@@ -3,6 +3,7 @@ import { Pin } from "lucide-react";
 import { useRef, type CSSProperties } from "react";
 import { GarmentPicture } from "@/components/garment-picture";
 import { cn } from "@/components/ui";
+import { useT } from "@/i18n/client";
 import type { PieceView } from "@/lib/server/day-view";
 
 type Box = { left: number; top: number; width: number; height: number; z: number; align: "top" | "center" | "bottom" };
@@ -34,6 +35,7 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
   pieces: PieceView[]; outerOff: boolean; pinnedId: string | null; selectedId: string | null;
   onPick: (piece: PieceView, trigger: HTMLElement) => void; onSwipe: (direction: 1 | -1) => void; className?: string;
 }) {
+  const t = useT();
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   return (
@@ -51,7 +53,7 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
       }}
       onClickCapture={(e) => { if (swiped.current) { e.stopPropagation(); e.preventDefault(); swiped.current = false; } }}
     >
-      <ul aria-label="Dein Look" className="relative h-full w-full">
+      <ul aria-label={t("today.look.label")} className="relative h-full w-full">
         {pieces.map((piece) => {
           const box = boxOf(piece, pieces);
           const aside = outerOff && piece.slot === "outer";
@@ -63,18 +65,18 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
             <li key={pieceKey(piece, pieces)} data-piece={pieceKey(piece, pieces)} className="absolute origin-top-left transition-transform duration-200 ease-out" style={style}>
               <button
                 type="button" onClick={(e) => onPick(piece, e.currentTarget)} aria-haspopup="dialog" aria-expanded={selectedId === piece.id}
-                aria-label={`${piece.label}${piece.detail ? `, ${piece.detail}` : ""}${piece.id === pinnedId ? ", gesetzt" : ""}${aside ? ", mittags ablegen" : ""}. Tauschen`}
+                aria-label={t("today.look.piece", { name: [piece.label, piece.detail].filter(Boolean).join(", "), pinned: String(piece.id === pinnedId), off: String(aside) })}
                 className={cn("block h-full w-full transition-opacity duration-150 active:opacity-70", selectedId === piece.id && "outline-3 outline-offset-2 outline-on-tile")}
               >
                 <span key={piece.id} className="block h-full w-full motion-safe:animate-appear"><GarmentPicture piece={piece} align={box.align} eager /></span>
               </button>
               {piece.id === pinnedId && (
-                <span aria-hidden className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 meta bg-raised px-2 py-1 text-ink"><Pin className="size-3.5" />Gesetzt</span>
+                <span aria-hidden className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 meta bg-raised px-2 py-1 text-ink"><Pin className="size-3.5" />{t("today.look.pinned")}</span>
               )}
             </li>
           );
         })}
-        {outerOff && <li aria-hidden className="pointer-events-none absolute left-[24%] top-[6%] z-10 bg-on-tile px-1.5 meta text-ink motion-safe:animate-appear">Ablegen</li>}
+        {outerOff && <li aria-hidden className="pointer-events-none absolute left-[24%] top-[6%] z-10 bg-on-tile px-1.5 meta text-ink motion-safe:animate-appear">{t("today.look.off")}</li>}
       </ul>
     </div>
   );

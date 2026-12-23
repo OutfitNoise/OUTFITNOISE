@@ -37,7 +37,7 @@ for (const p of names.filter((n) => n.startsWith("/app/.next/static/") || n.star
 console.log(JSON.stringify({ tree: out.digest("hex"), files: names.length, node: process.version, leaks }));`;
 export function inspectTree(image) {
   const run = spawnSync("docker", ["run", "--rm", "-i", "--network", "none", "--entrypoint", "node", image, "-"], { input: TREE, encoding: "utf8", maxBuffer: 1 << 24 });
-  if (run.status !== 0) throw new Error(`Der Dateibaum von ${image} ließ sich nicht lesen: ${run.stderr.slice(0, 300)}`);
+  if (run.status !== 0) throw new Error(`Cannot read the file tree of ${image}: ${run.stderr.slice(0, 300)}`);
   return JSON.parse(run.stdout);
 }
 
@@ -47,7 +47,7 @@ function unpack(archive, dir) {
   mkdirSync(dir, { recursive: true });
   execFileSync("tar", ["-xf", archive, "-C", dir]);
   const { manifests } = json(`${dir}/index.json`);
-  if (manifests.length !== 1 || manifests[0].platform?.architecture !== "amd64") throw new Error(`${archive}: erwartet genau ein Manifest für ${PLATFORM}`);
+  if (manifests.length !== 1 || manifests[0].platform?.architecture !== "amd64") throw new Error(`${archive}: expected exactly one manifest for ${PLATFORM}`);
   return manifests[0].digest;
 }
 const context = (dir, digest) => `artifact=oci-layout://${path.resolve(dir)}@${digest}`;
@@ -62,7 +62,7 @@ function harness(layout, digest, sha) {
 
 export async function build() {
   const sha = head();
-  if (git("status", "--porcelain", "--untracked-files=no") && process.env.CI) throw new Error("Der Checkout hat Änderungen. Gebaut wird nur ein sauberer Stand.");
+  if (git("status", "--porcelain", "--untracked-files=no") && process.env.CI) throw new Error("The checkout has changes. Only a clean state is built.");
   rmSync(ARTIFACT, { recursive: true, force: true });
   mkdirSync(ARTIFACT, { recursive: true });
   const archive = `${ARTIFACT}/app.oci.tar`;
@@ -70,7 +70,7 @@ export async function build() {
   const digest = unpack(archive, `${ROOT}/layout`);
   const tag = harness(`${ROOT}/layout`, digest, sha);
   const tree = inspectTree(tag);
-  if (tree.leaks.length) throw new Error(`Private Werte im Browser-Code:\n${tree.leaks.join("\n")}`);
+  if (tree.leaks.length) throw new Error(`Private values in the browser code:\n${tree.leaks.join("\n")}`);
   const base = readFileSync("Dockerfile", "utf8").match(/^FROM (\S+) AS base$/m)[1];
   const manifest = {
     sha, lockfile: await sha256("pnpm-lock.yaml"), runtime: base, node: tree.node, platform: PLATFORM,
@@ -78,27 +78,27 @@ export async function build() {
     run: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT}` : "local", created: new Date().toISOString(),
   };
   writeFileSync(`${ARTIFACT}/manifest.json`, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`Artefakt ${short(sha)}: ${tree.files} Dateien, Archiv ${manifest.archive.sha256.slice(0, 12)}, Manifest ${digest.slice(7, 19)}.`);
+  console.log(`Artifact ${short(sha)}: ${tree.files} files, archive ${manifest.archive.sha256.slice(0, 12)}, manifest ${digest.slice(7, 19)}.`);
 }
 
 /** Checks SHA, lockfile, archive and file tree. Returns the harness image tag. */
 export async function verify({ start = true } = {}) {
-  if (!existsSync(`${ARTIFACT}/manifest.json`)) throw new Error(`${ARTIFACT}/manifest.json fehlt. Das Artefakt kommt aus dem Job build desselben Laufs.`);
+  if (!existsSync(`${ARTIFACT}/manifest.json`)) throw new Error(`${ARTIFACT}/manifest.json is missing. The artifact comes from the build job of the same run.`);
   const manifest = json(`${ARTIFACT}/manifest.json`);
   const sha = head();
   const problems = [];
-  if (manifest.sha !== sha) problems.push(`Das Artefakt gehört zu ${short(manifest.sha)}, ausgecheckt ist ${short(sha)}`);
-  if (manifest.lockfile !== await sha256("pnpm-lock.yaml")) problems.push("Das Artefakt wurde mit einer anderen pnpm-lock.yaml gebaut");
-  if (manifest.platform !== PLATFORM) problems.push(`Plattform ${manifest.platform}, erwartet ${PLATFORM}`);
+  if (manifest.sha !== sha) problems.push(`The artifact belongs to ${short(manifest.sha)}, checked out is ${short(sha)}`);
+  if (manifest.lockfile !== await sha256("pnpm-lock.yaml")) problems.push("The artifact was built with another pnpm-lock.yaml");
+  if (manifest.platform !== PLATFORM) problems.push(`Platform ${manifest.platform}, expected ${PLATFORM}`);
   const archive = `${ARTIFACT}/${manifest.archive.file}`;
-  if (!existsSync(archive) || manifest.archive.sha256 !== await sha256(archive)) problems.push("Die Prüfsumme des Archivs stimmt nicht");
+  if (!existsSync(archive) || manifest.archive.sha256 !== await sha256(archive)) problems.push("The checksum of the archive is wrong");
   if (problems.length) throw new Error(problems.join("\n"));
   const digest = unpack(archive, `${ROOT}/layout`);
-  if (digest !== manifest.ociManifest) throw new Error("Das OCI-Manifest des Archivs weicht vom Manifest ab");
+  if (digest !== manifest.ociManifest) throw new Error("The OCI manifest of the archive differs from the manifest");
   if (!start) return null;
   const tag = harness(`${ROOT}/layout`, digest, sha);
-  if (inspectTree(tag).tree !== manifest.tree) throw new Error("Der Dateibaum des gestarteten Artefakts weicht vom gebauten ab");
-  console.log(`Artefakt ${short(sha)} geprüft: Archiv, Manifest und Dateibaum stimmen.`);
+  if (inspectTree(tag).tree !== manifest.tree) throw new Error("The file tree of the started artifact differs from the built one");
+  console.log(`Artifact ${short(sha)} checked: archive, manifest and file tree match.`);
   return tag;
 }
 
@@ -124,21 +124,21 @@ export async function image() {
   await load();
   const config = JSON.parse(docker("image", "inspect", tag, "--format", "{{json .Config}}"));
   const problems = [];
-  if (inspectTree(tag).tree !== manifest.tree) problems.push("Das Image enthält einen anderen Dateibaum als das geprüfte Artefakt");
-  if (!config.User || /^(root|0)(:|$)/.test(config.User)) problems.push("Das Image läuft als root");
-  if (!config.Healthcheck?.Test?.length) problems.push("Das Image hat keinen Healthcheck");
-  if (spawnSync("docker", ["run", "--rm", "--entrypoint", "sh", tag, "-c", "command -v npm || command -v npx || command -v corepack"]).status === 0) problems.push("Das Image enthält einen Paketmanager");
+  if (inspectTree(tag).tree !== manifest.tree) problems.push("The image contains another file tree than the tested artifact");
+  if (!config.User || /^(root|0)(:|$)/.test(config.User)) problems.push("The image runs as root");
+  if (!config.Healthcheck?.Test?.length) problems.push("The image has no health check");
+  if (spawnSync("docker", ["run", "--rm", "--entrypoint", "sh", tag, "-c", "command -v npm || command -v npx || command -v corepack"]).status === 0) problems.push("The image contains a package manager");
   if (problems.length) throw new Error(problems.join("\n"));
-  console.log(`Image ${tag}: Manifest ${digest}, Archiv ${result.archive.sha256.slice(0, 12)}, Dateibaum wie das Artefakt.`);
+  console.log(`Image ${tag}: manifest ${digest}, archive ${result.archive.sha256.slice(0, 12)}, same file tree as the artifact.`);
 }
 
 /** Smoke and scan use exactly this archive: checksum, manifest digest and SHA are checked before Docker sees it. */
 export async function load() {
   const manifest = json(`${IMAGE}/manifest.json`);
-  if (manifest.sha !== head()) throw new Error(`Das Image gehört zu ${short(manifest.sha)}, ausgecheckt ist ${short(head())}`);
+  if (manifest.sha !== head()) throw new Error(`The image belongs to ${short(manifest.sha)}, checked out is ${short(head())}`);
   const archive = `${IMAGE}/${manifest.archive.file}`;
-  if (manifest.archive.sha256 !== await sha256(archive)) throw new Error("Die Prüfsumme des Image-Archivs stimmt nicht");
-  if (unpack(archive, `${ROOT}/image-layout`) !== manifest.ociManifest) throw new Error("Das OCI-Manifest des Image-Archivs weicht ab");
+  if (manifest.archive.sha256 !== await sha256(archive)) throw new Error("The checksum of the image archive is wrong");
+  if (unpack(archive, `${ROOT}/image-layout`) !== manifest.ociManifest) throw new Error("The OCI manifest of the image archive differs");
   docker("load", "--quiet", "-i", archive);
   return manifest;
 }

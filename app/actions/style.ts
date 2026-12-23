@@ -1,10 +1,12 @@
 "use server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { getT } from "@/i18n/server";
 import { chatMessages, learnedPreferences, memories, profiles, sightings } from "@/lib/db/schema";
 import { withUserTransaction } from "@/lib/db/user-transaction";
-import { KINDS } from "@/lib/domain/inspiration";
-import { answersPatch, type AnswersPatch } from "@/lib/domain/style-profile";
+import { KINDS } from "@/lib/domain/inspiration-kinds";
+import { answersPatch } from "@/lib/domain/style-answers";
+import { type AnswersPatch } from "@/lib/domain/style-profile";
 import { STEPS } from "@/lib/domain/style-questions";
 import { acceptPreferences } from "@/lib/server/inspiration";
 import { MAX_MEMORIES } from "@/lib/server/memory";
@@ -20,7 +22,7 @@ export async function saveAnswersAction(patch: AnswersPatch, step?: number): Pro
   return { ok: true };
 }
 
-/** "Später" never reopens a finished profile. */
+/** "Later" never reopens a finished profile. */
 export async function closeOnboardingAction(how: "later" | "done") {
   const change = z.enum(["later", "done"]).parse(how) === "done"
     ? { onboarding: "done" as const, onboardingStep: 0 }
@@ -29,7 +31,7 @@ export async function closeOnboardingAction(how: "later" | "done") {
 }
 const word = z.string().trim().min(1);
 const acceptSchema = z.object({
-  kind: z.enum(KINDS.map((k) => k.value)), chosen: z.array(z.object({ feature: word.max(30), value: word.max(40) })).max(60), notes: z.array(word.max(200)).max(3),
+  kind: z.enum(KINDS), chosen: z.array(z.object({ feature: word.max(30), value: word.max(40) })).max(60), notes: z.array(word.max(200)).max(3),
 });
 export async function acceptPreferencesAction(input: z.input<typeof acceptSchema>): Promise<{ ok: boolean; text?: string }> {
   const parsed = acceptSchema.parse(input);
@@ -41,15 +43,15 @@ export async function clearStyleAction() {
 
 const memorySchema = z.object({ id: z.uuid().nullable(), text: z.string().trim().min(1).max(300), validUntil: z.iso.date().nullable() });
 export async function saveMemoryAction(input: z.input<typeof memorySchema>): Promise<{ ok: boolean; text?: string }> {
-  const parsed = memorySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, text: "Schreib einen Satz mit höchstens 300 Zeichen." };
+  const [t, parsed] = [await getT(), memorySchema.safeParse(input)];
+  if (!parsed.success) return { ok: false, text: t("errors.memoryInvalid", { max: 300 }) };
   const { id, ...values } = parsed.data;
   return withUserTransaction(async (tx, userId) => {
     if (id) {
       const changed = await tx.update(memories).set({ ...values, confirmed: true, updatedAt: new Date() }).where(eq(memories.id, id));
-      return changed.rowCount ? { ok: true } : { ok: false, text: "Diesen Eintrag gibt es nicht mehr." };
+      return changed.rowCount ? { ok: true } : { ok: false, text: t("errors.entryGone") };
     }
-    if ((await tx.$count(memories)) >= MAX_MEMORIES) return { ok: false, text: `Mehr als ${MAX_MEMORIES} Einträge gehen nicht. Lösche zuerst einen.` };
+    if ((await tx.$count(memories)) >= MAX_MEMORIES) return { ok: false, text: t("errors.memoriesFull", { max: MAX_MEMORIES }) };
     await tx.insert(memories).values({ ...values, userId });
     return { ok: true };
   });

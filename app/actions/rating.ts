@@ -9,7 +9,7 @@ export async function decideAction(input: Decision): Promise<boolean> {
   const decision = decisionSchema.parse(input);
   return withUserTransaction((tx, userId) => decide(tx, userId, decision));
 }
-/** Takes back "Nie wieder fragen". */
+/** Takes back "Never ask again". */
 export async function forgetIgnoredAction(id: string) {
   const which = z.uuid().parse(id);
   await withUserTransaction((tx) => tx.delete(sightings).where(and(eq(sightings.id, which), eq(sightings.verdict, "ignore"))));

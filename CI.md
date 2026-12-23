@@ -1,61 +1,61 @@
-# OUTFITNOISE · CI/CD und Merge-Regeln
+# OUTFITNOISE · CI/CD and Merge Rules
 
-## Auftrag an den Entwicklungsagenten
+## Task for the Development Agent
 
-Implementiere diese Vorgaben im bestehenden Repository. Liefere ausführbare Workflows, Tests, lokale Befehle und die dazugehörige Dokumentation. Beginne mit einer Bestandsaufnahme und arbeite die Schritte anschließend eigenständig ab. Erhalte bestehende strengere Prüfungen. Die folgenden Job-IDs sind ein Zielbild. Passe interne Namen an das Repository an und halte Abhängigkeiten und Statusprüfungen synchron.
+Implement these rules in the existing repository. Deliver executable workflows, tests, local commands and the documentation for them. Start with an inventory and then work through the steps independently. Keep existing stricter checks. The following job ids are a target picture. Adapt internal names to the repository and keep dependencies and status checks in step.
 
-**Freigaberegel** — Erst müssen statische Prüfungen und alle Tests bestehen, die ohne Produktionsbuild laufen können. Anschließend wird die Anwendung einmal gebaut und genau dieser Build im Browser geprüft. Erst danach wird das auslieferbare Container-Image gebaut und getestet. Nur das geprüfte Artefakt des freigegebenen Commits darf veröffentlicht werden.
+**Release rule** — First, static checks and all tests that can run without a production build must pass. Then the application is built once and exactly this build is tested in the browser. Only after that, the deliverable container image is built and tested. Only the tested artifact of the approved commit may be published.
 
-Trenne die Implementierung von einer echten Veröffentlichung. Veröffentliche während der Einrichtung keine Images oder Releases, ändere keine produktiven Deployments und aktiviere keine Repository-Regeln ohne entsprechende Berechtigung und Beauftragung.
+Separate the implementation from a real publication. During the setup, do not publish images or releases, do not change production deployments and do not activate repository rules without the necessary permission and request.
 
-## 1. Bestandsaufnahme und Einführung
+## 1. Inventory and Introduction
 
-1. Lies vorhandene Projektregeln, insbesondere AGENTS.md, DESIGN.md, LOGO.md und PRODUCT_DISCOVERY.md, sofern vorhanden. Erfasse Workspaces, Lockfile, Node-Version, Buildskripte, Datenbank, Testframeworks, Dockerfiles und sämtliche bisherigen Workflows.
-2. Ermittle Default-Branch, aktive Rulesets, exakte Checknamen, Deployment-Trigger, unterstützte Plattformen und verfügbaren GitHub-Funktionsumfang, soweit einsehbar. Kennzeichne Unbekanntes. Erfinde keine Branches, Secrets, Accounts oder vorhandenen Features.
-3. Führe die vorhandenen Prüfungen unverändert aus. Protokolliere Ausgangswerte für Fehler, Testanzahl, Coverage, Dauer und Bundlegröße. Trenne bereits bestehende Fehler von Regressionen. Behebe Ursachen, soweit sie zum Auftrag gehören.
-4. Übernimm bestehende Tools und den Paketmanager aus dem Lockfile. Pinne Runtime und Paketmanager passend zum Projekt. Installiere mit unveränderlichem Lockfile. Kein zusätzlicher lokaler KI-Dienst, kein kostenpflichtiger Drittanbieter als CI-Pflicht.
-5. Baue zuerst die komplette, uneingeschränkte PR-Pipeline. Aktiviere die Merge-Regel erst nach einem erfolgreichen und einem bewusst fehlschlagenden Test-PR, sofern solche GitHub-Tests autorisiert sind. Andernfalls dokumentiere die noch offene Live-Abnahme. Alte Pflichtchecks bis zur nachgewiesenen Ablösung erhalten.
+1. Read existing project rules, especially AGENTS.md, DESIGN.md, LOGO.md and PRODUCT_DISCOVERY.md, if they exist. Record workspaces, lockfile, Node version, build scripts, database, test frameworks, Dockerfiles and all existing workflows.
+2. Determine the default branch, active rulesets, exact check names, deployment triggers, supported platforms and the available GitHub features, as far as they are visible. Mark what is unknown. Do not invent branches, secrets, accounts or existing features.
+3. Run the existing checks unchanged. Record initial values for errors, number of tests, coverage, duration and bundle size. Separate existing errors from regressions. Fix causes as far as they belong to the task.
+4. Take over existing tools and the package manager from the lockfile. Pin runtime and package manager to match the project. Install with an immutable lockfile. No additional local AI service, no paid third party as a CI requirement.
+5. First build the complete, unrestricted PR pipeline. Activate the merge rule only after one successful and one deliberately failing test PR, if such GitHub tests are authorised. Otherwise document the open live acceptance. Keep old required checks until their replacement is proven.
 
-## 2. Verbindlicher Jobgraph
+## 2. Binding Job Graph
 
-Orchestriere die Pflichtjobs zentral in `.github/workflows/ci.yml`. Nutze bei Bedarf aufgerufene wiederverwendbare Workflows. Jeder Eintrag der Tabelle ist ein direkter Vorgänger von `merge_gate`. Die mittlere Spalte beschreibt zusätzlich die Abhängigkeiten zwischen den Fachjobs.
+Orchestrate the required jobs centrally in `.github/workflows/ci.yml`. Use called reusable workflows if necessary. Every entry of the table is a direct predecessor of `merge_gate`. The middle column also describes the dependencies between the jobs.
 
-| Job-ID | Direkte Vorgänger | Abnahmekriterium |
+| Job id | Direct predecessors | Acceptance criterion |
 | --- | --- | --- |
-| validate | keine | Repository, Workflows, Lockfile und Testkonfiguration gültig |
-| quality | validate | Format, Lint, Typen, Architektur, Design und i18n bestanden |
-| security | validate | Secrets, Abhängigkeiten und verpflichtende statische Sicherheitsanalyse geprüft |
-| unit | quality, security | Unit- und Komponententests bestanden |
-| database | quality, security | Migration, Rechte und Benutzerisolation bestanden |
-| integration | quality, security | API, Auth, Storage und KI-Verträge bestanden |
-| coverage | unit, database, integration | Vorgesehene Reports vollständig, Schwellen erreicht |
-| build | unit, database, integration, coverage | Produktionsbuild erfolgreich, Artefakt und Manifest vorhanden |
-| e2e | build | Kritische Nutzerwege gegen Produktionsbuild bestanden |
-| visual | build | Screenshots und Layoutprüfungen bestanden |
-| a11y | build | Automatisierte Barrierefreiheitsprüfungen bestanden |
-| performance | build | Verbindliche Budgets eingehalten, Messberichte vorhanden |
-| image | e2e, visual, a11y, performance | Auslieferbares Image lokal gebaut, ohne Push |
-| smoke | image | Genau dieses Image startet und besteht Smoke-Tests |
-| scan | image | Genau dieses Image gescannt, SBOM vorhanden |
-| merge_gate | alle 15 Fachjobs | Jeder erwartete Pflichtjob meldet success |
+| validate | none | Repository, workflows, lockfile and test configuration valid |
+| quality | validate | Format, lint, types, architecture, design and i18n passed |
+| security | validate | Secrets, dependencies and mandatory static security analysis checked |
+| unit | quality, security | Unit and component tests passed |
+| database | quality, security | Migration, permissions and user isolation passed |
+| integration | quality, security | API, auth, storage and AI contracts passed |
+| coverage | unit, database, integration | Expected reports complete, thresholds reached |
+| build | unit, database, integration, coverage | Production build successful, artifact and manifest present |
+| e2e | build | Critical user paths passed against the production build |
+| visual | build | Screenshots and layout checks passed |
+| a11y | build | Automatic accessibility checks passed |
+| performance | build | Binding budgets kept, measurement reports present |
+| image | e2e, visual, a11y, performance | Deliverable image built locally, without a push |
+| smoke | image | Exactly this image starts and passes smoke tests |
+| scan | image | Exactly this image scanned, SBOM present |
+| merge_gate | all 15 jobs | Every expected required job reports success |
 
-- Verwende reguläre Erfolgsbedingungen für alle Fachjobs. Reserviere `always()` für Auswertung und sichere Diagnose. Ein separater Fehlerbericht darf keinen Build oder Publish starten.
-- Tests dürfen isolierte Datenbank- und Mock-Container vor dem Produktionsbuild starten. Typgenerierung und Testtranspilierung gehören zur Testvorbereitung.
-- Je Stage unabhängige Jobs parallelisieren. Begrenze die Parallelität anhand gemessener Laufzeit und Ressourcen. Startwerte für Timeouts sind 10 Minuten für statische Prüfungen, 20 für Test- und Buildjobs, 30 für Browser- und Imagejobs. Passe sie anhand dokumentierter Messungen an.
-- Keine stillen Ausnahmen. Kein `continue-on-error`, `|| true`, `--passWithNoTests`, automatisch aktualisierter Snapshot oder abgesenktes Limit für einen grünen Status. Stelle bei Shell-Pipelines die Weitergabe von Fehlercodes sicher.
-- Verpflichtende Jobs mit Tests müssen mindestens einen erwarteten Test und einen gültigen Ergebnisbericht nachweisen. Leere Dateien, fehlende Suites und unvollständige Shards sind Fehler. Prüfe je Matrix die erwarteten Kombinationen gegen die tatsächlichen Reports. Verwende eindeutige Artefaktnamen pro Job und Shard.
+- Use regular success conditions for all jobs. Reserve `always()` for evaluation and safe diagnosis. A separate error report must not start a build or publication.
+- Tests may start isolated database and mock containers before the production build. Type generation and test transpilation belong to the test preparation.
+- Run independent jobs of a stage in parallel. Limit parallelism by measured duration and resources. Initial values for timeouts are 10 minutes for static checks, 20 for test and build jobs, 30 for browser and image jobs. Adjust them with documented measurements.
+- No silent exceptions. No `continue-on-error`, `|| true`, `--passWithNoTests`, automatically updated snapshot or lowered limit for a green status. In shell pipelines, make sure that error codes are passed on.
+- Required jobs with tests must prove at least one expected test and a valid result report. Empty files, missing suites and incomplete shards are errors. For each matrix, check the expected combinations against the real reports. Use unique artifact names per job and shard.
 
-## 3. Ereignisse und Merge Gate
+## 3. Events and Merge Gate
 
-- Starte die vollständige CI für PRs gegen geschützte Zielbranches, einschließlich neuer Commits, Wiedereröffnung, Wechsel aus dem Entwurf und geändertem Zielbranch. Prüfe auch Pushes auf geschützte Branches, manuelle Läufe und bei aktiver Merge Queue `merge_group: checks_requested`.
-- Verwende bei PRs den vorgesehenen Test-Merge-Commit und bei Merge-Gruppen deren gemeinsamen Commit. Halte die tatsächlich ausgecheckte SHA im Manifest fest. Keine Freigabe über einen früheren grünen Branchstand.
-- Keine globalen Pfadfilter oder bedingten Pflichtjobs. Auch reine Dokumentationsänderungen durchlaufen anfangs den vollständigen Graphen. Ein späterer Schnellpfad braucht eigene getestete Entscheidungsregeln und eine explizite Gate-Policy.
-- Gruppiere ersetzbare PR-Läufe je Workflow und PR-Nummer. Breche nur veraltete PR-Läufe ab. Trenne Merge-Gruppen, geschützte Pushes, Releases und Deployments. Verhindere, dass ein alter Lauf einen neueren Release überschreibt.
-- Setze im Ruleset den von GitHub tatsächlich gemeldeten eindeutigen Checknamen und nach Möglichkeit die erwartete GitHub App. Vermeide gleichnamige Jobs in anderen Workflows.
+- Start the complete CI for PRs against protected target branches, including new commits, reopening, change from draft and a changed target branch. Also check pushes to protected branches, manual runs and, with an active merge queue, `merge_group: checks_requested`.
+- For PRs, use the intended test merge commit, and for merge groups their common commit. Record the SHA that was really checked out in the manifest. No approval through an earlier green state of the branch.
+- No global path filters or conditional required jobs. Pure documentation changes also go through the complete graph at first. A later fast path needs its own tested decision rules and an explicit gate policy.
+- Group replaceable PR runs by workflow and PR number. Cancel only outdated PR runs. Separate merge groups, protected pushes, releases and deployments. Prevent an old run from overwriting a newer release.
+- In the ruleset, set the unique check name that GitHub really reports and, if possible, the expected GitHub App. Avoid jobs with the same name in other workflows.
 
-### Referenz für den letzten Job unter jobs
+### Reference for the Last Job under jobs
 
-Der Job braucht keinen Checkout, keine Netzwerkabfrage und keine Secrets. `needs` enthält nur direkte Abhängigkeiten. Die separate Soll-Liste erkennt auch versehentlich entfernte Einträge. Der folgende Schritt wertet nur die Ergebnisse aus, erhält aber auch die Outputs der Fachjobs.
+The job needs no checkout, no network request and no secrets. `needs` contains only direct dependencies. The separate target list also recognises entries that were removed by mistake. The following step evaluates only the results but also receives the outputs of the jobs.
 
 ```yaml
 merge_gate:
@@ -66,7 +66,7 @@ merge_gate:
   permissions: {}
   needs: [validate, quality, security, unit, database, integration, coverage, build, e2e, visual, a11y, performance, image, smoke, scan]
   steps:
-    - name: Vollständigkeit und Erfolg prüfen
+    - name: Check completeness and success
       env:
         JOBS: ${{ toJSON(needs) }}
       run: |
@@ -77,208 +77,208 @@ merge_gate:
         const extra = Object.keys(jobs).filter(id => !expected.includes(id))
         const rows = expected.map(id => [id, jobs[id]?.result ?? 'missing'])
         const failed = rows.filter(([,status]) => status !== 'success')
-        const summary = ['## OUTFITNOISE Merge Gate', '', '| Job | Ergebnis |', '|---|---|',
+        const summary = ['## OUTFITNOISE Merge Gate', '', '| Job | Result |', '|---|---|',
           ...rows.map(([id,status]) => `| ${id} | ${status} |`)]
-        if (extra.length) summary.push('', 'Ungeplante Jobs ' + extra.join(', '))
+        if (extra.length) summary.push('', 'Unplanned jobs ' + extra.join(', '))
         fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
         if (failed.length || extra.length) process.exitCode = 1
         NODE
 ```
 
-Wenn vorgelagerte Jobs Outputs benötigen, beschränke sie auf kurze, nicht vertrauliche Metadaten wie Digests. Gib das vollständige `needs`-Objekt nie aus. Prüfe per Workflow-Test, dass die Soll-Liste, die direkten Abhängigkeiten und alle verpflichtenden Job-IDs übereinstimmen. Ein vollständig abgebrochener Workflow kann auch den Auswertungsjob verlieren. Der Branchschutz muss einen fehlenden aktuellen Erfolg dann weiterhin blockieren.
+If preceding jobs need outputs, limit them to short metadata that is not confidential, such as digests. Never print the complete `needs` object. Check with a workflow test that the target list, the direct dependencies and all required job ids match. A completely cancelled workflow can also lose the evaluation job. The branch protection must then still block because the current success is missing.
 
-## 4. Qualität und Sicherheit
+## 4. Quality and Security
 
-### Quellcode und Repository
+### Source Code and Repository
 
-- Prüfe YAML, GitHub Actions mit actionlint, Shellskripte mit ShellCheck, Dockerfiles und Compose-Konfiguration mit Testwerten. Erkenne Konfliktmarker, versehentliche Buildartefakte und ungültige Manifeste.
-- Nutze bestehende Formatter im Check-Modus, ESLint mit null neuen Warnungen, eigenständigen Typecheck einschließlich nötiger Next.js-Typgenerierung, Prüfungen auf verwaiste Imports, Abhängigkeiten und verbotene Client-Server-Übergänge.
-- Prüfe Design Tokens und zentrale UI-Komponenten über geeignete Lintregeln. Bewerte sichtbare Proportionen im Browser. Verwende für BrandLogo die Bildmarke aus `./OUTFITNOISE.svg` und den Schriftzug aus Exo 2 Black Italic. Keine weiteren Logodateien voraussetzen.
-- Prüfe alle Sprachdateien auf Schlüsselparität, leere Werte, Platzhalter und gültige Pluralformen der jeweiligen Sprache. Berücksichtige dynamische Schlüssel und zugängliche Namen. Marken- und Produktnamen bleiben unverändert.
+- Check YAML, GitHub Actions with actionlint, shell scripts with ShellCheck, Dockerfiles and the Compose configuration with test values. Detect conflict markers, build artifacts committed by mistake and invalid manifests.
+- Use existing formatters in check mode, ESLint with zero new warnings, a separate type check including the necessary Next.js type generation, checks for orphaned imports, dependencies and forbidden client-server transitions.
+- Check design tokens and central UI components with suitable lint rules. Judge visible proportions in the browser. For BrandLogo, use the symbol from `./OUTFITNOISE.svg` and the wordmark in Exo 2 Black Italic. Do not require other logo files.
+- Check all language files for key parity, empty values, placeholders and valid plural forms of each language. Consider dynamic keys and accessible names. Brand and product names stay unchanged.
 
-### Vertrauensgrenzen
+### Trust Boundaries
 
-- Standardmäßig `contents: read`, ohne Schreibrechte oder Produktionsgeheimnisse. Setze bei Checkout ohne späteren Git-Schreibbedarf `persist-credentials: false`. Pinne Actions und wiederverwendbare externe Workflows auf geprüfte vollständige Commit-SHAs mit Versionskommentar.
-- PRs, Forks und Dependabot erhalten denselben funktionsfähigen, geheimnisfreien Testpfad. Nutze isolierte kurzlebige Runner. Führe ungeprüften PR-Code nie mit Release-Rechten aus. Trenne Caches und Artefakte nach Vertrauensbereich. Kein Zugriff von PR-Jobs auf Coolify, Produktionsnetz oder private Runner mit gemeinsamem Docker-Socket.
-- Ein PR kann seine eigene CI verändern. Schütze Workflowdateien, Tests, Gate-Skripte, Baselines, Lockfiles und Ausnahmelisten durch Review. Nutze bei entsprechender Verfügbarkeit organisationsweit erzwungene Workflows oder Rulesets. Prüfe die tatsächliche Wirkung. CODEOWNERS allein ist kein Freigabemechanismus.
-- Scanne den relevanten Commitbereich auf Secrets und den Stand der Abhängigkeiten auf bekannte Schwachstellen. Prüfe direkte und transitive Pakete, Runtime-Image und Lizenzänderungen. Blockiere Critical und High sowie echte Geheimnisse. Melde Moderate und Low sichtbar. Wenn ein Pflicht-Scanner ausfällt, gilt die Prüfung als unvollständig.
-- Verwende eine lokal auswertbare statische Sicherheitsanalyse als Pflichtjob oder integriere CodeQL mit tatsächlich blockierender Auswertung. Bei separatem GitHub-Code-Scanning die Merge Protection zusätzlich aktivieren oder als Einrichtungsschritt dokumentieren. Ein SARIF-Upload allein belegt keine Befundfreiheit.
-- Ausnahmen brauchen eine eng begrenzte Regel- oder Advisory-ID, betroffene Komponente, Begründung, zuständige Person, Ticket und Ablaufdatum. Abgelaufene oder pauschale Ausnahmen blockieren. Keine Secrets oder Rohdaten aus privaten Anfragen in Logs oder Artefakten.
+- By default `contents: read`, without write permissions or production secrets. For a checkout that needs no later Git write access, set `persist-credentials: false`. Pin Actions and reusable external workflows to checked full commit SHAs with a version comment.
+- PRs, forks and Dependabot get the same working test path without secrets. Use isolated short-lived runners. Never run untested PR code with release permissions. Separate caches and artifacts by trust area. No access from PR jobs to Coolify, the production network or private runners with a shared Docker socket.
+- A PR can change its own CI. Protect workflow files, tests, gate scripts, baselines, lockfiles and exception lists through review. If available, use workflows or rulesets that are enforced for the whole organisation. Check the real effect. CODEOWNERS alone is not an approval mechanism.
+- Scan the relevant range of commits for secrets and the state of the dependencies for known vulnerabilities. Check direct and transitive packages, the runtime image and licence changes. Block critical and high findings and real secrets. Report moderate and low findings visibly. If a required scanner fails, the check counts as incomplete.
+- Use a static security analysis that can be evaluated locally as a required job, or integrate CodeQL with an evaluation that really blocks. With separate GitHub code scanning, also activate merge protection or document it as a setup step. A SARIF upload alone does not prove that there are no findings.
+- Exceptions need a narrow rule or advisory id, affected component, reason, responsible person, ticket and end date. Expired or general exceptions block. No secrets or raw data from private requests in logs or artifacts.
 
-## 5. OUTFITNOISE-Testvertrag
+## 5. OUTFITNOISE Test Contract
 
-Nutze vorhandene Unit- und Komponentenframeworks, echte temporäre Datenbanken, kontrollierte Storage-Testinstanzen und lokale HTTP-Fixtures. Blockiere unerwartete Provider-Aufrufe während der Tests. Lege für Zeit, Zeitzone, Zufallswerte und Seed-Daten reproduzierbare Werte fest. Isoliere jeden parallelen Worker. Führe vor Reset oder Migration eine technische Prüfung des isolierten Testziels durch.
+Use existing unit and component frameworks, real temporary databases, controlled storage test instances and local HTTP fixtures. Block unexpected provider calls during the tests. Set reproducible values for time, time zone, random values and seed data. Isolate every parallel worker. Before a reset or migration, run a technical check that the test target is isolated.
 
-| Bereich | Positiver Fall | Negativer oder konkurrierender Fall |
+| Area | Positive case | Negative or competing case |
 | --- | --- | --- |
-| Einladungen | Admin lädt ein, Konto entsteht genau einmal | Abgelaufen, gesperrt, öffentliche Anmeldung, zwei gleichzeitige Einlösungen |
-| KI vor Onboarding | Verbindung mit Text- und Bildanalyse geprüft, Wizard startet | Fehlender Schlüssel, ungeeignetes Modell, direkter Routenaufruf oder API-Aufruf ohne Freigabe |
-| Stilprofil | Pausieren, Fortsetzen, Abschließen, später Bearbeiten | Nach Abschluss kein erzwungener Neustart, keine doppelten Datensätze |
-| Benutzerisolation | A liest und ändert eigene Kleidung | B erhält weder Bilder noch API-Schlüssel, Erinnerungen, Artikel oder Exportdaten von A |
-| Kleiderschrank | Upload, Bildorientierung, Kategorien, Suche, Favoriten | Defekte Bilder, Duplikate, Übergröße, parallele Änderungen, verwaiste Dateien |
-| Outfitbewertung | Bewertung nutzt Profil, Bestand, Gürtel und Ketten | Fremde, erfundene, gelöschte oder gesperrte Artikel werden verworfen |
-| KI-Gedächtnis | Bestätigtes Feedback beeinflusst Folgeantworten | Temporäre Wünsche bleiben temporär, gelöschte Erinnerungen verschwinden auch aus Caches |
-| Produktsuche | Bestand zuerst, dann freigegebene Suche und bestätigter Import | Bei vorhandenem Treffer oder deaktivierter Suche exakt null Suchaufrufe |
-| Produktvergleich | Richtiger Print und Farbvariante, Korrektur speicherbar | Gleiches Bandlogo bei anderem Motiv ist kein sicherer Treffer |
-| Produktimport | Strukturierte Produktseite, Variante, Vorschau, Bestätigung | Fehlende Rechte, falsche URL, unzulässige Zieladresse, Timeout, beschädigte Datei |
-| Bildbearbeitung | Original erhalten, nur gewählte Bearbeitung ausführen | Bereits brauchbares Bild löst keine unnötigen Kosten aus |
-| Provider | Text, Vision, Tools und strukturierte Antworten über Fixtures | Ungültiges JSON, Stream-Abbruch, 401, 429, 5xx, fehlende Fähigkeit, abgelaufenes Guthaben |
-| Löschen und Export | Eigene Datensätze einschließlich verknüpfter Medien berücksichtigt | Keine fremden Daten, Wiederholung bleibt sicher, Fehler hinterlassen konsistenten Zustand |
+| Invitations | Admin invites, account is created exactly once | Expired, blocked, public registration, two redemptions at the same time |
+| AI before onboarding | Connection with text and image analysis tested, wizard starts | Missing key, unsuitable model, direct route or API call without approval |
+| Style profile | Pause, continue, complete, edit later | No forced restart after completion, no duplicate records |
+| User isolation | A reads and changes own clothes | B gets no pictures, API keys, memories, pieces or export data of A |
+| Wardrobe | Upload, image orientation, categories, search, favourites | Broken images, duplicates, excess size, parallel changes, orphaned files |
+| Outfit rating | Rating uses profile, stock, belts and chains | Foreign, invented, deleted or blocked pieces are discarded |
+| AI memory | Confirmed feedback influences later answers | Temporary wishes stay temporary, deleted memories also disappear from caches |
+| Product search | Stock first, then approved search and confirmed import | With an existing match or a disabled search, exactly zero search calls |
+| Product comparison | Correct print and colour variant, correction can be saved | The same band logo with another motif is not a certain match |
+| Product import | Structured product page, variant, preview, confirmation | Missing rights, wrong URL, forbidden target address, timeout, damaged file |
+| Image editing | Keep the original, run only the chosen edit | An image that is already usable causes no unnecessary cost |
+| Provider | Text, vision, tools and structured answers through fixtures | Invalid JSON, broken stream, 401, 429, 5xx, missing capability, expired credit |
+| Deletion and export | Own records including linked media considered | No foreign data, repetition stays safe, errors leave a consistent state |
 
-Ergänze Tests für tatsächlich vorhandene Funktionen. Markiere geplante, noch nicht implementierte Produktfunktionen ausdrücklich als offene Akzeptanzfälle. Keine grünen Platzhaltertests, keine Produktneuentwicklung im CI-Auftrag.
+Add tests for functions that really exist. Mark planned product functions that are not yet implemented explicitly as open acceptance cases. No green placeholder tests, no new product development in the CI task.
 
-### Datenbank und Migrationen
+### Database and Migrations
 
-Teste eine vollständige Neuinstallation und das Upgrade vom letzten unterstützten, eindeutig festgelegten Schema mit repräsentativen Altdaten. Nutze bei der ersten Veröffentlichung einen dokumentierten Ausgangsstand. Prüfe Constraints, Fremdschlüssel, Transaktionen, Trigger, generierte Typen und die Weiterverwendbarkeit vorhandener Daten.
+Test a complete new installation and the upgrade from the last supported, clearly defined schema with representative old data. For the first publication, use a documented starting point. Check constraints, foreign keys, transactions, triggers, generated types and that existing data can still be used.
 
-Bei Supabase prüfe RLS und private Storage-Buckets mit echten Testrollen für anonym, A, B, Admin und deaktiviertes Konto. Privilegierte Verbindungen sind nur für Setup und Bereinigung vorgesehen. Erkenne rückwirkend veränderte veröffentlichte Migrationen. Destruktive Änderungen benötigen eine dokumentierte Datenübernahme, Wiederherstellung und Prüfung der Versionskompatibilität.
+With Supabase, check RLS and private storage buckets with real test roles for anonymous, A, B, admin and a disabled account. Privileged connections are intended only for setup and cleanup. Detect published migrations that were changed later. Destructive changes need a documented data transfer, restoration and check of version compatibility.
 
 ### Coverage
 
-| Messung | Ziel |
+| Measurement | Target |
 | --- | --- |
-| Statements, Lines und Functions | je 85 % |
+| Statements, lines and functions | 85 % each |
 | Branches | 80 % |
-| Geänderte ausführbare Zeilen | 90 % |
-| Auth, Autorisierung, Schlüsselverwaltung, Benutzerisolation und kritische Validierung | je 95 % Lines |
-| Validierung von KI-Antworten | 90 % Lines |
+| Changed executable lines | 90 % |
+| Auth, authorisation, key management, user isolation and critical validation | 95 % lines each |
+| Validation of AI answers | 90 % lines |
 
-Führe Rohdaten mit konsistenten Quellpfaden zusammen. Addiere keine Prozentwerte. Prüfe den Diff gegen den passenden Merge-Base-Commit mit ausreichender Git-Historie. Bei fehlender Vergleichsbasis muss der Job eine verwertbare Fehlermeldung liefern. Bei null geänderten ausführbaren Zeilen dokumentiere den Grund und prüfe trotzdem die Gesamtwerte.
+Merge raw data with consistent source paths. Do not add percentages. Check the diff against the suitable merge base commit with enough Git history. If the comparison base is missing, the job must give a useful error message. With zero changed executable lines, document the reason and still check the totals.
 
-Liegt der Bestand unter den Zielen, friere die gemessenen Ausgangswerte je Metrik als Untergrenze ein. Erzwinge die Diff-Grenze sofort und dokumentiere den Ausbau. Keine Verschlechterung durch geänderte Ausschlüsse oder Rundung. Prüfe Ausnahmen für generierte Dateien im Review.
+If the existing code is below the targets, freeze the measured initial values per metric as a lower limit. Enforce the diff limit immediately and document the improvement. No decline through changed exclusions or rounding. Check exceptions for generated files in the review.
 
-## 6. Build und Browserabnahme
+## 6. Build and Browser Acceptance
 
-Baue aus einem sauberen Checkout im Produktionsmodus. Verwende lokale Testwerte und die echte Framework-Konfiguration. Prüfe, dass weder Testschlüssel noch private Variablen im auslieferbaren Client landen. Packe die vollständige Laufzeitumgebung inklusive statischer Assets, benötigter versteckter Framework-Verzeichnisse und Dateirechte in ein definiertes Archiv. Schließe lokale .env-Dateien, Caches und Testdaten aus. Hinterlege SHA, Lockfile-Hash, Runtime, Zielplattform und Archivprüfsumme im Manifest.
+Build from a clean checkout in production mode. Use local test values and the real framework configuration. Check that neither test keys nor private variables get into the deliverable client. Pack the complete runtime environment, including static assets, necessary hidden framework folders and file permissions, into a defined archive. Exclude local .env files, caches and test data. Record SHA, lockfile hash, runtime, target platform and archive checksum in the manifest.
 
-Jeder Browserjob lädt das zugehörige Artefakt aus demselben Lauf, prüft Manifest und Prüfsumme, startet die Anwendung im Produktionsmodus und wartet mit begrenzter Frist auf Readiness. Kein eigenständiger Neubuild pro Browser. Stelle bei Bedarf den Provider-Mock über eine strikt isolierte Testumgebung bereit. Liefere keinen öffentlichen Schalter für eine Umgehung von Authentifizierung oder Berechtigungen aus.
+Every browser job loads the matching artifact from the same run, checks manifest and checksum, starts the application in production mode and waits for readiness with a limited time. No separate new build per browser. If necessary, provide the provider mock through a strictly isolated test environment. Do not deliver a public switch that bypasses authentication or permissions.
 
-| Lauf | Browser und Größen | Umfang |
+| Run | Browsers and sizes | Scope |
 | --- | --- | --- |
-| PR und Merge-Gruppe | Chromium 390×844 und 1440×900 | Vollständige kritische Wege |
-| PR und Merge-Gruppe | Firefox 1440×900 und WebKit 390×844 | Login, KI-Konfiguration, Upload, Bewertung und Import |
-| PR und Merge-Gruppe | Chromium 320×568, 768×1024, 1024×768 | Layoutgrenzen, Menüs und Dialoge |
-| Nachts und vor Release | Chromium, Firefox, WebKit | Erweiterte Suite mit 375×812, 412×915, 430×932, 1280×800, 1920×1080 und Querformat |
+| PR and merge group | Chromium 390×844 and 1440×900 | Complete critical paths |
+| PR and merge group | Firefox 1440×900 and WebKit 390×844 | Login, AI configuration, upload, rating and import |
+| PR and merge group | Chromium 320×568, 768×1024, 1024×768 | Layout limits, menus and dialogs |
+| Every night and before a release | Chromium, Firefox, WebKit | Extended suite with 375×812, 412×915, 430×932, 1280×800, 1920×1080 and landscape |
 
-- **Playwright** — Verwende Rollen, Labels und Web-first Assertions. Keine festen Wartezeiten, kein exklusives `only`, keine unbegründeten Skips. Erlaube höchstens einen diagnostischen Retry im PR. Behandle erst beim Retry bestandene Tests als Fehler mit `failOnFlakyTests` oder einer geprüften Reportauswertung. Infrastrukturprobleme getrennt benennen.
-- **Mobile** — Prüfe Bottom Navigation, Quick Actions, Sheet-Scrollen, Fokus nach dem Schließen, Browser-Zurück, Tastaturbedienung und überdeckte Eingaben. Prüfe horizontale Überläufe und sichtbare Aktionsflächen mit langen Übersetzungen. Kennzeichne echte Geräteprüfungen für Bildschirmtastatur und Safe Areas separat.
-- **Visuelle Regression** — Login, KI-Einrichtung, Onboarding, Dashboard, Closet, Outfitbewertung, Produktauswahl, Noise AI und Fehlerzustände jeweils mobil und am Desktop. Fixiere Browser, OS, Fonts, Fixtures, Uhrzeit und Animationen. Liefere Soll, Ist und Differenz. Baselines nur bewusst lokal aktualisieren und im Review begründen.
-- **Barrierefreiheit** — Prüfe mit axe und Tastaturtests, inklusive geöffneter Dialoge, Fehler- und Ladezustände. Blockiere Critical, Serious und neue bestätigte Verstöße. Dokumentiere manuelle WCAG-2.2-AA-Prüfungen separat.
-- **Performance** — Messe pro Referenzroute drei Läufe unter festen Bedingungen. Zielmediane für Lighthouse sind 90 Performance, 95 Accessibility, 95 Best Practices und 90 SEO nur auf öffentlichen Seiten. Ziele für LCP unter 2,5 s, CLS unter 0,1 und TBT unter 200 ms. Verwende versionierte Budgets je Route für ausgeliefertes JS, CSS und Ladezeiten. Blockiere reproduzierbare Überschreitungen der festgelegten Grenzwerte. Fehlende Messungen sind Fehler. Keine Verwechslung von Laborwerten mit realen Nutzerdaten.
+- **Playwright** — Use roles, labels and web-first assertions. No fixed waiting times, no exclusive `only`, no skips without a reason. Allow at most one diagnostic retry in the PR. Treat tests that only pass on a retry as errors with `failOnFlakyTests` or a checked report evaluation. Name infrastructure problems separately.
+- **Mobile** — Check bottom navigation, quick actions, sheet scrolling, focus after closing, browser back, keyboard operation and covered inputs. Check horizontal overflow and visible action areas with long translations. Mark real device tests for on-screen keyboard and safe areas separately.
+- **Visual regression** — Login, AI setup, onboarding, dashboard, closet, outfit rating, product selection, Noise AI and error states, each on mobile and desktop. Fix browser, OS, fonts, fixtures, time and animations. Deliver expected, actual and difference. Update baselines only locally on purpose and give the reason in the review.
+- **Accessibility** — Check with axe and keyboard tests, including open dialogs, error and loading states. Block critical, serious and new confirmed violations. Document manual WCAG 2.2 AA checks separately.
+- **Performance** — Measure three runs per reference route under fixed conditions. Target medians for Lighthouse are 90 performance, 95 accessibility, 95 best practices and 90 SEO, the last only on public pages. Targets are LCP under 2.5 s, CLS under 0.1 and TBT under 200 ms. Use versioned budgets per route for delivered JS, CSS and loading times. Block reproducible excesses of the defined limits. Missing measurements are errors. Do not confuse laboratory values with real user data.
 
-## 7. Docker Compose und Coolify
+## 7. Docker Compose and Coolify
 
-### 7.1 Zwei eigenständige Installationswege
+### 7.1 Two Independent Ways of Installation
 
-Verwende ein gemeinsames Produktions-Dockerfile und pro Plattform dasselbe geprüfte App-Image für beide Installationswege. Die zwei produktiven Compose-Dateien müssen jeweils alleine funktionieren. Eine eventuelle Entwicklungsdatei bleibt getrennt.
+Use one common production Dockerfile and, per platform, the same tested app image for both ways of installation. Each of the two production Compose files must work alone. A possible development file stays separate.
 
-| Merkmal | `docker-compose.yml` | `docker-compose.coolify.yml` |
+| Property | `docker-compose.yml` | `docker-compose.coolify.yml` |
 | --- | --- | --- |
-| Installation | Docker Compose mit lokaler .env | Coolify → Services → Docker Compose Empty |
-| Bildreferenz | GARDEROBE_IMAGE als Pflichtwert | dieselbe Referenz als Pflichtwert |
-| Zugangsdaten | explizite Pflichtvariablen, sichere Ersteinrichtung | Coolify Magic Variables |
-| Öffentliche URL | BETTER_AUTH_URL aus der Umgebung | SERVICE_URL_GARDEROBE_3000 |
-| App-Port | konfigurierbar, standardmäßig 127.0.0.1:3000 | intern 3000, via Coolify-Proxy |
-| Migration | einmaliger Job mit Exit-Code-Prüfung | zusätzlich exclude_from_hc ausschließlich für migrate |
-| PostgreSQL | nur intern | nur intern |
+| Installation | Docker Compose with a local .env | Coolify → Services → Docker Compose Empty |
+| Image reference | GARDEROBE_IMAGE as a required value | the same reference as a required value |
+| Credentials | explicit required variables, safe first setup | Coolify magic variables |
+| Public URL | BETTER_AUTH_URL from the environment | SERVICE_URL_GARDEROBE_3000 |
+| App port | configurable, by default 127.0.0.1:3000 | internally 3000, through the Coolify proxy |
+| Migration | one-time job with an exit code check | additionally exclude_from_hc, only for migrate |
+| PostgreSQL | internal only | internal only |
 
-Übernimm vorhandene technische Namen aus der Garderobe-Vorlage. Insbesondere dürfen Änderungen am Branding keine bestehenden Volumes, Datenbankrollen, Schlüssel oder Dienstnamen umbenennen. Falls die aktuelle Vorlage bereits unter dem Standarddateinamen liegt, sichere zuerst deren Inhalt für die Coolify-Variante. Dokumentiere für Bestandsinstallationen den Wechsel des Dateinamens und den Erhalt der bisherigen Projekt- und Volume-Zuordnung.
+Take over existing technical names from the Garderobe template. In particular, changes to the branding must not rename existing volumes, database roles, keys or service names. If the current template already has the standard file name, first save its content for the Coolify variant. For existing installations, document the change of the file name and how the previous assignment of project and volumes is kept.
 
-### 7.2 Variablenvertrag
+### 7.2 Variable Contract
 
-Prüfe die tatsächlichen Namen und Formate gegen die Konfigurationsvalidierung der App und das Migrationsskript. Erhalte bei der gelieferten Vorlage diese Zuordnung.
+Check the real names and formats against the configuration validation of the app and the migration script. For the delivered template, keep this assignment.
 
-| Ziel | Standardvariable | Coolify-Quelle |
+| Target | Standard variable | Coolify source |
 | --- | --- | --- |
-| Externe Auth-URL | BETTER_AUTH_URL | SERVICE_URL_GARDEROBE_3000 |
-| Auth-Secret | BETTER_AUTH_SECRET | SERVICE_PASSWORD_64_AUTHSECRET |
-| Ersteinrichtung | SETUP_TOKEN | SERVICE_PASSWORD_64_SETUP |
-| KI-Schlüsselverschlüsselung | ENCRYPTION_KEY | SERVICE_REALBASE64_32_AIKEY |
-| Medienverschlüsselung | MEDIA_ENCRYPTION_KEY | SERVICE_REALBASE64_32_MEDIAKEY |
-| App-Rolle in App und Migration | DB_PASSWORD | SERVICE_PASSWORD_64_APPDB |
-| Auth-Rolle in App und Migration | AUTH_DB_PASSWORD | SERVICE_PASSWORD_64_AUTHDB |
-| Adminname in PostgreSQL und Migration | POSTGRES_USER | SERVICE_USER_POSTGRES |
-| Adminpasswort in PostgreSQL und Migration | POSTGRES_PASSWORD | SERVICE_PASSWORD_64_PGADMIN |
+| External auth URL | BETTER_AUTH_URL | SERVICE_URL_GARDEROBE_3000 |
+| Auth secret | BETTER_AUTH_SECRET | SERVICE_PASSWORD_64_AUTHSECRET |
+| First setup | SETUP_TOKEN | SERVICE_PASSWORD_64_SETUP |
+| AI key encryption | ENCRYPTION_KEY | SERVICE_REALBASE64_32_AIKEY |
+| Media encryption | MEDIA_ENCRYPTION_KEY | SERVICE_REALBASE64_32_MEDIAKEY |
+| App role in app and migration | DB_PASSWORD | SERVICE_PASSWORD_64_APPDB |
+| Auth role in app and migration | AUTH_DB_PASSWORD | SERVICE_PASSWORD_64_AUTHDB |
+| Admin name in PostgreSQL and migration | POSTGRES_USER | SERVICE_USER_POSTGRES |
+| Admin password in PostgreSQL and migration | POSTGRES_PASSWORD | SERVICE_PASSWORD_64_PGADMIN |
 
-- Nutze für Standard-Compose verpflichtende Interpolation mit `:?` bei fehlenden oder leeren Pflichtwerten. Halte .env.example frei von echten und universell gültigen Secrets. Keine automatische Vergabe eines Standardpassworts.
-- Biete `scripts/setup.sh` und `scripts/setup.ps1` für die Standardinstallation an. Generiere unabhängige kryptografische Zufallswerte. Beide Verschlüsselungsschlüssel müssen jeweils nach Base64-Dekodierung 32 Bytes lang sein. Bei vorhandener .env niemals ungefragt überschreiben, rotieren oder fehlende Schlüssel einer bestehenden Installation still neu erzeugen. Bei unvollständiger Altkonfiguration auf Wiederherstellung hinweisen. Verhindere Teilwrites und schütze Dateirechte. Keine Secret-Ausgabe in CI-Protokollen.
-- Erhalte beide Schlüsselversionen und optionale Vorgängerschlüssel, SMTP, Medienquota, Zeitzone, KI-Defaults und Einschränkungen privater KI-Hosts. Optionale Felder bleiben optional. DB-Adminwerte dürfen ausschließlich in PostgreSQL und Migration landen.
-- Dokumentiere die getrennte Sicherung von Schlüsseln, Medien und Datenbank. Erkläre, wie Nutzer die öffentliche URL und die Hostbindung bei LAN- oder Proxybetrieb konfigurieren. Ein bestehender Coolify-Stack darf beim Update keine neuen Schlüssel erhalten.
+- For standard Compose, use mandatory interpolation with `:?` for missing or empty required values. Keep .env.example free of real secrets and of secrets that would work everywhere. No automatic assignment of a default password.
+- Offer `scripts/setup.sh` and `scripts/setup.ps1` for the standard installation. Generate independent cryptographic random values. Both encryption keys must be 32 bytes long after Base64 decoding. If .env exists, never overwrite or rotate it without being asked, and never silently create missing keys of an existing installation again. For an incomplete old configuration, point to the restoration. Prevent partial writes and protect file permissions. No secret output in CI logs.
+- Keep both key versions and optional previous keys, SMTP, media quota, time zone, AI defaults and restrictions for private AI hosts. Optional fields stay optional. DB admin values may only get into PostgreSQL and the migration.
+- Document the separate backup of keys, media and database. Explain how users configure the public URL and the host binding for LAN or proxy operation. An existing Coolify stack must not get new keys during an update.
 
-### 7.3 Pflichtprüfungen im vorhandenen Jobgraphen
+### 7.3 Required Checks in the Existing Job Graph
 
-Integriere die folgenden Schritte in die bestehenden Pflichtjobs. Der finale Gate-Job behält seine 15 direkten Vorgänger. Neue separate Pflichtjobs erfordern eine entsprechende Anpassung des Graphen, der Soll-Liste und der Tests.
+Integrate the following steps into the existing required jobs. The final gate job keeps its 15 direct predecessors. New separate required jobs need a matching change of the graph, the target list and the tests.
 
-**validate · vor dem Build**
+**validate · before the build**
 
-1. Parse beide Dateien mit Erkennung doppelter YAML-Schlüssel. Prüfe Standard-Compose mit `docker compose --env-file <temporäre-Testdatei> -f docker-compose.yml config --quiet`. Erzeuge die Testwerte flüchtig. Verwende ein isoliertes Arbeitsverzeichnis ohne echte .env und ohne geerbte Projektvariablen.
-2. Prüfe negative Fälle je Pflichtvariable mit fehlendem und leerem Wert. Die Validierung muss fehlschlagen. Stelle sicher, dass weder Coolify-Variablen noch Coolify-Erweiterungen in Standard-Compose erforderlich sind.
-3. Prüfe die originale Coolify-Datei separat auf die erwarteten Magic Variables, URL-Deklaration und die eng begrenzte Healthcheck-Ausnahme. Erzeuge für den Docker-Test ausschließlich eine temporäre Kopie. Entferne nur die zuvor validierte Coolify-Erweiterung am Migrationsjob und simuliere die Auflösung mit synthetischen Werten. Unbekannte Abweichungen sind Fehler. Prüfe die normalisierte Kopie mit Docker Compose.
-4. Vergleiche beide aufgelösten Strukturen nach einer expliziten Liste erlaubter Unterschiede. Beschränke diese auf URL-Deklaration, Variablenquellen, Host-Port, interne Portdeklaration und die Coolify-Ausnahme. Vergleiche alle anderen Inhalte einschließlich Images, Entrypoints, Rollen, Netzwerken, Mounts, Healthchecks, Neustartregeln, Abhängigkeiten, Security-Optionen und optionalen Defaults. Prüfe die Herkunft geteilter Werte mit unterschiedlichen Testwerten je Secret. Meldungen enthalten nur Feldpfade.
-5. Erzwinge für die Vorlage `garderobe`, `migrate` und `postgresql`. App und Migration nutzen dasselbe Image. PostgreSQL entspricht in beiden Varianten derselben Version, aktuell postgres:16-alpine. Kein veröffentlichter Datenbankport. Die Migration wartet auf die gesunde Datenbank, die App zusätzlich auf die erfolgreich abgeschlossene Migration. Erhalte `garderobe-media` und `postgresql-data`, `no-new-privileges` und `cap_drop: ALL` für App und Migration.
+1. Parse both files with detection of duplicate YAML keys. Check standard Compose with `docker compose --env-file <temporary test file> -f docker-compose.yml config --quiet`. Create the test values only temporarily. Use an isolated working directory without a real .env and without inherited project variables.
+2. Check negative cases for each required variable with a missing and an empty value. The validation must fail. Make sure that standard Compose needs neither Coolify variables nor Coolify extensions.
+3. Check the original Coolify file separately for the expected magic variables, URL declaration and the narrow health check exception. For the Docker test, create only a temporary copy. Remove only the Coolify extension at the migration job that was validated before, and simulate the resolution with synthetic values. Unknown deviations are errors. Check the normalised copy with Docker Compose.
+4. Compare both resolved structures against an explicit list of allowed differences. Limit it to URL declaration, variable sources, host port, internal port declaration and the Coolify exception. Compare all other content, including images, entrypoints, roles, networks, mounts, health checks, restart rules, dependencies, security options and optional defaults. Check the origin of shared values with different test values per secret. Messages contain only field paths.
+5. For the template, enforce `garderobe`, `migrate` and `postgresql`. App and migration use the same image. PostgreSQL is the same version in both variants, currently postgres:16-alpine. No published database port. The migration waits for the healthy database, the app additionally for the successfully completed migration. Keep `garderobe-media` and `postgresql-data`, `no-new-privileges` and `cap_drop: ALL` for app and migration.
 
-**integration · vor dem Build**
+**integration · before the build**
 
-Teste beide Setup-Skripte mit isolierten Verzeichnissen und passender Shell. Prüfe Erstlauf, unabhängige Werte, korrektes Format, unveränderte Datei beim zweiten Lauf, Abbruch bei unvollständigem Bestand und Verhalten bei Schreibfehlern. Prüfe, dass ein fehlerhafter Variablenverweis, ein zusätzlicher veröffentlichter DB-Port oder eine gelockerte Abhängigkeit den Strukturvergleich tatsächlich scheitern lässt.
+Test both setup scripts with isolated folders and a suitable shell. Check the first run, independent values, correct format, unchanged file in the second run, stop with an incomplete file and behaviour with write errors. Check that a wrong variable reference, an additional published DB port or a loosened dependency really makes the structure comparison fail.
 
-**smoke · nach dem Image-Build**
+**smoke · after the image build**
 
-Starte Standard-Compose und die normalisierte Coolify-Testkopie getrennt mit eindeutigen CI-Projektnamen und demselben lokal geladenen geprüften App-Image. Für den internen Coolify-Port den Healthcheck im Testnetz ausführen. Kein Registry-Push nötig. Prüfe Migrationserfolg, Readiness, Ersteinrichtung, Login und Medienzugriff. Erzeuge Container unter Beibehaltung der Testvolumes neu und kontrolliere, ob Daten und verschlüsselte Testwerte lesbar bleiben. Prüfe separat, dass ein fehlschlagender Migrationsjob den Start einer frischen App verhindert. Bereinige nur Ressourcen des jeweiligen Testprojekts.
+Start standard Compose and the normalised Coolify test copy separately with unique CI project names and the same locally loaded tested app image. For the internal Coolify port, run the health check in the test network. No registry push is necessary. Check migration success, readiness, first setup, login and media access. Create containers again while keeping the test volumes and check that data and encrypted test values stay readable. Check separately that a failing migration job prevents the start of a fresh app. Clean up only resources of the test project concerned.
 
-Ein normalisierter Compose-Lauf simuliert die Plattform. Weise im Report den realen Coolify-Import, Magic-Variable-Erzeugung, Proxy-Routing und Neustart separat aus. Ein echter Plattformtest erfolgt nur in einer autorisierten Testinstanz. Halte die Standardinstallation ohne Coolify vollständig nutzbar.
+A normalised Compose run simulates the platform. In the report, name the real Coolify import, the creation of magic variables, proxy routing and restart separately. A real platform test only takes place in an authorised test instance. Keep the standard installation fully usable without Coolify.
 
-### 7.4 Container, Releases und optionales Deployment
+### 7.4 Containers, Releases and Optional Deployment
 
-1. **Image bauen** — Erzeuge nach Browserfreigabe ein minimales Multi-Stage-Image mit geeignetem Non-Root-Nutzer, passender .dockerignore, Healthcheck und Runtime-Konfiguration. Nutze das geprüfte Artefakt bei passender Zielplattform. Muss Docker neu kompilieren, teste den tatsächlichen Container erneut mit allen kritischen Nutzerwegen.
-2. **Identität nachweisen** — Exportiere ein OCI-Artefakt je Zielarchitektur mit Prüfsumme und Manifest-Digest. Reiche dasselbe Artefakt an Smoke und Scan weiter. Vergleiche Archivhash mit Archivhash und Registry-Digest mit dem passenden OCI-Manifest-Digest. Verwechsle diese Werte nicht mit der lokalen Image-ID.
-3. **Prüfen** — Teste Start, Healthcheck, statische Assets, Login, Datenbank, private Medien, kontrolliertes Herunterfahren und dokumentierte Compose-Installation. Scanne Betriebssystem und Pakete mit gepflegter Schwachstellendatenbank. Erzeuge SBOM als SPDX oder CycloneDX. Teste AMD64 und jede angebotene weitere Plattform, insbesondere ARM64, vor der Veröffentlichung.
-4. **Freigeben** — Release nur über geschützten SemVer-Tag oder explizit freigegebenen Lauf auf geschütztem Stand. Löse den Tag auf eine unveränderliche Commit-SHA auf und prüfe die Zugehörigkeit zur freigegebenen Historie. Führe für diese SHA den vollständigen Graphen samt erweiterter Matrix im vertrauenswürdigen Release-Lauf aus. Ein grüner PR-Commit allein genügt nicht. Kein Publish aus Forks, PRs oder ungeprüften Artefakten fremder Runs.
-5. **Veröffentlichen** — Trenne Build ohne Schreibrechte vom Publish-Job mit minimalen Registry-Rechten. Verifiziere die geprüften Digests vor und nach dem Transfer ohne Änderung der Manifeste. Erzeuge bei mehreren Plattformen den Index ausschließlich aus geprüften Manifesten. Erzeuge Provenance und prüfe Zuordnung zu Repository, Workflow und Commit, soweit unterstützt. Erteile OIDC- und Attestierungsrechte ausschließlich den dafür vorgesehenen Jobs.
-6. **Versionieren** — Verwende unveränderliche SemVer- und Commit-Tags. Beta und RC bekommen eigene Tags. Aktualisiere bewegliche Aliase wie latest erst nach erfolgreicher Freigabe und nur vorwärts für stabile Versionen. Bei Teilfehlern keine Alias-Aktualisierung. Wiederholungen prüfen vorhandene Digests und überschreiben keine fremden Versionen.
-7. **Ausrollen** — Coolify ist optional und standardmäßig deaktiviert. Deploye nach erfolgreicher Veröffentlichung explizit per Digest. Prüfe, ob Git-Webhooks die Freigabe umgehen würden. Dokumentiere die Umstellung und halte Compose für unabhängiges Self-Hosting funktionsfähig. Produktionsreleases und Deployments je Ziel serialisieren. Halte den letzten funktionierenden Digest und den zugehörigen Schemastand fest.
-8. **Wiederherstellen** — Kontrolliere Readiness, ausgelieferte Version und zentrale Nutzerwege. Bei einem Fehler nur bei bestätigter Schemakompatibilität auf das vorige Image zurückgehen. Andernfalls stoppen und den dokumentierten Wiederherstellungsplan anwenden. Keine automatischen destruktiven Datenbank-Rollbacks.
+1. **Build the image** — After the browser approval, create a minimal multi-stage image with a suitable non-root user, matching .dockerignore, health check and runtime configuration. Use the tested artifact if the target platform matches. If Docker must compile again, test the real container again with all critical user paths.
+2. **Prove identity** — Export one OCI artifact per target architecture with checksum and manifest digest. Pass the same artifact on to smoke and scan. Compare archive hash with archive hash and registry digest with the matching OCI manifest digest. Do not confuse these values with the local image id.
+3. **Test** — Test start, health check, static assets, login, database, private media, controlled shutdown and the documented Compose installation. Scan operating system and packages with a maintained vulnerability database. Create an SBOM as SPDX or CycloneDX. Test AMD64 and every other platform that is offered, especially ARM64, before the publication.
+4. **Approve** — A release only through a protected SemVer tag or an explicitly approved run on a protected state. Resolve the tag to an immutable commit SHA and check that it belongs to the approved history. For this SHA, run the complete graph including the extended matrix in the trusted release run. A green PR commit alone is not enough. No publication from forks, PRs or untested artifacts of other runs.
+5. **Publish** — Separate the build without write permissions from the publish job with minimal registry permissions. Verify the tested digests before and after the transfer without changing the manifests. For several platforms, create the index only from tested manifests. Create provenance and check the assignment to repository, workflow and commit, as far as supported. Give OIDC and attestation permissions only to the jobs intended for them.
+6. **Versioning** — Use immutable SemVer and commit tags. Beta and RC get their own tags. Update moving aliases such as latest only after a successful approval and only forward for stable versions. No alias update after partial errors. Repetitions check existing digests and do not overwrite foreign versions.
+7. **Roll out** — Coolify is optional and disabled by default. After a successful publication, deploy explicitly by digest. Check whether Git webhooks would bypass the approval. Document the change and keep Compose working for independent self-hosting. Serialise production releases and deployments per target. Record the last working digest and the matching schema state.
+8. **Restore** — Check readiness, delivered version and central user paths. After an error, go back to the previous image only if schema compatibility is confirmed. Otherwise stop and apply the documented restoration plan. No automatic destructive database rollbacks.
 
-## 8. Repository-Regeln und Entwicklerablauf
+## 8. Repository Rules and Developer Workflow
 
-- Geschützte Branches nur über PR, keine Force-Pushes oder Löschung. Verlange aktuelle Checks über Merge Queue oder aktuellen Zielbranch. Offene Review-Threads klären. Neue Commits entwerten veraltete Freigaben, soweit Reviews verpflichtend sind.
-- Ein Maintainer muss eigene Änderungen über grüne PRs mergen können. Verlange keine unmögliche Selbstfreigabe. Für externe Beiträge Maintainer-Review einplanen. Bei mehreren aktiven Maintainern mindestens eine unabhängige Freigabe vorsehen. Dokumentiere, welche Differenzierung technisch erzwungen werden kann und welche organisatorisch bleibt.
-- Prüfe bei Squash-Merges den PR-Titel auf Conventional Commits. Stelle bei Metadatenänderungen die erneute Auswertung sicher. PR-Template mit Motivation, Tests, Screenshots, Migrationen, neuen Variablen und Auswirkungen auf Self-Hosting. CODEOWNERS nur mit realen, berechtigten Accounts.
-- Richte Dependabot oder die vorhandene Alternative für Anwendung, Docker und Actions ein. Gruppiere kompatible Updates, trenne Major-Wechsel und lasse sämtliche Pflichtprüfungen laufen. Kein automatischer Merge ohne vorgesehene Freigabe.
-- Stelle `ci:quick` für Format, Lint, Typen, i18n und betroffene Unit-Tests bereit. `ci:full` führt lokal dieselben ausführbaren Schritte in derselben Reihenfolge aus. Nutze dieselben Skripte in Actions. Dokumentiere Mindestvoraussetzungen und Abweichungen für GitHub-spezifische Prüfungen.
-- Berichte pro Job SHA, Dauer, Ergebnis, Testanzahl, Skips, Flakes und Fehlerstelle. Stelle bereinigte JUnit-, Coverage-, Playwright-, Performance- und Scanberichte auch bei Fehlern bereit. Erfolgreiche Testreports 7 Tage, Fehlerdiagnosen 14 Tage, temporäre Artefakte 3 Tage, soweit die Repository-Richtlinien dies erlauben. Keine echten Konten, Nutzerbilder, Sitzungstokens oder unbereinigten Netzwerktraces.
-- Plane regelmäßige Vollprüfungen und Security-Scans des Default-Branches. Melde wiederkehrende Fehler zusammengefasst. Ein optionaler manueller Live-KI-Test benötigt eigene Testdaten, explizite Aktivierung und Kostenlimit. Er ist vom regulären Gate getrennt.
+- Protected branches only through a PR, no force pushes or deletion. Require current checks through a merge queue or a current target branch. Resolve open review threads. New commits invalidate outdated approvals if reviews are mandatory.
+- A maintainer must be able to merge their own changes through green PRs. Do not require an impossible self-approval. Plan a maintainer review for external contributions. With several active maintainers, plan at least one independent approval. Document which distinction can be enforced technically and which one stays organisational.
+- For squash merges, check the PR title for Conventional Commits. Make sure that metadata changes start a new evaluation. PR template with motivation, tests, screenshots, migrations, new variables and effects on self-hosting. CODEOWNERS only with real, authorised accounts.
+- Set up Dependabot or the existing alternative for application, Docker and Actions. Group compatible updates, separate major changes and run all required checks. No automatic merge without the intended approval.
+- Provide `ci:quick` for format, lint, types, i18n and affected unit tests. `ci:full` runs the same executable steps locally in the same order. Use the same scripts in Actions. Document minimum requirements and deviations for GitHub-specific checks.
+- Report SHA, duration, result, number of tests, skips, flakes and place of the error per job. Provide cleaned JUnit, coverage, Playwright, performance and scan reports, also after errors. Successful test reports 7 days, error diagnoses 14 days, temporary artifacts 3 days, as far as the repository policies allow this. No real accounts, user pictures, session tokens or uncleaned network traces.
+- Plan regular full checks and security scans of the default branch. Report recurring errors in a summary. An optional manual live AI test needs its own test data, explicit activation and a cost limit. It is separate from the regular gate.
 
-## 9. Abnahme der Pipeline selbst
+## 9. Acceptance of the Pipeline Itself
 
-Automatisiere einen Vertragstest für den Workflowgraphen. Prüfe Trigger, direkte und transitive Abhängigkeiten, das Verbot vorzeitiger Veröffentlichungen, vollständige Matrixberichte, eindeutige Checknamen und Minimalrechte. Verifiziere die Gate-Entscheidung an synthetischen Ergebnissen. Erzeuge Fehler nur in isolierten Test-Fixtures oder autorisierten Test-PRs.
+Automate a contract test for the workflow graph. Check triggers, direct and transitive dependencies, the ban on early publications, complete matrix reports, unique check names and minimal permissions. Verify the gate decision with synthetic results. Create errors only in isolated test fixtures or authorised test PRs.
 
-| Eingebrachter Fehler | Erwartetes Ergebnis |
+| Introduced error | Expected result |
 | --- | --- |
-| Lint, Typen, Übersetzung oder Secret-Scan fehlerhaft | Keine Freigabe für Anwendungstests oder Build |
-| Unit-Test schlägt fehl, Testanzahl null oder Coverage-Bericht fehlt | Kein Production Build |
-| Migration nur bei Upgrade defekt | Kein Production Build trotz grüner Neuinstallation |
-| Falsche Build-SHA oder korrupter Artefaktdownload | Browserprüfung bricht ab, kein Image |
-| Browser-Shard fehlt, Screenshot weicht ab oder Retry rettet Test | Kein Image |
-| Container startet nicht oder Scan ist unvollständig | Kein Publish |
-| Pflichtjob fehlt, ist übersprungen, abgebrochen oder unbekannt | Gate kann nicht erfolgreich werden |
-| PR-Lauf abgebrochen, Gate entfernt oder Name geändert | Geschützte Zusammenführung bleibt gesperrt |
-| Fork-PR oder Dependabot | Vollständige CI ohne Release-Zugriff |
-| PR grün, Merge-Gruppe rot | Kein Merge |
-| Tag zeigt auf anderen Commit oder Digest weicht ab | Keine Freigabe des Releases |
-| Alter Release läuft nach neuem fertig | Kein Zurücksetzen von latest oder Produktivstand |
-| Deployment ungesund, Schema inkompatibel | Stopp und nachvollziehbare Wiederherstellungsanweisung |
+| Lint, types, translation or secret scan faulty | No approval for application tests or build |
+| Unit test fails, number of tests is zero or coverage report is missing | No production build |
+| Migration broken only for an upgrade | No production build in spite of a green new installation |
+| Wrong build SHA or corrupt artifact download | Browser check stops, no image |
+| Browser shard is missing, screenshot differs or a retry rescues a test | No image |
+| Container does not start or scan is incomplete | No publication |
+| Required job is missing, skipped, cancelled or unknown | Gate cannot succeed |
+| PR run cancelled, gate removed or name changed | Protected merge stays blocked |
+| Fork PR or Dependabot | Complete CI without release access |
+| PR green, merge group red | No merge |
+| Tag points to another commit or digest differs | No approval of the release |
+| Old release finishes after a new one | latest and production state are not set back |
+| Deployment unhealthy, schema incompatible | Stop and clear restoration instructions |
 
-### Übergabe
+### Handover
 
-Liefere die Workflows, wiederverwendbaren Skripte, Tests, PR-Vorlage, Dependency-Konfiguration und eine zum Projekt passende Ruleset-Vorlage. Dokumentiere Installation, lokale Reproduktion, Fehlerdiagnose, erforderliche Secrets je Umgebung und den Release- und Rollback-Ablauf. Ergänze bestehende Projektdokumentation gezielt und erhalte die vorhandenen Regeln.
+Deliver the workflows, reusable scripts, tests, PR template, dependency configuration and a ruleset template that fits the project. Document installation, local reproduction, error diagnosis, necessary secrets per environment and the release and rollback procedure. Extend existing project documentation where necessary and keep the existing rules.
 
-Gib je Prüfbereich den tatsächlichen Stand an. Unterscheide implementiert, lokal bestanden, in GitHub bestanden und offen. Nenne fehlende Berechtigungen, ausstehende Rulesets und Risiken ausdrücklich. Ein lokaler Gate-Test bestätigt weder Branchschutz noch ein reales Deployment.
+Give the real status per area. Distinguish implemented, passed locally, passed in GitHub and open. Name missing permissions, pending rulesets and risks explicitly. A local gate test confirms neither branch protection nor a real deployment.
 
-## Referenzen für die Implementierung
+## References for the Implementation
 
-- [GitHub · Required Status Checks und Merge Queue](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)
-- [GitHub · needs-Kontext](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context)
-- [GitHub · Sichere Verwendung von Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+- [GitHub · Required status checks and merge queue](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)
+- [GitHub · needs context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context)
+- [GitHub · Secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use)
 - [GitHub · Code Scanning Merge Protection](https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection)
 - [GitHub · Artifact Attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
-- [Playwright · Testkonfiguration](https://playwright.dev/docs/api/class-testconfig)
+- [Playwright · Test configuration](https://playwright.dev/docs/api/class-testconfig)

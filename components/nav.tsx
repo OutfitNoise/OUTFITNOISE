@@ -6,14 +6,15 @@ import { useEffect, useRef, type MouseEvent } from "react";
 import { openAddSheet } from "@/components/add-sheet";
 import { BrandLogo } from "@/components/brand-logo";
 import { buttonStyle, cn } from "@/components/ui";
+import { useT } from "@/i18n/client";
 
 const TABS = [
-  { href: "/", label: "Heute", Icon: CalendarCheck },
-  { href: "/schrank", label: "Closet", Icon: Shirt },
-  { href: "/outfits", label: "Outfits", Icon: Layers },
-  { href: "/noise", label: "Noise AI", Icon: AudioLines },
-];
-const tabOf = (path: string) => (path === "/outfits/kritik" ? "/noise" : path === "/" ? "/" : (TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href ?? null));
+  { href: "/", name: "today", Icon: CalendarCheck },
+  { href: "/schrank", name: "closet", Icon: Shirt },
+  { href: "/outfits", name: "outfits", Icon: Layers },
+  { href: "/noise", name: "noise", Icon: AudioLines },
+] as const;
+const tabOf = (path: string) => (path === "/outfits/kritik" ? "/noise" : path === "/" ? "/" : (TABS.find((tab) => tab.href !== "/" && path.startsWith(tab.href))?.href ?? null));
 
 /** The marker answers the tap at once, also while the server still prepares the page. */
 function Marker({ on }: { on: boolean }) {
@@ -22,6 +23,7 @@ function Marker({ on }: { on: boolean }) {
 }
 
 export function Nav({ userName }: { userName: string }) {
+  const t = useT();
   const path = usePathname();
   const adding = useSearchParams().get("neu") === "1";
   const current = tabOf(path);
@@ -45,7 +47,7 @@ export function Nav({ userName }: { userName: string }) {
     restore.current = current === href ? 0 : (places.current.get(href) ?? 0);
   }
   // Five parts share the width of the phone, so very large text stops growing here before it overlaps.
-  const tab = ({ href, label, Icon }: (typeof TABS)[number]) => (
+  const tab = ({ href, name, Icon }: (typeof TABS)[number]) => (
     <li key={href} className="min-w-0 flex-1 lg:flex-none">
       <Link
         href={href} scroll={false} onClick={(e) => visit(e, href)} aria-current={current === href ? "page" : undefined}
@@ -53,7 +55,7 @@ export function Nav({ userName }: { userName: string }) {
       >
         <Marker on={current === href} />
         <Icon aria-hidden className="size-6 lg:size-5" strokeWidth={current === href ? 2.25 : 1.75} />
-        <span className="whitespace-nowrap">{label}</span>
+        <span className="whitespace-nowrap">{t(`navigation.${name}`)}</span>
       </Link>
     </li>
   );
@@ -63,25 +65,25 @@ export function Nav({ userName }: { userName: string }) {
     </Link>
   );
   return (
-    <nav data-shell aria-label="Hauptbereiche" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-safe lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0">
-      <Link href="/" aria-label="OUTFITNOISE, zur Startseite" className="mx-5 mb-5 mt-7 hidden min-h-12 items-center lg:flex"><BrandLogo decorative variant="horizontal" className="text-[length:24px]" /></Link>
+    <nav data-shell aria-label={t("navigation.label")} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-safe lg:inset-y-0 lg:right-auto lg:flex lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0">
+      <Link href="/" aria-label={t("navigation.home")} className="mx-5 mb-5 mt-7 hidden min-h-12 items-center lg:flex"><BrandLogo decorative variant="horizontal" className="text-[length:24px]" /></Link>
       <ul className="mx-auto flex max-w-xl items-center lg:mx-0 lg:max-w-none lg:flex-col lg:items-stretch">
         {tab(TABS[0])}
         {tab(TABS[1])}
         <li className="flex flex-1 justify-center lg:order-first lg:mb-4 lg:px-5">
           <button type="button" aria-haspopup="dialog" aria-expanded={adding} onClick={openAddSheet}
             className={cn(buttonStyle({ look: "primary" }), "size-[min(3.5rem,17.5vw)] flex-col gap-0 p-0 font-sans text-[length:min(0.75rem,3.9vw)] leading-4 font-semibold normal-case lg:h-12 lg:w-full lg:flex-row lg:gap-2 lg:font-condensed lg:text-action lg:font-bold lg:uppercase")}>
-            <Plus aria-hidden className="size-6 lg:size-5" strokeWidth={2.5} />Neu
+            <Plus aria-hidden className="size-6 lg:size-5" strokeWidth={2.5} />{t("navigation.add")}
           </button>
         </li>
         {tab(TABS[2])}
         {tab(TABS[3])}
       </ul>
       <div className="hidden lg:mt-8 lg:block">
-        <p className="meta px-5 pb-2 text-muted">Einblicke</p>
-        {side("/schrank/statistik", "Statistik", ChartNoAxesColumn)}
-        <p className="meta px-5 pb-2 pt-6 text-muted">System</p>
-        {side("/einstellungen", "Einstellungen", Settings)}
+        <p className="meta px-5 pb-2 text-muted">{t("navigation.insights")}</p>
+        {side("/schrank/statistik", t("navigation.statistics"), ChartNoAxesColumn)}
+        <p className="meta px-5 pb-2 pt-6 text-muted">{t("navigation.system")}</p>
+        {side("/einstellungen", t("navigation.settings"), Settings)}
       </div>
       <p className="mt-auto hidden truncate border-t border-line px-5 py-4 text-small text-muted lg:block">{userName}</p>
     </nav>
