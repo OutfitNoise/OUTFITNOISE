@@ -56,7 +56,7 @@ function load() {
       .map((h) => h.trim().toLowerCase())
       .filter(Boolean),
     weatherUrl: process.env.WEATHER_URL || "https://api.open-meteo.com",
-    geocodingUrl: process.env.GEOCODING_URL || "https://geocoding-api.open-meteo.com",
+    geocodingUrl: process.env.GEOCODING_URL || "https://photon.komoot.io",
     bgRemovalUrl: process.env.BG_REMOVAL_URL || undefined,
     defaultAi:
       process.env.DEFAULT_AI_ENABLED === "true" && process.env.DEFAULT_AI_BASE_URL

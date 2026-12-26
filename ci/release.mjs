@@ -7,12 +7,12 @@ import { git, isMain } from "./util.mjs";
 
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
-/** Version -> commit. The tag must exist, and its commit must be part of master. */
+/** Version -> commit. The tag must exist, and its commit must be part of main. */
 export function resolveTag(version, run = git) {
   if (!VERSION.test(version)) throw new Error(`\"${version}\" is not a version such as 1.2.3 or 1.2.3-rc.1.`);
   let sha;
   try { sha = run("rev-parse", "--verify", `refs/tags/v${version}^{commit}`); } catch { throw new Error(`The tag v${version} does not exist.`); }
-  try { run("merge-base", "--is-ancestor", sha, "origin/master"); } catch { throw new Error(`The commit of v${version} is not part of the history of master.`); }
+  try { run("merge-base", "--is-ancestor", sha, "origin/main"); } catch { throw new Error(`The commit of v${version} is not part of the history of main.`); }
   return { version, sha, stable: !version.includes("-") };
 }
 
@@ -82,8 +82,8 @@ async function main(mode) {
     result = resolveTag(GITHUB_REF.slice("refs/tags/v".length));
     if (result.sha !== GITHUB_SHA) throw new Error("The tag does not point to the commit of this run.");
   } else if (mode === "run") {
-    // The workflow and its checks come from master, never from another branch.
-    if (GITHUB_REF !== "refs/heads/master") throw new Error("Releases are published from master only.");
+    // The workflow and its checks come from main, never from another branch.
+    if (GITHUB_REF !== "refs/heads/main") throw new Error("Releases are published from main only.");
     result = resolveTag((process.env.VERSION ?? "").trim().replace(/^v/, ""));
     const { workflow_runs: runs } = await api(`actions/workflows/release.yml/runs?head_sha=${result.sha}&per_page=100`);
     result.run = pickRun(runs, result);

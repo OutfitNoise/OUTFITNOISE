@@ -4,6 +4,7 @@ import { AccountSection, type InvitationView } from "@/components/settings/accou
 import { AiSection } from "@/components/settings/ai-section";
 import { LanguageSection } from "@/components/settings/language-section";
 import { ProfileSection } from "@/components/settings/profile-section";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Localized, titled } from "@/i18n/localized";
 import { getT } from "@/i18n/server";
 import { defaultProviderOffer } from "@/lib/ai/client";
@@ -35,15 +36,19 @@ export default async function SettingsPage() {
   const [t, appearance] = await Promise.all([getT(), getAppearance()]);
   return (
     <Localized use={["settings", "auth", "aiErrors"]}>
-    <div className="page max-w-2xl space-y-14">
+    <div className="page max-w-2xl space-y-6">
       <header><h1 className="ornament">{t("settings.title")}</h1><p className="mt-2 max-w-prose text-secondary">{t("settings.intro")}</p></header>
-      <section id="erscheinungsbild" aria-label={t("appearance.title")} className="border-t border-line">
-        <ActionRow href="/einstellungen/erscheinungsbild" Icon={Palette} title={t("appearance.title")} text={t("appearance.currentTheme", { theme: THEMES[appearance.theme].name, mode: t(`appearance.mode.${appearance.mode}`) })} />
-      </section>
-      <LanguageSection formats={profile.formats} timeZone={profile.timezone} />
-      <ProfileSection profile={profile} />
-      <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />
-      <AccountSection email={user.email} invitations={user.role === "operator" ? await invitations() : null} />
+      <SettingsTabs panels={{
+        allgemein: <>
+          <section id="erscheinungsbild" aria-label={t("appearance.title")} className="border-t border-line">
+            <ActionRow href="/einstellungen/erscheinungsbild" Icon={Palette} title={t("appearance.title")} text={t("appearance.currentTheme", { theme: THEMES[appearance.theme].name, mode: t(`appearance.mode.${appearance.mode}`) })} />
+          </section>
+          <LanguageSection formats={profile.formats} timeZone={profile.timezone} />
+        </>,
+        alltag: <ProfileSection profile={profile} />,
+        ki: <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />,
+        konto: <AccountSection email={user.email} invitations={user.role === "operator" ? await invitations() : null} />,
+      }} />
     </div>
     </Localized>
   );

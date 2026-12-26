@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/user-transaction";
+import { WORN_DAYS } from "@/lib/server/wardrobe";
 
 export type OutfitRow = { id: string; title: string | null; source: string; saved: boolean; itemIds: string[]; wornDays: string[] };
 
@@ -19,8 +20,6 @@ export async function listOutfits(tx: Tx): Promise<OutfitRow[]> {
 
 export async function wearHistory(tx: Tx, itemId: string): Promise<string[]> {
   const { rows } = await tx.execute<{ day: string }>(sql`
-    SELECT DISTINCT l.worn_on::text AS day FROM app.wear_log l
-    JOIN app.outfit_items i ON i.user_id = l.user_id AND i.outfit_id = l.outfit_id
-    WHERE i.item_id = ${itemId} ORDER BY day DESC LIMIT 60`);
+    SELECT DISTINCT worn_on::text AS day FROM (${WORN_DAYS}) d WHERE item_id = ${itemId} ORDER BY day DESC LIMIT 60`);
   return rows.map((r) => r.day);
 }

@@ -1,5 +1,5 @@
 {
-  "note": "Targets of CI.md: performance 90, accessibility 95, best practices 95, SEO 90 on public pages, LCP < 2500 ms, CLS < 0.1, TBT < 200 ms. Script and style sizes: KB delivered over the network per route, measured without cache. Set on 2026-12-22 to the measured values plus about 15 % (JS 180-214 KB, CSS 11 KB).",
+  "note": "Targets of docs/development/ci-specification.md: performance 90, accessibility 95, best practices 95, SEO 90 on public pages, LCP < 2500 ms, CLS < 0.1, TBT < 200 ms. Script and style sizes: KB delivered over the network per route, measured without cache. Set on 2026-12-22 to the measured values plus about 15 % (JS 180-214 KB, CSS 11 KB).",
   "skipAudits": {
     "is-crawlable": "OUTFITNOISE is a private self-hosted app and asks search engines not to index it (app/layout.tsx, robots noindex). This is intended."
   },

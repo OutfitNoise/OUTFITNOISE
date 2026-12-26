@@ -1,5 +1,5 @@
 # Pipeline, tests, baselines, lockfile and exceptions need the review of the maintainer. Effective only with the ruleset in
-# .github/rulesets/master.json ("Require review from Code Owners"); on its own this file enforces nothing.
+# .github/rulesets/main.json ("Require review from Code Owners"); on its own this file enforces nothing.
 /.github/                 @panic-Patrick
 /ci/                      @panic-Patrick
 /tests/                   @panic-Patrick

@@ -302,7 +302,8 @@
     "photoMissing": "No photo was transferred.",
     "photoUnreadable": "This picture cannot be read. Use a photo as JPEG, PNG or WebP.",
     "storageFull": "The picture storage is full. The photo was not saved.",
-    "photoNotSaved": "The photo was not saved. Try again."
+    "photoNotSaved": "The photo was not saved. Try again.",
+    "placesOffline": "The place search is not answering right now. Try again later."
   },
   "feedback": {
     "reasons": {
@@ -634,7 +635,15 @@
       "noteHint": "Optional. People, place, dress code or what comes afterwards.",
       "noteExample": "Christmas party with colleagues, then drinks with friends"
     },
-    "intro": "Saved and worn looks. Build one yourself from your pieces, or let the AI rate a photo of what you are wearing."
+    "intro": "Saved and worn looks. Build one yourself from your pieces, or let the AI rate a photo of what you are wearing.",
+    "worn": {
+      "title": "Did you wear this?",
+      "text": "Optional. The day counts for these pieces only after you confirm.",
+      "day": "Worn on",
+      "confirm": "{count, plural, =0 {No piece selected} one {Record # piece as worn} other {Record # pieces as worn}}",
+      "recorded": "{count, plural, one {# piece} other {# pieces}} recorded: {date}.",
+      "undo": "Remove record"
+    }
   },
   "products": {
     "match": {
@@ -789,7 +798,10 @@
       "review": "{count, plural, one {Check # piece} other {Check # pieces}}",
       "leftOpen": "{count, plural, one {# piece was left open. Its photo is no longer there.} other {# pieces were left open. Their photo is no longer there.}}",
       "text": "Only what you answer is saved. The rating stays as it is."
-    }
+    },
+    "previousPicture": "Previous picture",
+    "nextPicture": "Next picture",
+    "pictureOf": "Picture {number} of {count}"
   },
   "rating": {
     "criteria": {
@@ -832,10 +844,8 @@
       "title": "Your everyday life",
       "place": "Place for the weather",
       "placeSearch": "Search for a place",
-      "placeExample": "Town or postcode",
-      "placeOffline": "The place search does not answer right now. Try again later.",
-      "placeNone": "No place found.",
-      "placePrivacy": "The search and the coordinates go to Open-Meteo and to nobody else.",
+      "placeExample": "Postcode, town or address",
+      "placePrivacy": "What you type here goes from your server, without your name, to the place search Photon (data: <link>© OpenStreetMap contributors</link>). The weather comes from Open-Meteo and needs only the approximate position. An address is not stored.",
       "commute": "How you usually get around",
       "commutes": {
         "bike": "By bike",
@@ -853,7 +863,11 @@
       "keepPhotos": "Keep rating photos",
       "keepPhotosHint": "When off, only the rating stays and the photo is never stored.",
       "commuteHint": "Decides how much your look has to handle rain and wind. One answer.",
-      "occasionHint": "Your looks start with this. You can choose another one for each day."
+      "occasionHint": "Your looks start with this. You can choose another one for each day.",
+      "placeHint": "Suggestions appear from three characters.",
+      "placeSearching": "Looking for places …",
+      "placeCount": "{count, plural, =0 {No place found.} one {# place found.} other {# places found.}}",
+      "placeResults": "Places found"
     },
     "ai": {
       "title": "AI provider",
@@ -975,7 +989,14 @@
       "forget": "Forget",
       "forgetText": "All entries, everything learned, your conversation with Noise AI and your answers from the Wardrobe Check disappear. Your style profile and your closet stay."
     },
-    "intro": "What you set here changes your suggestions, your ratings and what Noise AI may know. You can change everything at any time."
+    "intro": "What you set here changes your suggestions, your ratings and what Noise AI may know. You can change everything at any time.",
+    "tabs": {
+      "label": "Sections of the settings",
+      "general": "General",
+      "everyday": "Everyday & style",
+      "ai": "AI",
+      "account": "Account"
+    }
   },
   "start": {
     "step": "Setup {step} of {steps}",
@@ -2221,6 +2242,7 @@
     "photo": {
       "none": "No photo",
       "unreadable": "Your browser cannot read this picture. Use a photo as JPEG, PNG or WebP.",
+      "notLoaded": "Your device did not hand over this photo just now. Try again or choose it again.",
       "notPrepared": "The photo could not be prepared.",
       "offline": "No connection. The photo was not uploaded.",
       "notSaved": "The photo was not saved.",
@@ -2307,6 +2329,17 @@
       "shadeName": "Word for the shade",
       "addShade": "Add this shade",
       "preview": "This is how OUTFITNOISE understands colours and pattern."
+    },
+    "wornLast": "Worn {count}×, last {date}",
+    "picture": {
+      "title": "Change picture",
+      "text": "Only the picture is replaced. All details and the days you wore this piece stay.",
+      "textEdited": "Only the picture is replaced, together with its section or removed background. All details and the days you wore this piece stay.",
+      "upload": "Upload your own picture",
+      "fromShop": "Load pictures from the shop",
+      "none": "The shop shows no picture that can be loaded.",
+      "save": "Replace picture",
+      "saved": "The new picture is saved."
     }
   }
 }

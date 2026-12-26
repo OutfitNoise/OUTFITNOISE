@@ -1,5 +1,5 @@
 {
-  "note": "Measured lower bounds while the code is below the targets of CI.md. Only ever raised (node ci/check-coverage.mjs --raise), never lowered.",
+  "note": "Measured lower bounds while the code is below the targets of docs/development/ci-specification.md. Only ever raised (node ci/check-coverage.mjs --raise), never lowered.",
   "totals": {
     "statements": 90,
     "branches": 82,

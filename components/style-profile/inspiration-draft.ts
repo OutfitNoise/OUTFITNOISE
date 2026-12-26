@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { holdPhoto } from "@/components/photo-file";
 import { saidOf, Told, type Said } from "@/i18n/said";
 import { MAX_PICTURES, type Kind } from "@/lib/domain/inspiration-kinds";
 import type { InspirationView } from "@/lib/server/inspiration";
@@ -55,7 +56,9 @@ async function contactSheet(shots: Shot[]): Promise<Blob> {
 }
 
 export const findingKey = (f: { feature: string; value: string }) => `${f.feature}:${f.value}`;
-export function addShots(owner: string, files: File[]) {
+export async function addShots(owner: string, picked: File[]) {
+  // One that cannot be read stays in the list, and reading the pictures names it.
+  const files = await Promise.all(picked.map((file) => holdPhoto(file).catch(() => file)));
   const mine = draft.owner === owner ? draft : { ...EMPTY, owner };
   const room = MAX_PICTURES - mine.shots.length;
   changeInspiration({

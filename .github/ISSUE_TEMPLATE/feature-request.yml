@@ -1,0 +1,29 @@
+name: Idea or wish
+description: A new function, theme, language or improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: English or German, both are fine. Everything here is public, so please add no private photos or data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The situation from your daily life helps more than a finished solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What could it look like?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Wardrobe, Outfits and ratings, Noise AI, Style profile, Theme, Language, Accessibility, Installation and operation, Something else]
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to work on it myself.

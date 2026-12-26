@@ -3,7 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { comparisonSheet } from "@/lib/ai/image";
 import { compareGarments } from "@/lib/ai/tasks";
-import { items, outfitRatings, sightings } from "@/lib/db/schema";
+import { items, itemWears, outfitRatings, sightings } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { isUnclear, type StoredRating } from "@/lib/domain/rating";
 import { foundFacts, itemFacts, likeness, recognize, SURE, type Match } from "@/lib/domain/recognize";
@@ -11,6 +11,7 @@ import type { ScannedGarment } from "@/lib/ai/schemas";
 import type { Crop } from "@/lib/domain/types";
 import { processPhoto } from "@/lib/media/process";
 import { loadItemPhoto } from "@/lib/media/store";
+import { getProfile, localDay } from "@/lib/server/profile";
 import { loadWardrobe } from "@/lib/server/wardrobe";
 
 const MAX_SIGHTINGS = 1_000;
@@ -63,12 +64,35 @@ export async function decide(tx: Tx, userId: string, { ratingId, index, decision
     if (decision === "reopen" && detection.itemId && own.has(detection.itemId)) await remember("other", detection.itemId);
     if (decision === "never") await remember("ignore", null);
   }
+  // Somebody who says that it is another garment did not wear this one.
+  if (detection.itemId && detection.itemId !== (links ? itemId : null)) {
+    await tx.delete(itemWears).where(and(eq(itemWears.ratingId, ratingId), eq(itemWears.itemId, detection.itemId)));
+  }
   const rest = { ...detection };
   delete rest.decision;
   result.detections![index] = decision === "reopen"
     ? { ...rest, status: "uncertain", itemId: null, candidateIds: rest.candidateIds.filter((id) => id !== rest.itemId) }
     : { ...rest, decision, itemId: links ? itemId : null };
   await store(tx, ratingId, result);
+  return true;
+}
+
+export const wornSchema = z.object({ ratingId: z.uuid(), /** "YYYY-MM-DD" */ day: z.iso.date(), /** Empty takes the record back. */ itemIds: z.array(z.uuid()).max(50) });
+export type Worn = z.infer<typeof wornSchema>;
+
+/**
+ * Records recognised garments as worn on one day. A second answer for the same rating replaces the first, so nothing counts
+ * twice. False when the day lies in the future or a garment does not belong to this rating.
+ */
+export async function recordWorn(tx: Tx, userId: string, { ratingId, day, itemIds }: Worn): Promise<boolean> {
+  const result = await lockRating(tx, ratingId);
+  if (!result) return false;
+  const known = new Set(result.detections?.map((d) => d.itemId));
+  const chosen = [...new Set(itemIds)];
+  if (chosen.some((id) => !known.has(id)) || day > localDay((await getProfile(tx, userId)).timezone)) return false;
+  if (chosen.length && (await tx.$count(items, inArray(items.id, chosen))) !== chosen.length) return false;
+  await tx.delete(itemWears).where(eq(itemWears.ratingId, ratingId));
+  if (chosen.length) await tx.insert(itemWears).values(chosen.map((itemId) => ({ userId, itemId, ratingId, wornOn: day })));
   return true;
 }
 

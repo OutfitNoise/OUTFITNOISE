@@ -10,6 +10,7 @@ import { Area, Button, buttonStyle, Choice, Field, Input, Message } from "@/comp
 import { useFormat, useT } from "@/i18n/client";
 import { say, saidOf, Told, type Said } from "@/i18n/said";
 import { checkDraft } from "@/components/wardrobe/outfit-draft";
+import { holdPhoto } from "@/components/photo-file";
 import { shrinkPhoto } from "@/components/wardrobe/upload";
 import { OCCASION_IDS, occasionLabel, type OccasionId } from "@/lib/domain/day";
 import { ANSWER_REASONS, answerReasonLabel, type AnswerFeedback } from "@/lib/domain/feedback";
@@ -17,8 +18,9 @@ import { CRITERIA, type Change, type OMITTABLE, type StoredRating } from "@/lib/
 import type { PieceView } from "@/lib/server/day-view";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 import { WardrobeCheck } from "./wardrobe-check";
+import { WornCheck, type WornRecord } from "./worn-check";
 
-export type RatingView = { id: string; date: string; occasion: string; note: string | null; result: StoredRating; feedback: AnswerFeedback | null; pieces: Record<string, PieceView> };
+export type RatingView = { id: string; date: string; occasion: string; note: string | null; result: StoredRating; feedback: AnswerFeedback | null; worn: WornRecord | null; pieces: Record<string, PieceView> };
 const list = "list-disc space-y-1 pl-5";
 
 function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Change; /** The most effective one. */ main?: boolean; rating: RatingView }) {
@@ -48,7 +50,7 @@ function ChangeBlock({ change, main, rating: { result, pieces } }: { change: Cha
   );
 }
 
-function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canSearch: boolean; rating: RatingView; owner: string; items: WardrobeItem[] | null }) {
+function Result({ rating, owner, items, chat, canSearch, today }: { today: string; chat: boolean; canSearch: boolean; rating: RatingView; owner: string; items: WardrobeItem[] | null }) {
   const t = useT();
   const { result, pieces } = rating;
   const omitted = (what: (typeof OMITTABLE)[number]) => result.omit?.includes(what);
@@ -56,6 +58,7 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
   const [next, rest] = [more.slice(0, 2), more.slice(2)];
   const look = result.alternative?.itemIds.map((id) => pieces[id]);
   const scores = !omitted("scores");
+  const recognized = [...new Set(result.detections?.map((d) => d.itemId))].flatMap((id) => (id && pieces[id]) || []);
   return (
     <div className="space-y-6">
       {(result.summary || (scores && result.overall !== null)) && (
@@ -96,6 +99,7 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
         })}
       </dl>
       {result.detections && result.detections.length > 0 && <WardrobeCheck canSearch={canSearch} owner={owner} ratingId={rating.id} detections={result.detections} pieces={pieces} items={items} />}
+      {recognized.length > 0 && <WornCheck ratingId={rating.id} pieces={recognized} worn={rating.worn} today={today} />}
       {chat && <Link href={`/noise?beurteilung=${rating.id}`} className={buttonStyle({ className: "w-full" })}><AudioLines aria-hidden className="size-5" />{t("outfits.critique.ask")}</Link>}
       <details className="border-y border-line">
         <summary className="min-h-11 py-2.5">{t("outfits.critique.helpful")}</summary>
@@ -105,12 +109,12 @@ function Result({ rating, owner, items, chat, canSearch }: { chat: boolean; canS
   );
 }
 
-export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings, items }: { /** A text model is set up. */ chat: boolean; canSearch: boolean; owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
+export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings, items, today }: { /** "YYYY-MM-DD" on the clock of the person. */ today: string; /** A text model is set up. */ chat: boolean; canSearch: boolean; owner: string; receiver: string; keepPhoto: boolean; ratings: RatingView[]; items: WardrobeItem[] }) {
   const t = useT();
   const { monthDay } = useFormat();
   const occasions = [...OCCASION_IDS.map((value) => ({ value, label: occasionLabel(t, value) })), { value: "own" as const, label: t("outfits.critique.own") }];
   const router = useRouter();
-  const [photo, setPhoto] = useState<{ file: File; url: string; key: string } | null>(null);
+  const [photo, setPhoto] = useState<{ file: Blob; url: string; key: string } | null>(null);
   const [occasion, setOccasion] = useState<OccasionId | "own" | null>(null);
   const [own, setOwn] = useState("");
   const [note, setNote] = useState("");
@@ -120,9 +124,11 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
   const { ratingId: latest, photo: checked } = checkDraft.useDraft(owner);
   const running = useRef<AbortController | null>(null);
   const result = useRef<HTMLHeadingElement>(null);
-  function pick(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
     e.target.value = "";
+    if (!picked) return;
+    const file = await holdPhoto(picked).catch((problem: unknown) => setError(saidOf(problem, { key: "wardrobe.photo.notLoaded" })));
     if (!file) return;
     if (photo) URL.revokeObjectURL(photo.url);
     setPhoto({ file, url: URL.createObjectURL(file), key: crypto.randomUUID() });
@@ -199,14 +205,14 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
       </div>
       <h2 ref={result} tabIndex={-1} className={current ? "outline-none" : "sr-only"}>{current ? t("outfits.critique.forOccasion", { occasion: current.occasion }) : t("outfits.critique.rating")}</h2>
       {current?.note && <p className="text-small text-muted">{current.note}</p>}
-      {current && <Result rating={current} chat={chat} canSearch={canSearch} owner={owner} items={checked ? items : null} />}
+      {current && <Result today={today} rating={current} chat={chat} canSearch={canSearch} owner={owner} items={checked ? items : null} />}
       {older.length > 0 && (
         <section>
           <h2>{t("outfits.critique.older")}</h2>
           {older.map((r) => (
             <details key={r.id} className="border-b border-line">
               <summary className="min-h-11 py-3">{r.occasion}, {monthDay(r.date)}</summary>
-              <div className="pb-6 pt-2">{r.note && <p className="mb-3 text-small text-muted">{r.note}</p>}<Result rating={r} chat={chat} canSearch={canSearch} owner={owner} items={null} /></div>
+              <div className="pb-6 pt-2">{r.note && <p className="mb-3 text-small text-muted">{r.note}</p>}<Result today={today} rating={r} chat={chat} canSearch={canSearch} owner={owner} items={null} /></div>
             </details>
           ))}
         </section>

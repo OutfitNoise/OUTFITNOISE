@@ -7,6 +7,22 @@ const PAGE = "https://shop.example/de/p/1";
 const data = (value: unknown) => `<html><head><script type="application/ld+json">${typeof value === "string" ? value : JSON.stringify(value)}</script></head></html>`;
 
 describe("readShopPage", () => {
+  it("stays fast on a page made of nothing but pictures", () => {
+    const many = Array.from({ length: 8_000 }, (_, i) => 1_000_000 + i);
+    const html = data({ "@type": "Product", name: "Jacke", image: many.map((n) => `/${n}.jpg`) }) + many.map((n) => `<img src="/x${n + 5_000_000}.jpg">`).join("");
+    const start = performance.now();
+    expect(readShopPage(html, PAGE)?.imageUrls).toHaveLength(20);
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
+  it("stays fast with extremely long picture addresses", () => {
+    const long = Array.from({ length: 250_000 }, (_, i) => 1_000_000 + i).join("-");
+    const html = data({ "@type": "Product", name: "Jacke", image: ["/1.jpg", `/${long}.jpg`] }) + `<img src="/${"x".repeat(6_000)}.jpg">`.repeat(500);
+    const start = performance.now();
+    expect(readShopPage(html, PAGE)?.imageUrls).toEqual(["https://shop.example/1.jpg"]);
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
   it("reads a product inside a graph and cleans markup out of its texts", () => {
     const html = data({ "@graph": [{ "@type": "BreadcrumbList" }, {
       "@type": ["Product"], name: "Jack &amp; Jones <b>Regenjacke</b>", brand: { "@type": "Brand", name: "Jack &amp; Jones" }, material: "100% Baumwolle",
@@ -45,6 +61,22 @@ describe("readShopPage", () => {
   it("does not mistake a category page for a product", () => {
     expect(readShopPage('<meta property="og:type" content="website"><meta property="og:title" content="Schuhe für Herren"><meta property="og:image" content="/logo.png">', PAGE)).toBeNull();
     expect(readShopPage('<meta property="og:type" content="product"><meta property="og:title" content="Runner">', PAGE)).toMatchObject({ name: "Runner" });
+  });
+
+  it("finds every picture of the gallery once, in its best size, and leaves other products out", () => {
+    const html = data({ "@type": "Product", name: "Cord Jacke Oslo", sku: "OS-77120", image: ["/img/4711001_front.jpg?w=800"] })
+      + '<meta property="og:image" content="/img/4711001_front.jpg?w=300"><meta property="og:image" content="/img/4711001_seite.jpg">'
+      + '<img src="/img/4711001_back_100x100.jpg" srcset="/img/4711001_back_400x400.jpg 400w, /img/4711001_back_1600x1600.jpg 1600w">'
+      + '<img alt="Detail: Cord Jacke Oslo" src="data:image/gif;base64,AA" data-src="/img/detail.webp"><img src="/x/os-77120-innen.jpg">'
+      + '<img alt="Cord Hose Bergen" src="/img/4711999_front.jpg"><img alt="Cord Jacke Oslo" src="/icon.svg"><img src="/logo.png">';
+    expect(readShopPage(html, PAGE)!.imageUrls.map((url) => url.replace("https://shop.example", ""))).toEqual([
+      "/img/4711001_front.jpg?w=800", "/img/4711001_seite.jpg", "/img/4711001_back_1600x1600.jpg", "/img/detail.webp", "/x/os-77120-innen.jpg",
+    ]);
+  });
+
+  it("keeps more pictures than a small gallery, with an end", () => {
+    const image = Array.from({ length: 40 }, (_, i) => `/p/${i}.jpg`);
+    expect(readShopPage(data({ "@type": "Product", name: "x", image }), PAGE)!.imageUrls).toHaveLength(20);
   });
 
   it("drops picture addresses that are no web address", () => {

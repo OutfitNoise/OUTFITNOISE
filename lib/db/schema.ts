@@ -200,6 +200,15 @@ export const wearLog = app.table("wear_log", {
   occasion: text(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+/** Single garments confirmed as worn after a rating. */
+export const itemWears = app.table("item_wears", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  itemId: uuid("item_id").notNull(),
+  ratingId: uuid("rating_id"),
+  wornOn: date("worn_on").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
 export const dayPlans = app.table("day_plans", {
   userId: userId(),
   day: date().notNull(),

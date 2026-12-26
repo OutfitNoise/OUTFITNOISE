@@ -1,7 +1,7 @@
 "use client";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useId } from "react";
-import { Choice } from "@/components/ui";
+import { Choice, IconButton } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import type { ProductFacts } from "@/lib/domain/product";
 import { wordFor } from "@/lib/domain/words";
@@ -30,10 +30,25 @@ export function VariantChoice({ shop, onChoose }: { shop: ShopFacts; onChoose: (
 }
 
 export function PictureChoice({ legend, pictures, value, onChange }: { legend: string; pictures: { picture: Picture; label: string }[]; value: Picture | null; onChange: (picture: Picture) => void }) {
+  const t = useT();
   const name = useId();
+  const at = pictures.findIndex((p) => p.picture === value);
+  const go = (step: number) => onChange(pictures[(at + step + pictures.length) % pictures.length].picture);
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="mb-2 text-small font-medium text-secondary">{legend}</legend>
+      {at >= 0 && (
+        <div className="mb-3">
+          <img src={pictures[at].picture.url} alt={pictures[at].label} className="h-[min(22rem,50svh)] w-full rounded-image bg-tile object-contain p-2 shadow-image" />
+          {pictures.length > 1 && (
+            <div className="mt-1 flex items-center justify-between">
+              <IconButton label={t("products.previousPicture")} onClick={() => go(-1)}><ChevronLeft aria-hidden className="size-6" /></IconButton>
+              <p aria-live="polite" className="text-small text-muted">{t("products.pictureOf", { number: at + 1, count: pictures.length })}</p>
+              <IconButton label={t("products.nextPicture")} onClick={() => go(1)}><ChevronRight aria-hidden className="size-6" /></IconButton>
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {pictures.map(({ picture, label }) => (
           <label key={picture.url} className="relative block aspect-4/5 border-2 border-transparent rounded-image bg-tile shadow-image p-1 hover:border-control has-checked:border-selected has-focus-visible:focus-ring">

@@ -1,7 +1,6 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Locale } from "@/i18n/config";
 import { forecasts } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import type { Forecast } from "@/lib/domain/weather";
@@ -42,6 +41,9 @@ export async function fetchForecast(latitude: number, longitude: number, timeout
   return { timezone, hours };
 }
 
+export const timeZoneAt = (latitude: number, longitude: number): Promise<string | null> =>
+  fetchForecast(latitude, longitude).then((forecast) => forecast.timezone, () => null);
+
 export type StoredForecast = { data: Forecast; fetchedAt: Date };
 export async function storedForecast(tx: Tx, userId: string, at: { latitude: number; longitude: number }): Promise<StoredForecast | null> {
   const [row] = await tx.select().from(forecasts).where(eq(forecasts.userId, userId));
@@ -61,22 +63,4 @@ export async function refreshForecast(userId: string, at: { latitude: number; lo
     console.warn("weather refresh failed", (error as Error).name);
     return null;
   }
-}
-
-const places = z.object({
-  results: z.array(z.object({
-    name: z.string(), latitude: z.number(), longitude: z.number(), timezone: z.string().optional(),
-    admin1: z.string().optional(), country: z.string().optional(),
-  })).optional(),
-});
-export type Place = { name: string; label: string; latitude: number; longitude: number; timezone: string };
-
-export async function searchPlaces(query: string, language: Locale): Promise<Place[]> {
-  const url = new URL("/v1/search", env().geocodingUrl);
-  url.search = new URLSearchParams({ name: query, count: "6", language, format: "json" }).toString();
-  const { results = [] } = places.parse(await getJson(url, 4_000));
-  return results.map((r) => ({
-    name: r.name, label: [r.name, r.admin1, r.country].filter(Boolean).join(", "), latitude: r.latitude, longitude: r.longitude,
-    timezone: r.timezone ?? "Europe/Berlin",
-  }));
 }

@@ -20,7 +20,9 @@ export function LanguageSection({ formats, timeZone }: { formats: Formats; timeZ
   const t = useT();
   const router = useRouter();
   const [draft, setDraft] = useState(formats);
-  const [zone, setZone] = useState(timeZone);
+  const [ownZone, setZone] = useState<string | null>(null);
+  // Until the person picks one here, a new place in the other tab may bring its own.
+  const zone = ownZone ?? timeZone;
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const zones = useTimeZones(zone);

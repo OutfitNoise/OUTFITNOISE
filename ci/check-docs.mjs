@@ -1,4 +1,4 @@
-// Documents: links that lead somewhere, English everywhere, and two READMEs that say the same. See docs/INTERNATIONALIZATION.md.
+// Documents: links that lead somewhere, English everywhere, and two READMEs that say the same. See docs/development/internationalization.md.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { files, finish, isMain } from "./util.mjs";
@@ -22,7 +22,9 @@ export function anchors(text) {
 
 export function checkLinks(name, text, read = (f) => readFileSync(f, "utf8"), exists = existsSync) {
   const problems = [];
-  for (const [, link] of prose(text).matchAll(/\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+  const markdown = [...prose(text).matchAll(/\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)];
+  const html = [...prose(text).matchAll(/\s(?:src|srcset|href)="([^"\s]+)"/g)];
+  for (const [, link] of [...markdown, ...html]) {
     if (/^[a-z][\w+.-]*:/i.test(link)) continue;
     const [file, anchor] = decodeURIComponent(link).split("#");
     const target = file ? path.posix.normalize(path.posix.join(path.posix.dirname(name), file)) : name;
@@ -45,7 +47,7 @@ const blocks = (text) => [...text.matchAll(/^```(\w*)\n([\s\S]*?)^```/gm)].map((
 /** A German README that lacks a section, a command or a link of the English one is out of date. */
 export function compareReadmes(english, german) {
   const problems = [];
-  for (const [name, text] of [["README.md", english], ["README.de.md", german]]) if (!text.split("\n").slice(0, 12).includes(SWITCHER[name])) problems.push(`${name}: the language switcher is missing at the top: ${SWITCHER[name]}`);
+  for (const [name, text] of [["README.md", english], ["README.de.md", german]]) if (!text.split("\n").slice(0, 25).includes(SWITCHER[name])) problems.push(`${name}: the language switcher is missing at the top: ${SWITCHER[name]}`);
   const [a, b] = [headings(english), headings(german)];
   if (a.map((h) => h.level).join() !== b.map((h) => h.level).join()) {
     const i = a.findIndex((h, n) => h.level !== b[n]?.level);
@@ -55,11 +57,23 @@ export function compareReadmes(english, german) {
   if (codeA.length !== codeB.length) problems.push(`README.de.md: ${codeB.length} code blocks, README.md has ${codeA.length}`);
   else codeA.forEach((code, i) => { if (code !== codeB[i]) problems.push(`README.de.md: code block ${i + 1} differs from README.md: "${code.split("\n")[0]}"`); });
   // Each README shows the pictures of its own language.
-  const links = (text) => new Set([...prose(text).matchAll(/\]\(([^)#\s]+)/g)].map((m) => m[1].replace(/(__screenshots__\/[\w-]+?)-en\//, "$1/")).filter((l) => !/README/.test(l)));
+  const links = (text) => new Set([...prose(text).matchAll(/(?:\]\(|\s(?:src|srcset|href)=")([^)#\s"]+)/g)].map((m) => m[1].replace(/^(docs\/assets\/\w+)\/(en|de)\//, "$1/")).filter((l) => !/README/.test(l)));
   const [linksA, linksB] = [links(english), links(german)];
   for (const link of linksA) if (!linksB.has(link)) problems.push(`README.de.md: the link ${link} of README.md is missing`);
   for (const link of linksB) if (!linksA.has(link)) problems.push(`README.md: the link ${link} of README.de.md is missing`);
   return problems;
+}
+
+const REFERENCE = "docs/configuration/environment-variables.md";
+/** Every variable that the code reads, a Compose file hands over or the template names must be in the reference. */
+export function missingVariables(reference, sources) {
+  const known = new Set([...reference.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map((m) => m[1]));
+  return Object.entries(sources).flatMap(([name, text]) => {
+    // ${NAME} is a variable in a Compose file, but any constant in a template string of the code.
+    const pattern = /\.ya?ml$/.test(name) ? /\$\{([A-Z][A-Z0-9_]+)(?=[:}])/g : name.startsWith(".env") ? /^#?\s?([A-Z][A-Z0-9_]+)=/gm : /(?:process\.env\.|\brequired\(")([A-Z][A-Z0-9_]+)/g;
+    const used = [...text.matchAll(pattern)].map((m) => m[1]);
+    return [...new Set(used)].filter((v) => !v.startsWith("NEXT_") && !known.has(v)).map((v) => `${name}: ${v} is missing in ${REFERENCE}`);
+  });
 }
 
 if (isMain(import.meta.url)) {
@@ -69,5 +83,7 @@ if (isMain(import.meta.url)) {
     return [...checkLinks(name, text), ...(name === "README.de.md" ? [] : checkEnglish(name, text))];
   });
   problems.push(...compareReadmes(readFileSync("README.md", "utf8"), existsSync("README.de.md") ? readFileSync("README.de.md", "utf8") : ""));
+  const sources = files().filter((f) => /^(app|lib|i18n|scripts)\/.*\.(ts|tsx|mjs)$/.test(f) || [".env.example", "docker-compose.yml", "docker-compose.coolify.yml"].includes(f));
+  problems.push(...missingVariables(readFileSync(REFERENCE, "utf8"), Object.fromEntries(sources.filter((f) => existsSync(f)).map((f) => [f, readFileSync(f, "utf8")]))));
   finish(problems, `${list.length} documents checked, both READMEs match.`);
 }

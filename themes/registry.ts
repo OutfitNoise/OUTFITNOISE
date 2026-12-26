@@ -6,7 +6,7 @@ import { pure } from "./pure/config";
 import { APPEARANCE_MODES, type AppearanceMode, type ThemeDefinition } from "./types";
 import { vogue } from "./vogue/config";
 
-/** Every theme, in the order of the gallery. A new one needs a line here, one in index.css and its texts. See THEMES.md. */
+/** Every theme, in the order of the gallery. A new one needs a line here, one in index.css and its texts. See docs/design/themes.md. */
 export const THEMES = { noise, blush, vogue, pure, earth, chrome } as const satisfies Record<string, ThemeDefinition>;
 export type ThemeId = keyof typeof THEMES;
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];

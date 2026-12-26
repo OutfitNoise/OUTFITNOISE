@@ -117,10 +117,20 @@ class ItemGone extends Error {}
 /** With a photo, that picture replaces the old one in the same transaction. */
 export async function connectProduct(userId: string, itemId: string, facts: ShopFacts, photo: Buffer | null): Promise<boolean> {
   if (!photo) return runAsUser(userId, (tx) => addShopFacts(tx, itemId, facts));
+  return swapPicture(userId, itemId, photo, (tx) => addShopFacts(tx, itemId, facts));
+}
+
+/** Only the picture changes. Everything known about the garment and the days it was worn stay. False when it is gone. */
+export const replacePhoto = (userId: string, itemId: string, photo: Buffer): Promise<boolean> =>
+  swapPicture(userId, itemId, photo, async (tx) =>
+    (await tx.update(items).set({ version: sql`${items.version} + 1`, updatedAt: new Date() }).where(eq(items.id, itemId)).returning({ id: items.id })).length > 0);
+
+/** Section and cut-out belong to the old picture and go with it. `change` says whether the garment is still there. */
+async function swapPicture(userId: string, itemId: string, photo: Buffer, change: (tx: Tx) => Promise<boolean>): Promise<boolean> {
   const pictures = await processPhoto(photo);
   try {
     return await storePictures(userId, pictures, async (tx) => {
-      if (!(await addShopFacts(tx, itemId, facts))) throw new ItemGone();
+      if (!(await change(tx))) throw new ItemGone();
       await setCrop(tx, itemId, null);
       return { owner: { itemId }, result: true };
     });

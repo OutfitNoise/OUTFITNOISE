@@ -43,7 +43,7 @@ test("photos become garments and a first look", async ({ page }) => {
 
 test("the own AI provider is set up, tested and its key stays hidden", async ({ page }) => {
   await resume(page);
-  await page.goto("/einstellungen");
+  await page.goto("/einstellungen#ki");
   await settled(page); // WebKit can fill a field before React has taken over the page, and then React keeps the empty value
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
   await page.getByLabel(t("settings.ai.apiKey")).fill("test-key-critical-WXYZ");

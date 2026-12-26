@@ -1,5 +1,9 @@
 // The checks of the pipeline find what they promise to find. Each case puts one fault into a small, isolated input.
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { partsOf } from "@/ci/browser.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { checkMigrations, checkTest, checkText, checkTitle, checksum } from "@/ci/check-repo.mjs";
 // @ts-expect-error plain JavaScript module without types
@@ -7,7 +11,7 @@ import { checkExceptions, split } from "@/ci/exceptions.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { changedLines, diffCoverage, judge, totals } from "@/ci/check-coverage.mjs";
 // @ts-expect-error plain JavaScript module without types
-import { checkJunit, checkPlaywright } from "@/ci/check-report.mjs";
+import { checkJunit, checkParts, checkPlaywright } from "@/ci/check-report.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { checkBrand, checkClientBorder, checkDesign } from "@/ci/check-code.mjs";
 // @ts-expect-error plain JavaScript module without types
@@ -132,6 +136,19 @@ describe("test reports", () => {
     expect(checkPlaywright(report, ["a"]).join()).toMatch(/unexpected project b/);
     expect(checkPlaywright({}, ["a"])).toHaveLength(1);
   });
+  it("refuses a run in which a part of a browser job left no report or an incomplete one", () => {
+    const folder = mkdtempSync(path.join(os.tmpdir(), "parts-"));
+    const write = (job: string, part: string, projects: string[]) => {
+      const at = path.join(folder, `reports-${job}-${part}`, "playwright");
+      mkdirSync(at, { recursive: true });
+      writeFileSync(path.join(at, "results.json"), JSON.stringify({ stats: { expected: 1, unexpected: 0, flaky: 0, skipped: 0 }, suites: projects.map((p) => ({ specs: [{ tests: [{ projectName: p, results: [{}] }] }] })), errors: [] }));
+    };
+    for (const job of ["e2e", "a11y"]) for (const [part, projects] of Object.entries(partsOf(job, false)!)) write(job, part, projects);
+    expect(checkParts(folder, false)).toEqual([]);
+    expect(checkParts(folder, true).join()).toMatch(/e2e sizes-webkit: the report is missing/);
+    write("a11y", "in-german", ["a11y-phone"]);
+    expect(checkParts(folder, false).join()).toMatch(/a11y in-german: project a11y-desktop is missing/);
+  });
 });
 
 describe("code rules", () => {
@@ -183,14 +200,14 @@ describe("frozen coverage values", () => {
 
 describe("release version", () => {
   const SHA = "a".repeat(40);
-  const repo = (tags: Record<string, string>, onMaster = true) => (...args: string[]) => {
+  const repo = (tags: Record<string, string>, onMain = true) => (...args: string[]) => {
     if (args[0] === "rev-parse") { const sha = tags[args[2].replace(/^refs\/tags\/|\^\{commit\}$/g, "")]; if (!sha) throw new Error("unknown"); return sha; }
-    if (!onMaster) throw new Error("not an ancestor");
+    if (!onMain) throw new Error("not an ancestor");
     return "";
   };
   const run = { id: 7, path: ".github/workflows/release.yml", head_branch: "v1.2.3", head_sha: SHA, status: "completed", conclusion: "success", event: "push" };
 
-  it("takes only an existing tag on master", () => {
+  it("takes only an existing tag on main", () => {
     expect(resolveTag("1.2.3", repo({ "v1.2.3": SHA }))).toEqual({ version: "1.2.3", sha: SHA, stable: true });
     expect(resolveTag("1.2.3-rc.1", repo({ "v1.2.3-rc.1": SHA })).stable).toBe(false);
     expect(() => resolveTag("1.2.4", repo({ "v1.2.3": SHA }))).toThrow(/does not exist/);
@@ -201,7 +218,7 @@ describe("release version", () => {
   it("publishes only from a green release run of the same tag and commit", () => {
     const wanted = { version: "1.2.3", sha: SHA };
     expect(pickRun([run, { ...run, id: 9 }, { ...run, id: 11, conclusion: "failure" }], wanted)).toBe(9);
-    for (const change of [{ conclusion: "failure" }, { conclusion: "cancelled" }, { status: "in_progress", conclusion: null }, { head_sha: "b".repeat(40) }, { head_branch: "master" },
+    for (const change of [{ conclusion: "failure" }, { conclusion: "cancelled" }, { status: "in_progress", conclusion: null }, { head_sha: "b".repeat(40) }, { head_branch: "main" },
       { head_branch: "v1.2.4" }, { path: ".github/workflows/ci.yml" }, { event: "pull_request" }]) {
       expect(() => pickRun([{ ...run, ...change }], wanted), JSON.stringify(change)).toThrow(/no completely green run/);
     }
@@ -214,7 +231,7 @@ describe("release version", () => {
   });
 
   it("moves latest only forward", () => {
-    for (const [version, current] of [["1.2.10", "1.2.9"], ["2.0.0", "1.9.9"], ["1.0.0", null], ["1.0.0", "master"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(true);
+    for (const [version, current] of [["1.2.10", "1.2.9"], ["2.0.0", "1.9.9"], ["1.0.0", null], ["1.0.0", "main"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(true);
     for (const [version, current] of [["1.2.9", "1.2.10"], ["1.2.3", "1.2.3"], ["1.9.9", "2.0.0"]]) expect(movesLatest(version, current), `${current} to ${version}`).toBe(false);
   });
 

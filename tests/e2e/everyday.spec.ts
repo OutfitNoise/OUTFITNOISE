@@ -1,5 +1,6 @@
 // What people do every day: open and correct one garment after the other, enter details before saving, choose models,
 // describe an occasion in their own words and answer the style questions.
+import { copyFileSync, readFileSync, rmSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { settled } from "../support/settled";
@@ -77,7 +78,7 @@ test("details of a photo can be entered before it is saved, with every colour of
 });
 
 test("models are chosen from a plain list, and another one can still be typed", async () => {
-  await page.goto("/einstellungen");
+  await page.goto("/einstellungen#ki");
   await settled(page);
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
   await page.getByLabel(t("settings.ai.apiKey")).fill("words-instead-of-a-key");
@@ -149,4 +150,81 @@ test("the style questions keep upper and lower body apart and say how many answe
   await noOverflow(page, "fit questions");
   await page.screenshot({ path: `.data/e2e/fits-${test.info().project.name}.png`, fullPage: true });
   await expect.poll(() => sql(`SELECT (style->'fitsTop')::text || (style->'fitsBottom')::text FROM app.profiles WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`)).toBe('{"Oversized": "like"}{"Relaxed": "like", "Straight": "like"}');
+});
+
+test("garments of an outfit photo are saved although the phone has taken the photo back", async () => {
+  const photo = `.data/e2e/taken-back-${test.info().project.name}.jpg`;
+  copyFileSync(file("outfit"), photo);
+  await page.goto("/schrank?neu=outfit");
+  await settled(page);
+  await page.getByTestId("outfit-photo").setInputFiles(photo);
+  await page.getByRole("button", { name: t("products.scan.send") }).click();
+  const skip = page.getByText(t("products.review.verdicts.skip"), { exact: true });
+  await expect(skip).toHaveCount(3, { timeout: 30_000 });
+  rmSync(photo);
+  await page.getByRole("dialog").getByText(t("products.review.verdicts.new"), { exact: true }).first().click();
+  for (const n of [1, 2]) await skip.nth(n).click();
+  await page.getByRole("button", { name: t("products.review.save", { count: 1 }) }).click();
+  await expect(page.getByText(t("products.review.saved"), { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(t("wardrobe.photo.unreadable"))).toHaveCount(0);
+});
+
+test("recognised garments count as worn only after the person says which ones and when", async () => {
+  // The provider of the tests knows no garment of this person, so the match is set here.
+  sql(`UPDATE app.outfit_ratings r SET result = jsonb_set(jsonb_set(result, '{detections,0,itemId}', to_jsonb(i.ids[1]::text)), '{detections,1,itemId}', to_jsonb(i.ids[2]::text)) FROM (SELECT user_id, array_agg(id ORDER BY created_at) AS ids FROM app.items GROUP BY user_id) i WHERE i.user_id = r.user_id AND r.id = (SELECT id FROM app.outfit_ratings WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}') ORDER BY created_at DESC LIMIT 1)`);
+  const worn = () => sql(`SELECT count(*) || '|' || coalesce(max(worn_on)::text, '') FROM app.item_wears WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`);
+  await page.goto("/outfits/kritik");
+  await settled(page);
+  await page.locator("details", { hasText: "Flohmarkt" }).last().locator("summary").first().click();
+  const ask = page.getByRole("region", { name: t("outfits.worn.title") }).filter({ visible: true });
+  const day = ask.getByLabel(t("outfits.worn.day"));
+  const today = await day.inputValue();
+  expect(Math.abs(Date.parse(today) - Date.now())).toBeLessThan(2 * 86_400_000);
+  expect(worn()).toBe("0|");
+  await ask.locator("label").filter({ has: page.getByRole("checkbox") }).first().click();
+  await day.fill("2026-01-02");
+  await ask.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `.data/e2e/worn-${test.info().project.name}.png` });
+  await ask.getByRole("button", { name: t("outfits.worn.confirm", { count: 1 }) }).click();
+  await expect(ask.getByRole("button", { name: t("outfits.worn.undo") })).toBeVisible();
+  expect(worn()).toBe("1|2026-01-02");
+  await page.goto("/schrank");
+  await expect(page.locator("[data-item]").filter({ hasText: /1×.*2026/ })).toHaveCount(1);
+});
+
+test("a garment gets another picture, from the device or the shop, and keeps everything else", async () => {
+  const media = () => mine("(SELECT m.id FROM app.media m WHERE m.item_id = items.id)", "items");
+  const facts = () => mine("concat_ws('|', name, category, color_name, pattern, shop_url)", "items");
+  sql(`UPDATE app.items SET shop_url = 'https://shop.example/p' WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`);
+  const [before, first] = [facts(), media()];
+  await page.goto("/schrank");
+  await settled(page);
+  await garment(0).click();
+  const change = page.getByRole("button", { name: t("wardrobe.picture.title"), exact: true });
+  const replace = page.getByRole("button", { name: t("wardrobe.picture.save") });
+  await change.click();
+  await expect(replace).toBeDisabled();
+  await page.getByTestId("new-picture").setInputFiles(file("jacke"));
+  await replace.click();
+  await expect(page.getByText(t("wardrobe.picture.saved"))).toBeVisible();
+  const second = media();
+  expect(second).not.toBe(first);
+  // Inside the page, because in WebKit the service worker sends the requests.
+  await page.evaluate((pictures) => {
+    const online = window.fetch;
+    window.fetch = async (input, init) => (String(input).endsWith("/api/shop") ? Response.json({ name: "x", brand: null, material: null, priceCents: null, color: null, sku: null, gtin: null, variants: [], pictures }) : online(input, init));
+  }, ["jacke", "outfit", "schuhe-schwarz"].map((name) => readFileSync(file(name)).toString("base64")));
+  await change.click();
+  await page.getByRole("button", { name: t("wardrobe.picture.fromShop") }).click();
+  await expect(page.getByRole("radio", { name: /\d$/ })).toHaveCount(3);
+  await expect(replace).toBeDisabled(); // nothing is chosen for the person
+  await page.getByRole("radio", { name: t("products.shopPictureNo", { number: 2 }) }).check({ force: true });
+  await page.getByRole("button", { name: t("products.nextPicture") }).click();
+  await expect(page.getByRole("radio", { name: t("products.shopPictureNo", { number: 3 }) })).toBeChecked();
+  await noOverflow(page, "another picture");
+  await page.screenshot({ path: `.data/e2e/picture-${test.info().project.name}.png`, fullPage: true });
+  await replace.click();
+  await expect(page.getByText(t("wardrobe.picture.saved"))).toBeVisible();
+  expect(media()).not.toBe(second);
+  expect(facts()).toBe(before);
 });

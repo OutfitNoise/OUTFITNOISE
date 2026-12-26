@@ -5,7 +5,7 @@ import { settled } from "../support/settled";
 import { THEME_IDS } from "@/themes/registry";
 import { noOverflow, personWithLook, t, wear, type Person } from "./support";
 
-const ROUTES = ["/", "/schrank", "/schrank/statistik", "/outfits", "/outfits/kritik", "/noise", "/stil", "/einstellungen", "/einstellungen/erscheinungsbild", "/stil/fragen"];
+const ROUTES = ["/", "/schrank", "/schrank/statistik", "/outfits", "/outfits/kritik", "/noise", "/stil", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/stil/fragen"];
 const PICTURES = [["/", "heute"], ["/schrank", "closet"], ["/einstellungen/erscheinungsbild", "erscheinungsbild"]] as const;
 let context: BrowserContext;
 let page: Page;
@@ -34,7 +34,7 @@ for (const theme of THEME_IDS) for (const mode of ["light", "dark"] as const) {
       if (visual()) {
         await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
         // Photos under round corners come out one or two pixels different from run to run. A real change is always more than ten.
-        await expect.soft(page).toHaveScreenshot(`${theme}-${mode}-${name}.png`, { maxDiffPixels: 10, maxDiffPixelRatio: undefined, mask: [page.getByText(/^(Mo|Di|Mi|Do|Fr|Sa|So|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\.?, \d/)] });
+        await expect.soft(page).toHaveScreenshot(`${theme}-${mode}-${name}.png`, { maxDiffPixels: 10, maxDiffPixelRatio: undefined, mask: [page.getByText(/^(Mo|Di|Mi|Do|Fr|Sa|So|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\.?,? \d/)] });
       } else {
         await noOverflow(page, `${theme} ${mode} ${route}`);
         await axe(`${theme} ${mode} ${route}`);

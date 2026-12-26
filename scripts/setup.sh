@@ -29,7 +29,7 @@ if [ -e "$target" ] || [ -L "$target" ]; then
     grep -Eq "^[[:space:]]*(export[[:space:]]+)?$name=[\"']?[^\"'[:space:]]" "$target" || missing="$missing $name"
   done
   [ -z "$missing" ] || fail "$target is incomplete. Missing:$missing" \
-    "Nothing was changed. Enter the old values from your backup, see docs/installation-docker-compose.md, section Restore." \
+    "Nothing was changed. Enter the old values from your backup, see docs/administration/backups.md, section Restore." \
     "New keys would make existing photos and API keys unreadable, so this script creates none."
   echo "$target is complete. Nothing was changed."
   exit 0
@@ -48,7 +48,7 @@ if command -v docker > /dev/null 2>&1; then
   for volume in postgresql-data garderobe-media; do
     if docker volume inspect "${project}_$volume" > /dev/null 2>&1; then
       fail "The volume ${project}_$volume already exists, but there is no $target." \
-        "Nothing was changed. Restore the old .env from your backup, see docs/installation-docker-compose.md, section Restore."
+        "Nothing was changed. Restore the old .env from your backup, see docs/administration/backups.md, section Restore."
     fi
   done
 fi

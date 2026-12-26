@@ -22,6 +22,22 @@ export function useQuery(): URLSearchParams {
   return useMemo(() => new URLSearchParams(search), [search]);
 }
 
+let hash = "";
+const hashChanges = (done: () => void) => {
+  const read = () => { hash = window.location.hash; done(); };
+  const end = subscribe(read);
+  // Typed into the address bar: Next hears of it only this way, and would otherwise bring the older section back.
+  const learn = () => { window.history.replaceState(null, "", window.location.href); read(); };
+  window.addEventListener("hashchange", learn);
+  hash = window.location.hash;
+  return () => { end(); window.removeEventListener("hashchange", learn); hash = ""; };
+};
+/**
+ * "#section" of the address, empty on the server. It is read when somebody changes it, not on every render: after
+ * `router.refresh()` Next writes back the last address it knows, and that can be an older section.
+ */
+export const useHash = () => useSyncExternalStore(hashChanges, () => hash, () => "");
+
 /** Changes the address on the same page and tells everybody who reads it. */
 export function setAddress(how: "push" | "replace", url: string) {
   if (how === "push") window.history.pushState(null, "", url);

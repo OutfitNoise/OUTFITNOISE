@@ -1,7 +1,5 @@
 "use server";
 import { z } from "zod";
-import { getLocale } from "@/i18n/server";
-import { requireUserId } from "@/lib/auth/session";
 import { withUserTransaction } from "@/lib/db/user-transaction";
 import { isOccasion, type OccasionId } from "@/lib/domain/day";
 import { isFeedbackReason, type FeedbackReason } from "@/lib/domain/feedback";
@@ -12,7 +10,7 @@ import {
 import { loadDayContext } from "@/lib/server/day-context";
 import { dayView } from "@/lib/server/day-page";
 import type { DayView } from "@/lib/server/day-view";
-import { refreshForecast, searchPlaces } from "@/lib/server/weather";
+import { refreshForecast } from "@/lib/server/weather";
 
 const choice = z.enum(["today", "tomorrow"]);
 const ids = z.array(z.uuid()).min(1).max(12);
@@ -97,8 +95,3 @@ export async function refreshWeatherAction(): Promise<boolean> {
   return target ? (await refreshForecast(target.userId, target.at)) !== null : false;
 }
 
-export async function searchPlacesAction(query: string) {
-  await requireUserId();
-  const text = z.string().trim().min(2).max(80).parse(query);
-  return searchPlaces(text, await getLocale()).catch(() => null);
-}

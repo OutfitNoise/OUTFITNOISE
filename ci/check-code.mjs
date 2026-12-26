@@ -46,14 +46,14 @@ export function checkDesign(name, text) {
     if (PALETTE.test(line)) problems.push(`${at}: color class outside the design tokens`);
     if (/\b(?:bg|text|border|ring|fill|stroke)-\[(?:#|rgb|hsl|oklch)/.test(line)) problems.push(`${at}: free color instead of a design token`);
     if (!(name in OWN_COLOURS) && /["'`](?:#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(line)) problems.push(`${at}: color value in the code, use a token from app/globals.css`);
-    if (STOCK_SHAPE.test(line)) problems.push(`${at}: corner, shadow, font or capitals outside the design tokens, see THEMES.md`);
-    if (THEME_NAME.test(line)) problems.push(`${at}: the component depends on a theme or a mode, add a token instead, see THEMES.md`);
+    if (STOCK_SHAPE.test(line)) problems.push(`${at}: corner, shadow, font or capitals outside the design tokens, see docs/design/themes.md`);
+    if (THEME_NAME.test(line)) problems.push(`${at}: the component depends on a theme or a mode, add a token instead, see docs/design/themes.md`);
     if (/OUTFITNOISE\.svg/.test(line) && name !== "components/brand-logo.tsx" && name !== "app/globals.css") problems.push(`${at}: the logo comes from BrandLogo only`);
   });
   return problems;
 }
 
-/** LOGO.md: one picture file, one component, Exo 2 Black Italic. */
+/** docs/design/logo.md: one picture file, one component, Exo 2 Black Italic. */
 export function checkBrand(list, readFile = read) {
   const problems = [];
   const logos = list.filter((f) => /\.svg$/i.test(f) && !f.startsWith("docs/"));

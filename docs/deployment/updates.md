@@ -1,0 +1,46 @@
+# Updates and rollback
+
+New versions are on the [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases), all changes are in the [changelog](../../CHANGELOG.md).
+
+## Update
+
+1. **Make a backup**, see [Backups](../administration/backups.md). Some versions change the database, and there is no other way back.
+2. Read the notes of all versions between yours and the new one, also the table below.
+3. Set `GARDEROBE_IMAGE` to the new version, preferably with the digest:
+
+   ```text
+   ghcr.io/outfitnoise/outfitnoise@sha256:<digest from the release page>
+   ```
+
+4. Start it.
+
+   | Installation | How |
+   | --- | --- |
+   | Docker Compose | In the folder with `docker-compose.yml`: `docker compose up -d --wait` |
+   | Coolify | **Redeploy** the service |
+
+The job `migrate` runs before the app, each migration in its own transaction. If one fails, the job ends with an error, the new app does not start, and the database stays in the last good state.
+
+Do not run `scripts/setup.sh` for an update. It is not needed. If you do it by mistake, it changes nothing, because `.env` exists.
+
+## Rollback
+
+1. Set `GARDEROBE_IMAGE` to the old version and start it.
+2. If the new version changed the database, also [restore the backup](../administration/backups.md#restore) from before the update. Migrations only run forward.
+
+> **Data loss:** a restore replaces the whole database content. Everything that people entered after the backup is gone.
+
+## Versions that change the database
+
+| Update to | Migration | What changes | Way back |
+| --- | --- | --- | --- |
+| 0.3.1 | `0011_languages` | Stored words such as colours and materials change from German to language-independent values. Existing accounts stay in German | Backup needed |
+| 0.4.0 | `0012_appearance` to `0014_ask_again_for_ai_looks` | Columns for the theme and for the looks of the AI. Existing accounts keep their look. Each person is asked again before the AI puts the daily looks together | Backup recommended |
+| 0.5.1 | `0015_real_world_details` | The answer about fit is split into upper and lower body, some answers become lists. Nothing is lost | Backup needed |
+| 0.6.1 | `0016_worn_garments` | New table for single pieces that a person recorded as worn. Existing data does not change | Backup needed |
+
+## Remove an installation
+
+`docker compose down` stops the app and keeps the data.
+
+> **Data loss:** with the option `--volumes`, Docker also deletes the database and all photos. This cannot be undone.

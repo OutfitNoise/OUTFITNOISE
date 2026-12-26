@@ -44,7 +44,7 @@ const key = "sk-drill-0123456789-WXYZ";
 /** The stored key still opens: the provider receives it without anybody typing it again. */
 async function keyWorks(page: Page, s: Stack) {
   const before = provider.requests.length;
-  await page.goto(`${s.url}/einstellungen`);
+  await page.goto(`${s.url}/einstellungen#ki`);
   await page.getByRole("button", { name: "Verbindung testen" }).click();
   await page.getByText("Text: funktioniert.").waitFor();
   assert.equal(provider.requests.slice(before).at(-1)!.headers.authorization, `Bearer ${key}`);
@@ -75,7 +75,7 @@ try {
     await page.getByTestId("photos").setInputFiles(`${dir}/photo.jpg`);
     await page.locator("label").filter({ hasText: /^Schuhe$/ }).first().click();
     await page.getByText("Für einen vollständigen Look fehlt heute").waitFor();
-    await page.goto(`${one.url}/einstellungen`);
+    await page.goto(`${one.url}/einstellungen#ki`);
     await page.getByLabel("Base-URL").fill("http://host.docker.internal:4010/v1");
     await page.getByLabel(/^API-Key/).fill(key);
     await page.getByLabel("Modell für Bilder").fill("mock-vision");

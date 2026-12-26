@@ -1,0 +1,157 @@
+# Changelog
+
+All changes that people or operators notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/). Before an update, read [Updates and rollback](docs/deployment/updates.md).
+
+GitHub shows a release page only for the newest stable version. The images of all versions stay available. The versions 0.6.0 to 0.6.4 have no tag any more.
+
+## [Unreleased]
+
+### Changed
+
+- OUTFITNOISE is open source under the GNU Affero General Public License, version 3
+- The main branch is called `main`
+
+## 0.6.4 - 2026-12-25
+
+No change in the app.
+
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:3b25e4adccfd78e7a23d7d532e0c84c95140bf37bd526992821343160b678151`
+
+### Changed
+
+- The project lives in the organization [OutfitNoise](https://github.com/OutfitNoise/OUTFITNOISE). From this version on, images are under `ghcr.io/outfitnoise/outfitnoise`, the images up to 0.6.3 stay under `ghcr.io/panic-patrick/outfitnoise`
+
+## 0.6.3 - 2026-12-25
+
+Contains the change of 0.6.2, which was never published. No other change in the app.
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:1f363cbd64c4e0d445ea6dc01f08c6642e14431c36f4781ec65044487bcf807f`
+
+## 0.6.2 - 2026-12-25
+
+### Security
+
+- A prepared shop page with extremely long picture addresses can no longer keep the server busy
+
+## 0.6.1 - 2026-12-25
+
+Contains all changes of 0.6.0, which was never published. Migration `0016_worn_garments`: a way back to 0.5.1 needs the backup.
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:2e4082faf7fc58c059bb3886b64cbaf2542faf45bb0b969fbb11f82535558b6d`
+
+### Security
+
+- A prepared shop page with a very large number of pictures can no longer keep the server busy
+
+## 0.6.0 - 2026-12-25
+
+Migration `0016_worn_garments`: a way back to 0.5.1 needs the backup.
+
+### Added
+
+- Documentation in `docs/`, with a complete reference of the environment variables, guides for backups and AI providers
+- Guides for contributions and security reports, templates for issues
+- After a rating, the app asks which recognised pieces you wore, and on which day. Nothing is recorded without your confirmation, and a rating also works without it
+- Each piece in the closet shows the day when it was last worn
+- The place search finds places while you type: cities, postcodes and addresses, with region and country
+- All pictures of a product page to browse and choose from, up to 20
+- **Change picture** on each piece: upload a new photo or take another picture from the shop. Details and wear history stay
+
+### Changed
+
+- The settings are grouped into tabs: General, Everyday & style, AI and Account
+- The place search uses Photon (`photon.komoot.io`, data from OpenStreetMap) instead of Open-Meteo. The service gets only the text in the search field, from your server. The weather still comes from Open-Meteo. Who set an own `GEOCODING_URL` needs a service with the interface of Photon
+
+### Fixed
+
+- German postcodes no longer lead to places in the United States
+- A photo that was already read no longer fails while saving when the phone takes back the access to the file. If a photo cannot be loaded, the message says so instead of naming the format
+
+## [0.5.1] - 2026-12-23
+
+Contains all changes of 0.5.0, which was never published. Migration `0015_real_world_details`: a way back to 0.4.0 needs the backup.
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:d8bf2b1ddfb76784a5593e6a1185ac4d85b133195a355c3aa4dcd466de1eeeae`
+
+### Added
+
+- Colours of a print, fit and private notes for each piece
+- Own occasion and a note for a rating, for example a concert
+- Separate answers about fit for the upper and the lower body, several main styles, and more music styles to choose from
+- Models of the AI provider in a list
+
+### Changed
+
+- Outfit photo and rating recognise pieces with the same instructions and the same picture size
+- All details of a piece can be changed before and after saving
+
+### Fixed
+
+- Other pieces can be opened again after one was edited and saved
+- A rating stays on the screen when the comparison loses the connection
+
+## [0.4.0] - 2026-12-23
+
+Migrations `0012_appearance` to `0014_ask_again_for_ai_looks`. Existing accounts keep their look.
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:61ac42294e51879af8b26def97bb06e5f083d19cd7458860ec4495de11d8a71b`
+
+### Added
+
+- Six themes in light and dark, with a live preview: NOISE, BLUSH, VOGUE, PURE, EARTH and CHROME
+- The AI provider can put the looks for today and tomorrow together
+
+### Changed
+
+- The setup asks for the language first, then the theme, then the AI provider
+- The app asks each person again before the AI gets the data for the looks
+- New package versions wait seven days before the project uses them
+
+## [0.3.1] - 2026-12-23
+
+Contains all changes of 0.3.0, which was never published. Migration `0011_languages`: a way back to 0.2.1 needs the backup.
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dc30115d93aed41ab3103d0011740ab2c038707f9a149894ed5cd34d9c033b9f`
+
+### Added
+
+- English and German interface. Each person chooses, also before sign-in
+- Region, time zone, measures, temperature, date and time as a setting
+- Errors, mails and the offline page in the language of the person
+
+### Changed
+
+- Colours, materials and similar values are stored independent of the language
+- The technical documentation is in English
+
+## [0.2.1] - 2026-12-22
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:9433fa6e78fb194fd2ec08b494a84b9814c7c0abf9ec9b31c5d53ef469cbf6ad`
+
+### Fixed
+
+- The first message of a new person to Noise AI no longer fails
+- A lost connection to the database no longer causes an unhandled error
+- Unknown names of occasions and feedback are refused
+
+## [0.2.0] - 2026-12-22
+
+First stable version. The pre-release 0.2.0-rc.1 (`sha256:5b18e5607d28444bd7ac25d09d3769de96b635ab7b76a114af9126f2d93d60d3`) contains the same application.
+
+Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f932239a4d1b720a048408de2bc89ccbd951`
+
+### Added
+
+- Wardrobe with photos, pieces from an outfit photo or from a shop link
+- Outfits by weather and occasion, ratings and Wardrobe Check
+- Style profile with Style DNA and Noise AI Memory
+- Conversation with Noise AI
+- Product search and background removal with an own AI provider
+- Installation with Docker Compose or Coolify
+
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.5.1...main
+[0.5.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.4.0...v0.5.1
+[0.4.0]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.2.1...v0.3.1
+[0.2.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/OutfitNoise/OUTFITNOISE/tree/v0.2.0

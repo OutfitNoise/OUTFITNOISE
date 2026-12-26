@@ -1,11 +1,11 @@
-# The pipeline of CI.md. Every job of the table is a direct predecessor of the merge gate; the order is enforced by needs.
+# The pipeline of docs/development/ci-specification.md. Every job of the table is a direct predecessor of the merge gate; the order is enforced by needs.
 # Same commands as locally: node ci/run.mjs <job>. No job of this workflow can publish anything.
 name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
-    branches: [master]
+    branches: [main]
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -325,7 +325,12 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     needs: [build]
-    timeout-minutes: ${{ inputs.extended && 90 || 30 }}
+    # The parts of ci/browser.mjs, each on its own machine. The job succeeds only when every part does.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.extended && '["story","paths","looks-firefox","looks-phone","looks-wide","sizes-firefox","sizes-webkit"]' || '["story","paths"]') }}
+    timeout-minutes: 30
     env:
       CI_EXTENDED: ${{ inputs.extended && '1' || '0' }}
     steps:
@@ -344,18 +349,20 @@ jobs:
         with:
           name: app-artifact
           path: .data/ci/artifact
-      - run: node ci/run.mjs e2e
+      - run: node ci/run.mjs e2e "$PART"
+        env:
+          PART: ${{ matrix.part }}
       - if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports-e2e
+          name: reports-e2e-${{ matrix.part }}
           path: reports/ci
           retention-days: 7
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: diagnosis-e2e
+          name: diagnosis-e2e-${{ matrix.part }}
           path: reports/ci
           retention-days: 14
           if-no-files-found: ignore
@@ -401,6 +408,11 @@ jobs:
     name: a11y
     runs-on: ubuntu-latest
     needs: [build]
+    # The parts of ci/browser.mjs, each on its own machine. The job succeeds only when every part does.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [in-german, in-english]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -418,18 +430,20 @@ jobs:
         with:
           name: app-artifact
           path: .data/ci/artifact
-      - run: node ci/run.mjs a11y
+      - run: node ci/run.mjs a11y "$PART"
+        env:
+          PART: ${{ matrix.part }}
       - if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports-a11y
+          name: reports-a11y-${{ matrix.part }}
           path: reports/ci
           retention-days: 7
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: diagnosis-a11y
+          name: diagnosis-a11y-${{ matrix.part }}
           path: reports/ci
           retention-days: 14
           if-no-files-found: ignore
@@ -495,6 +509,13 @@ jobs:
         with:
           name: app-artifact
           path: .data/ci/artifact
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: reports-*
+          path: .data/ci/parts
+      - run: node ci/check-report.mjs parts .data/ci/parts
+        env:
+          CI_EXTENDED: ${{ inputs.extended && '1' || '0' }}
       - run: node ci/run.mjs image
       - if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

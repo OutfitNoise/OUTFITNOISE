@@ -1,9 +1,11 @@
 // One place for the commands of every pipeline job. GitHub Actions and the local runs use the same list.
 //   node ci/run.mjs <job>     one job, for example quality
+//   node ci/run.mjs <job> <part>   one part of a browser job, see PARTS in ci/browser.mjs
 //   node ci/run.mjs quick     format, lint, types, languages, documents and the unit tests touched by local changes
 //   node ci/run.mjs full      all 15 jobs in the order of the pipeline (needs Docker; about 30 minutes)
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
+import { partsOf } from "./browser.mjs";
 import { isMain, mergeBase } from "./util.mjs";
 
 const IMAGES = "ci/tools.json";
@@ -50,13 +52,14 @@ function sh(command) {
   return run.status ?? 1;
 }
 
-export function runJob(job) {
+export function runJob(job, part) {
+  if (part && !partsOf(job)?.[part]) { console.error(`✗ ${job} has no part ${part}`); return 2; }
   const started = Date.now();
-  console.log(`\n▶ ${job}`);
+  console.log(`\n▶ ${job}${part ? ` ${part}` : ""}`);
   if (["unit", "db", "database", "integration"].includes(job)) rmSync(`reports/ci/${job === "database" ? "db" : job}`, { recursive: true, force: true });
   mkdirSync("reports/ci", { recursive: true });
   for (const command of JOBS[job]) {
-    const status = sh(command);
+    const status = sh(part ? `${command} ${part}` : command);
     if (status !== 0) { console.error(`✗ ${job} after ${Math.round((Date.now() - started) / 1000)} s: ${command}`); return status; }
   }
   console.log(`✓ ${job} in ${Math.round((Date.now() - started) / 1000)} s`);
@@ -72,11 +75,11 @@ function quick() {
 }
 
 if (isMain(import.meta.url)) {
-  const [what] = process.argv.slice(2);
+  const [what, part] = process.argv.slice(2);
   if (what === "quick") process.exitCode = quick();
   else if (what === "full") {
     rmSync("reports/ci", { recursive: true, force: true });
     for (const job of ORDER) { const status = runJob(job); if (status) { process.exitCode = status; break; } }
-  } else if (JOBS[what]) process.exitCode = runJob(what);
+  } else if (JOBS[what]) process.exitCode = runJob(what, part);
   else { console.error(`node ci/run.mjs quick|full|${ORDER.join("|")}`); process.exitCode = 2; }
 }

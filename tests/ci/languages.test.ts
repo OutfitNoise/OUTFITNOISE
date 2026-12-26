@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JavaScript module without types
 import { applyExceptions, checkMessages, findTexts, unusedKeys } from "@/ci/check-i18n.mjs";
 // @ts-expect-error plain JavaScript module without types
-import { anchors, checkEnglish, checkLinks, compareReadmes } from "@/ci/check-docs.mjs";
+import { anchors, checkEnglish, checkLinks, compareReadmes, missingVariables } from "@/ci/check-docs.mjs";
 
 const problemsOf = (en: string, de: string, languages = ["en", "de"]) => checkMessages({ en, de }, languages).problems.join("\n");
 const table = (o: object) => JSON.stringify(o);
@@ -65,18 +65,24 @@ describe("documents", () => {
     expect(check("[gone](c.md)")).toHaveLength(1);
     expect(check("[gone](b.md#nowhere)").join()).toMatch(/no section #nowhere/);
     expect(check("```sh\n[x](gone.md)\n```\n")).toEqual([]);
+    expect(check('<img src="gone.webp" alt=""> <a href="b.md">x</a> <a href="https://example.org">x</a>')).toHaveLength(1);
   });
   it("find a German section, but not a quoted German word", () => {
     expect(checkEnglish("a.md", "Die App startet nicht, wenn der Schlüssel fehlt oder das Format nicht passt.")).toHaveLength(1);
     expect(checkEnglish("a.md", "The button is called \"Speichern und weiter\" in German, and the batteries die in the cold.")).toEqual([]);
   });
-  const en = "# X\n\n🌐 **English** | [Deutsch](./README.de.md)\n\n## Run\n\n```sh\npnpm dev # start\n```\n\n[ci](docs/ci.md) ![p](s/__screenshots__/phone-en/a.png)\n";
-  const de = "# X\n\n🌐 [English](./README.md) | **Deutsch**\n\n## Starten\n\n```sh\npnpm dev # starten\n```\n\n[ci](docs/ci.md) ![p](s/__screenshots__/phone/a.png)\n";
+  const en = "# X\n\n🌐 **English** | [Deutsch](./README.de.md)\n\n## Run\n\n```sh\npnpm dev # start\n```\n\n[ci](docs/ci.md) ![p](docs/assets/screenshots/en/a.webp)\n";
+  const de = "# X\n\n🌐 [English](./README.md) | **Deutsch**\n\n## Starten\n\n```sh\npnpm dev # starten\n```\n\n[ci](docs/ci.md) ![p](docs/assets/screenshots/de/a.webp)\n";
   it("keep both READMEs in step", () => {
     expect(compareReadmes(en, de)).toEqual([]);
     expect(compareReadmes(en, de.replace("🌐 [English](./README.md) | **Deutsch**", "")).join()).toMatch(/README\.de\.md: the language switcher is missing/);
     expect(compareReadmes(en, de.replace("## Starten\n", "")).join()).toMatch(/other sections/);
     expect(compareReadmes(en, de.replace("pnpm dev", "pnpm start")).join()).toMatch(/code block 1 differs/);
     expect(compareReadmes(en, de.replace("docs/ci.md", "docs/x.md"))).toHaveLength(2);
+    expect(compareReadmes(en, de.replace("de/a.webp", "de/b.webp"))).toHaveLength(2);
+  });
+  it("find an environment variable without a description", () => {
+    const sources = { "lib/a.ts": 'process.env.KNOWN; required("DB_HOST")', "compose.yml": 'A: "${KNOWN:-1}" B: "${NEW_ONE:?}"', ".env.example": "KNOWN=\n# DB_HOST=\nTEMPLATE=1\n" };
+    expect(missingVariables("| `KNOWN` | `DB_HOST` |", sources)).toEqual([expect.stringContaining("compose.yml: NEW_ONE"), expect.stringContaining(".env.example: TEMPLATE")]);
   });
 });

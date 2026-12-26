@@ -115,7 +115,7 @@ const report = {
   collageAndAlternatives: { ...summary(times), withinGoal: times.filter((t) => t <= 1500).length, failed, differentFirstLooks: seen.size },
   swapReaction: { ...summary(swaps), within100: swaps.filter((t) => t <= 100).length }, coldStart: summary(cold),
 };
-mkdirSync("docs/evidence", { recursive: true });
-writeFileSync("docs/evidence/performance.json", JSON.stringify(report, null, 2) + "\n");
+mkdirSync("docs/development/evidence", { recursive: true });
+writeFileSync("docs/development/evidence/performance.json", JSON.stringify(report, null, 2) + "\n");
 console.log(report);
 await browser.close();

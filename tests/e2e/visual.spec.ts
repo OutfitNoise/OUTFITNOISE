@@ -18,7 +18,7 @@ test.afterAll(async () => { await page?.close(); });
 async function shot(name: string, mask: Locator[] = []) {
   await settled(page);
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
-  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.getByText(/^(Mo|Di|Mi|Do|Fr|Sa|So|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\.?, \d/), page.getByText(/@garderobe\.test/), ...mask] });
+  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.getByText(/^(Mo|Di|Mi|Do|Fr|Sa|So|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\.?,? \d/), page.getByText(/@garderobe\.test/), ...mask] });
 }
 
 test("sign-in and its error", async () => {
@@ -51,7 +51,7 @@ test("style questions", async () => {
 });
 
 test("AI setup, rating and Noise AI without a provider", async () => {
-  await page.goto("/einstellungen");
+  await page.goto("/einstellungen#ki");
   await expect(page.getByLabel(t("settings.ai.baseUrl"))).toBeVisible();
   await shot("ki-einrichtung");
   await page.goto("/outfits/kritik");

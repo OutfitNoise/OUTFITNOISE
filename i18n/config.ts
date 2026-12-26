@@ -1,4 +1,4 @@
-/** Everything that depends on which languages exist starts here. See docs/INTERNATIONALIZATION.md for adding one. */
+/** Everything that depends on which languages exist starts here. See docs/development/internationalization.md for adding one. */
 export const LOCALES = {
   en: { name: "English", nativeName: "English", dir: "ltr", region: "GB" },
   de: { name: "German", nativeName: "Deutsch", dir: "ltr", region: "DE" },

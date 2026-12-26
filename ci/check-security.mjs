@@ -63,7 +63,7 @@ const checks = {
   sast() {
     // Rules come from the Semgrep registry: JavaScript, TypeScript, React, Node.js, Docker, GitHub Actions and OWASP Top 10.
     const configs = ["p/typescript", "p/javascript", "p/react", "p/nodejs", "p/security-audit", "p/dockerfile", "p/github-actions", "p/owasp-top-ten"].flatMap((c) => ["--config", c]);
-    const run = tool("semgrep", ["semgrep", "scan", "--metrics=off", "--disable-version-check", "--json", "--quiet", ...configs, "--exclude", "prototypes", "--exclude", "docs", "."], { mounts: [] });
+    const run = tool("semgrep", ["semgrep", "scan", "--metrics=off", "--disable-version-check", "--json", "--quiet", ...configs, "--exclude", "docs", "."], { mounts: [] });
     const report = JSON.parse(run.stdout || "null");
     if (!report || run.status > 1) throw new Error(`semgrep did not finish: ${run.stderr.slice(0, 400)}`);
     if (report.errors.length) throw new Error(`semgrep could not read ${report.errors.length} files: ${report.errors.slice(0, 3).map((e) => e.path).join(", ")}`);

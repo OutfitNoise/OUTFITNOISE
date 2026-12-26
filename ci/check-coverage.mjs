@@ -114,7 +114,7 @@ if (isMain(import.meta.url)) {
   if (process.argv.includes("--raise")) {
     const up = (old, now) => Math.max(old ?? 0, now);
     const next = {
-      note: "Measured lower bounds while the code is below the targets of CI.md. Only ever raised (node ci/check-coverage.mjs --raise), never lowered.",
+      note: "Measured lower bounds while the code is below the targets of docs/development/ci-specification.md. Only ever raised (node ci/check-coverage.mjs --raise), never lowered.",
       totals: Object.fromEntries(Object.entries(measured).map(([k, v]) => [k, up(baseline.totals[k], Math.floor(v))])),
       groups: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, up(baseline.groups[k], Math.floor(v.percent))])),
     };

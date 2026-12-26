@@ -19,6 +19,7 @@ import { CropEditor } from "./crop-editor";
 import { CutoutEditor } from "./cutout-editor";
 import { ItemForm } from "./item-form";
 import { LinkImport } from "./link-import";
+import { PictureChange } from "./picture-change";
 import { ProductSearch } from "./product-search";
 
 const COLOR_PARTS = ["color", "secondaryColors", "printColors"] as const;
@@ -29,7 +30,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
   const format = useFormat();
   const router = useRouter();
   const label = garmentLabel(t, item);
-  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "search" | "cutout" | "delete">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "crop" | "shop" | "search" | "cutout" | "picture" | "delete">("view");
   /** Page chosen in the online search. */
   const [chosen, setChosen] = useState<string>();
   const [history, setHistory] = useState<string[] | null>(null);
@@ -98,6 +99,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
             {hasAi && !active && <Button onClick={() => attempt(() => analyzeItemAction(item.id))}>{t(item.analysisStatus === "none" ? "wardrobe.detail.analyze" : "wardrobe.detail.analyzeAgain")}</Button>}
             {estimated && !active && <Button onClick={() => attempt(() => confirmItemAction(item.id), t("wardrobe.detail.confirmed"))}>{t("wardrobe.detail.confirm")}</Button>}
             <Button onClick={() => { setNote(null); setMode("edit"); }}>{t("wardrobe.detail.edit")}</Button>
+            <Button onClick={() => { setNote(null); setMode("picture"); }}>{t("wardrobe.picture.title")}</Button>
           </div>
         )}
         {mode === "view" && estimated && !active && <p className="text-small text-muted">{t("wardrobe.detail.confirmText")}</p>}
@@ -112,6 +114,11 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3"><h3>{t("wardrobe.detail.search")}</h3><Button look="plain" onClick={() => setMode("view")}>{t("common.cancel")}</Button></div>
             <ProductSearch words={searchWords(t, item)} itemId={item.id} onPick={(url) => { setChosen(url); setMode("shop"); }} />
+          </section>
+        ) : mode === "picture" ? (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3"><h3>{t("wardrobe.picture.title")}</h3><Button look="plain" onClick={() => setMode("view")}>{t("common.cancel")}</Button></div>
+            <PictureChange item={item} onDone={() => { setMode("view"); setNote({ tone: "ok", text: t("wardrobe.picture.saved") }); }} />
           </section>
         ) : mode === "cutout" ? null : (
           <>

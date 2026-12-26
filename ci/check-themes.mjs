@@ -1,4 +1,4 @@
-// The themes: complete, valid, readable. Rules and how to add one: THEMES.md.
+// The themes: complete, valid, readable. Rules and how to add one: docs/design/themes.md.
 //   node ci/check-themes.mjs [contract] [contrast]     both without a name
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { tsImport } from "tsx/esm/api";

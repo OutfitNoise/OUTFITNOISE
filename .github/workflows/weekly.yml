@@ -1,5 +1,5 @@
 # Full pipeline with every browser and size on the default branch, every Sunday. Publishes nothing.
-# CI.md asks for every night; once a week was chosen on 2026-12-22 because of the Actions minutes. Every release runs the same matrix.
+# docs/development/ci-specification.md asks for every night; once a week was chosen on 2026-12-22 because of the Actions minutes. Every release runs the same matrix.
 name: Weekly
 on:
   schedule:

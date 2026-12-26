@@ -1,13 +1,13 @@
 # OUTFITNOISE (technical name: garderobe) | Installation with Docker Compose, without another platform
 #   sh scripts/setup.sh --image <image with version or digest>     (Windows: scripts\setup.ps1)
 #   docker compose up -d --wait
-# Guide: docs/installation-docker-compose.md. For Coolify there is docker-compose.coolify.yml.
+# Guide: docs/deployment/docker-compose.md. For Coolify there is docker-compose.coolify.yml.
 # Required values are in .env. If one is missing, nothing starts. There are no default passwords.
 # Both Compose files describe the same installation. ci/compose-check.mjs compares them.
 
 services:
   garderobe:
-    image: "${GARDEROBE_IMAGE:?missing, see docs/installation-docker-compose.md}"
+    image: "${GARDEROBE_IMAGE:?missing, see docs/deployment/docker-compose.md}"
     restart: unless-stopped
     depends_on:
       postgresql:
@@ -20,7 +20,7 @@ services:
       SETUP_TOKEN: "${SETUP_TOKEN:?missing in .env}"
       ENCRYPTION_KEY: "${ENCRYPTION_KEY:?missing in .env}"
       MEDIA_ENCRYPTION_KEY: "${MEDIA_ENCRYPTION_KEY:?missing in .env}"
-      # Only for a key change, see README. Normally empty.
+      # Only for a key change, see docs/configuration/encryption.md. Normally empty.
       ENCRYPTION_KEY_VERSION: "${ENCRYPTION_KEY_VERSION:-1}"
       ENCRYPTION_KEY_PREVIOUS: "${ENCRYPTION_KEY_PREVIOUS:-}"
       MEDIA_ENCRYPTION_KEY_VERSION: "${MEDIA_ENCRYPTION_KEY_VERSION:-1}"
@@ -67,7 +67,7 @@ services:
 
   # Short job from the same image. Only this job creates roles and tables.
   migrate:
-    image: "${GARDEROBE_IMAGE:?missing, see docs/installation-docker-compose.md}"
+    image: "${GARDEROBE_IMAGE:?missing, see docs/deployment/docker-compose.md}"
     restart: "no"
     depends_on:
       postgresql:

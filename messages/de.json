@@ -302,7 +302,8 @@
     "photoMissing": "Es wurde kein Foto übertragen.",
     "photoUnreadable": "Dieses Bild lässt sich nicht lesen. Nimm ein Foto als JPEG, PNG oder WebP.",
     "storageFull": "Der Bildspeicher ist voll. Das Foto wurde nicht gespeichert.",
-    "photoNotSaved": "Das Foto wurde nicht gespeichert. Versuch es noch einmal."
+    "photoNotSaved": "Das Foto wurde nicht gespeichert. Versuch es noch einmal.",
+    "placesOffline": "Die Ortssuche antwortet gerade nicht. Versuch es später noch einmal."
   },
   "feedback": {
     "reasons": {
@@ -634,7 +635,15 @@
       "noteHint": "Freiwillig. Leute, Ort, Dresscode oder was danach kommt.",
       "noteExample": "Weihnachtsfeier mit Kollegen, danach noch mit Freunden weg"
     },
-    "intro": "Gespeicherte und getragene Looks. Stell selbst einen aus deinen Teilen zusammen oder lass ein Foto deines Outfits von der KI beurteilen."
+    "intro": "Gespeicherte und getragene Looks. Stell selbst einen aus deinen Teilen zusammen oder lass ein Foto deines Outfits von der KI beurteilen.",
+    "worn": {
+      "title": "Hast du das getragen?",
+      "text": "Freiwillig. Erst wenn du bestätigst, zählt der Tag bei diesen Teilen.",
+      "day": "Getragen am",
+      "confirm": "{count, plural, =0 {Kein Teil gewählt} one {# Teil als getragen eintragen} other {# Teile als getragen eintragen}}",
+      "recorded": "{count, plural, one {# Teil} other {# Teile}} eingetragen: {date}.",
+      "undo": "Eintrag entfernen"
+    }
   },
   "products": {
     "match": {
@@ -789,7 +798,10 @@
       "review": "{count, plural, one {# Teil prüfen} other {# Teile prüfen}}",
       "leftOpen": "{count, plural, one {# Teil blieb offen. Das Foto dazu ist nicht mehr da.} other {# Teile blieben offen. Das Foto dazu ist nicht mehr da.}}",
       "text": "Gespeichert wird nur, was du beantwortest. Die Beurteilung bleibt, wie sie ist."
-    }
+    },
+    "previousPicture": "Vorheriges Bild",
+    "nextPicture": "Nächstes Bild",
+    "pictureOf": "Bild {number} von {count}"
   },
   "rating": {
     "criteria": {
@@ -832,10 +844,8 @@
       "title": "Dein Alltag",
       "place": "Ort für das Wetter",
       "placeSearch": "Ort suchen",
-      "placeExample": "Stadt oder Postleitzahl",
-      "placeOffline": "Die Ortssuche antwortet gerade nicht. Versuch es später noch einmal.",
-      "placeNone": "Kein Ort gefunden.",
-      "placePrivacy": "Die Suche und die Koordinaten gehen an Open-Meteo, sonst an niemanden.",
+      "placeExample": "Postleitzahl, Stadt oder Adresse",
+      "placePrivacy": "Was du hier tippst, geht ohne Namen von deinem Server an die Ortssuche Photon (Daten: <link>© OpenStreetMap-Mitwirkende</link>). Das Wetter kommt von Open-Meteo und braucht nur die ungefähre Lage. Eine Adresse wird nicht gespeichert.",
       "commute": "So bist du meistens unterwegs",
       "commutes": {
         "bike": "Mit dem Rad",
@@ -853,7 +863,11 @@
       "keepPhotos": "Bewertungsfotos aufbewahren",
       "keepPhotosHint": "Ausgeschaltet bleibt nur die Beurteilung, das Foto wird nie gespeichert.",
       "commuteHint": "Entscheidet, wie gut dein Look Regen und Wind aushalten muss. Eine Antwort.",
-      "occasionHint": "Damit beginnen deine Looks. Für jeden Tag kannst du etwas anderes wählen."
+      "occasionHint": "Damit beginnen deine Looks. Für jeden Tag kannst du etwas anderes wählen.",
+      "placeHint": "Ab drei Zeichen erscheinen Vorschläge.",
+      "placeSearching": "Orte werden gesucht …",
+      "placeCount": "{count, plural, =0 {Kein Ort gefunden.} one {# Ort gefunden.} other {# Orte gefunden.}}",
+      "placeResults": "Gefundene Orte"
     },
     "ai": {
       "title": "KI-Anbieter",
@@ -975,7 +989,14 @@
       "forget": "Vergessen",
       "forgetText": "Alle Einträge, alles Gelernte, dein Gespräch mit Noise AI und deine Antworten aus dem Wardrobe Check verschwinden. Dein Stilprofil und dein Closet bleiben."
     },
-    "intro": "Was du hier einstellst, verändert deine Vorschläge, deine Beurteilungen und was Noise AI wissen darf. Du kannst alles jederzeit ändern."
+    "intro": "Was du hier einstellst, verändert deine Vorschläge, deine Beurteilungen und was Noise AI wissen darf. Du kannst alles jederzeit ändern.",
+    "tabs": {
+      "label": "Bereiche der Einstellungen",
+      "general": "Allgemein",
+      "everyday": "Alltag & Stil",
+      "ai": "KI",
+      "account": "Konto"
+    }
   },
   "start": {
     "step": "Einrichtung {step} von {steps}",
@@ -2221,6 +2242,7 @@
     "photo": {
       "none": "Kein Foto",
       "unreadable": "Dieses Bild kann dein Browser nicht lesen. Nimm ein Foto als JPEG, PNG oder WebP.",
+      "notLoaded": "Dein Gerät hat dieses Foto gerade nicht herausgegeben. Versuch es noch einmal oder wähle es neu aus.",
       "notPrepared": "Das Foto ließ sich nicht vorbereiten.",
       "offline": "Keine Verbindung. Das Foto wurde nicht hochgeladen.",
       "notSaved": "Das Foto wurde nicht gespeichert.",
@@ -2307,6 +2329,17 @@
       "shadeName": "Wort für den Farbton",
       "addShade": "Diesen Farbton hinzufügen",
       "preview": "So versteht OUTFITNOISE Farben und Muster."
+    },
+    "wornLast": "{count}× getragen, zuletzt {date}",
+    "picture": {
+      "title": "Bild ändern",
+      "text": "Nur das Bild wird ersetzt. Alle Angaben und die Tage, an denen du das Teil getragen hast, bleiben.",
+      "textEdited": "Nur das Bild wird ersetzt, mit seinem Ausschnitt oder freigestellten Hintergrund. Alle Angaben und die Tage, an denen du das Teil getragen hast, bleiben.",
+      "upload": "Eigenes Bild hochladen",
+      "fromShop": "Bilder aus dem Shop laden",
+      "none": "Der Shop zeigt kein Bild, das sich laden lässt.",
+      "save": "Bild ersetzen",
+      "saved": "Das neue Bild ist gespeichert."
     }
   }
 }

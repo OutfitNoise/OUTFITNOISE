@@ -98,10 +98,17 @@ test("a batch with failures repeats only the failed photos", async () => {
 });
 
 test("weather comes from the chosen place and survives an outage with its age", async () => {
-  await a.goto("/einstellungen");
-  await a.getByLabel("Ort suchen").fill("Berlin");
-  await a.getByRole("button", { name: "Suchen" }).click();
-  await a.getByRole("button", { name: "Berlin, Berlin, Deutschland" }).click();
+  await a.goto("/einstellungen#alltag");
+  const place = a.getByRole("combobox", { name: "Ort suchen" });
+  const found = a.getByRole("listbox", { name: "Gefundene Orte" }).getByRole("option");
+  await settled(a);
+  // While typing, with the keyboard alone, and never with the same number in the United States.
+  await place.pressSequentially("10115");
+  await expect(found).toHaveText([/^10115 Berlin/, /^10115 Tallinn/]);
+  await place.fill("Berl");
+  await expect(found).toHaveText([/^BerlinDeutschland/, /New Hampshire/]);
+  await place.press("Enter");
+  await expect(place).toBeHidden();
   await a.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await expect(a.getByText("Gespeichert.", { exact: true })).toBeVisible();
   await a.goto("/");
@@ -282,7 +289,7 @@ test("memory keeps, pauses and forgets what the person says", async () => {
 });
 
 test("an invited account sees nothing of the first, and copied photo links are worthless", async ({ browser }) => {
-  await a.goto("/einstellungen");
+  await a.goto("/einstellungen#konto");
   await a.getByLabel("Für wen?").fill("B");
   await a.getByRole("button", { name: "Link erstellen" }).click();
   const link = await a.getByLabel(/Nur jetzt sichtbar/).inputValue();
@@ -319,7 +326,7 @@ test("an invited account sees nothing of the first, and copied photo links are w
 });
 
 test("own AI provider: key stays hidden, analysis respects manual edits, a new address drops the key", async () => {
-  await a.goto("/einstellungen");
+  await a.goto("/einstellungen#ki");
   await a.getByLabel("Base-URL").fill("http://host.docker.internal:4010/v1");
   await a.getByLabel(/^API-Key/).fill("sk-test-0123456789-ABCD");
   await a.getByLabel("Modell für Bilder").fill("mock-vision");
@@ -342,7 +349,7 @@ test("own AI provider: key stays hidden, analysis respects manual edits, a new a
   await expect(a.getByText("Dein Foto ist gespeichert.", { exact: false })).toBeVisible({ timeout: 60_000 });
 
   mock.setMode("ok");
-  await a.goto("/einstellungen");
+  await a.goto("/einstellungen#ki");
   await a.getByLabel("Base-URL").fill("http://host.docker.internal:4010/other");
   await expect(a.getByText("Der bisherige Key gehört zur alten Adresse", { exact: false })).toBeVisible();
   await a.getByRole("button", { name: "Modelle laden" }).click();
@@ -675,7 +682,7 @@ test("an online search offers results, compares them, and only the person choose
   sql("UPDATE app.ai_settings SET base_url = 'https://api.openai.com/v1'");
 
   // The person can switch the search off.
-  await a.goto("/einstellungen");
+  await a.goto("/einstellungen#ki");
   const off = a.getByRole("checkbox", { name: /^Online-Suche anbieten/ });
   await expect(a.getByRole("checkbox", { name: /^Gebrauchte Angebote einbeziehen/ })).toBeVisible();
   await off.scrollIntoViewIfNeeded();
@@ -797,7 +804,7 @@ test("a rating checks the wardrobe, keeps what the person answers and knows the 
   await wrong.click();
   await expect(review).toHaveText("1 Teil prüfen");
 
-  await a.goto("/einstellungen");
+  await a.goto("/einstellungen#ki");
   await expect(a.getByText(/Tokens gesendet/)).toBeVisible();
   await a.goto("/einstellungen/memory");
   await a.getByRole("button", { name: "Wieder fragen" }).click();
@@ -1078,7 +1085,7 @@ test("leaving an unfinished outfit asks first", async () => {
 for (const [width, height] of [[320, 568], [375, 812], [390, 844], [412, 915], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
   test(`nothing is cut off or covered at ${width} x ${height}`, async () => {
     await a.setViewportSize({ width, height });
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await expect(a.locator("h1")).toBeVisible();
       const at = `${path} at ${width}x${height}`;
@@ -1110,7 +1117,7 @@ for (const scheme of ["light", "dark"] as const) {
       expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
       await a.setViewportSize({ width: 390, height: 844 });
     };
-    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
+    for (const path of ["/", "/schrank", "/schrank?neu=1", "/schrank?neu=link", "/schrank?neu=suche", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=schnitt"]) {
       await a.goto(path);
       await check(path);
     }
@@ -1131,7 +1138,7 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
   await a.emulateMedia({ colorScheme: "light" });
   for (const [width, font] of [[320, "100%"], [360, "100%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
     await a.setViewportSize({ width, height: 740 });
-    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=ki"]) {
+    for (const path of ["/", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=ki"]) {
       await a.goto(path);
       await a.addStyleTag({ content: `html{font-size:${font}}` }).catch(() => {});
       await a.evaluate((f) => { document.documentElement.style.fontSize = f; }, font);
@@ -1148,7 +1155,7 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
 });
 
 test("signing out closes everything, also for the next person on this device", async () => {
-  await a.goto("/einstellungen");
+  await a.goto("/einstellungen#konto");
   await a.getByRole("button", { name: "Abmelden", exact: true }).click();
   await expect(a).toHaveURL(/anmelden/);
   expect((await a.request.get(`${photoOfA}?variant=card`)).status()).toBe(404);
@@ -1170,7 +1177,7 @@ test("deleting the account removes rows and files", async () => {
   const c = b;
   await c.context().clearCookies();
   await signIn(c, A);
-  await c.goto("/einstellungen");
+  await c.goto("/einstellungen#konto");
   await c.getByRole("button", { name: "Konto löschen" }).click();
   await c.getByLabel("Zur Bestätigung dein Passwort").fill("wrong password");
   await c.getByRole("button", { name: "Konto endgültig löschen" }).click();

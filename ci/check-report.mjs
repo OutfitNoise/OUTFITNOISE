@@ -1,7 +1,10 @@
 // A test job only counts with a complete, valid report: at least one test, no failure, no skip, no flaky test, every expected project.
 //   node ci/check-report.mjs junit <file> <min tests>
 //   node ci/check-report.mjs playwright <results.json> <project> [<project> …]
+//   node ci/check-report.mjs parts <folder>   the downloaded reports of every part of every split job (reports-<job>-<part>) exist and are complete
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { PARTS, partsOf } from "./browser.mjs";
 import { finish, isMain } from "./util.mjs";
 
 /** Skips that only exist on Windows, because the test needs a Unix file system. Everything else must run. */
@@ -36,8 +39,17 @@ export function checkPlaywright(report, projects) {
   return problems;
 }
 
+/** A part that never started leaves no trace in the results of the others, so its report itself must be there. */
+export function checkParts(folder, extended) {
+  return Object.keys(PARTS).flatMap((job) => Object.entries(partsOf(job, extended)).flatMap(([part, projects]) => {
+    const file = path.join(folder, `reports-${job}-${part}`, "playwright", "results.json");
+    return (existsSync(file) ? checkPlaywright(JSON.parse(readFileSync(file, "utf8")), projects) : ["the report is missing"]).map((problem) => `${job} ${part}: ${problem}`);
+  }));
+}
+
 if (isMain(import.meta.url)) {
   const [kind, file, ...rest] = process.argv.slice(2);
+  if (kind === "parts") { finish(checkParts(file), "Every part of the browser jobs is complete and passed."); process.exit(); }
   if (!existsSync(file ?? "")) { console.error(`✗ Report ${file} is missing`); process.exit(1); }
   const text = readFileSync(file, "utf8");
   const problems = kind === "junit" ? checkJunit(text, Number(rest[0] ?? 1)) : checkPlaywright(JSON.parse(text), rest);

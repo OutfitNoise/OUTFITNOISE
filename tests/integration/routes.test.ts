@@ -39,6 +39,7 @@ const { getProfile } = await import("@/lib/server/profile");
 const { changePlan } = await import("@/lib/server/day-commands");
 const { dayView, loadDayPage } = await import("@/lib/server/day-page");
 const { setAvailability } = await import("@/lib/server/items");
+const { startMockWeather } = await import("../support/mock-weather");
 const { lookUpShop, readShop, ShopError } = await import("@/lib/shop/look-up");
 
 const KEY = "words-instead-of-a-key";
@@ -76,7 +77,7 @@ const cut = (itemId: string, ai = false, who = a) => sendJson("items/[id]/cutout
 const keepCut = (itemId: string, fields: Fields, who = a) => sendForm("items/[id]/cutout/route.ts", `items/${itemId}/cutout`, fields, who, "PUT");
 const connect = (itemId: string, fields: Fields, who = a) => sendForm("items/[id]/product/route.ts", `items/${itemId}/product`, fields, who);
 const facts = (more: object = {}) => JSON.stringify({ name: "Wollpullover", brand: "Laufgut", material: "Wolle", shopUrl: "https://shop.example/p/1", product: null, ...more });
-const rowOf = (id: string) => asAdmin(async (c) => (await c.query("SELECT user_id, name, brand, version FROM app.items WHERE id = $1", [id])).rows[0]);
+const rowOf = (id: string) => asAdmin(async (c) => (await c.query("SELECT * FROM app.items WHERE id = $1", [id])).rows[0]);
 const usePictureLimit = () => asAdmin((c) => c.query(
   "INSERT INTO app.ai_usage (user_id, bucket, window_start, count) VALUES ($1, 'pictures:hour', date_trunc('hour', now()), $2) ON CONFLICT (user_id, bucket, window_start) DO UPDATE SET count = excluded.count",
   [a.id, AI_LIMITS.pictures.hour],
@@ -372,6 +373,55 @@ describe("shops", () => {
     expect(vi.mocked(lookUpShop).mock.lastCall?.slice(0, 2)).toEqual([a.id, "https://shop.example/p"]);
     vi.mocked(lookUpShop).mockRejectedValueOnce(new ShopError("limit"));
     expect((await shop({ url: "https://shop.example/p" })).status).toBe(429);
+  });
+});
+
+describe("another picture", () => {
+  const swap = (itemId: string, fields: Fields, who = a) => sendForm("items/[id]/photo/route.ts", `items/${itemId}/photo`, fields, who);
+  it("replaces only the picture", async () => {
+    const [before, media] = [await rowOf(itemA), await mediaOf(itemA)];
+    expect(await answer(await swap(itemA, { photo: picture }))).toEqual({ status: 200, body: { ok: true } });
+    expect(await mediaOf(itemA)).not.toBe(media);
+    const { version, updated_at, crop, ...rest } = await rowOf(itemA);
+    expect(version).toBe(before.version + 1);
+    expect(updated_at).not.toEqual(before.updated_at);
+    expect(crop).toBeNull();
+    expect(before).toMatchObject(rest);
+  });
+  it("keeps the old one when the new one cannot be used, and keeps strangers out", async () => {
+    const media = await mediaOf(itemA);
+    expect((await swap(itemA, { photo: Buffer.from("no picture") })).status).toBe(422);
+    expect((await swap(itemA, { other: "x" })).status).toBe(400);
+    expect((await swap(itemA, { photo: picture }, b)).status).toBe(404);
+    expect((await swap("not-a-uuid", { photo: picture })).status).toBe(404);
+    expect(await mediaOf(itemA)).toBe(media);
+  });
+});
+
+describe("place search", () => {
+  const places = (query: unknown, who = a) => sendJson("places/route.ts", "places", { query }, who);
+  it("prefers the German postcode, sends nothing but the text and asks once for the same place", async () => {
+    const service = await startMockWeather(0);
+    env().geocodingUrl = `http://127.0.0.1:${service.port}`;
+    try {
+      const { status, body } = await answer(await places("10115"));
+      expect(status).toBe(200);
+      expect(body.places.map((p: { title: string }) => p.title)).toEqual(["10115 Berlin", "10115 Tallinn"]);
+      expect(body.places[0]).toMatchObject({ latitude: 52.53, longitude: 13.38 });
+      expect(JSON.stringify(service.state.searches)).not.toContain(a.id);
+      expect(service.state.searches[0]).toMatchObject({ q: "10115", lang: "de" });
+      const calls = service.state.calls;
+      await places("10115", b);
+      expect(service.state.calls).toBe(calls);
+      service.state.down = true;
+      const quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(await answer(await places("Hamburg"))).toMatchObject({ status: 502, body: { code: "placesOffline" } });
+      expect(quiet.mock.calls.flat().join()).not.toContain("Hamburg");
+      quiet.mockRestore();
+    } finally {
+      await service.close();
+    }
+    for (const bad of ["x", "x".repeat(101), 7]) expect((await places(bad)).status).toBe(400);
   });
 });
 

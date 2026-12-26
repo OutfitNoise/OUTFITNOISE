@@ -1,0 +1,55 @@
+# Outfits and ratings
+
+## Today and tomorrow
+
+**Today** shows one look and two alternatives. They fit the weather, the occasion and what is clean and at home. Swap one piece, and everything else stays. **Worn today** enters the look into your history. **Tomorrow** plans the next day.
+
+![Today with a look](../assets/screenshots/en/today-desktop.webp)
+
+There are two ways to choose the looks:
+
+| Way | How | Cost |
+| --- | --- | --- |
+| Rules of the app | Weather, occasion, style profile, feedback and history, calculated on your server | None |
+| Your AI provider | Up to three looks from your available pieces. You switch it on under Settings → AI provider | One request per day, and one more after a change |
+
+You can also build looks yourself under **Outfits**, and save them.
+
+## Rate an outfit
+
+You choose an occasion or describe your own, for example "Metalcore concert", and can add what else matters, for example people, place or dress code. An outfit photo goes to your provider with profile, memory, learned preferences, weather, occasion, last looks and a selection of available pieces. You get a first impression, grades, the changes with the most effect, and the pieces in the photo.
+
+The **Wardrobe Check** compares these pieces with the closet by colour, type, pattern, brand and fit. It assigns a piece automatically only if you confirmed it once before and no similar piece is close to it. In all other cases OUTFITNOISE asks. Nothing gets into the closet unless you save it.
+
+After that, the app asks if you wore these pieces. You select the pieces and the day, today is filled in. The wear history changes only when you confirm, and you can leave the question open.
+
+![Rating of an outfit photo](../assets/screenshots/en/rating-desktop.webp)
+
+The words in this picture come from a test provider, not from a real model.
+
+## What the AI can do
+
+All of this is optional and uses your own [AI provider](../configuration/ai-providers.md). Answers come in the language that you chose.
+
+| Function | Needs | What happens |
+| --- | --- | --- |
+| Recognise one piece | Vision model | Suggests category, colour, pattern, material, brand and lettering. You confirm |
+| Read an outfit photo | Vision model | One request per photo. You decide for each piece: new, already there, or leave out |
+| Rate an outfit | Vision model | First impression, grades, the best changes, and the pieces in the photo |
+| Wardrobe Check | Vision model | Compares the pieces in a photo with your closet. At most one more request, only for uncertain pieces |
+| Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
+| Outfits for today and tomorrow | Text model | Puts together up to three looks from your available pieces, by your style profile, memory, feedback, weather and occasion |
+| Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
+| Search for products online | Text model with tools, OpenAI or OpenRouter | Finds the product page of a piece that you own |
+| Remove background | Image model, OpenAI or OpenRouter | Only if the server cannot do it without AI |
+
+- **Outfits for today and tomorrow** need one request per day, and one more after a change of occasion, weather, note or fixed piece, or with **New suggestions**. The app keeps the looks for the day. If the provider does not answer, you see the reason, and you can ask for a look without AI. You switch this on or off under Settings → AI provider. Without it, the rules of the app choose the looks.
+- When you swap one piece, the app offers the replacements itself, without a request.
+- The server removes every suggested piece that is not yours, does not exist, or is not available at the moment.
+- **Keep** fixes a piece in the conversation. The server refuses every suggestion that leaves it out.
+- Memory suggestions and brands from a conversation count only after you agree.
+- An invalid answer is corrected once with a second request. The app keeps the last 200 messages. **Start over** deletes the conversation. The limit is 60 messages per hour and 250 per day.
+- The usage is under Settings → AI provider, counted in tokens as the provider reports them.
+- The thresholds of the Wardrobe Check (0.92 certain, 0.70 possible) are in `lib/domain/recognize.ts`. They are initial values, not yet tested with real photos.
+
+The quality of the answers with a real model is not yet tested systematically. See [Status](../development/status.md).

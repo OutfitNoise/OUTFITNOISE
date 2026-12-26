@@ -1,11 +1,11 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, isNotNull } from "drizzle-orm";
 import { translatorFor } from "@/i18n/translator";
 import { getUserAiClient } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { rateOutfit } from "@/lib/ai/tasks";
-import { outfitRatings } from "@/lib/db/schema";
+import { itemWears, outfitRatings } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { isOccasion, occasionLabel } from "@/lib/domain/day";
 import { checkedRating } from "@/lib/domain/rating";
@@ -97,6 +97,17 @@ export async function createRating(
 
 async function byKey(tx: Tx, requestKey: string): Promise<RatingRow> {
   return (await tx.select().from(outfitRatings).where(eq(outfitRatings.requestKey, requestKey)))[0];
+}
+
+/** What was recorded as worn, by rating. */
+export async function wornByRating(tx: Tx): Promise<Map<string, { day: string; itemIds: string[] }>> {
+  const worn = new Map<string, { day: string; itemIds: string[] }>();
+  for (const { ratingId, itemId, wornOn } of await tx.select().from(itemWears).where(isNotNull(itemWears.ratingId))) {
+    const entry = worn.get(ratingId!) ?? { day: wornOn, itemIds: [] };
+    entry.itemIds.push(itemId);
+    worn.set(ratingId!, entry);
+  }
+  return worn;
 }
 
 export const listRatings = (tx: Tx) =>

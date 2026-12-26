@@ -3,6 +3,7 @@ import { Camera, Check, Images } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { decodePhoto, holdPhoto } from "@/components/photo-file";
 import { Button, buttonStyle, Choice, Message, Select } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { say, saidOf, Told, type Said } from "@/i18n/said";
@@ -10,13 +11,12 @@ import { CATEGORIES, categoryLabel } from "@/lib/domain/labels";
 import type { Crop, ItemCategory } from "@/lib/domain/types";
 import { ItemFields, NO_VALUES, toEdit, type ItemValues } from "./item-fields";
 
-type Row = { key: string; file: File; url: string; category: ItemCategory | null; state: "choose" | "sending" | "done" | "failed"; error?: Said; /** Typed before saving. */ details?: ItemValues; itemId?: string };
+type Row = { key: string; file: Blob; url: string; category: ItemCategory | null; state: "choose" | "sending" | "done" | "failed"; error?: Said; /** Typed before saving. */ details?: ItemValues; itemId?: string };
 const MAX_EDGE = 1600;
 
 /** Upright, at most 1600 px, only the chosen part and without metadata, before anything leaves the device. */
 export async function shrinkPhoto(file: Blob, part: Crop = { x: 0, y: 0, width: 1, height: 1 }): Promise<Blob> {
-  const picture = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
-  if (!picture) throw new Told({ key: "wardrobe.photo.unreadable" });
+  const picture = await decodePhoto(file);
   const [width, height] = [picture.width * part.width, picture.height * part.height];
   const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
   const canvas = document.createElement("canvas");
@@ -64,13 +64,16 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
       patch(row.key, { state: "failed", error: saidOf(error, { key: "wardrobe.photo.notSaved" }) });
     }
   }
-  function add(event: ChangeEvent<HTMLInputElement>) {
-    const fresh = [...(event.target.files ?? [])].map((file): Row => {
+  async function add(event: ChangeEvent<HTMLInputElement>) {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = "";
+    // One that cannot be read stays in the list and says so when it is sent.
+    const kept = await Promise.all(files.map((file) => holdPhoto(file).catch(() => file)));
+    const fresh = kept.map((file): Row => {
       const url = URL.createObjectURL(file);
       urls.current.push(url);
       return { key: crypto.randomUUID(), file, url, category: null, state: "choose" };
     });
-    event.target.value = "";
     setRows((all) => [...all, ...fresh]);
   }
   const open = rows.filter((r) => r.state === "choose");

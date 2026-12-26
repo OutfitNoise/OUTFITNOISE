@@ -1,5 +1,5 @@
 // Browser jobs of the pipeline. Each starts the tested build artefact, never a new build.
-//   node ci/browser.mjs e2e|visual|a11y|performance [project …] [--update]     only some projects of the job by name
+//   node ci/browser.mjs e2e|visual|a11y|performance [part or project …] [--update]     only a part of the job, or some projects by name
 // Two of them side by side on one machine: give the second one its own port, for example E2E_PORT=3311.
 import { execFileSync, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
@@ -12,8 +12,26 @@ export const JOBS = {
   a11y: ["a11y-phone", "a11y-desktop", "a11y-phone-en", "a11y-desktop-en", "theme-a11y-phone", "theme-a11y-desktop-en"],
   performance: ["performance"],
 };
+const sizes = (engine, ...list) => list.map((s) => `extended-${engine}-${s}`);
+/**
+ * Parts of the long jobs. In GitHub each part runs on its own machine with its own installation, all at the same time. Every
+ * project belongs to exactly one part, and the parts take about the same time (measured on 2026-12-25). `extended` is for CI_EXTENDED=1.
+ */
+export const PARTS = {
+  e2e: { story: ["phone"], paths: JOBS.e2e.filter((p) => p !== "phone") },
+  a11y: { "in-german": ["a11y-phone", "a11y-desktop", "theme-a11y-phone"], "in-english": ["a11y-phone-en", "a11y-desktop-en", "theme-a11y-desktop-en"] },
+};
+export const EXTENDED_PARTS = {
+  "looks-firefox": ["theme-extended-desktop"],
+  "looks-phone": ["theme-extended-phone-en", "theme-extended-320x568"],
+  "looks-wide": ["theme-extended-768x1024", "theme-extended-1920x1080"],
+  "sizes-firefox": [...sizes("firefox", "375x812", "412x915", "430x932", "1280x800", "1920x1080", "844x390"), ...sizes("chromium", "1280x800", "1920x1080", "844x390")],
+  "sizes-webkit": [...sizes("webkit", "375x812", "412x915", "430x932", "1280x800", "1920x1080", "844x390"), ...sizes("chromium", "375x812", "412x915", "430x932")],
+};
+/** The parts of a job in this run, or null for a job that runs in one piece. */
+export const partsOf = (job, extended = process.env.CI_EXTENDED === "1") => (PARTS[job] ? { ...PARTS[job], ...(job === "e2e" && extended ? EXTENDED_PARTS : {}) } : null);
 const REPORTS = process.env.E2E_PORT ? `reports/ci/playwright-${process.env.E2E_PORT}` : "reports/ci/playwright";
-const EXTENDED = ["chromium", "firefox", "webkit"].flatMap((e) => ["375x812", "412x915", "430x932", "1280x800", "1920x1080", "844x390"].map((s) => `extended-${e}-${s}`)).concat(["phone-en", "desktop", "320x568", "768x1024", "1920x1080"].map((s) => `theme-extended-${s}`));
+export const EXTENDED = ["chromium", "firefox", "webkit"].flatMap((e) => ["375x812", "412x915", "430x932", "1280x800", "1920x1080", "844x390"].map((s) => `extended-${e}-${s}`)).concat(["phone-en", "desktop", "320x568", "768x1024", "1920x1080"].map((s) => `theme-extended-${s}`));
 // Node itself, without npx and a shell, so that no argument is ever read by a shell.
 const node = (args, env) => spawnSync(process.execPath, args, { stdio: "inherit", env: { ...process.env, ...env } }).status;
 
@@ -37,14 +55,16 @@ async function waitFor(ws) {
 
 export async function run(job, { update = false, only = [] } = {}) {
   const all = [...(JOBS[job] ?? []), ...(job === "e2e" && process.env.CI_EXTENDED === "1" ? EXTENDED : [])];
-  const projects = only.length ? all.filter((p) => only.includes(p)) : all;
-  if (!projects.length || (only.length && projects.length !== only.length)) throw new Error(`Unknown job or project: ${[job, ...only].join(" ")}`);
+  const wanted = only.flatMap((name) => partsOf(job)?.[name] ?? [name]);
+  const projects = only.length ? all.filter((p) => wanted.includes(p)) : all;
+  if (!projects.length || (only.length && projects.length !== wanted.length)) throw new Error(`Unknown job or project: ${[job, ...only].join(" ")}`);
+  // "phone" makes the first account, so it goes first where it is included. Every other project makes its own account.
   const image = await verify();
   rmSync(REPORTS, { recursive: true, force: true });
   const server = job === "visual" ? browserServer() : null;
   try {
     if (server) await waitFor(server.ws);
-    const status = node(["node_modules/@playwright/test/cli.js", "test", ...projects.flatMap((p) => ["--project", p]), ...(update ? ["--update-snapshots", "changed"] : [])], { GARDEROBE_IMAGE: image, PW_REPORTS: REPORTS, PW_BROWSER_WS: server?.ws ?? "" });
+    const status = node(["node_modules/@playwright/test/cli.js", "test", ...projects.flatMap((p) => ["--project", p]), ...(projects.includes("phone") ? [] : ["--no-deps"]), ...(update ? ["--update-snapshots", "changed"] : [])], { GARDEROBE_IMAGE: image, PW_REPORTS: REPORTS, PW_BROWSER_WS: server?.ws ?? "" });
     if (update) return status;
     const report = node(["ci/check-report.mjs", "playwright", `${REPORTS}/results.json`, ...projects]);
     return status || report;

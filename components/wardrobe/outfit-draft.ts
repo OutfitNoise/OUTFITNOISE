@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { Told, type Said } from "@/i18n/said";
+import { decodePhoto, holdPhoto } from "@/components/photo-file";
+import type { Said } from "@/i18n/said";
 import type { ScannedGarment } from "@/lib/ai/schemas";
 import type { Crop } from "@/lib/domain/types";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
@@ -27,9 +28,9 @@ const EMPTY: Draft = { owner: null, photo: null, pieces: null, busy: null, error
 /** Garments that still wait for a decision or for being saved. */
 export const openPieces = ({ pieces }: Draft) => pieces?.filter((p) => p.verdict === null || (p.verdict === "new" && p.saving !== "done")).length ?? 0;
 export const isPending = (d: Draft) => d.busy !== null || openPieces(d) > 0;
-export async function openPicture(file: Blob): Promise<Picture> {
-  const size = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
-  if (!size) throw new Told({ key: "wardrobe.photo.unreadable" });
+export async function openPicture(picked: Blob): Promise<Picture> {
+  const file = await holdPhoto(picked);
+  const size = await decodePhoto(file);
   const aspect = size.width / size.height;
   size.close();
   return { file, url: URL.createObjectURL(file), aspect };

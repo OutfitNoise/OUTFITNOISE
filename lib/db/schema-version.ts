@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0015_real_world_details";
+export const EXPECTED_SCHEMA_VERSION = "0016_worn_garments";

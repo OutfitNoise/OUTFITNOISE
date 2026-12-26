@@ -163,6 +163,8 @@ export async function startMockProvider(options: { port?: number; host?: string;
   let completions = 0;
   let search: { output: unknown[]; usage?: object } = { output: [] };
   let picture: Buffer | null = null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let answer: ((data: any) => object | null) | null = null;
   const closing = new AbortController();
 
   const json = (response: ServerResponse, status: number, value: unknown) => {
@@ -227,7 +229,8 @@ export async function startMockProvider(options: { port?: number; host?: string;
 
     completions++;
     const broken = mode === "invalid_json" || (mode === "invalid_once" && completions === 1);
-    const content = broken ? "Gern! Hier ist das Ergebnis: {kaputt" : answerFor(body, hasImage, mode);
+    const own = answer?.(promptData(body));
+    const content = broken ? "Gern! Hier ist das Ergebnis: {kaputt" : own ? JSON.stringify(own) : answerFor(body, hasImage, mode);
     return json(response, 200, {
       id: "mock",
       object: "chat.completion",
@@ -257,6 +260,10 @@ export async function startMockProvider(options: { port?: number; host?: string;
     /** The edited picture. Null: the model cannot do it. */
     setPicture(next: Buffer | null) {
       picture = next;
+    },
+    /** Own answers by the data of the prompt. Null: the usual one. */
+    setAnswer(next: typeof answer) {
+      answer = next;
     },
     setMode(next: MockMode) {
       mode = next;

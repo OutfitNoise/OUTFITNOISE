@@ -1,14 +1,13 @@
 "use client";
 import { Bookmark, Fingerprint } from "lucide-react";
 import { useState } from "react";
-import { searchPlacesAction } from "@/app/actions/day";
 import { saveProfileAction, type ProfileInput } from "@/app/actions/settings";
 import { ActionRow } from "@/components/action-row";
 import { Button, Choice, Field, Input, Message, Select, Toggle } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { OCCASION_IDS, occasionLabel } from "@/lib/domain/day";
 import type { Profile } from "@/lib/server/profile";
-import type { Place } from "@/lib/server/weather";
+import { PlaceSearch } from "./place-search";
 
 const list = (text: string) => text.split(",").map((t) => t.trim()).filter(Boolean);
 const COMMUTE = ["bike", "walk", "transit", "car"] as const;
@@ -18,9 +17,7 @@ export function ProfileSection({ profile }: { profile: Profile }) {
   const [draft, setDraft] = useState({
     neverTerms: profile.neverTerms.join(", "), commute: profile.commute, defaultOccasion: profile.defaultOccasion, storeRatingPhotos: profile.storeRatingPhotos,
   });
-  const [place, setPlace] = useState<ProfileInput["place"]>(profile.latitude === null ? null : { name: profile.locationName ?? "", latitude: profile.latitude, longitude: profile.longitude!, timezone: profile.timezone });
-  const [query, setQuery] = useState("");
-  const [places, setPlaces] = useState<Place[] | "failed" | null>(null);
+  const [place, setPlace] = useState<ProfileInput["place"]>(profile.latitude === null ? null : { name: profile.locationName ?? "", latitude: profile.latitude, longitude: profile.longitude! });
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<typeof draft>) => { setDraft({ ...draft, ...change }); setNote(null); };
@@ -36,19 +33,9 @@ export function ProfileSection({ profile }: { profile: Profile }) {
       <div id="ort">
         <p className="text-small font-medium">{t("settings.profile.place")}</p>
         {place ? (
-          <div className="flex items-center justify-between gap-3"><p>{place.name}</p><Button size="small" onClick={() => setPlace(null)}>{t("common.change")}</Button></div>
-        ) : (
-          <form className="mt-1 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (query.trim().length > 1) void searchPlacesAction(query).then((p) => setPlaces(p ?? "failed"), () => setPlaces("failed")); }}>
-            <Input aria-label={t("settings.profile.placeSearch")} className="min-w-32 flex-1" value={query} placeholder={t("settings.profile.placeExample")} onChange={(e) => setQuery(e.target.value)} /><Button type="submit">{t("common.search")}</Button>
-          </form>
-        )}
-        {!place && places === "failed" && <Message tone="error" className="mt-2">{t("settings.profile.placeOffline")}</Message>}
-        {!place && Array.isArray(places) && (places.length === 0 ? <Message className="mt-2">{t("settings.profile.placeNone")}</Message> : (
-          <ul className="mt-2 divide-y divide-line">
-            {places.map((p) => <li key={`${p.latitude},${p.longitude}`}><button type="button" className="min-h-11 w-full py-2 text-left active:opacity-60" onClick={() => { setPlace({ name: p.name, latitude: p.latitude, longitude: p.longitude, timezone: p.timezone }); setPlaces(null); setNote(null); }}>{p.label}</button></li>)}
-          </ul>
-        ))}
-        <p className="mt-1 text-small text-muted">{t("settings.profile.placePrivacy")}</p>
+          <div className="flex items-center justify-between gap-3"><p>{place.name}</p><Button size="small" onClick={() => { setPlace(null); setNote(null); }}>{t("common.change")}</Button></div>
+        ) : <PlaceSearch onPick={({ name, latitude, longitude }) => { setPlace({ name, latitude, longitude }); setNote(null); }} />}
+        <p className="mt-1 text-small text-muted">{t.rich("settings.profile.placePrivacy", { link: (text) => <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="link inline-flex py-1">{text}</a> })}</p>
       </div>
       <Choice legend={t("settings.profile.commute")} hint={t("settings.profile.commuteHint")} options={COMMUTE.map((value) => ({ value, label: t(`settings.profile.commutes.${value}`) }))} value={draft.commute} onChange={(commute) => set({ commute })} />
       <Field label={t("settings.profile.occasion")} hint={t("settings.profile.occasionHint")}><Select value={draft.defaultOccasion} onChange={(e) => set({ defaultOccasion: e.target.value })}>{OCCASION_IDS.map((id) => <option key={id} value={id}>{occasionLabel(t, id)}</option>)}</Select></Field>

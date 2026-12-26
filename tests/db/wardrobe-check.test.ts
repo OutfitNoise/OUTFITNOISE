@@ -11,9 +11,13 @@ import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { CRITERIA } from "@/lib/domain/rating";
 import { processPhoto } from "@/lib/media/process";
 import { storePictures } from "@/lib/media/store";
-import { createRating } from "@/lib/server/ratings";
+import { createRating, wornByRating } from "@/lib/server/ratings";
 import { saveAnswers } from "@/lib/server/style";
-import { compareOpen, comparePictures, decide, questionsSchema, type Decision } from "@/lib/server/wardrobe-check";
+import { getProfile, localDay } from "@/lib/server/profile";
+import { loadWardrobe } from "@/lib/server/wardrobe";
+import { wearHistory } from "@/lib/server/outfits";
+import { wearLook } from "@/lib/server/day-commands";
+import { compareOpen, comparePictures, decide, recordWorn, questionsSchema, type Decision } from "@/lib/server/wardrobe-check";
 import { MOCK_SCAN } from "../support/mock-provider";
 import { createTestItem, createTestUser } from "../support/users";
 
@@ -108,6 +112,58 @@ describe("wardrobe check", () => {
     await expect(as(a, (tx) => tx.insert(sightings).values({ userId: a, itemId: foreign, verdict: "same", facts: {} as never }))).rejects.toThrow();
     await say(id, "never");
     expect(await seen(b)).toEqual([]);
+  });
+});
+
+describe("worn after a rating", () => {
+  const worn = (ratingId: string, day: string, itemIds: string[], user = a) => as(user, (tx) => recordWorn(tx, user, { ratingId, day, itemIds }));
+  const piece = async (id: string) => (await as(a, loadWardrobe)).find((g) => g.id === id)!;
+  /** Two garments of the same kind on one photo: no look of the app could hold them. */
+  async function rated() {
+    const [first, second] = [await createTestItem(a, pullover), await createTestItem(a, pullover)];
+    const { id } = await rate();
+    await say(id, "owned", first, 0);
+    await say(id, "owned", second, 1);
+    return { id, first, second };
+  }
+
+  it("records nothing by itself, then only the chosen garments on the chosen day", async () => {
+    const { id, first, second } = await rated();
+    expect(await piece(first)).toMatchObject({ wearCount: 0, lastWornOn: null });
+    expect(await worn(id, "2026-01-02", [first, first])).toBe(true);
+    expect(await piece(first)).toMatchObject({ wearCount: 1, lastWornOn: "2026-01-02" });
+    expect(await piece(second)).toMatchObject({ wearCount: 0, lastWornOn: null });
+    expect(await as(a, (tx) => wearHistory(tx, first))).toEqual(["2026-01-02"]);
+    // The answer can be changed and taken back. It never counts twice.
+    expect(await worn(id, "2026-01-05", [first, second])).toBe(true);
+    expect(await piece(first)).toMatchObject({ wearCount: 1, lastWornOn: "2026-01-05" });
+    expect((await as(a, wornByRating)).get(id)).toMatchObject({ day: "2026-01-05" });
+    // "That is not mine" also ends the record of that garment.
+    await say(id, "reopen", null, 0);
+    expect(await piece(first)).toMatchObject({ wearCount: 0, lastWornOn: null });
+    expect(await worn(id, "2026-01-05", [])).toBe(true);
+    expect(await piece(second)).toMatchObject({ wearCount: 0 });
+  });
+
+  it("counts a day once when the look of the day holds the same garment", async () => {
+    const { id, first } = await rated();
+    const [pants, shoes] = [await createTestItem(a, { category: "pants", layer: null }), await createTestItem(a, { category: "shoes", layer: null })];
+    const base = await createTestItem(a);
+    expect(await as(a, (tx) => wearLook(tx, a, { choice: "today", itemIds: [base, first, pants, shoes] }))).toMatchObject({ ok: true });
+    const today = await as(a, async (tx) => localDay((await getProfile(tx, a)).timezone));
+    expect(await worn(id, today, [first])).toBe(true);
+    expect(await piece(first)).toMatchObject({ wearCount: 1, lastWornOn: today });
+  });
+
+  it("refuses the future, garments that are not in the rating, and strangers", async () => {
+    const { id, first } = await rated();
+    const other = await createTestItem(a, pullover);
+    const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    expect(await worn(id, tomorrow, [first])).toBe(false);
+    expect(await worn(id, "2026-01-02", [first, other])).toBe(false);
+    expect(await worn(id, "2026-01-02", [first], b)).toBe(false);
+    expect(await worn(randomUUID(), "2026-01-02", [])).toBe(false);
+    expect((await as(a, wornByRating)).size).toBe(0);
   });
 });
 

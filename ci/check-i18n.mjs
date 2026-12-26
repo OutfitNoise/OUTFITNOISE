@@ -1,4 +1,4 @@
-// Languages: every message file complete and valid, no text for people outside of them. See docs/INTERNATIONALIZATION.md.
+// Languages: every message file complete and valid, no text for people outside of them. See docs/development/internationalization.md.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";

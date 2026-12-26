@@ -46,7 +46,7 @@ const edit = (more: object = {}) => ({
   name: "Neu", category: "top" as const, layer: "base" as const, subcategory: null, colorName: null, colorHex: null, pattern: null, material: null, warmth: null, formality: null, waterproof: null, length: null,
   secondaryColors: [], printColors: [], fit: null, notes: null, seasons: [], styleTags: [], detail: null, lettering: null, brand: null, size: null, shopUrl: null, priceCents: null, neverWear: false, ...more,
 });
-const profile = (more: object = {}) => ({ neverTerms: ["Neon"], commute: "bike" as const, defaultOccasion: "work", storeRatingPhotos: false, place: { name: "Berlin", latitude: 52.52, longitude: 13.41, timezone: "Europe/Berlin" }, ...more });
+const profile = (more: object = {}) => ({ neverTerms: ["Neon"], commute: "bike" as const, defaultOccasion: "work", storeRatingPhotos: false, place: { name: "Berlin", latitude: 52.52, longitude: 13.41 }, ...more });
 const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, productSearch: true, searchUsed: false, searchCountry: "DE" as const, apiKey: "words-instead-of-a-key", ...more });
 
 /** One valid call of every action that needs a session, aimed at the things of A. A new action without an entry fails the first test. */
@@ -68,8 +68,8 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   answerFitAction: () => day.answerFitAction(of.top, of.shoes, false),
   releaseItemAction: () => day.releaseItemAction("today", of.pants),
   refreshWeatherAction: () => day.refreshWeatherAction(),
-  searchPlacesAction: () => day.searchPlacesAction("Berlin"),
   rejectProductsAction: () => products.rejectProductsAction(of.search),
+  recordWornAction: () => rating.recordWornAction({ ratingId: of.rating, day: "2026-01-02", itemIds: [of.top] }),
   decideAction: () => rating.decideAction({ ratingId: of.rating, index: 0, decision: "never", itemId: of.top }),
   forgetIgnoredAction: () => rating.forgetIgnoredAction(of.sighting),
   saveProfileAction: () => settings.saveProfileAction(profile()),
@@ -286,12 +286,14 @@ describe("own things", () => {
     expect(await settings.saveProfileAction(profile())).toMatchObject({ ok: true });
     expect(await mine()).toMatchObject({ location_name: "Berlin", latitude: 52.52, never_terms: ["Neon"], default_occasion: "work" });
     expect(await day.refreshWeatherAction()).toBe(false);
-    expect(await day.searchPlacesAction("Berlin")).toBeNull();
     const weather = await startMockWeather(0);
     env().weatherUrl = env().geocodingUrl = `http://127.0.0.1:${weather.port}`;
     try {
       expect(await day.refreshWeatherAction()).toBe(true);
-      expect(await day.searchPlacesAction("Berlin")).toHaveLength(1);
+      // A place in another country brings its clock along.
+      await asAdmin((c) => c.query("UPDATE app.profiles SET timezone = 'America/New_York' WHERE user_id = $1", [a.id]));
+      expect(await settings.saveProfileAction(profile({ place: { name: "Potsdam", latitude: 52.4, longitude: 13.06 } }))).toMatchObject({ ok: true });
+      expect(await mine()).toMatchObject({ location_name: "Potsdam", timezone: "Europe/Berlin" });
     } finally {
       env().weatherUrl = env().geocodingUrl = NOBODY;
       quiet.mockRestore();

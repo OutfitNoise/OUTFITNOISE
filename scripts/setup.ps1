@@ -21,7 +21,7 @@ if (Test-Path -LiteralPath $target) {
   $missing = @($required | Where-Object { $name = $_; -not ($lines -cmatch "^\s*(export\s+)?$name=[`"']?[^`"'\s]") })
   if ($missing.Count) {
     Stop-Setup "$target is incomplete. Missing: $($missing -join ' ')",
-      'Nothing was changed. Enter the old values from your backup, see docs/installation-docker-compose.md, section Restore.',
+      'Nothing was changed. Enter the old values from your backup, see docs/administration/backups.md, section Restore.',
       'New keys would make existing photos and API keys unreadable, so this script creates none.'
   }
   Write-Output "$target is complete. Nothing was changed."
@@ -46,7 +46,7 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
     $ErrorActionPreference = 'Stop'
     if ($found) {
       Stop-Setup "The volume ${project}_$volume already exists, but there is no $target.",
-        'Nothing was changed. Restore the old .env from your backup, see docs/installation-docker-compose.md, section Restore.'
+        'Nothing was changed. Restore the old .env from your backup, see docs/administration/backups.md, section Restore.'
     }
   }
 }

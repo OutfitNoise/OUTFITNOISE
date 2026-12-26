@@ -23,13 +23,13 @@ export function finish(problems, success) {
   else console.log(success);
 }
 
-/** Commit that the current state is compared with: the target branch of a pull request, the state before a push, or master. */
+/** Commit that the current state is compared with: the target branch of a pull request, the state before a push, or main. */
 export function mergeBase() {
   const wanted = process.env.CI_BASE;
   if (wanted && !/^0+$/.test(wanted)) {
     try { return git("merge-base", wanted, "HEAD"); } catch { throw new Error(`The base ${wanted} is missing in the checkout. The job needs fetch-depth: 0 and the target branch.`); }
   }
-  for (const ref of ["origin/HEAD", "origin/master"]) {
+  for (const ref of ["origin/HEAD", "origin/main"]) {
     try {
       const base = git("merge-base", ref, "HEAD");
       // On the default branch itself the merge base is the current commit, so its parent counts, except for local changes.

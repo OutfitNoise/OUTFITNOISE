@@ -1,0 +1,64 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. English or German, both are fine.
+
+        **Everything here is public.** Do not add keys, passwords, setup codes, invitation links, your `.env`, email addresses or photos of people and private clothes. Read logs and screenshots before you add them. A vulnerability belongs in a [private report](https://github.com/OutfitNoise/OUTFITNOISE/security/policy).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      placeholder: |
+        1. Open the closet
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The value of GARDEROBE_IMAGE, without your own registry if it is private
+      placeholder: 0.6.4
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options: [Docker Compose, Coolify, Local development, Something else, I do not know]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 15, Safari 26, installed as an app
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Does it happen with an AI function?
+      options: ["No", "Yes, OpenAI", "Yes, OpenRouter", "Yes, another provider", "Yes, a local model"]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Message or log
+      description: Only the lines that belong to it. Remove domains, addresses and names.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send it
+      options:
+        - label: This report contains no keys, passwords, private photos or data of other people.
+          required: true

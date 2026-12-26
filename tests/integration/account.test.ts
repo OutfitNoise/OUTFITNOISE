@@ -15,6 +15,7 @@ vi.mock("next/headers", async () => (await import("../support/request")).nextHea
 const { BASE, call, invitation, member, ORIGIN, PASSWORD, photo, route, signIn, upload } = await import("../support/http");
 const { current } = await import("../support/request");
 const authRoute = await import("@/app/api/auth/[...all]/route");
+const { drainDeletedFiles } = await import("@/lib/media/store");
 const { deleteAccount } = await import("@/lib/auth/delete-account");
 const { registerAccount, setupIsOpen } = await import("@/lib/auth/register");
 const { getSessionUser, NotSignedInError, requirePageUser } = await import("@/lib/auth/session");
@@ -156,6 +157,7 @@ describe("deleting an account", () => {
     const [a, b] = [await member("leaves"), await member("stays")];
     const files = () => readdirSync(process.env.MEDIA_ROOT!).sort();
     expect((await upload(b.cookie, await photo(1))).status).toBe(200);
+    await drainDeletedFiles(); // pictures that other tests replaced
     const before = files();
     expect((await upload(a.cookie, await photo())).status).toBe(200);
     expect(files().length).toBeGreaterThan(before.length);

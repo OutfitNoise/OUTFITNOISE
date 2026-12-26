@@ -1,8 +1,13 @@
 import { Parser } from "htmlparser2";
 import { pageKey } from "@/lib/domain/shop-url";
 
-const MAX_IMAGES = 6;
+/** More than any normal gallery. Every picture is a request to the shop. */
+const MAX_IMAGES = 20;
 const MAX_VARIANTS = 24;
+/** Pictures of a page that are looked at. A page from a stranger must not decide how long the server works. */
+const MAX_SEEN = 500;
+const MAX_ADDRESS = 2_048;
+const MAX_NUMBERS = 50;
 
 /** What a shop page says about its product. Null means: the page does not say. */
 export type ShopProduct = {
@@ -55,6 +60,36 @@ function findProduct(value: unknown, depth = 0): Json | null {
 
 const imagesOf = (value: unknown): string[] =>
   listOf(value).flatMap((entry) => listOf(isObject(entry) ? (entry.contentUrl ?? entry.url) : entry)).filter((url): url is string => typeof url === "string" && !!url.trim());
+/** One picture often appears with several sizes in the address. The file says whether it is the same one. */
+function fileOf(address: string): string {
+  const url = new URL(address);
+  if (!/\.(jpe?g|png|webp|avif)$/i.test(url.pathname)) return address;
+  return url.host + url.pathname.toLowerCase().replace(/[-_.@](\d{2,4}x\d{0,4}|x\d{2,4}|\d{3,4}w|[23]x)(?=[-_.])/g, "");
+}
+
+type Shown = { alt: string; address: string };
+/** The largest address of one `<img>`. Galleries that load late keep it in a data attribute. */
+function shownImage(attributes: Record<string, string>): Shown | null {
+  const sizes = (attributes["data-srcset"] ?? attributes.srcset ?? "").split(/,\s+/).map((entry) => entry.trim().split(/\s+/))
+    .filter(([address]) => address).sort(([, a = "0"], [, b = "0"]) => parseFloat(b) - parseFloat(a));
+  const address = attributes["data-zoom-image"] ?? attributes["data-large_image"] ?? sizes[0]?.[0] ?? attributes["data-src"] ?? attributes.src;
+  return address ? { alt: attributes.alt ?? "", address } : null;
+}
+
+/** A page also shows other products. A picture counts when its text names this one, or its file carries the article number or that of a known picture. */
+function galleryOf(shown: Shown[], known: string[], { name, sku }: { name: string | null; sku: string | null }, secure: (address: unknown) => string | null): string[] {
+  const plain = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const file = (address: string) => URL.parse(address)?.pathname.split("/").at(-1)?.toLowerCase() ?? "";
+  const title = name && plain(name).length >= 5 ? plain(name) : null;
+  const numbers = [...new Set([...known.flatMap((address) => file(address).match(/\d{5,}/g) ?? []), ...(sku && /\d/.test(sku) && sku.length >= 5 ? [sku.toLowerCase()] : [])])].slice(0, MAX_NUMBERS);
+  return shown.flatMap(({ alt, address }) => {
+    const url = secure(address);
+    if (!url || /\.(svg|gif)$/i.test(URL.parse(url)!.pathname)) return [];
+    const shownFile = file(url);
+    return (title && plain(alt).includes(title)) || numbers.some((number) => shownFile.includes(number)) ? [url] : [];
+  });
+}
+
 const gtinOf = (node: Json): string | null => {
   const digits = [node.gtin13, node.gtin, node.gtin14, node.gtin12, node.gtin8].map((value) => String(value ?? "").trim());
   return digits.find((d) => /^(\d{8}|\d{12,14})$/.test(d) && !/^0+$/.test(d)) ?? null;
@@ -100,6 +135,8 @@ function readProduct(node: Json, wanted: (variants: Json[]) => Json | undefined)
 export function readShopPage(html: string, pageUrl: string, color: string | null = null): ShopPage | null {
   const scripts: string[] = [];
   const meta = new Map<string, string>();
+  const previews: string[] = [];
+  const shown: Shown[] = [];
   let inData = false;
   const parser = new Parser({
     onopentag(name, attributes) {
@@ -108,7 +145,11 @@ export function readShopPage(html: string, pageUrl: string, color: string | null
         scripts.push("");
       } else if (name === "meta") {
         const key = (attributes.property ?? attributes.name)?.toLowerCase();
+        if ((key === "og:image" || key === "og:image:secure_url") && attributes.content && previews.length < MAX_SEEN) previews.push(attributes.content);
         if (key && attributes.content && !meta.has(key)) meta.set(key, attributes.content);
+      } else if (name === "img" && shown.length < MAX_SEEN) {
+        const image = shownImage(attributes);
+        if (image) shown.push(image);
       }
     },
     ontext(part) {
@@ -132,7 +173,7 @@ export function readShopPage(html: string, pageUrl: string, color: string | null
   if (!isProduct) return null;
   const currency = meta.get("product:price:currency") ?? meta.get("og:price:currency");
   const secure = (address: unknown) => {
-    const url = typeof address === "string" ? URL.parse(address, pageUrl) : null;
+    const url = typeof address === "string" && address.length <= MAX_ADDRESS ? URL.parse(address, pageUrl) : null;
     if (url?.protocol === "http:") url.protocol = "https:";
     return url?.protocol === "https:" ? url.href : null;
   };
@@ -145,8 +186,12 @@ export function readShopPage(html: string, pageUrl: string, color: string | null
     if (name && !colors.has(name)) colors.set(name, secure(variant.url) ?? pageUrl);
   }
   const variants = colors.size > 1 ? [...colors].slice(0, MAX_VARIANTS).map(([name, url]) => ({ color: name, url })) : [];
-  // The preview shows whatever colour the page opens with, so it cannot stand for a chosen one.
-  const preview = color !== null && variants.length ? undefined : (meta.get("og:image:secure_url") ?? meta.get("og:image"));
+  const own = (found?.images ?? []).slice(0, MAX_IMAGES).map(secure).filter((url) => url !== null);
+  // Preview and gallery show whatever colour the page opens with, so they cannot stand for a chosen one.
+  const open = color !== null && variants.length > 0;
+  const more = open ? [] : [...previews.map(secure).filter((url) => url !== null), ...galleryOf(shown, own, { name: found?.name ?? text(meta.get("og:title"), 80), sku: found?.sku ?? null }, secure)];
+  const files = new Set<string>();
+  const imageUrls = [...own, ...more].filter((url) => !files.has(fileOf(url)) && !!files.add(fileOf(url))).slice(0, MAX_IMAGES);
   const price = currency === "EUR" ? toCents(meta.get("product:price:amount") ?? meta.get("og:price:amount")) : null;
   return {
     name: found?.name ?? text(meta.get("og:title"), 80),
@@ -156,7 +201,7 @@ export function readShopPage(html: string, pageUrl: string, color: string | null
     color: found?.color ?? text(meta.get("product:color"), 80),
     sku: found?.sku ?? text(meta.get("product:mfr_part_no") ?? meta.get("product:retailer_item_id"), 60),
     gtin: found?.gtin ?? null,
-    imageUrls: [...new Set([...(found?.images ?? []).slice(0, MAX_IMAGES), preview].map(secure).filter((url) => url !== null))],
+    imageUrls,
     variants,
   };
 }

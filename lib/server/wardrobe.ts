@@ -17,6 +17,11 @@ export type WardrobeItem = Garment &
     createdAt: string;
   };
 
+/** Garment and day, from looks of the app and from photos. One day can appear twice. */
+export const WORN_DAYS = sql`
+  SELECT oi.item_id, l.worn_on FROM app.wear_log l JOIN app.outfit_items oi ON oi.user_id = l.user_id AND oi.outfit_id = l.outfit_id
+  UNION ALL SELECT item_id, worn_on FROM app.item_wears`;
+
 /** The whole wardrobe with wear counts in one query. RLS limits it to the owner of the transaction. */
 export async function loadWardrobe(tx: Tx): Promise<WardrobeItem[]> {
   const { rows } = await tx.execute<Record<string, unknown>>(sql`
@@ -33,9 +38,7 @@ export async function loadWardrobe(tx: Tx): Promise<WardrobeItem[]> {
     FROM app.items i
     LEFT JOIN app.media m ON m.user_id = i.user_id AND m.item_id = i.id
     LEFT JOIN (
-      SELECT oi.item_id, count(DISTINCT l.worn_on) AS days, max(l.worn_on)::text AS last
-      FROM app.wear_log l JOIN app.outfit_items oi ON oi.user_id = l.user_id AND oi.outfit_id = l.outfit_id
-      GROUP BY oi.item_id
+      SELECT item_id, count(DISTINCT worn_on) AS days, max(worn_on)::text AS last FROM (${WORN_DAYS}) d GROUP BY item_id
     ) w ON w.item_id = i.id
     ORDER BY i.created_at DESC, i.id`);
   return rows.map((r) => ({ ...r, createdAt: new Date(r.createdAt as string).toISOString() })) as WardrobeItem[];

@@ -1,5 +1,5 @@
 # OUTFITNOISE (technical name: garderobe) | Installation with Coolify → Services → Docker Compose Empty
-# Anleitung: docs/installation-coolify.md. Ohne Coolify nimmst du docker-compose.yml.
+# Guide: docs/deployment/coolify.md. Without Coolify, use docker-compose.yml.
 # Set GARDEROBE_IMAGE to the image reference with version or digest. Coolify must be able to pull the image.
 # Assign an HTTPS domain to the app only. Do not publish database ports.
 # Coolify fills in SERVICE_*. Back up the keys separately from the volumes.
@@ -21,7 +21,7 @@ services:
       SETUP_TOKEN: "${SERVICE_PASSWORD_64_SETUP}"
       ENCRYPTION_KEY: "${SERVICE_REALBASE64_32_AIKEY}"
       MEDIA_ENCRYPTION_KEY: "${SERVICE_REALBASE64_32_MEDIAKEY}"
-      # Only for a key change, see README. Normally empty.
+      # Only for a key change, see docs/configuration/encryption.md. Normally empty.
       ENCRYPTION_KEY_VERSION: "${ENCRYPTION_KEY_VERSION:-1}"
       ENCRYPTION_KEY_PREVIOUS: "${ENCRYPTION_KEY_PREVIOUS:-}"
       MEDIA_ENCRYPTION_KEY_VERSION: "${MEDIA_ENCRYPTION_KEY_VERSION:-1}"

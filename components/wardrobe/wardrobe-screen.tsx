@@ -7,7 +7,7 @@ import { openAddSheet } from "@/components/add-sheet";
 import { GarmentCard } from "@/components/garment-card";
 import { Button, Choice, cn, Input, Sheet } from "@/components/ui";
 import { setAddress, useQuery } from "@/components/use-query";
-import { useT } from "@/i18n/client";
+import { useFormat, useT } from "@/i18n/client";
 import { garmentLabel } from "@/lib/domain/explain";
 import { CATEGORIES, categoryLabel } from "@/lib/domain/labels";
 import { SEASONS } from "@/lib/domain/types";
@@ -31,8 +31,10 @@ const BUSY = new Set<WardrobeItem["analysisStatus"]>(["queued", "running", "fail
 
 const Tile = memo(function Tile({ item, selected, onOpen }: { item: WardrobeItem; selected: boolean; onOpen: (id: string) => void }) {
   const t = useT();
+  const { day } = useFormat();
+  const worn = item.lastWornOn ? t("wardrobe.wornLast", { count: item.wearCount, date: day(item.lastWornOn) }) : t("wardrobe.worn", { count: item.wearCount });
   const state = BUSY.has(item.analysisStatus) ? t(`wardrobe.status.${item.analysisStatus as "queued" | "running" | "failed"}`)
-    : item.availability !== "available" ? t(`wardrobe.places.${item.availability}`) : t("wardrobe.worn", { count: item.wearCount });
+    : item.availability !== "available" ? `${t(`wardrobe.places.${item.availability}`)} · ${worn}` : worn;
   return (
     <li className="[contain-intrinsic-size:auto_19rem] [content-visibility:auto]">
       <button type="button" data-item={item.id} aria-current={selected || undefined} onClick={() => onOpen(item.id)} className="block w-full text-left transition-opacity active:opacity-60">

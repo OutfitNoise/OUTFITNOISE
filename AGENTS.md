@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Frontend & Design System
 
-Read DESIGN.md before implementing or modifying any frontend component,
+Read docs/design/design-system.md before implementing or modifying any frontend component,
 page, layout, navigation or interaction.
 
 Follow the defined design tokens, typography, responsive behavior,
@@ -26,7 +26,7 @@ component patterns and accessibility requirements.
 
 Maintain visual consistency across all existing and new features.
 
-Read LOGO.md before changing the logo, header, sidebar, authentication pages
+Read docs/design/logo.md before changing the logo, header, sidebar, authentication pages
 or app icons. Use the BrandLogo component described there and check available
 space, contrast and accessible link names.
 
@@ -38,7 +38,7 @@ before completing the task.
 
 All new frontend features must support every registered theme.
 
-Before implementing visual changes, read DESIGN.md, THEMES.md and LOGO.md.
+Before implementing visual changes, read docs/design/design-system.md, docs/design/themes.md and docs/design/logo.md.
 
 Always use semantic design tokens. Never assume a dark background, a light
 background, red as the primary color, zero border radius, a specific heading
@@ -58,7 +58,7 @@ font or a specific appearance mode.
 
 ## Branding
 
-Always read LOGO.md before creating or modifying logos,
+Always read docs/design/logo.md before creating or modifying logos,
 brand elements, headers, sidebars, authentication pages,
 splash screens or app icons.
 
@@ -67,7 +67,7 @@ responsive behavior. Reuse existing SVG assets and the
 central BrandLogo component.
 ## CI/CD and installation
 
-Read CI.md (specification) and docs/ci.md (what is implemented) before changing
+Read docs/development/ci-specification.md (specification) and docs/development/ci-cd.md (what is implemented) before changing
 workflows, Dockerfiles, Compose files, migrations, test configuration or ci/.
 
 - One command list for GitHub and local runs: `node ci/run.mjs <job>`. Before a
@@ -88,7 +88,7 @@ workflows, Dockerfiles, Compose files, migrations, test configuration or ci/.
 
 ## Internationalization
 
-Read docs/INTERNATIONALIZATION.md before adding or changing any text.
+Read docs/development/internationalization.md before adding or changing any text.
 
 - Every new user-facing string uses the central internationalization system
   (`t("area.key")`). Never hardcode user-facing text.
@@ -109,6 +109,12 @@ Read docs/INTERNATIONALIZATION.md before adding or changing any text.
 - Write technical documentation, project instructions and code comments in English.
 - README.md is the canonical English README. README.de.md is its complete German
   equivalent. Keep both synchronized and preserve the reciprocal language switcher.
+- The READMEs introduce the project. Details belong into `docs/`, with a link from the
+  index docs/README.md. Do not create empty pages.
+- A new or changed environment variable belongs into both Compose files where it applies,
+  `.env.example` and docs/configuration/environment-variables.md. `pnpm docs:check` compares them.
+- Add a line to "Unreleased" in CHANGELOG.md for changes that people notice.
+- The pictures in docs/assets come from `pnpm screenshots`, only with synthetic data.
 - Update the documentation when application behavior changes. Do not silently remove
   existing documentation requirements.
 - Preserve technical identifiers and executable commands.

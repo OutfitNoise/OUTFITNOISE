@@ -20,6 +20,7 @@ import { isOccasion } from "@/lib/domain/day";
 import { COUNTRY_CODES } from "@/lib/domain/product-search";
 import { env } from "@/lib/env";
 import { getProfile } from "@/lib/server/profile";
+import { timeZoneAt } from "@/lib/server/weather";
 import { isAppearanceMode, isThemeId } from "@/themes/registry";
 import { rememberAppearance } from "@/themes/server";
 
@@ -30,7 +31,7 @@ const profileSchema = z.object({
   defaultOccasion: z.string().refine(isOccasion),
   storeRatingPhotos: z.boolean(),
   place: z.object({
-    name: z.string().max(120), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), timezone: z.string().max(60),
+    name: z.string().max(120), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
   }).nullable(),
 });
 export type ProfileInput = z.input<typeof profileSchema>;
@@ -39,11 +40,14 @@ export async function saveProfileAction(input: ProfileInput): Promise<{ ok: bool
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return { ok: false, text: (await getT())("errors.profileInvalid") };
   const { place, ...rest } = parsed.data;
+  const before = await withUserTransaction((tx, userId) => getProfile(tx, userId));
+  const moved = place && (place.latitude !== before.latitude || place.longitude !== before.longitude);
+  // The weather service knows the time zone of a place. Without an answer the clock stays as it is.
+  const timezone = moved ? await timeZoneAt(place.latitude, place.longitude) : null;
   await withUserTransaction(async (tx, userId) => {
-    await getProfile(tx, userId);
     await tx.update(profiles).set({
       ...rest, updatedAt: new Date(), locationName: place?.name ?? null, latitude: place?.latitude ?? null,
-      longitude: place?.longitude ?? null, ...(place ? { timezone: place.timezone } : {}),
+      longitude: place?.longitude ?? null, ...(timezone ? { timezone } : {}),
     }).where(eq(profiles.userId, userId));
   });
   return { ok: true, text: (await getT())("common.saved") };

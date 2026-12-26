@@ -24,7 +24,7 @@ export function Inspiration({ owner, receiver }: { owner: string; receiver: stri
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
     setSaved(0);
-    if (files.length) addShots(owner, files);
+    if (files.length) void addShots(owner, files);
   }
   const flip = (key: string) => changeInspiration({ chosen: chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key] });
   async function accept() {

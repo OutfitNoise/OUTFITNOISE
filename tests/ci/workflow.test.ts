@@ -6,9 +6,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { JOBS as LOCAL } from "@/ci/run.mjs";
-import { JOBS as BROWSER } from "@/ci/browser.mjs";
+import { EXTENDED, JOBS as BROWSER, PARTS, partsOf } from "@/ci/browser.mjs";
 
-type Job = { name?: string; needs?: string[] | string; if?: string; permissions?: unknown; "timeout-minutes"?: number | string; steps?: Step[]; uses?: string; environment?: unknown; "continue-on-error"?: unknown };
+type Job = { name?: string; needs?: string[] | string; if?: string; permissions?: unknown; "timeout-minutes"?: number | string; steps?: Step[]; uses?: string; environment?: unknown; "continue-on-error"?: unknown; strategy?: { "fail-fast"?: boolean; matrix: { part: string | string[] } } };
 type Step = { uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string>; if?: string; "continue-on-error"?: unknown };
 const read = (name: string) => parse(readFileSync(`.github/workflows/${name}`, "utf8"));
 const ci = read("ci.yml");
@@ -24,7 +24,7 @@ const REQUIRED = Object.keys(GRAPH);
 const ancestors = (id: string): Set<string> => new Set(needs(id).flatMap((n) => [n, ...ancestors(n)]));
 
 describe("graph of ci.yml", () => {
-  it("has exactly the 15 jobs of CI.md and the gate, with the direct predecessors of the table", () => {
+  it("has exactly the 15 jobs of docs/development/ci-specification.md and the gate, with the direct predecessors of the table", () => {
     expect(Object.keys(jobs).sort()).toEqual([...REQUIRED, "merge_gate"].sort());
     for (const [id, predecessors] of Object.entries(GRAPH)) expect(needs(id).sort(), id).toEqual([...predecessors].sort());
   });
@@ -56,7 +56,7 @@ describe("graph of ci.yml", () => {
 
   it("runs the same command as locally in every job", () => {
     for (const id of REQUIRED) {
-      expect(jobs[id].steps!.map((s) => s.run).filter(Boolean)).toContain(`node ci/run.mjs ${id}`);
+      expect(jobs[id].steps!.map((s) => s.run).filter(Boolean)).toContain(`node ci/run.mjs ${id}${id in PARTS ? ' "$PART"' : ""}`);
       expect(LOCAL[id as keyof typeof LOCAL], id).toBeTruthy();
     }
     expect(Object.keys(LOCAL)).toEqual(REQUIRED);
@@ -65,12 +65,12 @@ describe("graph of ci.yml", () => {
   it("has timeouts of the agreed size", () => {
     for (const id of ["validate", "quality", "security"]) expect(jobs[id]["timeout-minutes"], id).toBe(10);
     for (const id of ["unit", "database", "integration", "coverage", "build"]) expect(jobs[id]["timeout-minutes"], id).toBe(20);
-    for (const id of ["visual", "a11y", "performance", "image", "smoke", "scan"]) expect(jobs[id]["timeout-minutes"], id).toBe(30);
+    for (const id of ["e2e", "visual", "a11y", "performance", "image", "smoke", "scan"]) expect(jobs[id]["timeout-minutes"], id).toBe(30);
   });
 
   it("starts for pull requests, pushes, merge groups and by hand, without path filters", () => {
     expect(ci.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "synchronize", "reopened", "ready_for_review", "edited"]));
-    expect(ci.on.push.branches).toEqual(["master"]);
+    expect(ci.on.push.branches).toEqual(["main"]);
     expect(ci.on.merge_group.types).toEqual(["checks_requested"]);
     expect(ci.on).toHaveProperty("workflow_dispatch");
     expect(JSON.stringify(ci.on)).not.toMatch(/paths/);
@@ -80,6 +80,30 @@ describe("graph of ci.yml", () => {
   it("checks every browser project of the job against its report", () => {
     for (const job of ["e2e", "visual", "a11y", "performance"]) expect(LOCAL[job as keyof typeof LOCAL]).toEqual([`node ci/browser.mjs ${job}`]);
     expect(Object.keys(BROWSER).sort()).toEqual(["a11y", "e2e", "performance", "visual"]);
+  });
+
+  it("runs every project of a split job in exactly one part, in the normal and in the extended run", () => {
+    for (const extended of [false, true]) {
+      for (const job of Object.keys(PARTS) as (keyof typeof PARTS)[]) {
+        const all = [...BROWSER[job], ...(job === "e2e" && extended ? EXTENDED : [])];
+        expect(Object.values(partsOf(job, extended)!).flat().sort(), `${job} extended ${extended}`).toEqual([...all].sort());
+      }
+    }
+  });
+
+  it("starts exactly the parts of ci/browser.mjs, lets each of them finish and checks their reports before the image", () => {
+    expect(Object.keys(jobs).filter((id) => jobs[id].strategy).sort()).toEqual(Object.keys(PARTS).sort());
+    for (const id of Object.keys(PARTS)) {
+      expect(jobs[id].steps!.find((s) => s.run?.includes("$PART"))!.env, id).toEqual({ PART: "${{ matrix.part }}" });
+      const { matrix, "fail-fast": failFast } = jobs[id].strategy!;
+      const lists = typeof matrix.part === "string" ? [...matrix.part.matchAll(/'(\[[^']+\])'/g)].map((m) => JSON.parse(m[1])) : [matrix.part, matrix.part];
+      expect(failFast, id).toBe(false);
+      expect(lists, id).toEqual([Object.keys(partsOf(id, true)!), Object.keys(partsOf(id, false)!)]);
+      for (const step of jobs[id].steps!.filter((s) => s.uses?.startsWith("actions/upload-artifact"))) expect(step.with!.name).toMatch(/-\$\{\{ matrix\.part \}\}$/);
+    }
+    const runs = jobs.image.steps!.map((s) => s.run);
+    expect(runs.indexOf("node ci/check-report.mjs parts .data/ci/parts")).toBeGreaterThan(0);
+    expect(runs.indexOf("node ci/check-report.mjs parts .data/ci/parts")).toBeLessThan(runs.indexOf("node ci/run.mjs image"));
   });
 });
 
@@ -170,7 +194,7 @@ describe("decision of the merge gate", () => {
 
 describe("ruleset template", () => {
   it("requires the gate under its exact name, from GitHub Actions, on the current target branch", () => {
-    const ruleset = JSON.parse(readFileSync(".github/rulesets/master.json", "utf8"));
+    const ruleset = JSON.parse(readFileSync(".github/rulesets/main.json", "utf8"));
     const checks = ruleset.rules.find((r: { type: string }) => r.type === "required_status_checks").parameters;
     expect(checks.required_status_checks).toEqual([{ context: jobs.merge_gate.name, integration_id: 15368 }]);
     expect(checks.strict_required_status_checks_policy).toBe(true);

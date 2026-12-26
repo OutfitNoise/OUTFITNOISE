@@ -5,7 +5,7 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   serverExternalPackages: ["sharp", "pg"],
-  outputFileTracingExcludes: { "*": [".data/**", "demo/**", "tests/**", "reports/**", "prototypes/**", ".env*"] },
+  outputFileTracingExcludes: { "*": [".data/**", "demo/**", "tests/**", "reports/**", ".env*"] },
   // Photos never pass a shared optimizer or cache; the media route serves ready-made sizes.
   images: { unoptimized: true },
   headers: async () => [

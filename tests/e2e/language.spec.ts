@@ -72,9 +72,13 @@ test("in the settings, unsaved input stays and the account remembers the languag
   await skipQuestions(page);
   await page.goto("/einstellungen");
   await settled(page);
+  await page.getByRole("tab", { name: en("settings.tabs.ai") }).click();
   await page.getByLabel(en("settings.ai.baseUrl")).fill("https://unsaved.example/v1");
+  await page.getByRole("tab", { name: en("settings.tabs.general") }).click();
   await page.locator("#sprache").getByRole("button", { name: "Deutsch" }).click();
   await expect(page.getByRole("heading", { name: de("settings.regional.title") })).toBeVisible();
+  await page.getByRole("tab", { name: de("settings.tabs.ai") }).click();
+  await expect(page).toHaveURL(/#ki$/);
   await expect(page.getByLabel(de("settings.ai.baseUrl"))).toHaveValue("https://unsaved.example/v1");
   const other = await browser.newContext({ locale: "en-GB" });
   const device = await other.newPage();
@@ -96,7 +100,7 @@ test("every screen speaks one language and shows no bare key", async ({ page }) 
       await page.locator("#sprache").getByRole("button", { name: "Deutsch" }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
     }
-    for (const route of ["/", "/schrank", "one garment", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/stil/fragen", "/einstellungen", "/einstellungen/memory", "/einstellungen/erscheinungsbild", "/gibt-es-nicht"]) {
+    for (const route of ["/", "/schrank", "one garment", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/stil/fragen", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/einstellungen/erscheinungsbild", "/gibt-es-nicht"]) {
       if (route === "one garment") await page.locator("[data-item]").first().click();
       else await page.goto(route);
       await settled(page);

@@ -6,7 +6,7 @@ import { createSafeFetch } from "@/lib/ai/safe-fetch";
 import { MAX_UPLOAD_BYTES, processPhoto, type Picture } from "@/lib/media/process";
 import { readShopPage, type ShopPage, type ShopProduct, type ShopVariant } from "@/lib/shop/page";
 
-/** The sentences are in messages/<locale>/errors.json under "shop". */
+/** The sentences are in messages/<locale>.json under "errors.shop". */
 export type ShopErrorCode = "blocked" | "missing" | "unreachable" | "empty" | "limit";
 export class ShopError extends Error {
   override readonly name = "ShopError";
@@ -25,7 +25,7 @@ const REDIRECTS = 4;
 /** Smaller pictures are only of use when there is no better one. */
 const LARGE_ENOUGH = 600;
 /** After this no further picture is started; those already here are enough to choose from. */
-const PICTURES_MS = 15_000;
+const PICTURES_MS = 25_000;
 /** Says what it is and nothing about who runs it. Shops that refuse it are not tricked. */
 const USER_AGENT = "Mozilla/5.0 (compatible; LinkPreview/1.0)";
 

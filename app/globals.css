@@ -2,12 +2,14 @@
 @import "tailwindcss" source(none);
 @source "../app";
 @source "../components";
+/* Words in the code that are no class names here. */
+@source not inline("{filter,transform,visible}");
 @import "../themes/index.css" layer(theme);
 
 @custom-variant short (@media (max-height: 43.75rem));
 @custom-variant flat (@media (max-height: 30rem));
 
-/* The look comes from the tokens of the active theme: themes/, explained in THEMES.md. Here they become class names. */
+/* The look comes from the tokens of the active theme: themes/, explained in docs/design/themes.md. Here they become class names. */
 :root {
   --header: 3.5rem;
   --dock: 4.5rem;
@@ -138,7 +140,7 @@
 
 /* A garment that fills the screen hides the bars below it, also from the keyboard. */
 @media (width < 64rem) { body:has([data-cover]) [data-shell] { visibility: hidden; } }
-/* Proportions from LOGO.md. "cap" is the height of a capital letter of Exo 2. */
+/* Proportions from docs/design/logo.md. "cap" is the height of a capital letter of Exo 2. */
 @layer components {
   .brand-logo { display: inline-flex; align-items: center; inline-size: max-content; font: italic 900 1rem/1 "Exo 2", "Exo 2 Fallback", sans-serif; white-space: nowrap; color: var(--brand-word); }
   .brand-logo__word { letter-spacing: -0.016em; }
