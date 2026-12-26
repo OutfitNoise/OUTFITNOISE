@@ -6,6 +6,10 @@ GitHub shows a release page only for the newest stable version. The images of al
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+The first version under the GNU AGPLv3. The functions are the same as in 0.6.4. Who comes from 0.5.1 or older also gets the changes of 0.6.0 to 0.6.4, with the migration `0016_worn_garments`.
+
 ### Changed
 
 - OUTFITNOISE is open source under the GNU Affero General Public License, version 3
@@ -149,7 +153,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.5.1...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.7.0...main
+[0.7.0]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.5.1...v0.7.0
 [0.5.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.4.0...v0.5.1
 [0.4.0]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.2.1...v0.3.1
