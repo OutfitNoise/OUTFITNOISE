@@ -19,7 +19,7 @@ import { judgeAdvisories, judgeLicences } from "@/ci/check-security.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { judge as judgeScan } from "@/ci/scan.mjs";
 // @ts-expect-error plain JavaScript module without types
-import { checkArtifact, isMissing, movesLatest, pickRun, releaseNotes, releaseTags, resolveTag } from "@/ci/release.mjs";
+import { checkArtifact, isMissing, movesLatest, pickRun, releaseNotes, releaseTags, resolveTag, splitText } from "@/ci/release.mjs";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
 const exception = { tool: "dependencies", id: "GHSA-aaaa-bbbb-cccc", component: "left-pad", reason: "Only reachable in a development script, fix announced", owner: "panic-Patrick", ticket: "https://github.com/x/y/issues/1", expires: "2027-01-31" };
@@ -249,11 +249,24 @@ describe("release version", () => {
       ranges.push(args.at(-1)!);
       return "- Fix a fault (abc1234)";
     };
-    const notes = releaseNotes("1.3.1", "ghcr.io/x/y@sha256:1", ["v1.3.1", "v1.3.1-rc.1", "v1.2.3", "v1.2.2"], run);
+    const notes = releaseNotes("1.3.1", "ghcr.io/x/y@sha256:1", ["v1.3.1", "v1.3.1-rc.1", "v1.2.3", "v1.2.2"], null, run);
     expect(notes).toContain("ghcr.io/x/y@sha256:1");
     expect(notes).toContain("Changes since v1.2.3\n\n- Fix a fault (abc1234)");
-    expect(releaseNotes("1.3.1", "r", [], run)).toContain("## Changes\n");
+    expect(releaseNotes("1.3.1", "r", [], null, run)).toContain("## Changes\n");
     expect(ranges).toEqual(["v1.2.3..v1.3.1", "v1.3.1"]);
+  });
+
+  it("shows the values for the installation in both languages, and latest only for a stable version", () => {
+    const digest = "ghcr.io/x/y@sha256:1", text = "New things\n\n<!-- Deutsch -->\n\nNeue Dinge\n";
+    const [english, german] = releaseNotes("1.3.1", digest, [], text).split("## Deutsch");
+    for (const [part, own, other] of [[english, "New things", "Neue Dinge"], [german, "Neue Dinge", "New things"]]) {
+      expect(part).toContain(`GARDEROBE_IMAGE=${digest}\n`);
+      expect(part).toContain("GARDEROBE_IMAGE=ghcr.io/x/y:latest\n");
+      expect(part).toContain(own);
+      expect(part).not.toContain(other);
+    }
+    expect(releaseNotes("1.3.1-rc.1", digest, [], text)).not.toContain(":latest");
+    for (const bad of ["Only English", "<!-- Deutsch -->\nNur Deutsch", "Only English\n<!-- Deutsch -->\n"]) expect(() => splitText(bad), bad).toThrow(/English and a German part/);
   });
 
   it("says so when the tested image is gone", () => {

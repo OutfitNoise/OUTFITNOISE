@@ -80,7 +80,9 @@ if (isMain(import.meta.url)) {
   const list = files().filter((f) => f.endsWith(".md") && statSync(f).isFile());
   const problems = list.flatMap((name) => {
     const text = readFileSync(name, "utf8");
-    return [...checkLinks(name, text), ...(name === "README.de.md" ? [] : checkEnglish(name, text))];
+    // The text of a release has a German part after its English one, see ci/release.mjs.
+    const english = name.startsWith(".github/release-notes/") ? text.split("<!-- Deutsch -->")[0] : text;
+    return [...checkLinks(name, text), ...(name === "README.de.md" ? [] : checkEnglish(name, english))];
   });
   problems.push(...compareReadmes(readFileSync("README.md", "utf8"), existsSync("README.de.md") ? readFileSync("README.de.md", "utf8") : ""));
   const sources = files().filter((f) => /^(app|lib|i18n|scripts)\/.*\.(ts|tsx|mjs)$/.test(f) || [".env.example", "docker-compose.yml", "docker-compose.coolify.yml"].includes(f));

@@ -2,7 +2,7 @@
 
 The pipeline tests, a person decides. Nothing is published by a push or by a tag alone.
 
-Before the tag, move the entries under "Unreleased" in [CHANGELOG.md](../../CHANGELOG.md) to the new version, with the date.
+Before the tag, move the entries under "Unreleased" in [CHANGELOG.md](../../CHANGELOG.md) to the new version, with the date. Also write `.github/release-notes/<version>.md` for the release page: English first, then the line `<!-- Deutsch -->`, then German. "Test release" stops at once when a stable version has no such text.
 
 ## Publish a version
 
@@ -12,7 +12,7 @@ A push to `main` only checks and publishes nothing. An image is made by a releas
 2. The workflow "Test release" (`release.yml`) checks that the tag is on `main` and runs the whole pipeline with the extended matrix. It publishes nothing and keeps the tested image for 3 days.
 3. If the run is green: in GitHub **Actions → Publish release → Run workflow**, branch `main`, enter the version without `v` (`1.2.3`). This start is your approval.
 4. `publish.yml` looks for the green run of exactly this tag and commit and pushes its image unchanged to `ghcr.io/<account>/<repository>` with the tags `1.2.3` and `sha-<commit>`, for a pre-release `1.2.3-rc.1` and `sha-<commit>-rc.1`. So the same commit can first appear as a pre-release and then as a stable version. It builds nothing again. Without a green run it stops. Tags are never overwritten. `latest` moves only for stable versions and only forward.
-5. After that, the same run creates the page of the version under **Releases**: with the reference `ghcr.io/<account>/<repository>@sha256:…` for `GARDEROBE_IMAGE` and the changes since the last published stable version (a tag without a release does not count). Pre-releases are marked as "Pre-release" there. You can edit the text. A repeated run does not change it.
+5. After that, the same run creates the page of the version under **Releases**: with the values for `GARDEROBE_IMAGE` to copy (digest and, for stable versions, `latest`) and the written text in English and German. A pre-release without a text lists the commits since the last published stable version. Pre-releases are marked as "Pre-release" there. You can edit the text. A repeated run does not change it.
 
 If the 3 days are over, start the run of the tag again with "Re-run all jobs" and publish after that. The approval is its own workflow, because GitHub offers reviewers for environments in private repositories only with Enterprise ([GitHub documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)). Whoever has write access to the repository can publish.
 

@@ -2,7 +2,7 @@
 //   node ci/release.mjs tag   release.yml: checks the pushed tag (GITHUB_REF)
 //   node ci/release.mjs run   publish.yml: checks the version typed by hand (VERSION) and finds the green run of its tag
 //   node ci/release.mjs notes publish.yml: writes the text of the GitHub release (VERSION, REFERENCE) to release-notes.md
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { git, isMain } from "./util.mjs";
 
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -50,15 +50,37 @@ export function movesLatest(version, current) {
   return false;
 }
 
+/** The text about a version, written by hand: English, then a line with "<!-- Deutsch -->", then German. */
+const textFile = (version) => new URL(`../.github/release-notes/${version}.md`, import.meta.url);
+const readText = (version) => (existsSync(textFile(version)) ? readFileSync(textFile(version), "utf8").replaceAll("\r\n", "\n") : null);
+export function splitText(text) {
+  const parts = text.split(/^<!-- Deutsch -->$/m).map((part) => part.trim());
+  if (parts.length !== 2 || parts.some((part) => !part)) throw new Error("The release text needs an English and a German part, with the line <!-- Deutsch --> between them.");
+  return parts;
+}
+
+const env = (value) => `\`\`\`env\nGARDEROBE_IMAGE=${value}\n\`\`\``;
+const INSTALL = [
+  { title: "Installation and update", digest: "Recommended, exactly this version. It changes only when you change the value:", latest: "Or always the newest stable version, at the next deployment that pulls the image. Read the notes of each version before you deploy:" },
+  { title: "Installation und Update", digest: "Empfohlen, genau diese Version. Sie ändert sich erst, wenn du den Wert änderst:", latest: "Oder immer die neueste stabile Version, beim nächsten Deployment, das das Image neu lädt. Lies vor jedem Deployment, was sich geändert hat:" },
+];
+/** The values to copy. A pre-release never is "latest", so it names only the digest. */
+const install = (version, reference, words) => [`### ${words.title}`, words.digest, env(reference), ...(version.includes("-") ? [] : [words.latest, env(reference.replace(/@.*$/, ":latest"))])].join("\n\n");
+
 /**
- * The text of the GitHub release: how to install this image, and the commits since the last stable version that people
- * could install. A tag that was never published does not count. `published` are the tags of the existing releases.
+ * The page of the GitHub release, first in English, then in German. Without a written text (only allowed for a pre-release)
+ * it lists the commits since the last stable version that people could install. A tag that was never published does not
+ * count. `published` are the tags of the existing releases.
  */
-export function releaseNotes(version, reference, published, run = git) {
+export function releaseNotes(version, reference, published, text, run = git) {
+  if (text) {
+    const [english, german] = splitText(text);
+    return `*Deutsche Fassung weiter unten.*\n\n${install(version, reference, INSTALL[0])}\n\n${english}\n\n---\n\n## Deutsch\n\n${install(version, reference, INSTALL[1])}\n\n${german}\n`;
+  }
   const earlier = run("tag", "--merged", `v${version}`, "--sort=-v:refname").split("\n");
   const previous = earlier.find((tag) => /^v\d+\.\d+\.\d+$/.test(tag) && tag !== `v${version}` && published.includes(tag));
   const changes = run("log", "--no-merges", "--format=- %s (%h)", previous ? `${previous}..v${version}` : `v${version}`);
-  return `## Installation\n\nSet \`GARDEROBE_IMAGE\` to:\n\n\`\`\`\n${reference}\n\`\`\`\n\n## Changes${previous ? ` since ${previous}` : ""}\n\n${changes}\n`;
+  return `${install(version, reference, INSTALL[0])}\n\n### Changes${previous ? ` since ${previous}` : ""}\n\n${changes}\n`;
 }
 
 async function api(path) {
@@ -75,12 +97,16 @@ async function main(mode) {
     const { version } = resolveTag(process.env.VERSION ?? "");
     if (!/@sha256:[0-9a-f]{64}$/.test(process.env.REFERENCE ?? "")) throw new Error("REFERENCE names no digest.");
     const published = (await api("releases?per_page=100")).filter((r) => !r.draft).map((r) => r.tag_name);
-    return writeFileSync("release-notes.md", releaseNotes(version, process.env.REFERENCE, published));
+    return writeFileSync("release-notes.md", releaseNotes(version, process.env.REFERENCE, published, readText(version)));
   }
   if (mode === "tag") {
     if (!GITHUB_REF?.startsWith("refs/tags/v")) throw new Error(`A release starts only from a tag such as v1.2.3, not from ${GITHUB_REF}.`);
     result = resolveTag(GITHUB_REF.slice("refs/tags/v".length));
     if (result.sha !== GITHUB_SHA) throw new Error("The tag does not point to the commit of this run.");
+    // Checked before the long test run, so that a missing text does not show up only after the image is published.
+    const text = readText(result.version);
+    if (text) splitText(text);
+    else if (result.stable) throw new Error(`The text .github/release-notes/${result.version}.md is missing.`);
   } else if (mode === "run") {
     // The workflow and its checks come from main, never from another branch.
     if (GITHUB_REF !== "refs/heads/main") throw new Error("Releases are published from main only.");
