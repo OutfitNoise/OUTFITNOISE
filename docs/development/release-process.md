@@ -26,6 +26,6 @@ Off, as long as `COOLIFY_DEPLOY` is not `true`. When it is on, the last job of "
 
 ## Registry and visibility
 
-The repository moved from `panic-Patrick` to the organization `OutfitNoise` on 2026-12-25. GitHub does not move images: versions up to 0.6.3 stay under `ghcr.io/panic-patrick/outfitnoise`, versions from 0.6.4 on are under `ghcr.io/outfitnoise/outfitnoise`. The changelog names the address of each image. The versions 0.6.0 to 0.6.4 have no tag and no release page any more, only their images.
+The repository moved from `panic-Patrick` to the organization `OutfitNoise` on 2026-12-25. GitHub does not move images: versions up to 0.6.3 stay under `ghcr.io/panic-patrick/outfitnoise`, versions from 0.6.4 on are under `ghcr.io/outfitnoise/outfitnoise`. The changelog names the address of each image. The versions before 0.7.0 have no tag and no release page any more, only their images.
 
 The image is a package of the account on `ghcr.io`. Its visibility is a setting of its own: a public repository does not make an existing private package public ([GitHub documentation](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)). The owner sets it once under **Package settings → Change visibility**.

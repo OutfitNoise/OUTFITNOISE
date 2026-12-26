@@ -36,6 +36,8 @@ export async function join(page: Page, who: Person) {
   await page.getByLabel(t("auth.email")).fill(who.email);
   await page.getByLabel(t("auth.password")).fill(who.password);
   await page.getByRole("button", { name: t("auth.createAccount") }).click();
+  // The first account after a cold start of the app can take longer than the usual 5 seconds on a busy machine.
+  await expect(page.getByRole("heading", { name: t("start.language.title") })).toBeVisible({ timeout: 20_000 });
   await passStart(page);
 }
 /** The three steps before the style questions, with nothing changed. */

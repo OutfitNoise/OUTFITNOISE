@@ -2,13 +2,15 @@
 
 All changes that people or operators notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/). Before an update, read [Updates and rollback](docs/deployment/updates.md).
 
-GitHub shows a release page only for the newest stable version. The images of all versions stay available. The versions 0.6.0 to 0.6.4 have no tag any more.
+GitHub shows a release page only for the newest stable version. The images of all versions stay available. The versions before 0.7.0 have no tag any more.
 
 ## [Unreleased]
 
 ## [0.7.0] - 2026-12-26
 
 The first version under the GNU AGPLv3. The functions are the same as in 0.6.4. Who comes from 0.5.1 or older also gets the changes of 0.6.0 to 0.6.4, with the migration `0016_worn_garments`.
+
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:66a7655a8ab418c526479642261305a6984372631db1c4f9832b6abda0ddc97a`
 
 ### Changed
 
@@ -71,7 +73,7 @@ Migration `0016_worn_garments`: a way back to 0.5.1 needs the backup.
 - German postcodes no longer lead to places in the United States
 - A photo that was already read no longer fails while saving when the phone takes back the access to the file. If a photo cannot be loaded, the message says so instead of naming the format
 
-## [0.5.1] - 2026-12-23
+## 0.5.1 - 2026-12-23
 
 Contains all changes of 0.5.0, which was never published. Migration `0015_real_world_details`: a way back to 0.4.0 needs the backup.
 
@@ -94,7 +96,7 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:d8bf2b1ddfb76784a5593e6a1185ac4
 - Other pieces can be opened again after one was edited and saved
 - A rating stays on the screen when the comparison loses the connection
 
-## [0.4.0] - 2026-12-23
+## 0.4.0 - 2026-12-23
 
 Migrations `0012_appearance` to `0014_ask_again_for_ai_looks`. Existing accounts keep their look.
 
@@ -111,7 +113,7 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:61ac42294e51879af8b26def97bb06e
 - The app asks each person again before the AI gets the data for the looks
 - New package versions wait seven days before the project uses them
 
-## [0.3.1] - 2026-12-23
+## 0.3.1 - 2026-12-23
 
 Contains all changes of 0.3.0, which was never published. Migration `0011_languages`: a way back to 0.2.1 needs the backup.
 
@@ -128,7 +130,7 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dc30115d93aed41ab3103d0011740ab
 - Colours, materials and similar values are stored independent of the language
 - The technical documentation is in English
 
-## [0.2.1] - 2026-12-22
+## 0.2.1 - 2026-12-22
 
 Image: `ghcr.io/panic-patrick/outfitnoise@sha256:9433fa6e78fb194fd2ec08b494a84b9814c7c0abf9ec9b31c5d53ef469cbf6ad`
 
@@ -138,7 +140,7 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:9433fa6e78fb194fd2ec08b494a84b9
 - A lost connection to the database no longer causes an unhandled error
 - Unknown names of occasions and feedback are refused
 
-## [0.2.0] - 2026-12-22
+## 0.2.0 - 2026-12-22
 
 First stable version. The pre-release 0.2.0-rc.1 (`sha256:5b18e5607d28444bd7ac25d09d3769de96b635ab7b76a114af9126f2d93d60d3`) contains the same application.
 
@@ -154,9 +156,4 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Installation with Docker Compose or Coolify
 
 [Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.7.0...main
-[0.7.0]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.5.1...v0.7.0
-[0.5.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.4.0...v0.5.1
-[0.4.0]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.3.1...v0.4.0
-[0.3.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.2.1...v0.3.1
-[0.2.1]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/OutfitNoise/OUTFITNOISE/tree/v0.2.0
+[0.7.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.7.0
