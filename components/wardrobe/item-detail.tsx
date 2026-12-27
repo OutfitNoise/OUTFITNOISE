@@ -1,11 +1,11 @@
 "use client";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, Crop, Eraser, ExternalLink, ImageUp, Pencil, ScanSearch, Search, Store, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { changePlanAction } from "@/app/actions/day";
-import { analyzeItemAction, confirmItemAction, deleteItemAction, removeCutoutAction, setAvailabilityAction, wearHistoryAction } from "@/app/actions/wardrobe";
+import { analyzeItemAction, deleteItemAction, removeCutoutAction, setAvailabilityAction, wearHistoryAction } from "@/app/actions/wardrobe";
 import { GarmentPicture } from "@/components/garment-picture";
+import { Menu } from "@/components/menu";
 import { Button, buttonStyle, Choice, IconButton, Message } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import type { AnalysisErrorCode } from "@/lib/ai/errors";
@@ -55,7 +55,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
       }
     });
   const active = item.analysisStatus === "queued" || item.analysisStatus === "running";
-  const estimated = Object.values(item.provenance).some((c) => c !== "confirmed");
+  const show = (next: typeof mode) => { setNote(null); setMode(next); };
   const facts = ([
     ["type", item.subcategory ?? categoryLabel(t, item.category)], ["fit", item.fit], ["material", item.material && wordFor(t, "materials", item.material)],
     ["pattern", item.pattern && wordFor(t, "patterns", item.pattern)], ["lettering", item.lettering], ["size", item.size], ["style", item.styleTags.join(", ")],
@@ -94,15 +94,32 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
         )}
         {mode === "view" && (
           <div className="flex flex-wrap gap-3">
-            <Button look="primary" onClick={() => start(async () => { try { await changePlanAction("today", { pinnedItemId: item.id }); router.push("/"); } catch { setNote({ tone: "error", text: t("wardrobe.detail.notDone") }); } })} busy={busy}>{t("wardrobe.detail.wearToday")}</Button>
-            <Link href={`/outfits/neu?teile=${item.id}`} className={buttonStyle()}>{t("wardrobe.detail.build")}</Link>
-            {hasAi && !active && <Button onClick={() => attempt(() => analyzeItemAction(item.id))}>{t(item.analysisStatus === "none" ? "wardrobe.detail.analyze" : "wardrobe.detail.analyzeAgain")}</Button>}
-            {estimated && !active && <Button onClick={() => attempt(() => confirmItemAction(item.id), t("wardrobe.detail.confirmed"))}>{t("wardrobe.detail.confirm")}</Button>}
-            <Button onClick={() => { setNote(null); setMode("edit"); }}>{t("wardrobe.detail.edit")}</Button>
-            <Button onClick={() => { setNote(null); setMode("picture"); }}>{t("wardrobe.picture.title")}</Button>
+            <Link href={`/outfits/neu?teil=${item.id}`} className={buttonStyle({ look: "primary", className: "grow sm:grow-0" })}>{t("wardrobe.detail.build")}</Link>
+            <Menu label={t("wardrobe.detail.more")} disabled={busy} groups={[
+              [
+                { label: t("wardrobe.detail.edit"), Icon: Pencil, onSelect: () => show("edit") },
+                { label: t("wardrobe.picture.title"), Icon: ImageUp, onSelect: () => show("picture") },
+                ...(hasAi && !active ? [{ label: t(item.analysisStatus === "none" ? "wardrobe.detail.analyze" : "wardrobe.detail.analyzeAgain"), Icon: ScanSearch, onSelect: () => attempt(() => analyzeItemAction(item.id)) }] : []),
+              ],
+              [
+                { label: t("wardrobe.detail.fromShop"), Icon: Store, onSelect: () => { setChosen(undefined); show("shop"); } },
+                ...(canSearch ? [{ label: t("wardrobe.detail.search"), Icon: Search, onSelect: () => show("search") }] : []),
+              ],
+              item.hasCutout ? [{ label: t("wardrobe.detail.original"), Icon: Undo2, onSelect: () => attempt(() => removeCutoutAction(item.id), t("wardrobe.detail.originalBack")) }]
+                : item.mediaId ? [{ label: t("wardrobe.detail.crop"), Icon: Crop, onSelect: () => show("crop") }, { label: t("wardrobe.detail.cutout"), Icon: Eraser, onSelect: () => show("cutout") }] : [],
+              [{ label: t("common.delete"), Icon: Trash2, onSelect: () => show("delete"), danger: true }],
+            ]} />
           </div>
         )}
-        {mode === "view" && estimated && !active && <p className="text-small text-muted">{t("wardrobe.detail.confirmText")}</p>}
+        {mode === "delete" && (
+          <div role="alertdialog" aria-label={t("wardrobe.detail.remove")} className="space-y-3">
+            <p>{t("wardrobe.detail.removeText", { name: label })}</p>
+            <div className="flex gap-3">
+              <Button autoFocus onClick={() => setMode("view")}>{t("common.keep")}</Button>
+              <Button look="danger" busy={busy} onClick={() => attempt(async () => { await deleteItemAction(item.id); onClose(); })}>{t("wardrobe.detail.removeFinal")}</Button>
+            </div>
+          </div>
+        )}
         <div aria-live="polite">{note && <Message tone={note.tone}>{note.text}</Message>}</div>
 
         {mode === "edit" ? <ItemForm item={item} onSaved={() => { setMode("view"); setNote({ tone: "ok", text: t("common.saved") }); router.refresh(); }} /> : mode === "shop" ? (
@@ -142,23 +159,6 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
               )}
               {cost && <p className="text-small text-muted">{cost}</p>}
             </section>
-            <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-              <p className="w-full text-small text-muted">{t("wardrobe.detail.toolsText")}</p>
-              <Button onClick={() => { setNote(null); setChosen(undefined); setMode("shop"); }}>{t("wardrobe.detail.fromShop")}</Button>
-              {canSearch && <Button onClick={() => { setNote(null); setMode("search"); }}>{t("wardrobe.detail.search")}</Button>}
-              {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => setMode("crop")}>{t("wardrobe.detail.crop")}</Button>}
-              {item.mediaId && !item.hasCutout && mode !== "crop" && <Button onClick={() => { setNote(null); setMode("cutout"); }}>{t("wardrobe.detail.cutout")}</Button>}
-              {item.hasCutout && <Button busy={busy} onClick={() => attempt(() => removeCutoutAction(item.id), t("wardrobe.detail.originalBack"))}>{t("wardrobe.detail.original")}</Button>}
-              {mode === "delete" ? (
-                <div role="alertdialog" aria-label={t("wardrobe.detail.remove")} className="w-full space-y-3">
-                  <p>{t("wardrobe.detail.removeText", { name: label })}</p>
-                  <div className="flex gap-3">
-                    <Button autoFocus onClick={() => setMode("view")}>{t("common.keep")}</Button>
-                    <Button look="danger" busy={busy} onClick={() => attempt(async () => { await deleteItemAction(item.id); onClose(); })}>{t("wardrobe.detail.removeFinal")}</Button>
-                  </div>
-                </div>
-              ) : <Button look="plain" className="text-error" onClick={() => setMode("delete")}>{t("common.delete")}</Button>}
-            </div>
           </>
         )}
       </div>

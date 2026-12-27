@@ -589,7 +589,19 @@
       "what": "Was möchtest du wählen?",
       "search": "{slot} suchen",
       "empty": "Davon liegt nichts in deinem Closet.",
-      "more": "Mehr zeigen"
+      "more": "Mehr zeigen",
+      "completeAi": "Mit KI vervollständigen",
+      "complete": "Vervollständigen",
+      "completing": "Wird vervollständigt …",
+      "others": "Andere Ideen",
+      "today": "Für heute übernehmen",
+      "hint": "Nimm weitere Teile dazu, oder lass den Rest passend zu Anlass und Wetter von heute ergänzen. Ist das Outfit fertig, kannst du es für heute übernehmen oder merken.",
+      "patience": "Das kann bis zu zwei Minuten dauern.",
+      "ideas": "Ideen",
+      "idea": "Idee {number}",
+      "onlyMine": "Nur meine Teile",
+      "noIdea": "Dazu passt gerade kein weiteres Teil aus deinem Closet.",
+      "without": "Ohne KI vervollständigen"
     },
     "critique": {
       "kind": {
@@ -887,7 +899,7 @@
       "imageModel": "Modell zum Freistellen",
       "imageModelHint": "Freiwillig, nur mit OpenAI und OpenRouter. Entfernt Hintergründe, wenn du es an einem Teil verlangst. Es muss transparente Bilder erzeugen können, zum Beispiel {model}. Kostet pro Bild. Leer: keine KI bearbeitet deine Bilder.",
       "ideas": "Outfits für heute und morgen von der KI",
-      "ideasHint": "Die KI stellt drei bis vier Looks zusammen, statt der Regeln der App. Der Anbieter bekommt die Angaben zu deinen verfügbaren Teilen, Stilprofil, Gedächtnis, Gelerntes, Rückmeldungen, zuletzt Getragenes, Wetter, Anlass und Notiz. Keinen Ort. Eine Anfrage pro Tag und eine weitere bei jeder Änderung, selten zwei.",
+      "ideasHint": "Die KI stellt drei bis vier Looks zusammen, statt der Regeln der App. Der Anbieter bekommt die Angaben zu deinen verfügbaren Teilen, Stilprofil, Gedächtnis, Gelerntes, Rückmeldungen, zuletzt Getragenes, Wetter, Anlass und Notiz. Keinen Ort. Eine Anfrage pro Tag und eine weitere bei jeder Änderung, selten zwei. Vervollständigt sie ein Outfit, das du selbst begonnen hast, ist das jedes Mal eine weitere Anfrage.",
       "looksPhotos": "Die KI darf deine Teile sehen",
       "looksPhotosHint": "Die KI kennt dann Aufdrucke, Farbtöne und Schnitte und kann sie besser kombinieren. Mit jeder Anfrage gehen bis zu 100 kleine Bilder deiner Teile an deinen Anbieter, und das Bildmodell antwortet. Das kostet mehr Tokens. Ohne das bekommt der Anbieter nur die Beschreibungen.",
       "search": {
@@ -1914,7 +1926,7 @@
       "evening": "Abends direkt weiter",
       "no": "Nein",
       "unpin": "Lösen",
-      "pinHint": "Willst du ein bestimmtes Teil tragen? Öffne es im Closet und wähle „Heute damit“.",
+      "pinHint": "Willst du ein bestimmtes Teil tragen? Öffne es im Closet und wähle „Outfit damit bauen“.",
       "manual": "Wetter selbst angeben",
       "rain": "Es regnet",
       "wind": "Es ist windig",
@@ -2160,12 +2172,10 @@
       "running": "In Analyse. Du kannst schon alles selbst eintragen.",
       "analysisFailed": "Dein Foto ist gespeichert. Die Analyse hat nicht geklappt.",
       "colorMissing": "Dein Foto ist gespeichert. Die Farbe fehlt noch.",
-      "wearToday": "Heute damit",
-      "build": "Look damit bauen",
+      "build": "Outfit damit bauen",
+      "more": "Mehr",
       "analyze": "Foto analysieren",
       "analyzeAgain": "Erneut analysieren",
-      "confirm": "Angaben stimmen",
-      "confirmed": "Alle Angaben bestätigt.",
       "shop": "Daten vom Shop",
       "taken": "Übernommen.",
       "search": "Online suchen",
@@ -2182,9 +2192,7 @@
       "remove": "Teil löschen",
       "removeText": "{name} mit Foto löschen? Auch Looks damit verschwinden. Das lässt sich nicht zurücknehmen.",
       "removeFinal": "Endgültig löschen",
-      "confirmText": "Einige Angaben sind nur geschätzt. „Angaben stimmen“ behält sie. Ist etwas falsch, ändere es.",
-      "placeText": "Vorgeschlagen wird nur, was gerade tragbar ist.",
-      "toolsText": "Mehr Daten oder ein besseres Bild für dieses Teil:"
+      "placeText": "Vorgeschlagen wird nur, was gerade tragbar ist."
     },
     "form": {
       "certainty": {

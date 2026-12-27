@@ -85,6 +85,11 @@ export async function personWithLook(page: Page, tag: string) {
   return who;
 }
 /** Nothing reaches past the right edge, and the page itself does not scroll sideways. */
+/** Everything about a garment that is needed less often is behind one button. */
+export async function choose(page: Page, entry: string) {
+  await page.getByRole("button", { name: /^(Mehr|More)$/ }).click();
+  await page.getByRole("menuitem", { name: entry, exact: true }).click();
+}
 export async function noOverflow(page: Page, where: string) {
   await settled(page);
   const wide = await page.evaluate(() => {

@@ -59,6 +59,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   changePlanAction: () => day.changePlanAction("today", { occasion: "work", pinnedItemId: of.top }),
   swapAction: () => day.swapAction({ choice: "today", itemIds: look(), outId: of.top, notToday: true, acceptMore: true }),
   undoSwapAction: () => day.undoSwapAction({ choice: "today", itemIds: look(), releaseId: of.top }),
+  planLookAction: () => day.planLookAction(look(), of.top),
   wearAction: () => day.wearAction(look()),
   undoWearAction: () => day.undoWearAction(of.wear),
   saveOutfitAction: () => day.saveOutfitAction(look(), "Fremd", "manual"),
@@ -93,7 +94,6 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   resetMemoryAction: () => style.resetMemoryAction(),
   loadWardrobeAction: () => wardrobe.loadWardrobeAction(),
   updateItemAction: () => wardrobe.updateItemAction(of.top, edit()),
-  confirmItemAction: () => wardrobe.confirmItemAction(of.top),
   setAvailabilityAction: () => wardrobe.setAvailabilityAction(of.top, "lent"),
   deleteItemAction: () => wardrobe.deleteItemAction(of.top),
   analyzeItemAction: () => wardrobe.analyzeItemAction(of.photo),
@@ -212,7 +212,7 @@ describe("own things", () => {
   beforeEach(() => visit(c));
   const mine = () => one("SELECT * FROM app.profiles WHERE user_id = $1", [c.id]);
 
-  it("garments can be changed, confirmed, lent and deleted", async () => {
+  it("garments can be changed, lent and deleted", async () => {
     const id = await createTestItem(c.id);
     const row = () => one("SELECT * FROM app.items WHERE id = $1", [id]);
     expect(await wardrobe.updateItemAction(id, edit({ name: "Hemd", material: "Leinen" }))).toEqual({ ok: true });
@@ -224,7 +224,6 @@ describe("own things", () => {
       provenance: { color: "confirmed", secondaryColors: "confirmed", printColors: "confirmed", fit: "confirmed" },
     });
     expect(await wardrobe.updateItemAction(id, edit({ printColors: [{ name: "x", hex: "url(evil)" }] }))).toMatchObject({ ok: false });
-    await wardrobe.confirmItemAction(id);
     await wardrobe.setAvailabilityAction(id, "lent");
     await wardrobe.setCropAction(id, { x: 0, y: 0, width: 0.5, height: 0.5 });
     expect(await chat.setBrandAction(id, "Laufgut")).toEqual({ ok: true });

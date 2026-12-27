@@ -20,7 +20,7 @@ vi.mock("@/lib/ai/language", () => ({ languageOf: async () => language }));
 const mock = await startMockProvider();
 const garments = [...Array(6)].flatMap((_, i) => [garment(`t${i}`, "top"), garment(`p${i}`, "pants"), garment(`s${i}`, "shoes")]);
 const brief: LooksBrief = {
-  occasion: "Casual", weather: null, season: "winter", wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [], options: garments, commute: "walk", needsOuter: false, pinnedId: null, neverTogether: [], shown: [],
+  occasion: "Casual", weather: null, season: "winter", wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [], options: garments, commute: "walk", needsOuter: false, pinned: [], neverTogether: [], shown: [],
 };
 const check = (look: Parameters<typeof checkLook>[0]) => checkLook(look, { garments: new Map(garments.map((g) => [g.id, g])), restrictions: { neverTerms: [], excludedToday: new Set(), pairs: [] } });
 const suggest = (more: Partial<Parameters<typeof suggestLooks>[1]> = {}) => suggestLooks("u", { brief, check, known: new Set(), ...more });
@@ -64,6 +64,19 @@ describe("the choice among the proposals", () => {
   it("does not show a look again", async () => {
     mock.setAnswer((data) => ({ looks: data.rejected.length ? [look(3, 8)] : [look(0, 9)] }));
     expect(await titles({ known: new Set(["p0+s0+t0"]) })).toEqual(["Look 3"]);
+  });
+});
+
+describe("completing what the person began", () => {
+  const completes = { brief: { ...brief, pinned: ["t0", "p0"], completes: true } };
+  it("takes looks that differ in one piece, but not the same one twice", async () => {
+    mock.setAnswer(() => ({ looks: [look(1, 9, ["t0", "p0", "s1"]), look(2, 8, ["t0", "p0", "s2"]), look(3, 7, ["s1", "p0", "t0"])] }));
+    expect(await titles(completes)).toEqual(["Look 1", "Look 2"]);
+  });
+  it("tells the model what is laid out", () => {
+    const { instructions, data } = looksPrompt(completes.brief, [], language);
+    expect(instructions).toContain("already laid out");
+    expect(JSON.parse(data).pinned).toEqual(["t0", "p0"]);
   });
 });
 
@@ -111,7 +124,7 @@ describe("what the model gets to know", () => {
     expect([season, earlierAdvice]).toEqual(["winter", ["Wear the chain on top."]]);
   });
   it("starts from the piece of the day only when there is one", () => {
-    expect(looksPrompt({ ...brief, pinnedId: "t1" }, [], language).instructions).toContain("leads it");
+    expect(looksPrompt({ ...brief, pinned: ["t1"] }, [], language).instructions).toContain("leads it");
     expect(looksPrompt(brief, [], language).instructions).not.toContain("leads it");
   });
   it("hears everything a person avoids, also after a long list of what they like", () => {

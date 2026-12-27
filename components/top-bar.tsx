@@ -3,9 +3,11 @@ import { ArrowLeft, Search, Settings } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@/components/use-query";
 import { useT } from "@/i18n/client";
 
-const PARENT: Record<string, [href: string, label: "closet" | "outfits" | "noise" | "today" | "settings" | "styleDna"]> = {
+type Parent = [href: string, label: "closet" | "outfits" | "noise" | "today" | "settings" | "styleDna"];
+const PARENT: Record<string, Parent> = {
   "/schrank/statistik": ["/schrank", "closet"],
   "/outfits/neu": ["/outfits", "outfits"],
   "/outfits/kritik": ["/noise", "noise"],
@@ -21,7 +23,9 @@ const icon = "grid size-[48px] shrink-0 place-items-center rounded-button hover:
 export function TopBar() {
   const t = useT();
   const path = usePathname();
-  const parent = PARENT[path];
+  // Who builds an outfit with a piece from the closet goes back to that piece.
+  const piece = useQuery().get("teil");
+  const parent: Parent | undefined = path === "/outfits/neu" && piece ? [`/schrank?teil=${encodeURIComponent(piece)}`, "closet"] : PARENT[path];
   return (
     <header data-shell className="sticky top-0 z-30 border-b border-line bg-background pt-safe lg:hidden">
       <div className="flex h-14 items-center justify-between pl-[16px] pr-[4px] md:pl-6 md:pr-3">

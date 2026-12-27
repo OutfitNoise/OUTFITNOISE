@@ -12,13 +12,23 @@ This version contains the migration `0017_looks_with_photos`.
 
 - The AI can see small pictures of your pieces when it puts the looks for today and tomorrow together. Switch this on under Settings → AI: **Let the AI see your pieces**
 - **Compare all** shows all looks of a day next to each other, with their explanations
+- Build an outfit from one piece: add more pieces, let the AI complete the rest, and use the result today. Without AI, the rules of the app complete it
 
 ### Changed
 
+- A piece in the closet shows one button, **Build an outfit with it**, instead of **Wear it today** and **Build a look with it**. All other actions are under **More**
 - The AI suggests three to four looks instead of three. It works like a stylist: it plans different ideas, builds a look around the fixed piece, judges its own looks and leaves out the weak ones
 - The AI gets more of what the app knows: prints and lettering, season, how you rated single pieces, more of your feedback and worn looks, and the whole style profile
 - Today shows the explanation of the AI for each look
 - The pictures of looks are laid out in the order of the body, larger and without pieces that cover each other
+
+### Removed
+
+- The button **Details are right** of a piece. Saving the details confirms them
+
+### Fixed
+
+- An outfit chosen under **Outfits** did not appear on Today while another piece was fixed for the day
 
 ## [0.7.0] - 2026-12-26
 

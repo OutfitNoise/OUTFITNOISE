@@ -2,10 +2,10 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saveAiSettings } from "@/lib/ai/credentials";
 import { suggestLooks } from "@/lib/ai/tasks";
-import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
+import { dayPlans, learnedPreferences, memories, profiles } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
-import { composeLooks } from "@/lib/server/ai-looks";
-import { giveFeedback, rateItem } from "@/lib/server/day-commands";
+import { completeLook, composeLooks } from "@/lib/server/ai-looks";
+import { giveFeedback, planLook, rateItem } from "@/lib/server/day-commands";
 import { acceptPreferences } from "@/lib/server/inspiration";
 import { activeMemories } from "@/lib/server/memory";
 import { clearStyle, saveAnswers } from "@/lib/server/style";
@@ -109,4 +109,52 @@ it("a rated piece carries the opinion of the person to the AI, and asks for no p
   expect(piece(plain)).not.toHaveProperty("opinion");
   expect(brief.learned).toEqual([]);
   expect(sheets).toEqual([]);
+});
+
+describe("completing an outfit", () => {
+  const withAi = (user: string) => as(user, (tx) => saveAiSettings(tx, user, { baseUrl: "https://ai.example.test/v1", visionModel: "", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  const closet = async (user: string) => ({
+    shirt: await createTestItem(user), other: await createTestItem(user), pants: await createTestItem(user, { category: "pants", layer: null }), shoes: await createTestItem(user, { category: "shoes", layer: null }),
+  });
+  const ask = (user: string, itemIds: string[], more = {}) => completeLook(user, { itemIds, shown: [], withoutAi: false, ...more });
+
+  it("offers the model only what still fits in, and drops an answer that leaves a piece out", async () => {
+    const mine = await closet(a);
+    await withAi(a);
+    vi.mocked(suggestLooks).mockResolvedValueOnce([
+      { look: [{ slot: "top", itemId: mine.shirt }, { slot: "bottom", itemId: mine.pants }, { slot: "shoes", itemId: mine.shoes }], title: "Gut", reason: "Darum." },
+      { look: [{ slot: "top", itemId: mine.other }, { slot: "bottom", itemId: mine.pants }, { slot: "shoes", itemId: mine.shoes }], title: "Ohne Hemd", reason: "Falsch." },
+    ]);
+    const { looks, byAi } = await ask(a, [mine.shirt]);
+    expect(byAi).toBe(true);
+    expect(looks.map((l) => l.title)).toEqual(["Gut"]);
+    const { brief, check } = vi.mocked(suggestLooks).mock.lastCall![1];
+    expect(brief).toMatchObject({ completes: true, pinned: [mine.shirt] });
+    expect(brief.options.map((g) => g.id).sort()).toEqual([mine.shirt, mine.pants, mine.shoes].sort());
+    expect(check([{ slot: "bottom", itemId: mine.pants }, { slot: "shoes", itemId: mine.shoes }]).map((v) => v.kind)).toContain("pinned_missing");
+  });
+  it("answers from the rules without AI, asks nobody, and touches no piece of somebody else", async () => {
+    const [mine, theirs] = [await closet(a), await closet(b)];
+    vi.mocked(suggestLooks).mockClear();
+    const { looks, byAi } = await ask(a, [mine.shirt]);
+    expect(byAi).toBe(false);
+    expect(looks[0].itemIds.sort()).toEqual([mine.shirt, mine.pants, mine.shoes].sort());
+    await withAi(a);
+    expect((await ask(a, [mine.shirt], { withoutAi: true })).looks).not.toEqual([]);
+    expect(await ask(a, [theirs.shirt])).toEqual({ looks: [], byAi: false });
+    expect(suggestLooks).not.toHaveBeenCalled();
+  });
+  it("becomes the look of the day with the piece it began with, and an old one gives way", async () => {
+    const mine = await closet(a);
+    const plan = async () => (await as(a, (tx) => tx.select().from(dayPlans)))[0];
+    const look = [mine.shirt, mine.pants, mine.shoes];
+    expect(await as(a, (tx) => planLook(tx, a, { itemIds: look, leadId: mine.shirt }))).toEqual({ ok: true });
+    expect(await plan()).toMatchObject({ pinnedItemId: mine.shirt, currentLook: look });
+    // Chosen from the saved outfits, without a piece it is about.
+    expect(await as(a, (tx) => planLook(tx, a, { itemIds: [mine.other, mine.pants, mine.shoes], leadId: null }))).toEqual({ ok: true });
+    expect(await plan()).toMatchObject({ pinnedItemId: null, currentLook: [mine.other, mine.pants, mine.shoes] });
+    expect(await as(a, (tx) => planLook(tx, a, { itemIds: [mine.shirt, mine.pants], leadId: mine.shirt }))).toMatchObject({ ok: false });
+    expect(await as(b, (tx) => planLook(tx, b, { itemIds: look, leadId: mine.shirt }))).toMatchObject({ ok: false });
+    expect((await plan()).pinnedItemId).toBeNull();
+  });
 });

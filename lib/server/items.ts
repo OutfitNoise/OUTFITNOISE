@@ -9,7 +9,7 @@ import { items, learnedPreferences, media } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { COLORS } from "@/lib/domain/labels";
 import { shopUrl } from "@/lib/domain/shop-url";
-import { ATTRIBUTES, ITEM_CATEGORIES, knownFit, MAX_COLORS, SEASONS, type Attribute, type Provenance } from "@/lib/domain/types";
+import { ITEM_CATEGORIES, knownFit, MAX_COLORS, SEASONS, type Attribute, type Provenance } from "@/lib/domain/types";
 import { canonical } from "@/lib/domain/vocabulary";
 import type { VocabularyKind } from "@/lib/domain/words";
 import { processPhoto } from "@/lib/media/process";
@@ -167,14 +167,6 @@ export async function updateItem(tx: Tx, itemId: string, edit: ItemEdit): Promis
   const layer = edit.category === "top" ? (edit.layer ?? "base") : null;
   await tx.update(items).set({ ...edit, layer, provenance, ...(edit.shopUrl !== row.shopUrl && { product: null }), version: sql`${items.version} + 1`, updatedAt: new Date() }).where(eq(items.id, itemId));
   return true;
-}
-
-/** "That is right": everything that is currently shown becomes confirmed. */
-export async function confirmItem(tx: Tx, itemId: string): Promise<void> {
-  const [row] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
-  if (!row) return;
-  const provenance = Object.fromEntries(ATTRIBUTES.filter((a) => row.provenance[a]).map((a) => [a, "confirmed"])) as Provenance;
-  await tx.update(items).set({ provenance, version: sql`${items.version} + 1`, updatedAt: new Date() }).where(eq(items.id, itemId));
 }
 
 export async function setAvailability(tx: Tx, itemId: string, availability: "available" | "laundry" | "lent"): Promise<void> {

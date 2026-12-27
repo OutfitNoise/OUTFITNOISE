@@ -104,17 +104,18 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
   if (data.task === "looks") {
     type Piece = { id: string; category: string; layer?: string };
     const pieces = data.pieces as Piece[];
-    const pinned = pieces.find((p) => p.id === data.pinned);
+    const pinned = pieces.filter((p) => data.pinned.includes(p.id));
     // Pieces of one position. A pinned piece is the only one there. A pullover is worn alone if no other top is free.
     const of = (category: string) => {
-      if (pinned?.category === category) return [pinned];
+      const fixed = pinned.filter((p) => p.category === category);
+      if (fixed.length) return fixed;
       const all = pieces.filter((p) => p.category === category), base = all.filter((p) => p.layer !== "mid");
       return base.length ? base : all;
     };
     const [tops, bottoms, shoes, outer] = [of("top"), of("pants"), of("shoes"), of("outerwear")];
     // The next round goes on where the last one stopped.
     const looks = [0, 1, 2].map((n) => n + data.shown.length).map((n) => ({
-      itemIds: [tops, bottoms, shoes, ...(data.needsOuter ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : [])),
+      itemIds: [...new Set([...data.pinned, ...[tops, bottoms, shoes, ...(data.needsOuter ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : []))])],
       title: ["Ruhig und klar", "Neu gemischt", "Mal lauter"][n % 3], reason: `Die Farben passen zusammen, Idee ${n + 1}.`,
     }));
     if (mode === "invented_ids") return JSON.stringify({ looks: [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });

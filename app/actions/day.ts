@@ -4,7 +4,7 @@ import { withUserTransaction } from "@/lib/db/user-transaction";
 import { isOccasion, type OccasionId } from "@/lib/domain/day";
 import { isFeedbackReason, type FeedbackReason } from "@/lib/domain/feedback";
 import {
-  answerFit, changePlan, giveFeedback, rateItem, releaseItem, saveOutfit, swapPiece, undoSwap, undoWear, unsaveOutfit,
+  answerFit, changePlan, giveFeedback, planLook, rateItem, releaseItem, saveOutfit, swapPiece, undoSwap, undoWear, unsaveOutfit,
   wearLook,
 } from "@/lib/server/day-commands";
 import { loadDayContext } from "@/lib/server/day-context";
@@ -45,6 +45,11 @@ const undoSchema = z.object({ choice, itemIds: ids, releaseId: z.uuid().nullable
 export async function undoSwapAction(request: z.input<typeof undoSchema>) {
   const parsed = undoSchema.parse(request);
   return withUserTransaction((tx, userId) => undoSwap(tx, userId, parsed));
+}
+
+export async function planLookAction(itemIds: string[], leadId: string | null = null) {
+  const request = { itemIds: ids.parse(itemIds), leadId: z.uuid().nullable().parse(leadId) };
+  return withUserTransaction((tx, userId) => planLook(tx, userId, request));
 }
 
 /** Only today can be worn. Tomorrow's choice is kept through undoSwapAction without a release. */
