@@ -19,6 +19,8 @@ import { judgeAdvisories, judgeLicences } from "@/ci/check-security.mjs";
 // @ts-expect-error plain JavaScript module without types
 import { judge as judgeScan } from "@/ci/scan.mjs";
 // @ts-expect-error plain JavaScript module without types
+import { discordMessage, post, webhookAddress } from "@/ci/discord.mjs";
+// @ts-expect-error plain JavaScript module without types
 import { checkArtifact, isMissing, movesLatest, pickRun, releaseNotes, releaseTags, resolveTag, splitText } from "@/ci/release.mjs";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
@@ -273,5 +275,44 @@ describe("release version", () => {
     expect(() => checkArtifact([{ name: "image-artifact", expired: false }])).not.toThrow();
     expect(() => checkArtifact([{ name: "image-artifact", expired: true }])).toThrow(/expired/);
     expect(() => checkArtifact([{ name: "app-artifact", expired: false }])).toThrow(/expired/);
+  });
+});
+
+describe("message to Discord", () => {
+  const reference = `ghcr.io/x/y@sha256:${"a".repeat(64)}`;
+  const page = "https://github.com/x/y/releases/tag/v1.2.3";
+  const message = (text: string) => discordMessage({ version: "1.2.3", reference, page, text });
+  const address = "https://discord.com/api/webhooks/123/top_SECRET-token";
+
+  it("holds both languages, both values to copy, and calls nobody", () => {
+    const { content, embeds, allowed_mentions } = message("Hello @everyone\n<!-- Deutsch -->\nHallo\n");
+    expect(content).toContain(`GARDEROBE_IMAGE=${reference}\n`);
+    expect(content).toContain("GARDEROBE_IMAGE=ghcr.io/x/y:latest\n");
+    expect(embeds.map((e: { description: string }) => e.description)).toEqual(["Hello @everyone", "Hallo"]);
+    // Embeds with the same address are merged into one.
+    expect(embeds.map((e: { url?: string }) => e.url)).toEqual([page, undefined]);
+    expect(allowed_mentions).toEqual({ parse: [] });
+  });
+  it("stays within the limits of Discord and links to the rest", () => {
+    const long = Array.from({ length: 200 }, (_, i) => `- Change number ${i} with some words`).join("\n");
+    const { content, embeds } = message(`${long}\n<!-- Deutsch -->\n${long}`);
+    expect(content.length).toBeLessThanOrEqual(2_000);
+    expect(embeds.reduce((sum: number, e: { title: string; description: string }) => sum + e.title.length + e.description.length, 0)).toBeLessThanOrEqual(6_000);
+    for (const { description } of embeds) expect(description).toMatch(/with some words\n\n\[[^\]]+\]\(https:[^)]+\)$/);
+  });
+  it("accepts only an address of Discord and never repeats it", () => {
+    expect(webhookAddress(address).href).toBe(`${address}?wait=true`);
+    for (const wrong of ["", "top_SECRET", "http://discord.com/api/webhooks/123/top_SECRET", "https://discord.com.evil.test/api/webhooks/123/top_SECRET", "https://discord.com/channels/123/top_SECRET"]) {
+      expect(() => webhookAddress(wrong)).toThrow(/^(?!.*top_SECRET).*no webhook address/);
+    }
+  });
+  it("waits when it is too early, and reports a refusal without the address", async () => {
+    const answers = [Response.json({ retry_after: 0.5 }, { status: 429 }), Response.json({ id: "1" })];
+    const waited: number[] = [];
+    await post(webhookAddress(address), {}, { send: async () => answers.shift(), wait: async (ms: number) => { waited.push(ms); } });
+    expect(waited).toEqual([500]);
+    expect(answers).toHaveLength(0);
+    await expect(post(webhookAddress(address), {}, { send: async () => Response.json({ message: "Unknown Webhook" }, { status: 404 }) })).rejects.toThrow("does not exist any more");
+    await expect(post(webhookAddress(address), {}, { send: async () => { throw new Error(address); } })).rejects.toThrow(/^(?!.*top_SECRET)/);
   });
 });
