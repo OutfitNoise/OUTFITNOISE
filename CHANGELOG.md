@@ -10,7 +10,7 @@ This version contains the migration `0017_looks_with_photos`.
 
 ### Added
 
-- The AI can see small pictures of your pieces when it puts the looks for today and tomorrow together. Who already uses a provider switches this on under Settings → AI: **Let the AI see your pieces**
+- The AI can see small pictures of your pieces when it puts the looks for today and tomorrow together. Switch this on under Settings → AI: **Let the AI see your pieces**
 - **Compare all** shows all looks of a day next to each other, with their explanations
 
 ### Changed

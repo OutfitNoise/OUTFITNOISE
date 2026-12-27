@@ -25,7 +25,8 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
   const format = useFormat();
   const OFFLINE = { ok: false as const, text: t("common.offline.server") };
   const router = useRouter();
-  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", imageModel: settings?.imageModel ?? "", rerankEnabled: settings?.rerankEnabled ?? true, looksPhotos: settings?.looksPhotos ?? true, ...searchOf(settings) });
+  // Loading the models already saves the form, before anybody has seen the switch for the pictures. So it starts off.
+  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", imageModel: settings?.imageModel ?? "", rerankEnabled: settings?.rerankEnabled ?? true, looksPhotos: settings?.looksPhotos ?? false, ...searchOf(settings) });
   const [apiKey, setApiKey] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -112,7 +113,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       <div className="flex flex-wrap gap-3">
         <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save", async () => { if (!models.length) await loadModels(); return [{ tone: "ok", text: t("common.saved") }]; })}>{t("common.save")}</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>{t("settings.ai.test")}</Button>
-        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", imageModel: "", rerankEnabled: true, looksPhotos: true, ...searchOf(null) }); setNotes([{ tone: "ok", text: t("settings.ai.removed") }]); router.refresh(); }}>{t("settings.ai.remove")}</Button>}
+        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", imageModel: "", rerankEnabled: true, looksPhotos: false, ...searchOf(null) }); setNotes([{ tone: "ok", text: t("settings.ai.removed") }]); router.refresh(); }}>{t("settings.ai.remove")}</Button>}
       </div>
       {tokens.input + tokens.output > 0 && <p className="text-small text-muted">{t(tokens.searches > 0 ? "settings.ai.usageSearches" : "settings.ai.usage", { input: format.number(tokens.input), output: format.number(tokens.output), searches: format.number(tokens.searches) })}</p>}
       <div aria-live="polite">{notes.map((n) => <Message key={n.text} tone={n.tone}>{n.text}</Message>)}</div>

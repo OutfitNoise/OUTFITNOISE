@@ -233,8 +233,14 @@ test("the AI sees the garments, and its looks can be compared and chosen", async
   const user = `user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`;
   await addPhoto(page, "schuhe-schwarz", "shoes");
   await addPhoto(page, "pullover-offwhite", "top");
-  // Whoever sets a provider up for the first time gets both switches turned on.
-  expect(sql(`SELECT rerank_enabled || '|' || looks_photos FROM app.ai_settings WHERE ${user}`)).toBe("true|true");
+  // Setting up a provider never allows the pictures by itself. Only the person does.
+  const allowed = () => sql(`SELECT rerank_enabled || '|' || looks_photos FROM app.ai_settings WHERE ${user}`);
+  expect(allowed()).toBe("true|false");
+  await page.goto("/einstellungen#ki");
+  await settled(page);
+  await page.locator("label").filter({ hasText: t("settings.ai.looksPhotos") }).click();
+  await page.locator("#ki").getByRole("button", { name: t("common.save"), exact: true }).click();
+  await expect.poll(allowed).toBe("true|true");
   sql(`UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL WHERE ${user}`);
   await page.goto("/");
   await page.getByRole("button", { name: t("today.compare.open") }).click({ timeout: 30_000 });
