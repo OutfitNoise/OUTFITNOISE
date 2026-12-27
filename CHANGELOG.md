@@ -6,6 +6,8 @@ GitHub shows a release page only for the newest stable version. The images of al
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
 This version contains the migration `0017_looks_with_photos`.
 
 ### Added
@@ -179,5 +181,6 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.7.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.8.0...main
+[0.8.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.8.0
 [0.7.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.7.0
