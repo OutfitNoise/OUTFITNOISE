@@ -16,6 +16,8 @@ export type PublicAiSettings = {
   hasKey: boolean;
   keyLast4: string | null;
   rerankEnabled: boolean;
+  /** The looks of the AI also see pictures of the pieces. */
+  looksPhotos: boolean;
 } & SearchSettings;
 /** Online search for products: allowed at all, with second-hand offers, and where the person shops. */
 type SearchSettings = { productSearch: boolean; searchUsed: boolean; searchCountry: string };
@@ -27,6 +29,7 @@ export type AiSettingsInput = {
   /** Removes backgrounds. Empty: never. */
   imageModel: string;
   rerankEnabled: boolean;
+  looksPhotos: boolean;
   /** undefined keeps the stored key (only while the address stays the same), null removes it. */
   apiKey?: string | null;
 } & SearchSettings;
@@ -49,6 +52,7 @@ export async function readAiSettings(tx: Tx, userId: string): Promise<PublicAiSe
       hasKey: sql<boolean>`${aiCredentials.userId} IS NOT NULL`,
       keyLast4: aiSettings.keyLast4,
       rerankEnabled: aiSettings.rerankEnabled,
+      looksPhotos: aiSettings.looksPhotos,
       productSearch: aiSettings.productSearch,
       searchUsed: aiSettings.searchUsed,
       searchCountry: aiSettings.searchCountry,
@@ -72,6 +76,7 @@ export async function saveAiSettings(tx: Tx, userId: string, input: AiSettingsIn
     textModel: input.textModel.trim().slice(0, 200),
     imageModel: input.imageModel.trim().slice(0, 200),
     rerankEnabled: input.rerankEnabled,
+    looksPhotos: input.looksPhotos,
     productSearch: input.productSearch,
     searchUsed: input.searchUsed,
     searchCountry: input.searchCountry,

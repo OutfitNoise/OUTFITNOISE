@@ -17,7 +17,7 @@ Your wardrobe is on your own server. The app has no tracking, sends no statistic
 | --- | --- | --- |
 | Open-Meteo | Coordinates rounded to about 1 km | Only with a selected place |
 | Photon (`photon.komoot.io`) | The text in the field of the place search. The service sees the address of your server, not you. The app stores only the name of the place and rounded coordinates, no street | Only while you search for a place in the settings |
-| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo with your words about the occasion, inspiration sheet, description of available pieces, occasion, note and weather, style profile, memory, feedback and recently worn looks, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
+| Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo with your words about the occasion, inspiration sheet, description of available pieces, small pictures of these pieces for the daily looks only if you allow it in the settings, occasion, note and weather, style profile, memory, feedback and recently worn looks, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
 | A shop | Request for the page and picture whose link you enter or that an online search found. The shop sees the address of your server, not you | Only if you have the page read or search online |
 | Your mail server | Address and link | Only with SMTP |
 

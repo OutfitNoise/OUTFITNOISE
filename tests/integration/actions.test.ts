@@ -47,7 +47,7 @@ const edit = (more: object = {}) => ({
   secondaryColors: [], printColors: [], fit: null, notes: null, seasons: [], styleTags: [], detail: null, lettering: null, brand: null, size: null, shopUrl: null, priceCents: null, neverWear: false, ...more,
 });
 const profile = (more: object = {}) => ({ neverTerms: ["Neon"], commute: "bike" as const, defaultOccasion: "work", storeRatingPhotos: false, place: { name: "Berlin", latitude: 52.52, longitude: 13.41 }, ...more });
-const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, productSearch: true, searchUsed: false, searchCountry: "DE" as const, apiKey: "words-instead-of-a-key", ...more });
+const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: true, searchUsed: false, searchCountry: "DE" as const, apiKey: "words-instead-of-a-key", ...more });
 
 /** One valid call of every action that needs a session, aimed at the things of A. A new action without an entry fails the first test. */
 const CALLS: Record<string, () => Promise<unknown>> = {

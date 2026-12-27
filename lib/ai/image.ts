@@ -31,3 +31,25 @@ export async function comparisonSheet(rows: { data: Buffer; crop: Crop | null }[
   return sharp({ create: { width: 3 * GAP + columns * (cell + GAP), height: GAP + rows.length * (cell + GAP), channels: 3, background: "#555555" } })
     .composite(tiles).jpeg({ quality: 85 }).toBuffer();
 }
+
+/** Three by five dots per digit. Drawn by hand, because the server image contains no fonts. */
+const DIGITS = ["111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111"];
+const [COLUMNS, ROWS, PICTURE, LABEL, SPACE, DOT] = [5, 4, 240, 36, 12, 6];
+export const PER_SHEET = COLUMNS * ROWS;
+const numberTag = (n: number) => {
+  const digits = [...String(n)].flatMap((digit, at) => [...DIGITS[Number(digit)]].flatMap((on, i) =>
+    on === "1" ? [`<rect x="${DOT + at * 4 * DOT + (i % 3) * DOT}" y="${3 + Math.floor(i / 3) * DOT}" width="${DOT}" height="${DOT}"/>`] : []));
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${PICTURE}" height="${LABEL}"><rect width="100%" height="100%"/><g fill="#fff">${digits.join("")}</g></svg>`);
+};
+/** Pieces of a wardrobe side by side, each below its number, counted on from `first`. Light grey, so that white and black pieces both stand out. */
+export async function pieceSheet(pieces: { data: Buffer; crop: Crop | null }[], first: number): Promise<Buffer> {
+  const background = "#d4d4d4";
+  const tiles = await Promise.all(pieces.map(async ({ data, crop }, i) => {
+    const [left, top] = [SPACE + (i % COLUMNS) * (PICTURE + SPACE), SPACE + Math.floor(i / COLUMNS) * (LABEL + PICTURE + SPACE)];
+    const input = await (await cropped(data, crop)).resize(PICTURE, PICTURE, { fit: "contain", background }).flatten({ background }).png().toBuffer();
+    return [{ input: numberTag(first + i), left, top }, { input, left, top: top + LABEL }];
+  }));
+  const [columns, rows] = [Math.min(COLUMNS, pieces.length), Math.ceil(pieces.length / COLUMNS)];
+  return sharp({ create: { width: SPACE + columns * (PICTURE + SPACE), height: SPACE + rows * (LABEL + PICTURE + SPACE), channels: 3, background: "#ffffff" } })
+    .composite(tiles.flat()).jpeg({ quality: 82 }).toBuffer();
+}

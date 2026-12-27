@@ -38,7 +38,7 @@ Der Schrank ist voll, und trotzdem ist nichts zum Anziehen da. OUTFITNOISE bewah
 | 👕 **Digitaler Kleiderschrank** | Fotos, Kategorien, Suche, Filter, Favoriten und Statistik. Schuhe, Taschen, Schmuck und andere Accessoires gehören dazu |
 | 📸 **Kleidung erkennen** | Ein Foto genügt. Die KI schlägt Art, Farben, Muster, Material und Marke vor, du bestätigst |
 | 🧍 **Outfit-Scan** | Aus einem Foto eines ganzen Outfits werden einzelne Teile für den Closet |
-| ☀️ **Outfits für heute und morgen** | Bis zu drei Looks aus Teilen, die du hast und die gerade frei sind, passend zu Wetter und Anlass |
+| ☀️ **Outfits für heute und morgen** | Bis zu vier Looks aus Teilen, die du hast und die gerade frei sind, passend zu Wetter und Anlass |
 | 🔥 **Outfit-Bewertung** | Ersteindruck, Noten und die wirksamsten Änderungen, abgestimmt auf Anlass und Stil |
 | 💬 **Noise AI** | Ein Gespräch über Looks, das deinen Closet kennt. Teile, die du nicht hast, werden gestrichen |
 | 🧬 **Style DNA** | Ein persönliches Stilprofil und ein Gedächtnis. Du kannst alles sehen, ändern und löschen |

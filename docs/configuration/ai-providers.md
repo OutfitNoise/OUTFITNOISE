@@ -25,8 +25,8 @@ Providers change their models and prices often. So this page names no model. Loo
 
 | Field in the settings | The model must | Used for |
 | --- | --- | --- |
-| Model for pictures | Understand pictures | Recognise a piece, read an outfit photo, rate an outfit, Wardrobe Check, learn from pictures |
-| Model for text | Answer in JSON by a schema, or at least follow the instruction to do so | Looks for today and tomorrow, Noise AI, online search (there it also needs tools) |
+| Model for pictures | Understand pictures | Recognise a piece, read an outfit photo, rate an outfit, Wardrobe Check, learn from pictures, looks for today and tomorrow if the AI may see your pieces |
+| Model for text | Answer in JSON by a schema, or at least follow the instruction to do so | Looks for today and tomorrow without pictures, Noise AI, online search (there it also needs tools) |
 | Model for background removal | Edit pictures and return them with a transparent background | Remove a background that the server cannot remove itself |
 
 One model that understands pictures can do the first two. The quality with real models was not tested systematically, see [Status](../development/status.md).

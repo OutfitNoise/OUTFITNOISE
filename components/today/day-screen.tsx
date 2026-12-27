@@ -1,5 +1,5 @@
 "use client";
-import { Check, ChevronDown, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, LayoutGrid, RefreshCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { changePlanAction, loadDayAction, releaseItemAction, swapAction, undoSwapAction, undoWearAction, wearAction } from "@/app/actions/day";
@@ -20,6 +20,8 @@ type Notice = { text: string; undo?: Undo; retry?: () => void; replace?: boolean
 type Worn = { id: string; lookKey: string };
 
 const inline = "relative link after:absolute after:-inset-x-2 after:-inset-y-2.5";
+/** Stable, so that React calls it only when the button appears. */
+const focusOnArrival = (element: HTMLElement | null) => element?.focus({ preventScroll: true });
 const keyOf = (pieces: PieceView[]) => pieces.map((p) => p.id).sort().join("+");
 
 export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; name: string }) {
@@ -30,6 +32,8 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
   const [index, setIndex] = useState(0);
   const [outerOff, setOuterOff] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  /** All looks next to each other instead of one. Null: not opened yet, so there is no focus to give back. */
+  const [comparing, setComparing] = useState<boolean | null>(null);
   const [sheet, setSheet] = useState<"plan" | "why" | "pieces" | null>(null);
   const [notice, setNotice] = useState<Notice | null>(initial.notice ? { text: initial.notice } : null);
   const [worn, setWorn] = useState<Worn | null>(initial.worn);
@@ -58,6 +62,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     setIndex(0);
     setOuterOff(false);
     setPicked(null);
+    if (next.looks.length < 2) setComparing(false);
     setWorn(next.worn);
     setNotice(next.notice ? { text: next.notice } : null);
     setProblem(null);
@@ -162,6 +167,16 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     setSaving(null);
   }
 
+  const titleOf = (l: LookView) => (l.role !== "current" && l.title) || t(`today.role.${l.role}`);
+  const again = view.byAi && (
+    <Button look="plain" size="small" busy={saving === "looks"} disabled={saving !== null} onClick={() => void composeAgain()}>{saving !== "looks" && <RefreshCw aria-hidden className="size-4" />}{t(saving === "looks" ? "today.ai.composing" : "today.ai.again")}</Button>
+  );
+  /** On the phone the other looks lie below the fold. A small count beside the text says that they exist and opens them all. */
+  const compare = (short: boolean) => looks.length > 1 && (
+    <Button look="plain" size="small" className={short ? "float-right -mt-1.5 -mr-3 ml-1 lg:hidden" : "max-lg:hidden"} ref={comparing === false ? focusOnArrival : undefined} onClick={() => { setPicked(null); setComparing(true); window.scrollTo({ top: 0 }); }}>
+      <LayoutGrid aria-hidden className="size-4" />{short && `${index + 1}/${looks.length}`}<span className={cn(short && "sr-only")}>{t("today.compare.open")}</span>
+    </Button>
+  );
   const other: Day = day === "today" ? "tomorrow" : "today";
   const otherLink = (
     <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center type-display text-title text-muted hover:text-ink">{t(`today.${other}`)}</Link>
@@ -184,7 +199,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
             <span className="flex items-center gap-1 type-label text-action">{occasionLabel(t, view.occasion)}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
             {view.eveningOccasion && <span className="block text-small text-muted">{t("today.then", { occasion: occasionLabel(t, view.eveningOccasion) })}</span>}
           </button>
-          {look && offPart && (
+          {look && offPart && !comparing && (
             <div role="group" aria-label={t("today.timeOfDay")} className="flex overflow-clip rounded-button border border-control">
               {[false, true].map((off) => (
                 <button key={String(off)} type="button" aria-pressed={outerOff === off} onClick={() => { setOuterOff(off); setNotice(null); }} className={cn("min-h-11 px-[12px] type-label text-action transition-colors min-[24rem]:px-[16px]", outerOff === off && "bg-selected text-on-selected")}>{t(`today.parts.${off ? offPart : "morning"}`)}</button>
@@ -207,7 +222,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
             </div>
           ) : (
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10">
-              <div aria-hidden className="h-[clamp(15rem,calc(100svh-33rem),40rem)] rounded-image bg-tile opacity-60 motion-safe:animate-pulse lg:h-[min(44rem,calc(100dvh-14rem))]" />
+              <div aria-hidden className="h-[clamp(17rem,calc(100svh-29rem),44rem)] rounded-image bg-tile opacity-60 motion-safe:animate-pulse lg:h-[min(44rem,calc(100dvh-14rem))]" />
               <div className="mt-3">
                 <p role="status">{notice && <>{notice.text} </>}{t("today.ai.composing")}</p>
                 <p className="text-small text-muted">{t("today.ai.patience")}</p>
@@ -234,17 +249,44 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
             ))}
           {notice && <Message tone="error" className="mt-4">{notice.text}</Message>}
         </section>
+      ) : comparing ? (
+        <section aria-label={t("today.suggestions")} className="mt-2 lg:col-span-2 lg:mt-4">
+          <div className="-ml-3 flex flex-wrap items-center">
+            <Button look="plain" size="small" ref={focusOnArrival} onClick={() => setComparing(false)}><ArrowLeft aria-hidden className="size-4" />{t("today.compare.back")}</Button>
+            {again}
+          </div>
+          {notice && <Message tone={notice.error ? "error" : "ok"} className="mt-2">{notice.text}</Message>}
+          <ul className={cn("mt-3 grid grid-cols-2 gap-x-3 gap-y-6 md:gap-x-5", looks.length === 3 ? "lg:grid-cols-3" : looks.length > 3 && "xl:grid-cols-4")}>
+            {looks.map((l, i) => (
+              <li key={l.key}>
+                <button type="button" aria-pressed={i === index} onClick={() => { go(i - index); setComparing(false); window.scrollTo({ top: 0 }); }} className="block w-full text-left active:opacity-60">
+                  <span className={cn("block aspect-4/5 rounded-image bg-tile shadow-image p-2 md:p-4", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className="h-full w-full" /></span>
+                  <span className="mt-2 block hyphens-auto break-words text-sub font-medium">{titleOf(l)}</span>
+                  <span className="sr-only">{l.pieces.map((p) => p.label).join(", ")}</span>
+                  {l.reason && <span className="mt-1 line-clamp-6 block hyphens-auto break-words text-small text-secondary md:line-clamp-none">{l.reason}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : (
         <>
           <Collage
-            className="mt-2 h-[clamp(15rem,calc(100svh-33rem),40rem)] lg:mt-4 lg:h-[min(44rem,calc(100dvh-14rem))]"
+            className="mt-2 h-[clamp(17rem,calc(100svh-29rem),44rem)] lg:mt-4 lg:h-[min(44rem,calc(100dvh-14rem))]"
             pieces={look.pieces} outerOff={outerOff} pinnedId={view.pinned?.id ?? null} selectedId={picked} onSwipe={go}
             onPick={(p) => { trigger.current = pieceKey(p, look.pieces); setPicked(p.id); }}
           />
           <div className="lg:mt-4 lg:flex lg:flex-col">
             <div className="mt-3 min-h-12">
+              {compare(true)}
               <p className="contents">
-                {!notice && <>{outerOff && offPart ? t("today.jacketOff") : (look.notes.hint ?? look.reason ?? t("today.allFree"))} </>}
+                {!notice && (outerOff && offPart ? <>{t("today.jacketOff")} </> : look.reason ? (
+                  <>
+                    {look.title && <span className="block text-sub font-medium">{look.title}</span>}
+                    <span className="line-clamp-3 lg:line-clamp-none">{look.reason}</span>
+                    {look.notes.hint && <span className="mt-1 block text-small text-muted">{look.notes.hint}</span>}
+                  </>
+                ) : <>{look.notes.hint ?? t("today.allFree")} </>)}
                 <span role="status" aria-live="polite" className={cn(notice?.error && "text-error")}>
                   {notice && <>{notice.error && <TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />}{notice.text} </>}
                 </span>
@@ -256,16 +298,19 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
             </div>
 
             {looks.length > 1 && (
-              <div role="group" aria-label={t("today.suggestions")} className={cn("mt-3 grid gap-3", looks.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
+              <div role="group" aria-label={t("today.suggestions")} className={cn("mt-3 grid items-start gap-3", looks.length > 3 ? "grid-cols-4 lg:grid-cols-2" : "grid-cols-3")}>
                 {looks.map((l, i) => (
                   <button key={i} type="button" aria-pressed={i === index} onClick={() => go(i - index)} className="min-w-0 text-center text-small active:opacity-60">
-                    <span className={cn("block rounded-image bg-tile shadow-image p-1.5", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className="mx-auto h-16 w-15 max-w-full lg:h-28 lg:w-26" /></span>
-                    <span className={cn("mt-1 block", i === index ? "text-ink" : "text-muted")}>{(l.role !== "current" && l.title) || t(`today.role.${l.role}`)}</span>
+                    <span className={cn("block rounded-image bg-tile shadow-image p-1.5", i === index && "ring-3 ring-primary")}><MiniCollage pieces={l.pieces} className={cn("mx-auto h-18 w-full", looks.length > 3 ? "lg:h-40" : "lg:h-28")} /></span>
+                    <span className={cn("mt-1 block hyphens-auto break-words", i === index ? "text-ink" : "text-muted")}>{titleOf(l)}</span>
                   </button>
                 ))}
               </div>
             )}
-            {view.byAi && <Button look="plain" size="small" className="mt-2 -ml-3" busy={saving === "looks"} disabled={saving !== null} onClick={() => void composeAgain()}>{saving !== "looks" && <RefreshCw aria-hidden className="size-4" />}{t(saving === "looks" ? "today.ai.composing" : "today.ai.again")}</Button>}
+            <div className="mt-2 -ml-3 flex flex-wrap">
+              {compare(false)}
+              {again}
+            </div>
             {view.limit && <p className="mt-3 text-small text-muted">{view.limit}</p>}
 
             <div className="fixed inset-x-0 bottom-[calc(var(--dock)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-background px-4 py-2 flat:border-t-0 md:px-6 lg:border-t-0 flat:static flat:px-0 lg:static lg:mt-6 lg:px-0">

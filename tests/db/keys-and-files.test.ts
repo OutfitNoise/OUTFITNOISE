@@ -31,7 +31,7 @@ const addPhoto = async (user: string) => {
   return itemId;
 };
 const files = (user: string) => asAdmin(async (c) => (await c.query("SELECT file_name FROM app.media_variants WHERE user_id = $1", [user])).rows.map((r) => path.join(env().mediaRoot, r.file_name as string)));
-const settings = { baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: false, productSearch: false, searchUsed: false, searchCountry: "DE" };
+const settings = { baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: false, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" };
 
 describe("API key", () => {
   const original = { ...env().aiKeys };

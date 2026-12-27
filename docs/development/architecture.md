@@ -53,5 +53,5 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Drizzle, Better A
 ## Way of an outfit
 
 1. `lib/server/day-context.ts` collects available pieces, weather, occasion, profile and feedback.
-2. If the person switched it on, `lib/server/ai-looks.ts` asks their provider once per day and keeps the answer. Otherwise `lib/domain/rules.ts` and `lib/domain/score.ts` choose.
-3. `lib/server/day-view.ts` builds what Today shows, with the pieces for a swap.
+2. If the person switched it on, `lib/server/ai-looks.ts` asks their provider once per day and keeps the answer. With permission, `lib/server/piece-sheets.ts` adds numbered contact sheets of the pieces. Otherwise `lib/domain/rules.ts` and `lib/domain/score.ts` choose.
+3. `lib/server/day-view.ts` builds what Today shows, with the pieces for a swap. `lib/domain/flat-lay.ts` decides where each piece lies in the picture of a look.

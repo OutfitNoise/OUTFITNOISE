@@ -289,6 +289,7 @@ export const aiSettings = app.table("ai_settings", {
   imageModel: text("image_model").notNull().default(""),
   keyLast4: text("key_last4"),
   rerankEnabled: boolean("rerank_enabled").notNull().default(false),
+  looksPhotos: boolean("looks_photos").notNull().default(false),
   productSearch: boolean("product_search").notNull().default(true),
   searchUsed: boolean("search_used").notNull().default(false),
   searchCountry: text("search_country").notNull().default("DE"),

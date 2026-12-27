@@ -18,7 +18,7 @@ import {
 import { searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
-import { lookKey, slotOf, type Look } from "@/lib/domain/types";
+import { comboKey, slotOf, type Look } from "@/lib/domain/types";
 import { featureOptions } from "@/lib/domain/inspiration";
 import type { Kind } from "@/lib/domain/inspiration-kinds";
 
@@ -30,7 +30,7 @@ const OUTFIT_EDGE = 1536;
 /** Upper bounds for what one prompt may contain, whatever the caller passes. */
 const MAX_GARMENTS = 80;
 /** The looks of a day are built from the wardrobe as a whole. */
-const MAX_WARDROBE = 180;
+const MAX_WARDROBE = 220;
 
 export async function analyzeItemPhoto(userId: string, photo: Buffer): Promise<ItemAnalysis> {
   const client = await getUserAiClient(userId);
@@ -127,38 +127,74 @@ export async function answerChat(userId: string, context: ChatContext, signal?: 
 }
 
 export type RankedLook = { look: Look; title: string; reason: string };
+type Candidate = RankedLook & { score: number };
 
-/** The looks of a day, put together by the provider. What cannot be worn is dropped, and if nothing is left, asked once more with the reasons. */
-export async function suggestLooks(userId: string, input: { brief: LooksBrief; check: (look: Look) => Violation[]; /** Keys of looks the person already saw. */ known: ReadonlySet<string> }): Promise<RankedLook[]> {
+const MAX_LOOKS = 4;
+/** With fewer than this, a second question is worth it if rules were the reason. */
+const ENOUGH = 3;
+/** The model calls everything below a filler. Such a look is shown only if there is no better one. */
+const GOOD = 6;
+/** For both rounds together. A person is waiting, and a proxy in front of the app gives up after a while too. */
+const LOOKS_MS = 105_000;
+const WORTH_MS = 25_000;
+
+/**
+ * The looks of a day, put together by the provider. With `sheets` the model for pictures sees the pieces; a provider that refuses
+ * pictures gets the description alone. What cannot be worn is dropped, and if too little is left, asked once more with the reasons.
+ */
+export async function suggestLooks(userId: string, input: { brief: LooksBrief; /** Pictures of the pieces, numbered as in `brief`. */ sheets?: Buffer[]; check: (look: Look) => Violation[]; /** Keys of looks the person already saw. */ known: ReadonlySet<string> }): Promise<RankedLook[]> {
   const brief = { ...input.brief, options: input.brief.options.slice(0, MAX_WARDROBE) };
   const client = await getUserAiClient(userId);
-  client.model("text");
+  let sheets = input.sheets ?? [];
+  client.model(sheets.length ? "vision" : "text");
   await consumeAiLimit(userId, "looks");
   const language = await languageOf(userId);
+  const until = Date.now() + LOOKS_MS;
+  const ask = (rejected: { itemIds: string[]; problems: string[] }[], shown: string[][]) => generateStructured({
+    client, kind: sheets.length ? "vision" : "text", prompt: looksPrompt({ ...brief, shown }, rejected, language, sheets.length), image: sheets.length ? sheets : undefined, schema: looksAnswerSchema,
+    // Six planned and reviewed candidates, and models that think before they write need room for that too.
+    timeoutMs: Math.max(1_000, until - Date.now()), maxOutputTokens: 16_000,
+  });
   const ids = new Map(brief.options.map((garment) => [garment.id, garment]));
-  const rejected: { itemIds: string[]; problems: string[] }[] = [];
+  let accepted: Candidate[] = [];
+  let rejected: { itemIds: string[]; problems: string[] }[] = [];
   for (let round = 0; round < 2; round++) {
-    const answer = await generateStructured({ client, kind: "text", prompt: looksPrompt(brief, rejected, language), schema: looksAnswerSchema, timeoutMs: 45_000 });
-    const accepted = acceptLooks(answer, brief.options, input.check).filter(({ look }) => !input.known.has(lookKey(look)));
-    if (accepted.length > 0) return accepted;
-    for (const { itemIds } of answer.looks) {
+    let answer: LooksAnswer;
+    try {
+      const shown = [...brief.shown, ...accepted.map(({ look }) => look.map((w) => w.itemId))];
+      answer = await ask(rejected, shown).catch((error) => {
+        if (!sheets.length || !(error instanceof AiError) || error.code !== "images_unsupported") throw error;
+        sheets = [];
+        return ask(rejected, shown);
+      });
+    } catch (error) {
+      // What the first round found is still good.
+      if (accepted.length) break;
+      throw error;
+    }
+    accepted = acceptLooks({ looks: answer.looks.filter(({ itemIds }) => !input.known.has(comboKey(itemIds))) }, brief.options, input.check, accepted);
+    rejected = answer.looks.flatMap(({ itemIds }) => {
       const look = itemIds.flatMap((itemId) => (ids.has(itemId) ? [{ slot: slotOf(ids.get(itemId)!), itemId }] : []));
       const problems = input.check(look).map((v) => ("slot" in v ? `${v.kind}: ${v.slot}` : v.kind));
-      rejected.push({ itemIds, problems: look.length < itemIds.length ? ["unknown_item", ...problems] : problems.length ? problems : ["already_shown"] });
-    }
+      if (look.length < itemIds.length) problems.unshift("unknown_item");
+      return problems.length ? [{ itemIds, problems }] : accepted.length ? [] : [{ itemIds, problems: ["already_shown"] }];
+    });
+    if (accepted.length && (accepted.length >= ENOUGH || !rejected.length || until - Date.now() < WORTH_MS)) break;
   }
-  return [];
+  const best = accepted.sort((a, b) => b.score - a.score);
+  const good = best.filter(({ score }) => score >= GOOD).slice(0, MAX_LOOKS);
+  return (good.length ? good : best.slice(0, 1)).map(({ look, title, reason }) => ({ look, title, reason }));
 }
 
-/** Only looks made of known garments that pass the rules and differ enough from those already accepted. */
-export function acceptLooks(result: LooksAnswer, garments: AiGarment[], check: (look: Look) => Violation[]): RankedLook[] {
+/** Only looks made of known garments that pass the rules and differ enough from better ones. `kept` are looks of an earlier round. */
+export function acceptLooks(result: LooksAnswer, garments: AiGarment[], check: (look: Look) => Violation[], kept: Candidate[] = []): Candidate[] {
   const byId = new Map(garments.map((garment) => [garment.id, garment]));
-  const accepted: RankedLook[] = [];
-  for (const { itemIds, title, reason } of result.looks) {
+  const accepted = [...kept];
+  for (const { itemIds, title, reason, score } of [...result.looks].sort((a, b) => b.score - a.score)) {
     if (!itemIds.every((id) => byId.has(id))) continue;
     const look = itemIds.map((itemId) => ({ slot: slotOf(byId.get(itemId)!), itemId }));
     if (check(look).length || accepted.some((other) => lookDistance(other.look, look) < MIN_DISTANCE)) continue;
-    accepted.push({ look, title, reason });
+    accepted.push({ look, title, reason, score });
   }
   return accepted;
 }

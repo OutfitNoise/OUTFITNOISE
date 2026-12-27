@@ -158,16 +158,21 @@ export type FoundProduct = z.output<typeof foundProductsSchema>["products"][numb
 export const productVerdictSchema = z.object({ products: z.array(z.object({ number: z.number(), match: z.enum(MATCHES), reason: text(200) })) });
 export type ProductVerdict = z.output<typeof productVerdictSchema>["products"][number];
 
+/** More than the person gets to see: the model reviews its own proposals, and only the good ones are shown. */
 export const looksAnswerSchema = z.object({
   looks: z
-    .array(z.object({ itemIds: z.array(text(64)), title: text(60), reason: text(240) }))
-    .transform((list) => list.slice(0, 3)),
+    .array(z.object({
+      /** These come before the texts, so that the model plans and doubts before it praises. Never shown. */
+      idea: text(400).default(""), itemIds: z.array(text(64)), weakness: text(400).default(""), score: z.number().default(7),
+      title: text(60), reason: text(600),
+    }))
+    .transform((list) => list.slice(0, 8)),
 });
 
 const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
 export const chatAnswerSchema = z.object({
   reply: text(1_500).refine((reply) => reply.length > 0, "must not be empty"),
-  looks: z.array(z.object({ itemIds: ids, title: text(60), reason: text(300) })).transform((list) => list.slice(0, 3)),
+  looks: z.array(z.object({ itemIds: ids, title: text(60), reason: text(600) })).transform((list) => list.slice(0, 4)),
   /** Garments of the look on the table that the person wants to keep, or no longer has to keep. */
   keep: ids, release: ids,
   remember: orNothing,

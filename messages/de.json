@@ -887,7 +887,9 @@
       "imageModel": "Modell zum Freistellen",
       "imageModelHint": "Freiwillig, nur mit OpenAI und OpenRouter. Entfernt Hintergründe, wenn du es an einem Teil verlangst. Es muss transparente Bilder erzeugen können, zum Beispiel {model}. Kostet pro Bild. Leer: keine KI bearbeitet deine Bilder.",
       "ideas": "Outfits für heute und morgen von der KI",
-      "ideasHint": "Die KI stellt deine Looks zusammen, nicht mehr die Regeln der App. An den Anbieter gehen Angaben zu deinen freien Teilen, Stilprofil, Memory, Gelerntes, Feedback, zuletzt Getragenes, Wetter, Anlass und Notiz. Keine Fotos, kein Ort. Eine Anfrage pro Tag und eine weitere bei jeder Änderung.",
+      "ideasHint": "Die KI stellt drei bis vier Looks zusammen, statt der Regeln der App. Der Anbieter bekommt die Angaben zu deinen verfügbaren Teilen, Stilprofil, Gedächtnis, Gelerntes, Rückmeldungen, zuletzt Getragenes, Wetter, Anlass und Notiz. Keinen Ort. Eine Anfrage pro Tag und eine weitere bei jeder Änderung, selten zwei.",
+      "looksPhotos": "Die KI darf deine Teile sehen",
+      "looksPhotosHint": "Die KI kennt dann Aufdrucke, Farbtöne und Schnitte und kann sie besser kombinieren. Mit jeder Anfrage gehen bis zu 100 kleine Bilder deiner Teile an deinen Anbieter, und das Bildmodell antwortet. Das kostet mehr Tokens. Ohne das bekommt der Anbieter nur die Beschreibungen.",
       "search": {
         "title": "Produkte online suchen",
         "intro": "Findet die Produktseite zu Kleidung, die du schon hast. Jede Suche startest du selbst.",
@@ -1873,6 +1875,10 @@
     "saveAgain": "Nochmal speichern",
     "why": "Warum?",
     "suggestions": "Vorschläge",
+    "compare": {
+      "open": "Alle vergleichen",
+      "back": "Zurück zum Look"
+    },
     "wornToday": "Für heute eingetragen",
     "keptTomorrow": "Für morgen gemerkt",
     "correct": "Korrigieren",
@@ -1949,7 +1955,7 @@
     },
     "ai": {
       "composing": "Noise AI stellt deine Looks zusammen …",
-      "patience": "Das kann einen Moment dauern. Danach bleiben die Looks für den Tag gespeichert.",
+      "patience": "Das kann bis zu zwei Minuten dauern. Danach bleiben die Looks für den Tag gespeichert.",
       "again": "Neue Vorschläge",
       "failed": "Noise AI hat gerade keinen Look",
       "without": "Ohne KI vorschlagen",

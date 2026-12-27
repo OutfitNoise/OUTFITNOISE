@@ -1,0 +1,125 @@
+import sharp from "sharp";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createAiClient, getUserAiClient } from "@/lib/ai/client";
+import { PER_SHEET, pieceSheet } from "@/lib/ai/image";
+import { looksPrompt, type LooksBrief } from "@/lib/ai/prompts";
+import { suggestLooks } from "@/lib/ai/tasks";
+import { seasonOf } from "@/lib/domain/day";
+import { checkLook } from "@/lib/domain/rules";
+import { forAi } from "@/lib/domain/style-profile";
+import { translatorFor } from "@/i18n/translator";
+import { startMockProvider } from "@/tests/support/mock-provider";
+import { garment } from "@/tests/support/wardrobe";
+import { openPolicy } from "./open-policy";
+
+const language = { language: "de", locale: "de-DE", responseLanguage: "German", measurementSystem: "metric", currency: "EUR" } as const;
+vi.mock("@/lib/ai/client", async (original) => ({ ...(await original<object>()), getUserAiClient: vi.fn() }));
+vi.mock("@/lib/ai/limits", () => ({ consumeAiLimit: vi.fn(), recordTokens: vi.fn() }));
+vi.mock("@/lib/ai/language", () => ({ languageOf: async () => language }));
+
+const mock = await startMockProvider();
+const garments = [...Array(6)].flatMap((_, i) => [garment(`t${i}`, "top"), garment(`p${i}`, "pants"), garment(`s${i}`, "shoes")]);
+const brief: LooksBrief = {
+  occasion: "Casual", weather: null, season: "winter", wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [], options: garments, commute: "walk", needsOuter: false, pinnedId: null, neverTogether: [], shown: [],
+};
+const check = (look: Parameters<typeof checkLook>[0]) => checkLook(look, { garments: new Map(garments.map((g) => [g.id, g])), restrictions: { neverTerms: [], excludedToday: new Set(), pairs: [] } });
+const suggest = (more: Partial<Parameters<typeof suggestLooks>[1]> = {}) => suggestLooks("u", { brief, check, known: new Set(), ...more });
+const look = (n: number, score: number, itemIds = [`t${n}`, `p${n}`, `s${n}`]) => ({ idea: "Plan", itemIds, weakness: "Zweifel", score, title: `Look ${n}`, reason: "Darum." });
+const titles = async (...args: Parameters<typeof suggest>) => (await suggest(...args)).map((l) => l.title);
+
+beforeEach(() => {
+  mock.setMode("ok");
+  mock.setAnswer(null);
+  vi.mocked(getUserAiClient).mockResolvedValue(createAiClient({ baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", apiKey: null }, openPolicy));
+});
+
+describe("the choice among the proposals", () => {
+  it("shows the four best, the best first, and no filler", async () => {
+    mock.setAnswer(() => ({ looks: [look(0, 7), look(1, 9), look(2, 5), look(3, 8), look(4, 6), look(5, 7)] }));
+    expect(await titles()).toEqual(["Look 1", "Look 3", "Look 0", "Look 5"]);
+    expect(mock.requests).toHaveLength(1);
+  });
+  it("shows two good ones rather than a third weak one, and a weak one only when there is nothing else", async () => {
+    mock.setAnswer(() => ({ looks: [look(0, 8), look(1, 7), look(2, 4)] }));
+    expect(await titles()).toEqual(["Look 0", "Look 1"]);
+    mock.setAnswer(() => ({ looks: [look(0, 3), look(1, 5)] }));
+    expect(await titles()).toEqual(["Look 1"]);
+  });
+  it("keeps the better one of two looks that are nearly the same", async () => {
+    mock.setAnswer(() => ({ looks: [look(0, 6), look(1, 9, ["t0", "p0", "s1"]), look(2, 8), look(3, 8)] }));
+    expect(await titles()).toEqual(["Look 1", "Look 2", "Look 3"]);
+  });
+  it("asks once more when rules cost too many looks, says why, and keeps the good ones of the first answer", async () => {
+    mock.setAnswer((data) => ({ looks: data.rejected.length ? [look(1, 7), look(2, 9)] : [look(0, 8), look(4, 9, ["t4", "p4"]), look(5, 9, ["t5", "p5", "ghost"])] }));
+    expect(await titles()).toEqual(["Look 2", "Look 0", "Look 1"]);
+    expect(mock.requests).toHaveLength(2);
+    const { rejected, shown } = JSON.parse(mock.requests[1].body.messages[1].content[0]?.text ?? mock.requests[1].body.messages[1].content);
+    expect(rejected).toEqual([{ itemIds: ["t4", "p4"], problems: ["missing_slot: shoes"] }, { itemIds: ["t5", "p5", "ghost"], problems: ["unknown_item", "missing_slot: shoes"] }]);
+    expect(shown).toEqual([["t0", "p0", "s0"]]);
+  });
+  it("keeps the first answer when the second question fails", async () => {
+    mock.setAnswer((data) => { if (data.rejected.length) return { nonsense: true }; return { looks: [look(0, 8), look(4, 9, ["t4", "p4"])] }; });
+    expect(await titles()).toEqual(["Look 0"]);
+  });
+  it("does not show a look again", async () => {
+    mock.setAnswer((data) => ({ looks: data.rejected.length ? [look(3, 8)] : [look(0, 9)] }));
+    expect(await titles({ known: new Set(["p0+s0+t0"]) })).toEqual(["Look 3"]);
+  });
+});
+
+describe("pictures of the pieces", () => {
+  const square = (background: string) => sharp({ create: { width: 90, height: 120, channels: 3, background } }).webp().toBuffer();
+  it("go to the model for pictures, every sheet of them", async () => {
+    const sheet = await pieceSheet([{ data: await square("#aa0000"), crop: null }], 1);
+    await suggest({ sheets: [sheet, sheet] });
+    const { body } = mock.requests[0];
+    expect(body.model).toBe("mock-vision");
+    expect(body.messages[1].content.filter((part: { type: string }) => part.type === "image_url")).toHaveLength(2);
+    expect(body.messages[0].content).toContain("2 sheets");
+  });
+  it("stay away without sheets, and when the provider refuses them the descriptions are enough", async () => {
+    await suggest();
+    expect(mock.requests[0]).toMatchObject({ hasImage: false, body: { model: "mock-text" } });
+    mock.setMode("images_unsupported");
+    expect(await suggest({ sheets: [await square("#00aa00")] })).not.toHaveLength(0);
+    expect(mock.requests.map((r) => r.hasImage)).toEqual([true, false]);
+    expect(mock.requests[1].body.messages[0].content).toContain("You see no pictures");
+  });
+  it("lie in rows on the sheet, each below its number", async () => {
+    const data = await square("#c02020");
+    const sheet = await sharp(await pieceSheet(Array(7).fill({ data, crop: null }), 98)).raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => [...sheet.data.subarray((y * sheet.info.width + x) * 3, (y * sheet.info.width + x) * 3 + 3)];
+    const red = ([r, g]: number[]) => r > 150 && g < 80;
+    const cell = (i: number) => ({ x: 12 + (i % 5) * 252, y: 12 + Math.floor(i / 5) * 288 });
+    for (let i = 0; i < 7; i++) expect(red(at(cell(i).x + 120, cell(i).y + 36 + 120)), `piece ${i}`).toBe(true);
+    expect(red(at(cell(7).x + 120, cell(7).y + 156))).toBe(false);
+    // The digits are white on black: 98 has two of them, 100 has three.
+    const white = (i: number) => Array.from({ length: 80 }, (_, x) => at(cell(i).x + x, cell(i).y + 6)).filter(([r]) => r > 200).length;
+    expect(white(0)).toBeGreaterThan(20);
+    expect(white(2)).toBeGreaterThan(white(0));
+    expect(PER_SHEET).toBe(20);
+  });
+});
+
+describe("what the model gets to know", () => {
+  const sent = (more: Partial<LooksBrief>) => JSON.parse(looksPrompt({ ...brief, ...more }, [], language).data);
+  it("tells similar pieces apart, with the opinion of the person and the number of the picture", () => {
+    const tee = { ...garment("tee", "top", { seasons: ["summer"] }), detail: "large skull on the back", lettering: "PALEFACE", opinion: "likes" as const, picture: 7, notes: "private" };
+    const { pieces, season, earlierAdvice } = sent({ options: [tee], earlier: ["Wear the chain on top."] });
+    expect(pieces[0]).toMatchObject({ detail: "large skull on the back", lettering: "PALEFACE", seasons: ["summer"], opinion: "likes", picture: 7 });
+    expect(JSON.stringify(pieces)).not.toContain("private");
+    expect([season, earlierAdvice]).toEqual(["winter", ["Wear the chain on top."]]);
+  });
+  it("starts from the piece of the day only when there is one", () => {
+    expect(looksPrompt({ ...brief, pinnedId: "t1" }, [], language).instructions).toContain("leads it");
+    expect(looksPrompt(brief, [], language).instructions).not.toContain("leads it");
+  });
+  it("hears everything a person avoids, also after a long list of what they like", () => {
+    const styles = Object.fromEntries([...Array.from({ length: 40 }, (_, i) => [`A very own style number ${i}`, "often"]), ["Business", "avoid"]]);
+    const facts = forAi(translatorFor("en"), { styles });
+    expect(JSON.stringify(facts)).toContain("Business");
+  });
+  it("knows the season on both halves of the earth", () => {
+    expect([seasonOf("2026-12-27", 52), seasonOf("2026-12-27", -33), seasonOf("2026-03-01", null), seasonOf("2026-11-30", null)]).toEqual(["winter", "summer", "spring", "autumn"]);
+  });
+});

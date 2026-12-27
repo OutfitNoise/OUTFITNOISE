@@ -15,8 +15,8 @@ export type ModelRequest = {
   client: AiClient;
   kind: ModelKind;
   prompt: Prompt;
-  /** JPEG, already reduced by prepareImage. */
-  image?: Buffer;
+  /** JPEG, already reduced by prepareImage. Several belong together, in this order. */
+  image?: Buffer | Buffer[];
   timeoutMs?: number;
   maxOutputTokens?: number;
   /** Ends the call when the person gives up. */
@@ -31,7 +31,7 @@ function firstMessage({ prompt, image }: ModelRequest): ModelMessage {
     role: "user",
     content: [
       { type: "text", text: prompt.data },
-      ...(image ? [{ type: "file" as const, mediaType: "image/jpeg", data: image }] : []),
+      ...[image ?? []].flat().map((data) => ({ type: "file" as const, mediaType: "image/jpeg", data })),
     ],
   };
 }

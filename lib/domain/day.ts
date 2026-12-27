@@ -1,4 +1,5 @@
 import type { T } from "@/i18n/types";
+import type { Season } from "@/lib/domain/types";
 import type { DayWeather } from "@/lib/domain/weather";
 
 export const OCCASIONS = {
@@ -32,6 +33,12 @@ export type DayNeeds = {
   warmthOutside: number | null;
   warmthInside: number | null;
 };
+
+/** Meteorological season of a day ("YYYY-MM-DD"). Without a place, the northern half of the earth is assumed. */
+export function seasonOf(day: string, latitude: number | null): Season {
+  const quarter = Math.floor((Number(day.slice(5, 7)) % 12) / 3);
+  return (["winter", "spring", "summer", "autumn"] as const)[(quarter + (latitude !== null && latitude < 0 ? 2 : 0)) % 4];
+}
 
 /** Rough clothing demand: 24° wants a T-shirt and trousers (≈3), 0° wants about 11 points. */
 export const warmthFor = (feels: number) => Math.min(12, Math.max(2, 3 + (24 - feels) / 3));

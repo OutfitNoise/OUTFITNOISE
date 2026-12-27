@@ -1,15 +1,17 @@
 import "server-only";
 import { z } from "zod";
 import { translatorFor } from "@/i18n/translator";
+import { readAiSettings } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
 import { suggestLooks } from "@/lib/ai/tasks";
 import { dayPlans } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
-import { occasionLabel } from "@/lib/domain/day";
+import { occasionLabel, seasonOf } from "@/lib/domain/day";
 import { weatherLine } from "@/lib/domain/weather";
 import { isByAi } from "@/lib/server/day-page";
 import { loadDayContext, type DayContext } from "@/lib/server/day-context";
 import { aiLooksOf, buildDayView, lookViolations, type DayView } from "@/lib/server/day-view";
+import { pieceSheets } from "@/lib/server/piece-sheets";
 import { ratingContext } from "@/lib/server/rating-context";
 import { swapOptions } from "@/lib/server/ratings";
 
@@ -19,7 +21,7 @@ type LooksRequest = z.output<typeof looksRequestSchema>;
 /** Facts for the model are always English; it answers in the language of the person. */
 const en = translatorFor("en");
 /** Enough for almost every wardrobe as a whole. Only beyond that the app has to choose what the model gets to see. */
-const [PER_SLOT, MAX_ACCESSORIES] = [25, 20];
+const [PER_SLOT, MAX_ACCESSORIES] = [40, 30];
 
 /** The question behind the looks. If it changes while the provider thinks, the answer belongs to nobody any more. */
 const questionOf = ({ day, plan, weather }: DayContext) => JSON.stringify([day, plan.occasion, plan.eveningOccasion, plan.note, plan.pinnedId, plan.manual && weather]);
@@ -38,9 +40,12 @@ export async function composeLooks(userId: string, request: LooksRequest): Promi
     const pinned = pinnedId ? context.byId.get(pinnedId) : undefined;
     if (pinned && !options.includes(pinned)) options.push(pinned);
     const words = [occasionLabel(en, occasion), eveningOccasion && `${occasionLabel(en, eveningOccasion)} in the evening`, note].filter(Boolean).join(", ");
-    return { context, brief: await ratingContext(tx, context, words, options) };
+    // The piece of the day comes first, so that its picture always goes along.
+    options.sort((a, b) => Number(b.id === pinnedId) - Number(a.id === pinnedId));
+    const ai = await readAiSettings(tx, userId);
+    return { context, options, withPhotos: !!ai?.looksPhotos && !!ai.visionModel, brief: await ratingContext(tx, context, words, options) };
   });
-  const { context, brief } = before;
+  const { context, options, withPhotos, brief } = before;
   const question = questionOf(context);
   const key = [userId, question, request.waiveOuter, request.again].join("|");
   const work = async (): Promise<DayView> => {
@@ -51,9 +56,11 @@ export async function composeLooks(userId: string, request: LooksRequest): Promi
     });
     if (ready) return ready;
     const shown = request.again ? aiLooksOf(context, request.waiveOuter).map(({ look }) => look.map((w) => w.itemId)) : [];
+    const { sheets, numbers } = withPhotos ? await pieceSheets(userId, options) : { sheets: [], numbers: new Map<string, number>() };
     const looks = await suggestLooks(userId, {
+      sheets,
       brief: {
-        ...brief, weather: context.weather ? `${weatherLine(en, context.weather)} (Celsius)` : null, commute: context.needs.commute,
+        ...brief, options: brief.options.map((g) => ({ ...g, picture: numbers.get(g.id) })), season: seasonOf(context.day, context.profile.latitude), weather: context.weather ? `${weatherLine(en, context.weather)} (Celsius)` : null, commute: context.needs.commute,
         needsOuter: context.needs.needsOuter && !request.waiveOuter, pinnedId: context.plan.pinnedId, shown,
         neverTogether: context.search.restrictions.pairs.filter((p) => p.relation !== "fits_over").map((p) => [p.itemA, p.itemB]),
       },

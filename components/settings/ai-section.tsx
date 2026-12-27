@@ -25,7 +25,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
   const format = useFormat();
   const OFFLINE = { ok: false as const, text: t("common.offline.server") };
   const router = useRouter();
-  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", imageModel: settings?.imageModel ?? "", rerankEnabled: settings?.rerankEnabled ?? true, ...searchOf(settings) });
+  const [draft, setDraft] = useState({ baseUrl: settings?.baseUrl ?? "", visionModel: settings?.visionModel ?? "", textModel: settings?.textModel ?? "", imageModel: settings?.imageModel ?? "", rerankEnabled: settings?.rerankEnabled ?? true, looksPhotos: settings?.looksPhotos ?? true, ...searchOf(settings) });
   const [apiKey, setApiKey] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -37,7 +37,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
     const result = await saveAiAction({ ...draft, ...(apiKey ? { apiKey } : {}) }).catch(() => OFFLINE);
     if (!result.ok) { setNotes([{ tone: "error", text: result.text }]); return false; }
     setApiKey("");
-    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, imageModel: result.value.imageModel, rerankEnabled: result.value.rerankEnabled, ...searchOf(result.value) });
+    setDraft({ baseUrl: result.value.baseUrl, visionModel: result.value.visionModel, textModel: result.value.textModel, imageModel: result.value.imageModel, rerankEnabled: result.value.rerankEnabled, looksPhotos: result.value.looksPhotos, ...searchOf(result.value) });
     router.refresh();
     return true;
   }
@@ -97,6 +97,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       {model("textModel", t("settings.ai.textModel"), t("settings.ai.textModelHint"))}
       {(!draft.baseUrl || searchDialect(draft.baseUrl) || draft.imageModel) && model("imageModel", t("settings.ai.imageModel"), t("settings.ai.imageModelHint", { model: searchDialect(draft.baseUrl) === "openrouter" ? "openai/gpt-image-2.6-flare" : "gpt-image-2.6-flare" }))}
       <Toggle label={t("settings.ai.ideas")} hint={t("settings.ai.ideasHint")} checked={draft.rerankEnabled} onChange={(rerankEnabled) => setDraft({ ...draft, rerankEnabled })} />
+      {draft.rerankEnabled && <Toggle label={t("settings.ai.looksPhotos")} hint={t("settings.ai.looksPhotosHint")} checked={draft.looksPhotos} onChange={(looksPhotos) => setDraft({ ...draft, looksPhotos })} />}
       <fieldset className="space-y-3 border-t border-line pt-5">
         <legend className="float-left mb-2 w-full"><h3>{t("settings.ai.search.title")}</h3></legend>
         <p className="clear-both text-small text-muted">{t("settings.ai.search.intro")} {!draft.baseUrl || searchDialect(draft.baseUrl) ? t("settings.ai.search.cost") : t("settings.ai.search.unavailable")}</p>
@@ -111,7 +112,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       <div className="flex flex-wrap gap-3">
         <Button look="primary" disabled={!draft.baseUrl || busy !== null} busy={busy === "save"} onClick={() => run("save", async () => { if (!models.length) await loadModels(); return [{ tone: "ok", text: t("common.saved") }]; })}>{t("common.save")}</Button>
         <Button disabled={!draft.baseUrl || busy !== null} busy={busy === "test"} onClick={() => run("test", test)}>{t("settings.ai.test")}</Button>
-        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", imageModel: "", rerankEnabled: true, ...searchOf(null) }); setNotes([{ tone: "ok", text: t("settings.ai.removed") }]); router.refresh(); }}>{t("settings.ai.remove")}</Button>}
+        {settings && <Button look="plain" disabled={busy !== null} onClick={async () => { await deleteAiAction().catch(() => {}); setDraft({ baseUrl: "", visionModel: "", textModel: "", imageModel: "", rerankEnabled: true, looksPhotos: true, ...searchOf(null) }); setNotes([{ tone: "ok", text: t("settings.ai.removed") }]); router.refresh(); }}>{t("settings.ai.remove")}</Button>}
       </div>
       {tokens.input + tokens.output > 0 && <p className="text-small text-muted">{t(tokens.searches > 0 ? "settings.ai.usageSearches" : "settings.ai.usage", { input: format.number(tokens.input), output: format.number(tokens.output), searches: format.number(tokens.searches) })}</p>}
       <div aria-live="polite">{notes.map((n) => <Message key={n.text} tone={n.tone}>{n.text}</Message>)}</div>

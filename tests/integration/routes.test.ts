@@ -89,7 +89,7 @@ beforeAll(async () => {
   for (const who of [a, b]) {
     await runAsUser(who.id, async (tx) => {
       await getProfile(tx, who.id, "de");
-      await saveAiSettings(tx, who.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "mock-image", rerankEnabled: true, apiKey: KEY, productSearch: true, searchUsed: false, searchCountry: "DE" });
+      await saveAiSettings(tx, who.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "mock-image", rerankEnabled: true, looksPhotos: false, apiKey: KEY, productSearch: true, searchUsed: false, searchCountry: "DE" });
     });
   }
   // A garment on plain white, so that it can be cut out without an AI.
@@ -197,14 +197,17 @@ describe("looks of the day by the AI", () => {
   const looks = (more: object = {}, who = c) => sendJson("looks/route.ts", "looks", { day: "today", ...more }, who);
   const ids = (body: { looks: { pieces: { id: string }[] }[] }) => body.looks.map((l) => l.pieces.map((p) => p.id).sort().join("+"));
   const view = (day: "today" | "tomorrow" = "today") => loadDayPage(c.id, day);
-  const settings = (rerankEnabled: boolean) => runAsUser(c.id, (tx) => saveAiSettings(tx, c.id, { baseUrl: mock.baseUrl, visionModel: "", textModel: "mock-text", imageModel: "", rerankEnabled, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  const settings = (rerankEnabled: boolean, looksPhotos = false) => runAsUser(c.id, (tx) => saveAiSettings(tx, c.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", rerankEnabled, looksPhotos, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
   let c: Person;
   const own: string[] = [];
+  let photographed: Promise<{ itemId: string }>;
   beforeAll(async () => {
     c = await member("c");
     await runAsUser(c.id, (tx) => getProfile(tx, c.id, "de"));
     for (let i = 0; i < 4; i++) for (const category of ["top", "pants", "shoes"] as const) own.push(await createTestItem(c.id, { category, layer: category === "top" ? "base" : null, name: `${category} ${i}` }));
     await settings(true);
+    photographed = upload(c.cookie, picture).then((r) => r.json());
+    await photographed;
   });
   const asks = () => mock.requests.filter((r) => /task\W+looks/.test(JSON.stringify(r.body)));
 
@@ -249,6 +252,19 @@ describe("looks of the day by the AI", () => {
     expect((await view()).ask).toBe(true);
     // The way out: the looks of the app, only because the person asks for them.
     expect((await runAsUser(c.id, (tx) => dayView(tx, c.id, "today", { withoutAi: true }))).looks.length).toBeGreaterThan(0);
+  });
+  it("show pictures of the own pieces only after the person allowed it", async () => {
+    const image = (r: { body: { messages: { content: unknown }[] } }) => JSON.stringify(r.body.messages).includes("image_url");
+    await runAsUser(c.id, async (tx) => setAvailability(tx, (await photographed).itemId, "available"));
+    await looks({ again: true });
+    expect(image(asks().at(-1)!)).toBe(false);
+    await settings(true, true);
+    expect((await looks({ again: true })).status).toBe(200);
+    const last = asks().at(-1)!;
+    expect(image(last)).toBe(true);
+    expect(last.body.model).toBe("mock-vision");
+    const numbered = JSON.stringify(last.body).match(/picture\\+":\d+/g);
+    expect(numbered).toHaveLength(1);
   });
   it("send nothing while the person has not switched them on, and need a sign-in and a valid question", async () => {
     await settings(false);

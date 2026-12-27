@@ -1,7 +1,7 @@
 import "server-only";
-import { desc, eq, isNotNull } from "drizzle-orm";
+import { desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { translatorFor } from "@/i18n/translator";
-import type { RatingContext } from "@/lib/ai/prompts";
+import type { AiGarment, RatingContext } from "@/lib/ai/prompts";
 import { chatMessages, outfitFeedback, outfitItems, outfitRatings, wearLog } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import { garmentLabel } from "@/lib/domain/explain";
@@ -20,15 +20,11 @@ const en = translatorFor("en");
 /** What the stylist knows about the person. The server picks it, short and without place, price, name or dates. */
 export async function ratingContext(tx: Tx, context: DayContext, occasion: string, options: WardrobeItem[]): Promise<RatingContext> {
   const inWords = async (outfitIds: string[]) => {
-    const words = new Map<string, string>();
-    for (const id of outfitIds) {
-      const rows = await tx.select({ itemId: outfitItems.itemId }).from(outfitItems).where(eq(outfitItems.outfitId, id));
-      words.set(id, rows.flatMap((r) => (context.byId.has(r.itemId) ? [garmentLabel(en, context.byId.get(r.itemId)!)] : [])).join(" + ").slice(0, 300));
-    }
-    return words;
+    const rows = outfitIds.length ? await tx.select({ outfitId: outfitItems.outfitId, itemId: outfitItems.itemId }).from(outfitItems).where(inArray(outfitItems.outfitId, outfitIds)) : [];
+    return new Map(outfitIds.map((id) => [id, rows.flatMap((r) => (r.outfitId === id && context.byId.has(r.itemId) ? [garmentLabel(en, context.byId.get(r.itemId)!)] : [])).join(" + ").slice(0, 300)]));
   };
-  const worn = await tx.select({ id: wearLog.outfitId }).from(wearLog).orderBy(desc(wearLog.wornOn)).limit(5);
-  const said = await tx.select().from(outfitFeedback).orderBy(desc(outfitFeedback.updatedAt)).limit(6);
+  const worn = await tx.select({ id: wearLog.outfitId }).from(wearLog).orderBy(desc(wearLog.wornOn)).limit(10);
+  const said = await tx.select().from(outfitFeedback).orderBy(desc(outfitFeedback.updatedAt)).limit(15);
   const looks = await inWords([...new Set([...worn.map((w) => w.id), ...said.map((s) => s.outfitId)])]);
   const earlier = await tx.select({ result: outfitRatings.result }).from(outfitRatings).where(eq(outfitRatings.status, "done")).orderBy(desc(outfitRatings.createdAt)).limit(3);
   const answers = [
@@ -36,12 +32,16 @@ export async function ratingContext(tx: Tx, context: DayContext, occasion: strin
     ...await tx.select({ feedback: chatMessages.feedback }).from(chatMessages).where(isNotNull(chatMessages.feedback)).orderBy(desc(chatMessages.createdAt)).limit(3),
   ];
   const why = (reasons: string[], note: string) => { const all = [...reasons, note].filter(Boolean); return all.length ? ` (${all.join(", ")})` : ""; };
+  const { learned } = context.search.taste;
+  // An opinion about one piece stands at the piece. Only those about other pieces need a sentence.
+  const offered = new Set(options.map((g) => `item:${g.id}`));
+  const withOpinion = (g: WardrobeItem): AiGarment => { const weight = learned.get(`item:${g.id}`) ?? 0; return Math.abs(weight) < 0.25 ? g : { ...g, opinion: weight > 0 ? "likes" : "dislikes" }; };
   return {
-    occasion, options,
+    occasion, options: options.map(withOpinion),
     weather: context.weather ? `today ${weatherLine(en, context.weather)} (Celsius)` : null,
     profile: forAi(en, toAnswers(context.profile)),
     remember: await activeMemories(tx, context.day),
-    learned: [...context.search.taste.learned].filter(([, weight]) => Math.abs(weight) >= 0.25).slice(0, 12)
+    learned: [...learned].filter(([key, weight]) => Math.abs(weight) >= 0.25 && !offered.has(key)).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 20)
       .flatMap(([key, weight]) => describeLearned(en, { key, weight }, (id) => { const g = context.byId.get(id); return g && garmentLabel(en, g); }) ?? []),
     wardrobe: Object.fromEntries(CATEGORIES.map((c) => [c, context.wardrobe.filter((g) => g.category === c).length])),
     worn: [...new Set(worn.map((w) => looks.get(w.id)!))].filter(Boolean),
