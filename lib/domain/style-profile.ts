@@ -83,6 +83,8 @@ export function inWords(t: T, q: Question, answer: Answer | undefined, format?: 
   }
 }
 
+/** Longer answers are cut off. What a person avoids stands at the end of a list of marks, so this must be enough for all of them. */
+const MAX_FACT = 2_000;
 /** The profile as the AI gets it, in the language of `t`. Body data only with consent, the name never, shopping only when it is allowed. */
 export function forAi(t: T, answers: Answers): Record<string, string> {
   const shopping = new Set(STEPS.find((s) => s.id === "einkauf")!.questions.map((q) => q.key).filter((k) => k !== "brands"));
@@ -90,7 +92,7 @@ export function forAi(t: T, answers: Answers): Record<string, string> {
   for (const q of QUESTIONS) {
     if (q.key === "displayName" || q.key === "shareBodyData" || (q.body && answers.shareBodyData !== true) || (shopping.has(q.key) && answers.shopping !== true)) continue;
     const [label, words] = [questionLabel(t, q), inWords(t, q, answers[q.key])];
-    if (words) facts[facts[label] ? `${label} (${q.key})` : label] = words.slice(0, 600);
+    if (words) facts[facts[label] ? `${label} (${q.key})` : label] = words.slice(0, MAX_FACT);
   }
   return facts;
 }

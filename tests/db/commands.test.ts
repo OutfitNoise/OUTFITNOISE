@@ -134,7 +134,7 @@ describe("photos on disk", () => {
 });
 
 describe("AI key and analysis", () => {
-  const settings = { baseUrl: "https://ai.example.test/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: false, productSearch: true, searchUsed: false, searchCountry: "DE" };
+  const settings = { baseUrl: "https://ai.example.test/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: false, looksPhotos: false, productSearch: true, searchUsed: false, searchCountry: "DE" };
 
   it("binds the key to person and address, and drops it when the address changes", async () => {
     const [a, b] = [await createTestUser(), await createTestUser()];

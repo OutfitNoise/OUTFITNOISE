@@ -102,7 +102,7 @@ The same synthetic wardrobe, the same 100 days. "Hits": one of the three suggest
 
 **Chosen: personalised. Counterexample:** in a small wardrobe the three suggestions become more similar to each other. With 200 pieces, only 30 instead of 37 different pieces get into the favourite in 100 days. Whoever looks for variety is better served with rules only there.
 
-**New order by AI:** the technology is tested (a new idea is added, invented ids are removed, silence delays nothing). Quality and cost are **not yet tested**, this needs a real provider.
+**New order by AI:** the technology is tested (a new idea is added, invented ids are removed, silence delays nothing). Quality and cost are **not yet tested**, this needs a real provider. This also applies to the looks with pictures of the pieces.
 
 ## A morning when everything fails
 

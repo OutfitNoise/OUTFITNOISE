@@ -6,6 +6,20 @@ GitHub shows a release page only for the newest stable version. The images of al
 
 ## [Unreleased]
 
+This version contains the migration `0017_looks_with_photos`.
+
+### Added
+
+- The AI can see small pictures of your pieces when it puts the looks for today and tomorrow together. Switch this on under Settings → AI: **Let the AI see your pieces**
+- **Compare all** shows all looks of a day next to each other, with their explanations
+
+### Changed
+
+- The AI suggests three to four looks instead of three. It works like a stylist: it plans different ideas, builds a look around the fixed piece, judges its own looks and leaves out the weak ones
+- The AI gets more of what the app knows: prints and lettering, season, how you rated single pieces, more of your feedback and worn looks, and the whole style profile
+- Today shows the explanation of the AI for each look
+- The pictures of looks are laid out in the order of the body, larger and without pieces that cover each other
+
 ## [0.7.0] - 2026-12-26
 
 The first version under the GNU AGPLv3. The functions are the same as in 0.6.4. Who comes from 0.5.1 or older also gets the changes of 0.6.0 to 0.6.4, with the migration `0016_worn_garments`.

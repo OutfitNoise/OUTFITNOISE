@@ -5,6 +5,7 @@ import type { T } from "@/i18n/types";
 import { outfits, wearLog } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import type { OccasionId } from "@/lib/domain/day";
+import { isShort, placeOf, type Place } from "@/lib/domain/flat-lay";
 import { differenceNote, explainLook, garmentLabel, slotLabel, type LookNotes } from "@/lib/domain/explain";
 import { blockOf, checkLook, lookDistance, MIN_DISTANCE, type Block, type Violation } from "@/lib/domain/rules";
 import { repair, suggest, type Conflict, type Role } from "@/lib/domain/search";
@@ -16,7 +17,9 @@ import type { WardrobeItem } from "@/lib/server/wardrobe";
 /** What the browser needs to draw one garment. No private fields beyond that. */
 export type PieceView = {
   id: string; slot: Slot; category: ItemCategory; label: string; brand: string | null; detail: string | null; mediaId: string | null; cutout: boolean;
-  aspect: number | null; crop: Crop | null; colorHex: string | null; long: boolean;
+  aspect: number | null; crop: Crop | null; colorHex: string | null; long: boolean; short: boolean;
+  /** Where an accessory is worn. */
+  place: Place | null;
 };
 export type OptionView = PieceView & { note: string | null };
 export type SwapView =
@@ -62,7 +65,7 @@ export function blockText(t: T, g: WardrobeItem, block: Block): string {
 export function pieceView(t: T, g: WardrobeItem, slot: Slot = slotOf(g)): PieceView {
   return {
     id: g.id, slot, category: g.category, label: garmentLabel(t, g), brand: g.brand, detail: g.detail, mediaId: g.mediaId, cutout: g.hasCutout,
-    aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, long: g.length === "long",
+    aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, long: g.length === "long", short: isShort(g), place: g.category === "accessory" ? placeOf(g) : null,
   };
 }
 
@@ -205,7 +208,7 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { waive
     : result.suggestions.map(({ look, role }) => ({ look, role }));
   if (chosen) {
     // The person's own choice stays in front; alternatives must still be real alternatives to it.
-    const others = looks.filter((l) => lookDistance(l.look, chosen) >= MIN_DISTANCE).slice(0, 2);
+    const others = looks.filter((l) => lookDistance(l.look, chosen) >= MIN_DISTANCE).slice(0, 3);
     const same = looks.find((l) => lookKey(l.look) === lookKey(chosen));
     looks.splice(0, looks.length, { look: chosen, role: "current", idea: same?.idea }, ...others);
   }

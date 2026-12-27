@@ -38,7 +38,7 @@ A full closet, and still nothing to wear. OUTFITNOISE keeps your clothes as phot
 | 👕 **Digital wardrobe** | Photos, categories, search, filters, favourites and statistics. Shoes, bags, jewellery and other accessories belong to it |
 | 📸 **Clothing recognition** | A photo is enough. The AI suggests type, colours, pattern, material and brand, you confirm |
 | 🧍 **Outfit scan** | One photo of a complete outfit becomes separate pieces for the closet |
-| ☀️ **Outfits for today and tomorrow** | Up to three looks from pieces that you own and that are available, for the weather and the occasion |
+| ☀️ **Outfits for today and tomorrow** | Up to four looks from pieces that you own and that are available, for the weather and the occasion |
 | 🔥 **Outfit rating** | First impression, grades, and the changes with the most effect, matched to your occasion and your style |
 | 💬 **Noise AI** | A conversation about looks that knows your closet. Pieces that you do not own are removed |
 | 🧬 **Style DNA** | A personal style profile and a memory. You can see, change and delete all of it |

@@ -887,7 +887,9 @@
       "imageModel": "Model for background removal",
       "imageModelHint": "Optional, only with OpenAI and OpenRouter. Removes backgrounds when you ask for it on a piece. It must be able to make transparent pictures, for example {model}. Costs money per picture. Empty: no AI edits your pictures.",
       "ideas": "Outfits for today and tomorrow from the AI",
-      "ideasHint": "The AI puts your looks together instead of the rules of the app. The provider gets the details of your available pieces, style profile, memory, what was learned, feedback, what you wore last, weather, occasion and note. No photos, no place. One request per day and one more for each change.",
+      "ideasHint": "The AI puts three to four looks together instead of the rules of the app. The provider gets the details of your available pieces, style profile, memory, what was learned, feedback, what you wore last, weather, occasion and note. No place. One request per day and one more for each change, rarely two.",
+      "looksPhotos": "Let the AI see your pieces",
+      "looksPhotosHint": "The AI then knows prints, shades and cuts and can combine them better. Up to 100 small pictures of your pieces go to your provider with each request, and the picture model answers. This costs more tokens. Without this, the provider gets only the descriptions.",
       "search": {
         "title": "Search for products online",
         "intro": "Finds the product page for clothes you already own. You start every search yourself.",
@@ -1873,6 +1875,10 @@
     "saveAgain": "Save again",
     "why": "Why?",
     "suggestions": "Suggestions",
+    "compare": {
+      "open": "Compare all",
+      "back": "Back to the look"
+    },
     "wornToday": "Entered for today",
     "keptTomorrow": "Saved for tomorrow",
     "correct": "Correct",
@@ -1949,7 +1955,7 @@
     },
     "ai": {
       "composing": "Noise AI is putting your looks together …",
-      "patience": "This can take a moment. After that, the looks are saved for the day.",
+      "patience": "This can take up to two minutes. After that, the looks are saved for the day.",
       "again": "New suggestions",
       "failed": "Noise AI has no look right now",
       "without": "Suggest without AI",

@@ -4,7 +4,7 @@ import { copyFileSync, readFileSync, rmSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { settled } from "../support/settled";
-import { file, noOverflow, personWithLook, sql, t } from "./support";
+import { addPhoto, file, noOverflow, personWithLook, sql, t } from "./support";
 
 test.describe.configure({ mode: "serial" });
 let mock: MockProvider;
@@ -227,4 +227,31 @@ test("a garment gets another picture, from the device or the shop, and keeps eve
   await expect(page.getByText(t("wardrobe.picture.saved"))).toBeVisible();
   expect(media()).not.toBe(second);
   expect(facts()).toBe(before);
+});
+
+test("the AI sees the garments, and its looks can be compared and chosen", async () => {
+  const user = `user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`;
+  await addPhoto(page, "schuhe-schwarz", "shoes");
+  await addPhoto(page, "pullover-offwhite", "top");
+  // Setting up a provider never allows the pictures by itself. Only the person does.
+  const allowed = () => sql(`SELECT rerank_enabled || '|' || looks_photos FROM app.ai_settings WHERE ${user}`);
+  expect(allowed()).toBe("true|false");
+  await page.goto("/einstellungen#ki");
+  await settled(page);
+  await page.locator("label").filter({ hasText: t("settings.ai.looksPhotos") }).click();
+  await page.locator("#ki").getByRole("button", { name: t("common.save"), exact: true }).click();
+  await expect.poll(allowed).toBe("true|true");
+  sql(`UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL WHERE ${user}`);
+  await page.goto("/");
+  await page.getByRole("button", { name: t("today.compare.open") }).click({ timeout: 30_000 });
+  const asked = mock.requests.map((r) => JSON.stringify(r.body)).filter((body) => /task\W+looks/.test(body));
+  expect(asked.at(-1)).toContain("data:image/");
+  await expect(page.getByRole("button", { name: t("today.compare.back") })).toBeFocused();
+  const cards = page.getByRole("region", { name: t("today.suggestions") }).getByRole("listitem").getByRole("button");
+  await expect(cards.first()).toHaveAttribute("aria-pressed", "true");
+  await noOverflow(page, "all looks");
+  await cards.nth(1).click();
+  await expect(page.getByRole("list", { name: t("today.look.label") })).toBeVisible();
+  await expect(page.getByRole("group", { name: t("today.suggestions") }).getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/Idee 2\./)).toBeVisible();
 });

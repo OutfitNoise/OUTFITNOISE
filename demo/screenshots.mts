@@ -175,7 +175,7 @@ for (const language of LANGUAGES) {
     if (wanted("screens")) {
       const screen = (name: string) => shot(page, `docs/assets/screenshots/${language}/${name}-${size}.webp`);
       if (!sql(`SELECT 1 FROM app.ai_settings WHERE user_id = ${user}`)) {
-        await go("/einstellungen");
+        await go("/einstellungen#ki");
         await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
         await page.getByLabel(new RegExp(`^${t("settings.ai.apiKey")}`)).fill("sk-demo-0123456789-DEMO");
         await page.getByLabel(t("settings.ai.visionModel")).fill("mock-vision");

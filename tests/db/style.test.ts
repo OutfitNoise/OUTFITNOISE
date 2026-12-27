@@ -5,7 +5,7 @@ import { suggestLooks } from "@/lib/ai/tasks";
 import { learnedPreferences, memories, profiles } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { composeLooks } from "@/lib/server/ai-looks";
-import { giveFeedback } from "@/lib/server/day-commands";
+import { giveFeedback, rateItem } from "@/lib/server/day-commands";
 import { acceptPreferences } from "@/lib/server/inspiration";
 import { activeMemories } from "@/lib/server/memory";
 import { clearStyle, saveAnswers } from "@/lib/server/style";
@@ -80,7 +80,7 @@ describe("memory", () => {
 });
 
 it("the looks of the AI take profile and memory along, and body data only while it is allowed", async () => {
-  await as(a, (tx) => saveAiSettings(tx, a, { baseUrl: "https://ai.example.test/v1", visionModel: "", textModel: "t", imageModel: "", rerankEnabled: true, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  await as(a, (tx) => saveAiSettings(tx, a, { baseUrl: "https://ai.example.test/v1", visionModel: "", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" }));
   await as(a, (tx) => saveAnswers(tx, a, { height: 181, styles: { Punk: "main" } }));
   await as(a, (tx) => tx.insert(memories).values([{ userId: a, text: "Keine Shorts" }, { userId: a, text: "pausiert", muted: true }]));
   const sent = async () => {
@@ -96,4 +96,17 @@ it("the looks of the AI take profile and memory along, and body data only while 
   expect(JSON.stringify(await sent())).toContain("181 cm");
   await as(a, (tx) => saveAnswers(tx, a, { shareBodyData: false }));
   expect(JSON.stringify(await sent())).not.toContain("181");
+});
+
+it("a rated piece carries the opinion of the person to the AI, and asks for no pictures without permission", async () => {
+  await as(a, (tx) => saveAiSettings(tx, a, { baseUrl: "https://ai.example.test/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  const [loved, plain] = [await createTestItem(a, { name: "Bandshirt", detail: "skull on the back" }), await createTestItem(a, { name: "Weißes Shirt" })];
+  await as(a, (tx) => rateItem(tx, a, loved, 1));
+  await expect(composeLooks(a, { day: "today", waiveOuter: false, again: false })).rejects.toThrow("invalid_output");
+  const { brief, sheets } = vi.mocked(suggestLooks).mock.lastCall![1];
+  const piece = (id: string) => brief.options.find((g) => g.id === id);
+  expect(piece(loved)).toMatchObject({ opinion: "likes", detail: "skull on the back" });
+  expect(piece(plain)).not.toHaveProperty("opinion");
+  expect(brief.learned).toEqual([]);
+  expect(sheets).toEqual([]);
 });

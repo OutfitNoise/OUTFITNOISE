@@ -3,6 +3,7 @@ import { AudioLines, CalendarCheck, Camera, Heart, Images, Layers, Plus, Shirt, 
 import { useRef, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { GarmentCard } from "@/components/garment-card";
+import { GarmentPicture } from "@/components/garment-picture";
 import { Collage, MiniCollage } from "@/components/today/collage";
 import { Button, Choice, cn, Field, IconButton, Input, Sheet, Toggle } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
@@ -151,7 +152,7 @@ export function ThemePreview({ screen, onScreen }: { screen: PreviewScreen; onSc
         </div>
       </Sheet>
       <Sheet open={!!shown} onOpenChange={() => setOpen(null)} title={shown?.label ?? ""} description={t("appearance.demo.sample")}>
-        {shown && <div data-tile className="h-64 rounded-image bg-tile p-4 shadow-image"><MiniCollage pieces={[{ ...shown, slot: "bottom" }]} className="mx-auto h-full w-52 *:inset-0! *:h-full! *:w-full!" /></div>}
+        {shown && <div data-tile className="h-64 rounded-image bg-tile p-4 shadow-image"><GarmentPicture piece={shown} align="center" eager /></div>}
       </Sheet>
     </div>
   );
