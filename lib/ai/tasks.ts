@@ -18,7 +18,7 @@ import {
 import { searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
-import { comboKey, slotOf, type Look } from "@/lib/domain/types";
+import { comboKey, lookKey, slotOf, type Look } from "@/lib/domain/types";
 import { featureOptions } from "@/lib/domain/inspiration";
 import type { Kind } from "@/lib/domain/inspiration-kinds";
 
@@ -172,7 +172,7 @@ export async function suggestLooks(userId: string, input: { brief: LooksBrief; /
       if (accepted.length) break;
       throw error;
     }
-    accepted = acceptLooks({ looks: answer.looks.filter(({ itemIds }) => !input.known.has(comboKey(itemIds))) }, brief.options, input.check, accepted);
+    accepted = acceptLooks({ looks: answer.looks.filter(({ itemIds }) => !input.known.has(comboKey(itemIds))) }, brief.options, input.check, accepted, brief.completes);
     rejected = answer.looks.flatMap(({ itemIds }) => {
       const look = itemIds.flatMap((itemId) => (ids.has(itemId) ? [{ slot: slotOf(ids.get(itemId)!), itemId }] : []));
       const problems = input.check(look).map((v) => ("slot" in v ? `${v.kind}: ${v.slot}` : v.kind));
@@ -186,14 +186,18 @@ export async function suggestLooks(userId: string, input: { brief: LooksBrief; /
   return (good.length ? good : best.slice(0, 1)).map(({ look, title, reason }) => ({ look, title, reason }));
 }
 
-/** Only looks made of known garments that pass the rules and differ enough from better ones. `kept` are looks of an earlier round. */
-export function acceptLooks(result: LooksAnswer, garments: AiGarment[], check: (look: Look) => Violation[], kept: Candidate[] = []): Candidate[] {
+/**
+ * Only looks made of known garments that pass the rules and differ enough from better ones. `kept` are looks of an earlier round.
+ * When an outfit is completed most of it is given, so one other piece is enough.
+ */
+export function acceptLooks(result: LooksAnswer, garments: AiGarment[], check: (look: Look) => Violation[], kept: Candidate[] = [], completes = false): Candidate[] {
   const byId = new Map(garments.map((garment) => [garment.id, garment]));
   const accepted = [...kept];
+  const alike = (a: Look, b: Look) => (completes ? lookKey(a) === lookKey(b) : lookDistance(a, b) < MIN_DISTANCE);
   for (const { itemIds, title, reason, score } of [...result.looks].sort((a, b) => b.score - a.score)) {
     if (!itemIds.every((id) => byId.has(id))) continue;
     const look = itemIds.map((itemId) => ({ slot: slotOf(byId.get(itemId)!), itemId }));
-    if (check(look).length || accepted.some((other) => lookDistance(other.look, look) < MIN_DISTANCE)) continue;
+    if (check(look).length || accepted.some((other) => alike(other.look, look))) continue;
     accepted.push({ look, title, reason, score });
   }
   return accepted;

@@ -158,6 +158,11 @@ describe("rights and supply chain in every workflow", () => {
     // The release page appears only after the image is in the registry, and its job cannot write packages.
     expect(publish.jobs.release_page.needs).toEqual(["resolve", "publish"]);
     expect(publish.jobs.release_page.permissions).toEqual({ contents: "write" });
+    // Discord hears of a stable version once, when its page is new, and no other job sees the address.
+    expect(publish.jobs.discord.needs).toEqual(["resolve", "publish", "release_page"]);
+    expect(publish.jobs.discord.if).toBe("needs.resolve.outputs.stable == 'true' && needs.release_page.outputs.created == 'true'");
+    expect(publish.jobs.discord.permissions).toEqual({ contents: "read" });
+    for (const file of files) expect(readFileSync(`.github/workflows/${file}`, "utf8").split("secrets.DISCORD_RELEASE_WEBHOOK").length - 1, file).toBe(file === "publish.yml" ? 1 : 0);
     expect(publish.jobs.deploy.if).toContain("vars.COOLIFY_DEPLOY == 'true'");
     for (const file of files.filter((f) => f !== "publish.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
   });

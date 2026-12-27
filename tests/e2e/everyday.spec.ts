@@ -4,7 +4,7 @@ import { copyFileSync, readFileSync, rmSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { settled } from "../support/settled";
-import { addPhoto, file, noOverflow, personWithLook, sql, t } from "./support";
+import { addPhoto, choose, file, noOverflow, personWithLook, sql, t } from "./support";
 
 test.describe.configure({ mode: "serial" });
 let mock: MockProvider;
@@ -21,7 +21,6 @@ test.afterAll(async () => { await Promise.all([mock?.close(), context?.close()])
 const mine = (select: string, table: string) => sql(`SELECT ${select} FROM app.${table} WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}') ORDER BY created_at DESC LIMIT 1`);
 const garment = (n: number) => page.locator("[data-item]").nth(n);
 const back = () => page.getByRole("button", { name: t("wardrobe.detail.back") });
-const edit = () => page.getByRole("button", { name: t("wardrobe.detail.edit"), exact: true });
 const save = () => page.getByRole("button", { name: t("common.save"), exact: true });
 
 test("after a garment was edited and saved, the next ones still open", async () => {
@@ -31,10 +30,10 @@ test("after a garment was edited and saved, the next ones still open", async () 
   await settled(page);
   for (const [round, how] of (["button", "browser", "button"] as const).entries()) {
     await garment(round).click();
-    await edit().click();
+    await choose(page, t("wardrobe.detail.edit"));
     await page.locator("input[name=name]").fill(`Teil ${round}`);
     await save().click();
-    await expect(edit()).toBeVisible();
+    await expect(page.getByRole("link", { name: t("wardrobe.detail.build") })).toBeVisible();
     if (how === "button") await back().click();
     else await page.goBack();
     await expect(back()).toBeHidden();
@@ -200,9 +199,8 @@ test("a garment gets another picture, from the device or the shop, and keeps eve
   await page.goto("/schrank");
   await settled(page);
   await garment(0).click();
-  const change = page.getByRole("button", { name: t("wardrobe.picture.title"), exact: true });
   const replace = page.getByRole("button", { name: t("wardrobe.picture.save") });
-  await change.click();
+  await choose(page, t("wardrobe.picture.title"));
   await expect(replace).toBeDisabled();
   await page.getByTestId("new-picture").setInputFiles(file("jacke"));
   await replace.click();
@@ -214,7 +212,7 @@ test("a garment gets another picture, from the device or the shop, and keeps eve
     const online = window.fetch;
     window.fetch = async (input, init) => (String(input).endsWith("/api/shop") ? Response.json({ name: "x", brand: null, material: null, priceCents: null, color: null, sku: null, gtin: null, variants: [], pictures }) : online(input, init));
   }, ["jacke", "outfit", "schuhe-schwarz"].map((name) => readFileSync(file(name)).toString("base64")));
-  await change.click();
+  await choose(page, t("wardrobe.picture.title"));
   await page.getByRole("button", { name: t("wardrobe.picture.fromShop") }).click();
   await expect(page.getByRole("radio", { name: /\d$/ })).toHaveCount(3);
   await expect(replace).toBeDisabled(); // nothing is chosen for the person
@@ -254,4 +252,35 @@ test("the AI sees the garments, and its looks can be compared and chosen", async
   await expect(page.getByRole("list", { name: t("today.look.label") })).toBeVisible();
   await expect(page.getByRole("group", { name: t("today.suggestions") }).getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/Idee 2\./)).toBeVisible();
+});
+
+test("an outfit begins with a piece from the closet, the AI completes it, and it becomes the look of the day", async () => {
+  const user = `user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`;
+  sql(`UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL, pinned_item_id = NULL WHERE ${user}`);
+  const [top, topName] = sql(`SELECT id, name FROM app.items WHERE category = 'top' AND ${user} ORDER BY created_at LIMIT 1`).split("|");
+  await page.goto(`/schrank?teil=${top}`);
+  await settled(page);
+  // Escape closes the menu and leaves the piece open.
+  await page.getByRole("button", { name: t("wardrobe.detail.more"), exact: true }).click();
+  await expect(page.getByRole("menuitem")).not.toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await page.getByRole("link", { name: t("wardrobe.detail.build") }).click();
+  await expect(page).toHaveURL(new RegExp(`/outfits/neu\\?teil=${top}`));
+  const today = page.getByRole("button", { name: t("outfits.builder.today") });
+  await expect(today).toHaveCount(0);
+
+  mock.setMode("500");
+  await page.getByRole("button", { name: t("outfits.builder.completeAi") }).click();
+  await expect(page.getByRole("button", { name: t("outfits.builder.without") })).toBeVisible({ timeout: 30_000 });
+  mock.setMode("ok");
+  await page.getByRole("button", { name: t("outfits.builder.completeAi") }).click();
+  const ideas = page.getByRole("group", { name: t("outfits.builder.ideas") }).getByRole("button");
+  await expect(ideas.first()).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  if (topName) for (const name of await ideas.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))) expect(name).toContain(topName);
+  await noOverflow(page, "builder with ideas");
+  await ideas.last().click();
+  await today.click();
+  await expect(page.getByRole("list", { name: t("today.look.label") })).toBeVisible();
+  expect(sql(`SELECT pinned_item_id = '${top}' AND current_look::text LIKE '%${top}%' FROM app.day_plans WHERE ${user} ORDER BY day DESC LIMIT 1`)).toBe("t");
 });

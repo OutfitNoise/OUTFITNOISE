@@ -589,7 +589,19 @@
       "what": "What do you want to choose?",
       "search": "Search {slot}",
       "empty": "Your closet has none of these.",
-      "more": "Show more"
+      "more": "Show more",
+      "completeAi": "Complete with AI",
+      "complete": "Complete it",
+      "completing": "Completing …",
+      "others": "Other ideas",
+      "today": "Use it today",
+      "hint": "Add more pieces, or let the rest be filled in to suit the occasion and weather of today. Once the outfit is complete, you can use it today or save it.",
+      "patience": "This can take up to two minutes.",
+      "ideas": "Ideas",
+      "idea": "Idea {number}",
+      "onlyMine": "Only my pieces",
+      "noIdea": "No other piece in your closet goes with this right now.",
+      "without": "Complete without AI"
     },
     "critique": {
       "kind": {
@@ -887,7 +899,7 @@
       "imageModel": "Model for background removal",
       "imageModelHint": "Optional, only with OpenAI and OpenRouter. Removes backgrounds when you ask for it on a piece. It must be able to make transparent pictures, for example {model}. Costs money per picture. Empty: no AI edits your pictures.",
       "ideas": "Outfits for today and tomorrow from the AI",
-      "ideasHint": "The AI puts three to four looks together instead of the rules of the app. The provider gets the details of your available pieces, style profile, memory, what was learned, feedback, what you wore last, weather, occasion and note. No place. One request per day and one more for each change, rarely two.",
+      "ideasHint": "The AI puts three to four looks together instead of the rules of the app. The provider gets the details of your available pieces, style profile, memory, what was learned, feedback, what you wore last, weather, occasion and note. No place. One request per day and one more for each change, rarely two. When it completes an outfit that you began, that is one more request each time.",
       "looksPhotos": "Let the AI see your pieces",
       "looksPhotosHint": "The AI then knows prints, shades and cuts and can combine them better. Up to 100 small pictures of your pieces go to your provider with each request, and the picture model answers. This costs more tokens. Without this, the provider gets only the descriptions.",
       "search": {
@@ -1914,7 +1926,7 @@
       "evening": "Straight on in the evening",
       "no": "No",
       "unpin": "Unpin",
-      "pinHint": "Do you want to wear a certain piece? Open it in the closet and choose “Wear it today”.",
+      "pinHint": "Do you want to wear a certain piece? Open it in the closet and choose “Build an outfit with it”.",
       "manual": "Enter the weather yourself",
       "rain": "It is raining",
       "wind": "It is windy",
@@ -2160,12 +2172,10 @@
       "running": "Being analysed. You can already fill in everything yourself.",
       "analysisFailed": "Your photo is saved. The analysis did not work.",
       "colorMissing": "Your photo is saved. The colour is still missing.",
-      "wearToday": "Wear it today",
-      "build": "Build a look with it",
+      "build": "Build an outfit with it",
+      "more": "More",
       "analyze": "Analyse photo",
       "analyzeAgain": "Analyse again",
-      "confirm": "Details are right",
-      "confirmed": "All details confirmed.",
       "shop": "Data from the shop",
       "taken": "Taken over.",
       "search": "Search online",
@@ -2182,9 +2192,7 @@
       "remove": "Delete piece",
       "removeText": "Delete {name} and its photo? Looks with it disappear too. This cannot be undone.",
       "removeFinal": "Delete for good",
-      "confirmText": "Some details are only estimated. “Details are right” keeps them. If something is wrong, change it.",
-      "placeText": "Only pieces that are ready to wear are suggested.",
-      "toolsText": "More data or a better picture for this piece:"
+      "placeText": "Only pieces that are ready to wear are suggested."
     },
     "form": {
       "certainty": {

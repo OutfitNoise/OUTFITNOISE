@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { undoSwapAction, unsaveOutfitAction } from "@/app/actions/day";
+import { planLookAction, unsaveOutfitAction } from "@/app/actions/day";
 import { MiniCollage } from "@/components/today/collage";
 import { Button, Message } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
@@ -17,7 +17,7 @@ export function OutfitList({ cards }: { cards: OutfitCard[] }) {
   const [busy, start] = useTransition();
   if (cards.length === 0) return <p className="mt-10 text-muted">{t("outfits.list.empty")}</p>;
   const wear = (card: OutfitCard) => start(async () => {
-    const result = await undoSwapAction({ choice: "today", itemIds: card.pieces.map((p) => p.id), releaseId: null }).catch(() => ({ ok: false as const, text: t("common.offline.server") }));
+    const result = await planLookAction(card.pieces.map((p) => p.id)).catch(() => ({ ok: false as const, text: t("common.offline.server") }));
     if (result.ok) router.push("/"); else setError({ id: card.id, text: result.text });
   });
   return (

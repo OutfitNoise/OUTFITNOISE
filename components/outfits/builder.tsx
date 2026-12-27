@@ -1,27 +1,47 @@
 "use client";
+import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { saveOutfitAction } from "@/app/actions/day";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { planLookAction, saveOutfitAction } from "@/app/actions/day";
 import { GarmentPicture } from "@/components/garment-picture";
 import { MiniCollage } from "@/components/today/collage";
 import { Button, cn, Field, Input, Message } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { slotLabel } from "@/lib/domain/explain";
 import { SLOTS } from "@/lib/domain/types";
+import type { Completion } from "@/lib/server/ai-looks";
 import type { PieceView } from "@/lib/server/day-view";
 
 const STEP = 30;
-export function Builder({ garments, start }: { garments: PieceView[]; start: string[] }) {
+/** Something for the legs, something above it, and shoes. */
+const isWhole = (pieces: PieceView[]) => {
+  const has = (...slots: PieceView["slot"][]) => pieces.some((p) => slots.includes(p.slot));
+  return has("shoes") && (has("dress") || (has("bottom") && has("top", "mid")));
+};
+
+/** `lead`: the piece in the closet this outfit begins with. */
+export function Builder({ garments, start, lead, byAi }: { garments: PieceView[]; start: string[]; lead: string | null; byAi: boolean }) {
   const t = useT();
   const router = useRouter();
-  const [chosen, setChosen] = useState(start);
-  const [slot, setSlot] = useState<PieceView["slot"]>("top");
+  /** What the person laid out. An idea only covers it, until they change a piece of it. */
+  const [own, setOwn] = useState(start);
+  const [ideas, setIdeas] = useState<Completion | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  /** Ideas for the same pieces that were there already. */
+  const seen = useRef<string[][]>([]);
+  const question = useRef(0);
+  const [asking, setAsking] = useState(false);
+  const [slot, setSlot] = useState<PieceView["slot"]>(() => (garments.some((g) => start.includes(g.id) && (g.slot === "top" || g.slot === "mid")) ? "bottom" : "top"));
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(STEP);
   const [title, setTitle] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ text: string; wayOut?: boolean } | null>(null);
   const [busy, run] = useTransition();
-  const pieces = chosen.map((id) => garments.find((g) => g.id === id)!);
+  const idea = picked === null ? undefined : ideas?.looks[picked];
+  const chosen = idea?.itemIds ?? own;
+  const piecesOf = (ids: string[]) => ids.flatMap((id) => garments.find((g) => g.id === id) ?? []);
+  const pieces = piecesOf(chosen);
+  const whole = isWhole(pieces);
   const hits = garments.filter((g) => g.slot === slot && `${g.label} ${g.detail ?? ""}`.toLocaleLowerCase(t.locale).includes(search.toLocaleLowerCase(t.locale)));
 
   const changed = title !== "" || chosen.join() !== start.join();
@@ -33,31 +53,79 @@ export function Builder({ garments, start }: { garments: PieceView[]; start: str
   }, [changed]);
 
   function toggle(piece: PieceView) {
-    setError("");
-    setChosen((ids) => {
-      if (ids.includes(piece.id)) return ids.filter((id) => id !== piece.id);
-      if (piece.slot === "accessory") return [...ids, piece.id];
-      // One garment per place; a dress replaces top and trousers and the other way round.
-      const clears = (s: PieceView["slot"]) => s === piece.slot || (piece.slot === "dress" && (s === "top" || s === "bottom")) || (s === "dress" && (piece.slot === "top" || piece.slot === "bottom"));
-      return [...ids.filter((id) => !clears(garments.find((g) => g.id === id)!.slot)), piece.id];
-    });
+    setError(null);
+    setIdeas(null);
+    setPicked(null);
+    seen.current = [];
+    // An answer that is still on its way belongs to other pieces.
+    question.current++;
+    setAsking(false);
+    if (chosen.includes(piece.id)) return setOwn(chosen.filter((id) => id !== piece.id));
+    if (piece.slot === "accessory") return setOwn([...chosen, piece.id]);
+    // One garment per place; a dress replaces top and trousers and the other way round.
+    const clears = (s: PieceView["slot"]) => s === piece.slot || (piece.slot === "dress" && (s === "top" || s === "bottom")) || (s === "dress" && (piece.slot === "top" || piece.slot === "bottom"));
+    setOwn([...pieces.filter((p) => !clears(p.slot)).map((p) => p.id), piece.id]);
   }
-  const save = () => run(async () => {
-    const result = await saveOutfitAction(chosen, title, "manual").catch(() => ({ ok: false as const, text: t("outfits.builder.offline") }));
-    if (result.ok) router.push("/outfits"); else setError(result.text);
+  async function complete(withoutAi: boolean) {
+    const mine = ++question.current;
+    setError(null);
+    setAsking(true);
+    const answer = await fetch("/api/looks", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemIds: own, shown: seen.current.slice(-20), withoutAi }),
+    }).then((r) => r.json() as Promise<Partial<Completion> & { error?: string }>).catch(() => null);
+    if (mine !== question.current) return;
+    setAsking(false);
+    if (!answer?.looks) return setError({ text: answer?.error ?? t("outfits.builder.offline"), wayOut: byAi && !withoutAi });
+    if (answer.looks.length === 0) return setError({ text: t("outfits.builder.noIdea"), wayOut: byAi && !withoutAi });
+    seen.current.push(...answer.looks.map((l) => l.itemIds));
+    setIdeas({ looks: answer.looks, byAi: !!answer.byAi });
+    setPicked(0);
+  }
+  const act = (work: () => Promise<{ ok: true } | { ok: false; text: string }>, next: string) => run(async () => {
+    setError(null);
+    const result = await work().catch(() => ({ ok: false as const, text: t("outfits.builder.offline") }));
+    if (result.ok) router.push(next); else setError({ text: result.text });
   });
+  const again = ideas?.byAi;
   return (
     <div className="mt-4 gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div>
-        <div className="h-72 rounded-image bg-tile shadow-image p-3 lg:h-120">
+        <div className="h-64 rounded-image bg-tile shadow-image p-3 lg:h-96">
           {pieces.length > 0 ? <MiniCollage pieces={pieces} className="h-full w-full" /> : <p className="grid h-full place-items-center text-center text-small text-on-tile">{t("outfits.builder.first")}</p>}
         </div>
         <p className="sr-only" role="status">{pieces.length > 0 ? t("outfits.builder.chosen", { names: pieces.map((p) => p.label).join(", ") }) : t("outfits.builder.nothing")}</p>
-        <div className="mt-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-40 flex-1"><Field label={t("outfits.builder.name")}><Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Field></div>
-          <Button look="primary" busy={busy} disabled={pieces.length === 0} onClick={save}>{t("outfits.builder.save")}</Button>
+        {ideas && (
+          <div className="mt-3">
+            <div role="group" aria-label={t("outfits.builder.ideas")} className="grid grid-cols-4 items-start gap-2">
+              {ideas.looks.map((l, i) => {
+                const name = l.title || t("outfits.builder.idea", { number: i + 1 });
+                return (
+                  <button key={l.itemIds.join()} type="button" aria-pressed={i === picked} aria-label={`${name}: ${piecesOf(l.itemIds).map((p) => p.label).join(", ")}`} onClick={() => { setError(null); setPicked(i); }} className="block min-w-0 text-left active:opacity-60">
+                    <span className={cn("block rounded-image bg-tile p-1.5 shadow-image", i === picked && "ring-3 ring-primary")}><MiniCollage pieces={piecesOf(l.itemIds)} className="mx-auto h-18 w-full" /></span>
+                    <span className="mt-1.5 line-clamp-2 block hyphens-auto break-words text-small">{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {idea?.reason && <p className="mt-2 text-small text-secondary">{idea.reason}</p>}
+            {picked !== null && <Button look="plain" size="small" className="-ml-3" onClick={() => setPicked(null)}>{t("outfits.builder.onlyMine")}</Button>}
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          {/* The rules of the app would give the same ideas again. */}
+          {(!ideas || byAi) && <Button look={whole ? "quiet" : "primary"} className="min-w-0 grow" busy={asking} disabled={asking || busy || own.length === 0} onClick={() => void complete(false)}>
+            {!asking && <Sparkles aria-hidden className="size-5 shrink-0" />}<span className="min-w-0 hyphens-auto break-words">{t(asking ? "outfits.builder.completing" : again ? "outfits.builder.others" : byAi ? "outfits.builder.completeAi" : "outfits.builder.complete")}</span>
+          </Button>}
+          {whole && <Button look="primary" className="grow" disabled={asking || busy} onClick={() => act(() => planLookAction(chosen, lead), "/")}>{t("outfits.builder.today")}</Button>}
         </div>
-        {error && <Message tone="error" className="mt-2">{error}</Message>}
+        {pieces.length > 0 && !whole && !asking && !error && <p className="mt-2 text-small text-muted">{t("outfits.builder.hint")}</p>}
+        <div role="status">{asking && byAi && <p className="mt-2 text-small text-muted">{t("outfits.builder.patience")}</p>}</div>
+        {error && <Message tone="error" className="mt-2">{error.text}</Message>}
+        {error?.wayOut && <Button size="small" className="mt-2" onClick={() => void complete(true)}>{t("outfits.builder.without")}</Button>}
+        {whole && <div className="mt-4 flex items-end gap-3">
+          <div className="min-w-0 flex-1"><Field label={t("outfits.builder.name")}><Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Field></div>
+          <Button disabled={asking || busy} onClick={() => act(() => saveOutfitAction(chosen, title, "manual"), "/outfits")}>{t("outfits.builder.save")}</Button>
+        </div>}
       </div>
       <div className="mt-6 lg:mt-0">
         <div role="group" aria-label={t("outfits.builder.what")} className="no-bar -mx-4 flex overflow-x-auto border-b border-line px-4 py-1 lg:mx-0 lg:flex-wrap lg:px-0">

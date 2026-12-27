@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repair, suggest } from "@/lib/domain/search";
+import { complete, repair, suggest } from "@/lib/domain/search";
 import { itemIn, type Garment, type Look } from "@/lib/domain/types";
 import { allRows, maxDiverse } from "../support/oracle";
 import { garment, input } from "../support/wardrobe";
@@ -17,6 +17,30 @@ const HCJY: Look = [
   { slot: "outer", itemId: "J" },
   { slot: "shoes", itemId: "Y" },
 ];
+
+describe("completing an outfit that somebody began", () => {
+  const ids = (looks: Look[]) => looks.map((l) => l.map((w) => w.itemId).sort().join(""));
+  it("keeps every piece, fills the rest, and one other piece is enough for another idea", () => {
+    const looks = ids(complete(input(wardrobe()), new Set(["H", "A", "J"])));
+    expect(looks.sort()).toEqual(["AHJX", "AHJY"]);
+  });
+  it("keeps accessories, layers and a piece in the laundry, but adds only what is free", () => {
+    const garments = [...wardrobe({ X: "lent", Y: "laundry" }), garment("Z", "shoes"), garment("P", "top", { layer: "mid" }), garment("R", "accessory")];
+    for (const look of ids(complete(input(garments), new Set(["R", "P", "H"])))) expect(look).toMatch(/H.*P.*R.*Z/);
+    expect(ids(complete(input(garments), new Set(["Y", "A"]))).every((look) => look.includes("Y") && look.includes("A"))).toBe(true);
+    expect(complete(input(garments), new Set(["Y", "A"]))).not.toHaveLength(0);
+  });
+  it("respects pairs that were ruled out, and adds no trousers to a dress", () => {
+    const restrictions = { neverTerms: [], excludedToday: new Set<string>(), pairs: [{ itemA: "A", itemB: "X", relation: "never_together" as const }] };
+    expect(ids(complete(input(wardrobe(), { restrictions }), new Set(["A"]))).every((look) => !look.includes("X"))).toBe(true);
+    for (const look of ids(complete(input([...wardrobe(), garment("D", "dress")]), new Set(["D"])))) expect(look).toMatch(/^D[JK][XY]$/);
+  });
+  it("offers nothing when nothing can be added", () => {
+    const only = [garment("H", "pants"), garment("A", "top"), garment("X", "shoes")];
+    expect(complete(input(only), new Set(["H", "A", "X"]))).toEqual([]);
+    expect(complete(input(only), new Set(["fremd"]))).toEqual([]);
+  });
+});
 
 describe("the small wardrobe where bluffing is impossible", () => {
   it("shows three looks when everything is free, and four is the true maximum", () => {

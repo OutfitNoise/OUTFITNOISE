@@ -13,7 +13,13 @@ There are two ways to choose the looks:
 | Rules of the app | Weather, occasion, style profile, feedback and history, calculated on your server | None |
 | Your AI provider | Three to four looks from your available pieces, each with a short explanation. You switch it on under Settings → AI provider | One request per day, and one more after a change, rarely two |
 
-You can also build looks yourself under **Outfits**, and save them.
+## Build an outfit yourself
+
+Open a piece in the closet and choose **Build an outfit with it**, or start without a piece under **Outfits**. Add as many pieces as you want. **Complete with AI** fills the free places and shows up to four ideas. Your own pieces stay in every idea. The ideas suit the occasion and weather of today. When the outfit is complete, choose **Use it today** or save it with a name.
+
+- The AI completes outfits if you switched on **Outfits for today and tomorrow from the AI**. Each time is one request, rarely two. Without it, or if the provider does not answer, the rules of the app complete the outfit.
+- **Use it today** makes the outfit the look of the day. If you started from a piece in the closet, this piece is fixed for the day, and new suggestions keep it.
+- You can plan with a piece that is in the laundry and save the outfit. The app adds only pieces that are available.
 
 ## Rate an outfit
 
@@ -39,6 +45,7 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 | Wardrobe Check | Vision model | Compares the pieces in a photo with your closet. At most one more request, only for uncertain pieces |
 | Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
 | Outfits for today and tomorrow | Vision model if it may see your pieces, otherwise text model | Puts together three to four looks from your available pieces, by your style profile, memory, feedback, weather, season and occasion |
+| Complete an outfit | The same as for today and tomorrow | Fills the free places around the pieces that you laid out |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
 | Search for products online | Text model with tools, OpenAI or OpenRouter | Finds the product page of a piece that you own |
 | Remove background | Image model, OpenAI or OpenRouter | Only if the server cannot do it without AI |

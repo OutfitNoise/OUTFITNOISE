@@ -54,6 +54,9 @@ test("open dialogs and the garment detail", async () => {
   await page.keyboard.press("Escape");
   await page.locator("[data-item]").first().click();
   await axe("garment open");
+  await page.getByRole("button", { name: t("wardrobe.detail.more"), exact: true }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await axe("garment menu open");
 });
 
 test("the keyboard reaches the main navigation in a sensible order and shows the focus", async () => {

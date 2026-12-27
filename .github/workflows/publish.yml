@@ -88,12 +88,15 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      created: ${{ steps.page.outputs.created }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - env:
+      - id: page
+        env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.resolve.outputs.version }}
           STABLE: ${{ needs.resolve.outputs.stable }}
@@ -105,6 +108,26 @@ jobs:
           node ci/release.mjs notes
           if [ "$STABLE" = true ]; then set --; else set -- --prerelease; fi
           gh release create "v$VERSION" --verify-tag --title "OUTFITNOISE $VERSION" --notes-file release-notes.md "$@"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+  discord:
+    name: Post to Discord
+    needs: [resolve, publish, release_page]
+    # Only stable versions, and only together with a new page, so that a repeated publication posts nothing twice.
+    if: needs.resolve.outputs.stable == 'true' && needs.release_page.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          REFERENCE: ${{ needs.publish.outputs.reference }}
+        run: node ci/discord.mjs
 
   deploy:
     name: Update Coolify

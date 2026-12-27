@@ -90,6 +90,21 @@ export async function undoSwap(
   return { ok: true, look: lookView(context, look, "current") };
 }
 
+/**
+ * An outfit the person chose or built becomes the look of the day. The piece it began with is the one the day is about, so
+ * that new suggestions keep it. An earlier one that is not part of this outfit gives way.
+ */
+export async function planLook(tx: Tx, userId: string, request: { itemIds: string[]; leadId: string | null }): Promise<{ ok: true } | Failure> {
+  const context = await loadDayContext(tx, userId, "today");
+  const look = toLook(context, request.itemIds);
+  if (!look) return no(context.t("day.error.gone"));
+  const reason = objection(context, look);
+  if (reason) return no(reason);
+  const pinnedItemId = [request.leadId, context.plan.pinnedId].find((id) => id && request.itemIds.includes(id)) ?? null;
+  await changePlan(tx, userId, "today", { currentLook: request.itemIds, pinnedItemId });
+  return { ok: true };
+}
+
 /** One row per combination, however often it is saved, worn or rated. */
 async function ensureOutfit(tx: Tx, userId: string, look: Look, values: { source: "suggestion" | "manual"; title?: string; saved?: boolean }) {
   const comboKey = lookKey(look);

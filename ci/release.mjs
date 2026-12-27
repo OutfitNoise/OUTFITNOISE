@@ -5,7 +5,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { git, isMain } from "./util.mjs";
 
-const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+export const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 /** Version -> commit. The tag must exist, and its commit must be part of main. */
 export function resolveTag(version, run = git) {
@@ -52,7 +52,7 @@ export function movesLatest(version, current) {
 
 /** The text about a version, written by hand: English, then a line with "<!-- Deutsch -->", then German. */
 const textFile = (version) => new URL(`../.github/release-notes/${version}.md`, import.meta.url);
-const readText = (version) => (existsSync(textFile(version)) ? readFileSync(textFile(version), "utf8").replaceAll("\r\n", "\n") : null);
+export const readText = (version) => (existsSync(textFile(version)) ? readFileSync(textFile(version), "utf8").replaceAll("\r\n", "\n") : null);
 export function splitText(text) {
   const parts = text.split(/^<!-- Deutsch -->$/m).map((part) => part.trim());
   if (parts.length !== 2 || parts.some((part) => !part)) throw new Error("The release text needs an English and a German part, with the line <!-- Deutsch --> between them.");

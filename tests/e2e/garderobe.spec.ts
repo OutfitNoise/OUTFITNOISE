@@ -5,7 +5,7 @@ import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { startMockWeather } from "../support/mock-weather";
 import { settled } from "../support/settled";
 import { testStack } from "./global-setup";
-import { passStart } from "./support";
+import { choose, passStart } from "./support";
 
 test.describe.configure({ mode: "serial" });
 
@@ -341,11 +341,11 @@ test("own AI provider: key stays hidden, analysis respects manual edits, a new a
 
   await a.goto("/schrank");
   await a.locator("[data-item]").last().click();
-  await a.getByRole("button", { name: "Foto analysieren" }).click();
+  await choose(a, "Foto analysieren");
   await expect(a.getByText("Rundhals · gerippter Saum")).toBeVisible({ timeout: 30_000 });
 
   mock.setMode("invalid_json");
-  await a.getByRole("button", { name: "Erneut analysieren" }).click();
+  await choose(a, "Erneut analysieren");
   await expect(a.getByText("Dein Foto ist gespeichert.", { exact: false })).toBeVisible({ timeout: 60_000 });
 
   mock.setMode("ok");
@@ -462,7 +462,7 @@ test("an outfit photo becomes single garments, and nothing is stored before the 
   for (const name of ["Chino Modell 7", "Sneaker, rot"]) {
     await a.goto("/schrank");
     await a.getByRole("button", { name }).click();
-    await a.getByRole("button", { name: "Löschen" }).click();
+    await choose(a, "Löschen");
     await a.getByRole("button", { name: "Endgültig löschen" }).click();
     await expect(a.getByRole("button", { name })).toHaveCount(0);
   }
@@ -530,7 +530,7 @@ test("a shop link becomes a garment, warns about a second one and adds to an own
   await expect(a.getByText("H-R")).toBeVisible();
 
   // Facts for an own garment. The picture changes only when one is chosen.
-  await a.getByRole("button", { name: "Daten vom Shop holen" }).click();
+  await choose(a, "Daten vom Shop holen");
   await a.getByLabel("Link zur Produktseite").fill("shop.example/hoodie");
   await a.getByRole("button", { name: "Produkt lesen" }).click();
   await expect(a.getByRole("radio", { name: "Shopbild 2" })).not.toBeChecked();
@@ -546,7 +546,7 @@ test("a shop link becomes a garment, warns about a second one and adds to an own
   expect(sql("SELECT m.id FROM app.media m JOIN app.items i ON i.id = m.item_id WHERE i.name = 'Hoodie Cursed'")).not.toBe(picture);
   expect(sql("SELECT product->>'sku' FROM app.items WHERE name = 'Hoodie Cursed'")).toBe("H-S");
   await a.unroute("**/api/shop");
-  await a.getByRole("button", { name: "Löschen" }).click();
+  await choose(a, "Löschen");
   await a.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(a.getByRole("button", { name: "Hoodie Cursed" })).toHaveCount(0);
   expect(count()).toBe(before);
@@ -618,7 +618,7 @@ test("an online search offers results, compares them, and only the person choose
   // From an own garment: the words come from what is known, the photo ranks the results.
   await a.goto("/schrank");
   await a.locator("[data-item]").last().click();
-  await a.getByRole("button", { name: "Online suchen" }).click();
+  await choose(a, "Online suchen");
   await expect(a.getByLabel("Wonach suchen?")).not.toHaveValue("");
   await a.getByRole("button", { name: "Online suchen" }).click();
   await expect(a.getByText("3 Treffer.")).toBeVisible();
@@ -704,7 +704,7 @@ test("a background goes away without AI where it is even, and with AI only on re
   sql(`UPDATE app.items SET name = 'Logopullover' WHERE id = '${itemId}'`);
   await a.goto("/schrank");
   await a.getByRole("button", { name: "Logopullover" }).click();
-  await a.getByRole("button", { name: "Hintergrund entfernen" }).click();
+  await choose(a, "Hintergrund entfernen");
   await expect(a.getByText("Nachher", { exact: true })).toBeVisible();
   await expect(a.getByRole("button", { name: "Freigestelltes Bild nehmen" })).toBeEnabled();
   // No picture model is set up, so nothing offers one, and looking stores nothing.
@@ -720,7 +720,7 @@ test("a background goes away without AI where it is even, and with AI only on re
   await a.getByRole("button", { name: "Freigestelltes Bild nehmen" }).click();
   await expect(a.getByText("Das freigestellte Bild ist gespeichert.")).toBeVisible();
   expect(variants()).toBe("cardfalse,cutoutfalse,fullfalse,thumbfalse");
-  await a.getByRole("button", { name: "Originalfoto zeigen" }).click();
+  await choose(a, "Originalfoto zeigen");
   await expect(a.getByText("Du siehst wieder dein Foto.")).toBeVisible();
   expect(variants()).toBe("cardfalse,fullfalse,thumbfalse");
 
@@ -728,7 +728,7 @@ test("a background goes away without AI where it is even, and with AI only on re
   const address = sql("SELECT base_url FROM app.ai_settings");
   sql("UPDATE app.ai_settings SET base_url = 'https://api.openai.com/v1', image_model = 'bild'");
   await a.reload();
-  await a.getByRole("button", { name: "Hintergrund entfernen" }).click();
+  await choose(a, "Hintergrund entfernen");
   await expect(a.getByRole("button", { name: "Freigestelltes Bild nehmen" })).toBeEnabled();
   const cut = (await sharp({ create: { width: 200, height: 260, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: { create: { width: 120, height: 180, channels: 4, background: "#1f4d3a" } } }]).webp().toBuffer()).toString("base64");
   let fail = true;
@@ -812,7 +812,7 @@ test("a rating checks the wardrobe, keeps what the person answers and knows the 
   // Later tests rely on the wardrobe as it was.
   await a.goto("/schrank");
   await a.getByRole("button", { name: "Sneaker, rot" }).click();
-  await a.getByRole("button", { name: "Löschen" }).click();
+  await choose(a, "Löschen");
   await a.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(a.getByRole("button", { name: "Sneaker, rot" })).toHaveCount(0);
 });
@@ -1129,7 +1129,7 @@ for (const scheme of ["light", "dark"] as const) {
     await check("reasons");
     await a.goto("/schrank");
     await a.locator("[data-item]").first().click();
-    await a.getByRole("button", { name: "Angaben ändern" }).click();
+    await choose(a, "Angaben ändern");
     await check("edit");
   });
 }

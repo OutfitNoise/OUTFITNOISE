@@ -4,7 +4,7 @@ import { getT } from "@/i18n/server";
 import { enqueueAnalysis } from "@/lib/ai/analysis-worker";
 import { removeCutout } from "@/lib/server/cutout";
 import { withUserTransaction } from "@/lib/db/user-transaction";
-import { confirmItem, deleteItem, itemEditSchema, setAvailability, setCrop, updateItem, type ItemEdit } from "@/lib/server/items";
+import { deleteItem, itemEditSchema, setAvailability, setCrop, updateItem, type ItemEdit } from "@/lib/server/items";
 import { wearHistory } from "@/lib/server/outfits";
 import { loadWardrobe } from "@/lib/server/wardrobe";
 
@@ -18,9 +18,6 @@ export async function updateItemAction(itemId: string, edit: ItemEdit): Promise<
   if (!parsed.success) return { ok: false, text: (await getT())("errors.itemInvalid") };
   const found = await withUserTransaction((tx) => updateItem(tx, id.parse(itemId), parsed.data));
   return found ? { ok: true } : { ok: false, text: (await getT())("errors.itemGone") };
-}
-export async function confirmItemAction(itemId: string) {
-  await withUserTransaction((tx) => confirmItem(tx, id.parse(itemId)));
 }
 export async function setAvailabilityAction(itemId: string, availability: "available" | "laundry" | "lent") {
   const value = z.enum(["available", "laundry", "lent"]).parse(availability);

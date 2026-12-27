@@ -16,6 +16,8 @@ export type SearchInput = {
   pinnedId?: string | null;
   /** The person allowed a look without a jacket although the weather asks for one. */
   waiveOuter?: boolean;
+  /** In how many essential positions two looks have to differ. */
+  minDistance?: number;
   /** Upper bound for combinations checked by the exact phase. */
   budget?: number;
 };
@@ -216,7 +218,7 @@ function exactSet(problem: Problem): { looks: Look[]; proven: boolean } {
     .map((l) => l.look);
   const far = (a: Look, b: Look) => {
     budget.left--;
-    return lookDistance(a, b) >= MIN_DISTANCE;
+    return lookDistance(a, b) >= (problem.input.minDistance ?? MIN_DISTANCE);
   };
   let best: Look[] = all.slice(0, 1);
   for (let i = 0; i < all.length && budget.left > 0 && best.length < WANTED; i++) {
@@ -291,7 +293,7 @@ function fastSet(problem: Problem): Look[] {
   const looks = [favorite];
   const used = new Set(favorite.map((w) => w.itemId));
   const reuse = (g: Garment) => (used.has(g.id) ? -1.2 : 0);
-  const apart = (look: Look) => looks.every((other) => lookDistance(other, look) >= MIN_DISTANCE);
+  const apart = (look: Look) => looks.every((other) => lookDistance(other, look) >= (problem.input.minDistance ?? MIN_DISTANCE));
 
   const surprise = beam(
     problem,
@@ -353,6 +355,33 @@ export function suggest(input: SearchInput): SuggestResult {
       : [];
   return { suggestions, proven, scarceSlots, conflict: null };
 }
+
+/** What may still join the pieces somebody laid out: only free positions, and nothing they ruled out next to one of them. */
+export function joinable<G extends Garment>(garments: G[], laid: Garment[], pairs: PairBook): G[] {
+  const taken = new Set(laid.map(slotOf));
+  if (taken.has("dress")) taken.add("top").add("bottom");
+  else if (taken.has("top") || taken.has("bottom")) taken.add("dress");
+  taken.delete("accessory");
+  return garments.filter((g) => !taken.has(slotOf(g)) && laid.every((l) => l.id !== g.id && !pairs.forbids(l.id, g.id)));
+}
+
+/**
+ * Looks that keep every piece the person laid out and fill the free positions. They may differ in a single piece, because
+ * little is left to choose. The laid out pieces count as available: somebody may plan with a shirt that is in the laundry.
+ */
+export function complete(input: SearchInput, laidOut: ReadonlySet<string>): Look[] {
+  const laid = input.garments.filter((g) => laidOut.has(g.id)).map((g) => ({ ...g, availability: "available" as const, neverWear: false }));
+  const lead = laid.find((g) => slotOf(g) !== "accessory") ?? laid[0];
+  if (!lead) return [];
+  const garments = [...laid, ...joinable(input.garments, laid, new PairBook(input.restrictions.pairs))];
+  const restrictions = { ...input.restrictions, excludedToday: new Set([...input.restrictions.excludedToday].filter((id) => !laidOut.has(id))) };
+  const search = (waiveOuter?: boolean) => suggest({ ...input, garments, restrictions, pinnedId: lead.id, minDistance: 1, waiveOuter }).suggestions;
+  const found = search(input.waiveOuter);
+  return (found.length > 0 ? found : search(true))
+    .map(({ look }) => [...look, ...laid.filter((g) => itemIsMissing(look, g.id)).map((g) => ({ slot: slotOf(g), itemId: g.id }))])
+    .filter((look) => look.length > laid.length && checkLook(look, { garments: new Map(garments.map((g) => [g.id, g])), restrictions }).length === 0);
+}
+const itemIsMissing = (look: Look, id: string) => !look.some((w) => w.itemId === id);
 
 export type Change = { slot: Slot; from: string; to: string | null };
 export type RepairResult =
