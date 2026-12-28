@@ -114,7 +114,7 @@ export async function image() {
   const archive = `${IMAGE}/image.tar`;
   // Same Dockerfile as for self-builders, but the stage "artifact" is the tested archive. Nothing is compiled again.
   docker("buildx", "build", "--target", "run", "--provenance=false", "--platform", PLATFORM, "--build-context", context(`${ROOT}/layout`, manifest.ociManifest),
-    "--label", `org.opencontainers.image.revision=${sha}`, "--label", `org.opencontainers.image.version=${version}`, "--label", `org.opencontainers.image.source=${source}`,
+    "--build-arg", `APP_VERSION=${version}`, "--label", `org.opencontainers.image.revision=${sha}`, "--label", `org.opencontainers.image.version=${version}`, "--label", `org.opencontainers.image.source=${source}`,
     "--label", "org.opencontainers.image.title=OUTFITNOISE", "--label", "org.opencontainers.image.licenses=NOASSERTION",
     "--output", `type=docker,oci-mediatypes=true,dest=${archive},name=${tag}`, ".");
   const layout = `${ROOT}/image-layout`;
@@ -125,6 +125,7 @@ export async function image() {
   const config = JSON.parse(docker("image", "inspect", tag, "--format", "{{json .Config}}"));
   const problems = [];
   if (inspectTree(tag).tree !== manifest.tree) problems.push("The image contains another file tree than the tested artifact");
+  if (!config.Env?.includes(`APP_VERSION=${version}`)) problems.push("The app in the image does not know its version");
   if (!config.User || /^(root|0)(:|$)/.test(config.User)) problems.push("The image runs as root");
   if (!config.Healthcheck?.Test?.length) problems.push("The image has no health check");
   if (spawnSync("docker", ["run", "--rm", "--entrypoint", "sh", tag, "-c", "command -v npm || command -v npx || command -v corepack"]).status === 0) problems.push("The image contains a package manager");

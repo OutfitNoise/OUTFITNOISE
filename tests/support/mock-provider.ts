@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 
 export const MOCK_MODES = [
   "ok", "slow", "401", "404", "429", "500", "invalid_json", "invalid_once", "invented_ids", "images_unsupported",
-  "images_ignored", "no_json_schema", "redirect", "huge",
+  "images_ignored", "no_json_schema", "redirect", "huge", "trickle", "breaks_off", "no_stream", "stream_ignored",
 ] as const;
 export type MockMode = (typeof MOCK_MODES)[number];
 
@@ -115,7 +115,7 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     const [tops, bottoms, shoes, outer] = [of("top"), of("pants"), of("shoes"), of("outerwear")];
     // The next round goes on where the last one stopped.
     const looks = [0, 1, 2].map((n) => n + data.shown.length).map((n) => ({
-      itemIds: [...new Set([...data.pinned, ...[tops, bottoms, shoes, ...(data.needsOuter ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : []))])],
+      itemIds: [...new Set([...data.pinned, ...[tops, bottoms, shoes, ...(data.weather && n % 3 < 2 ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : []))])],
       title: ["Ruhig und klar", "Neu gemischt", "Mal lauter"][n % 3], reason: `Die Farben passen zusammen, Idee ${n + 1}.`,
     }));
     if (mode === "invented_ids") return JSON.stringify({ looks: [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });
@@ -157,8 +157,9 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
   return hasImage && mode !== "images_ignored" ? "Red" : "ready";
 }
 
-export async function startMockProvider(options: { port?: number; host?: string; mode?: MockMode; slowMs?: number } = {}) {
-  const { port = 0, host = "127.0.0.1", slowMs = 30_000 } = options;
+/** `slowMs`: the pause of "slow". `trickleMs`: the pause of "trickle" after each finished object of an answer. */
+export async function startMockProvider(options: { port?: number; host?: string; mode?: MockMode; slowMs?: number; trickleMs?: number } = {}) {
+  const { port = 0, host = "127.0.0.1", slowMs = 30_000, trickleMs = 3_000 } = options;
   let mode: MockMode = options.mode ?? "ok";
   let requests: MockRequest[] = [];
   let completions = 0;
@@ -226,19 +227,36 @@ export async function startMockProvider(options: { port?: number; host?: string;
     }
     if (!path.endsWith("/chat/completions")) return refuse(response, 404, "Not found");
     if (mode === "images_unsupported" && hasImage) return refuse(response, 400, "This model does not support image input.");
+    if (mode === "no_stream" && body.stream) return refuse(response, 400, "Your organization must be verified to stream this model.");
     if (mode === "no_json_schema" && responseFormat) return refuse(response, 400, "response_format is not supported by this model");
 
     completions++;
     const broken = mode === "invalid_json" || (mode === "invalid_once" && completions === 1);
     const own = answer?.(promptData(body));
     const content = broken ? "Gern! Hier ist das Ergebnis: {kaputt" : own ? JSON.stringify(own) : answerFor(body, hasImage, mode);
+    const usage = { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 };
+    if (body.stream && mode !== "stream_ignored") {
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      const event = (delta: object, more: object = {}) => response.write(`data: ${JSON.stringify({ id: "mock", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: null }], ...more })}\n\n`);
+      // Cut in the middle of words and right behind every object, like real answers.
+      const parts = content.match(/[^}]{1,40}\}?/g) ?? [];
+      for (const [i, part] of parts.entries()) {
+        event({ content: part });
+        if (!part.endsWith("}") || i >= parts.length - 2) continue;
+        if (mode === "trickle") await sleep(trickleMs, undefined, { signal: closing.signal });
+        if (mode === "breaks_off") return void setTimeout(() => response.destroy(), 50);
+      }
+      event({}, { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+      if (body.stream_options?.include_usage) event({}, { choices: [], usage });
+      return response.end("data: [DONE]\n\n");
+    }
     return json(response, 200, {
       id: "mock",
       object: "chat.completion",
       created: 0,
       model: body.model,
       choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
-      usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 },
+      usage,
     });
   };
 

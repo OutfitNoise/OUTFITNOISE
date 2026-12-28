@@ -1,5 +1,6 @@
 import { Palette } from "lucide-react";
 import { ActionRow } from "@/components/action-row";
+import { AboutSection } from "@/components/settings/about-section";
 import { AccountSection, type InvitationView } from "@/components/settings/account-section";
 import { AiSection } from "@/components/settings/ai-section";
 import { LanguageSection } from "@/components/settings/language-section";
@@ -44,6 +45,7 @@ export default async function SettingsPage() {
             <ActionRow href="/einstellungen/erscheinungsbild" Icon={Palette} title={t("appearance.title")} text={t("appearance.currentTheme", { theme: THEMES[appearance.theme].name, mode: t(`appearance.mode.${appearance.mode}`) })} />
           </section>
           <LanguageSection formats={profile.formats} timeZone={profile.timezone} />
+          <AboutSection operator={user.role === "operator"} />
         </>,
         alltag: <ProfileSection profile={profile} />,
         ki: <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />,

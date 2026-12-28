@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mergeAnalysis } from "@/lib/ai/merge-analysis";
 import { itemAnalysisSchema, MAX_SCANNED, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, toCrop } from "@/lib/ai/schemas";
-import { acceptLooks } from "@/lib/ai/tasks";
+import { chooseLooks } from "@/lib/ai/tasks";
 import { checkedRating, CRITERIA } from "@/lib/domain/rating";
 import type { Match } from "@/lib/domain/recognize";
 import { checkLook } from "@/lib/domain/rules";
@@ -106,7 +106,7 @@ describe("ratingAnswerSchema and checkedRating", () => {
   });
 });
 
-describe("acceptLooks", () => {
+describe("chooseLooks", () => {
   const garments = [
     garment("A", "top"), garment("B", "top"), garment("H", "pants"), garment("X", "shoes"), garment("Y", "shoes"),
     garment("L", "shoes", { availability: "lent" }),
@@ -115,12 +115,11 @@ describe("acceptLooks", () => {
     garments: new Map(garments.map((g) => [g.id, g])),
     restrictions: { neverTerms: [], excludedToday: new Set<string>(), pairs: [] },
   };
-  const accept = (...looks: string[][]) =>
-    acceptLooks(
-      looksAnswerSchema.parse({ looks: looks.map((itemIds) => ({ itemIds, title: "t", reason: "r" })) }),
-      garments,
-      (look) => checkLook(look, context),
-    ).map(({ look }) => look.map((worn) => worn.itemId).join(""));
+  const accept = (...looks: string[][]) => {
+    const choice = chooseLooks({ options: garments }, { check: (look) => checkLook(look, context), known: new Set() });
+    looksAnswerSchema.parse({ looks: looks.map((itemIds) => ({ itemIds, title: "t", reason: "r" })) }).looks.forEach(choice.consider);
+    return choice.result().map(({ look }) => look.map((worn) => worn.itemId).join(""));
+  };
 
   it("discards invented, unavailable, incomplete, doubled and too similar looks", () => {
     expect(accept(["A", "H", "ghost"], ["A", "H", "L"], ["A", "H", "X"])).toEqual(["AHX"]);

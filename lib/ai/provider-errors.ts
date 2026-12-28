@@ -9,6 +9,7 @@ const NO_IMAGES_CRASH = /image input/i;
 const NO_FORMAT = /response_format|response format|json_schema|json schema|structured output/i;
 /** Same caution for a crash: the echoed request names response_format without rejecting it. */
 const NO_FORMAT_CRASH = /(response_format|json_schema|structured output)[^{}]{0,60}(not supported|unsupported|not implemented)/i;
+const NO_STREAM = /\bstream/i;
 const NO_MODEL = /model.{0,120}(not (a )?(valid|found|exist)|does not exist|unknown|unavailable)|(invalid|unknown|not a valid) model/is;
 const REFUSALS = new Set([400, 404, 415, 422, 500, 501]);
 
@@ -34,6 +35,10 @@ export function toAiError(error: unknown, sentImage = false): AiError {
   const name = error instanceof Error ? error.name : "";
   return new AiError(name === "TimeoutError" || name === "AbortError" ? "timeout" : "provider_error");
 }
+
+/** Whether the provider refuses to answer while it writes, for example OpenAI before an organisation is verified. */
+export const rejectsStream = (error: unknown): boolean =>
+  APICallError.isInstance(error) && [400, 403, 422].includes(error.statusCode ?? 0) && NO_STREAM.test(error.responseBody ?? "");
 
 /**
  * Whether the same question without `response_format` is worth asking. Many servers reject it with a vague 400, so

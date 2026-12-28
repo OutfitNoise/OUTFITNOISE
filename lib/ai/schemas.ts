@@ -158,16 +158,15 @@ export type FoundProduct = z.output<typeof foundProductsSchema>["products"][numb
 export const productVerdictSchema = z.object({ products: z.array(z.object({ number: z.number(), match: z.enum(MATCHES), reason: text(200) })) });
 export type ProductVerdict = z.output<typeof productVerdictSchema>["products"][number];
 
-/** More than the person gets to see: the model reviews its own proposals, and only the good ones are shown. */
-export const looksAnswerSchema = z.object({
-  looks: z
-    .array(z.object({
-      /** These come before the texts, so that the model plans and doubts before it praises. Never shown. */
-      idea: text(400).default(""), itemIds: z.array(text(64)), weakness: text(400).default(""), score: z.number().default(7),
-      title: text(60), reason: text(600),
-    }))
-    .transform((list) => list.slice(0, 8)),
+export const proposedLookSchema = z.object({
+  /** These come before the texts, so that the model plans and doubts before it praises. Never shown. */
+  idea: text(400).default(""), itemIds: z.array(text(64)), weakness: text(400).default(""), score: z.number().default(7),
+  title: text(60), reason: text(600),
 });
+export type ProposedLook = z.output<typeof proposedLookSchema>;
+/** More than the person gets to see: the model reviews its own proposals, and only the good ones are shown. */
+export const MOST_LOOKS = 8;
+export const looksAnswerSchema = z.object({ looks: z.array(proposedLookSchema).transform((list) => list.slice(0, MOST_LOOKS)) });
 
 const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
 export const chatAnswerSchema = z.object({

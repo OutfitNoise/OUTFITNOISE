@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saveAiSettings } from "@/lib/ai/credentials";
-import { suggestLooks } from "@/lib/ai/tasks";
+import { suggestLooks, type RankedLook } from "@/lib/ai/tasks";
 import { dayPlans, learnedPreferences, memories, profiles } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { completeLook, composeLooks } from "@/lib/server/ai-looks";
+import type { Step } from "@/lib/server/live";
 import { giveFeedback, planLook, rateItem } from "@/lib/server/day-commands";
 import { acceptPreferences } from "@/lib/server/inspiration";
 import { activeMemories } from "@/lib/server/memory";
@@ -12,6 +13,14 @@ import { clearStyle, saveAnswers } from "@/lib/server/style";
 import { createTestItem, createTestUser } from "../support/users";
 
 vi.mock("@/lib/ai/tasks", () => ({ suggestLooks: vi.fn(async () => []) }));
+
+/** Everything the page hears, until the last line. */
+async function heard<Part, Result>(steps: AsyncGenerator<Step<Part, Result>>) {
+  const looks: Part[] = [];
+  for await (const step of steps) if ("done" in step) return { looks, done: step.done }; else looks.push(step.look);
+  throw new Error("no result");
+}
+const compose = (user: string, more = {}) => heard(composeLooks(user, { day: "today", again: false, ...more }));
 
 let a: string, b: string;
 beforeEach(async () => { [a, b] = [await createTestUser(), await createTestUser()]; });
@@ -84,7 +93,7 @@ it("the looks of the AI take profile and memory along, and body data only while 
   await as(a, (tx) => saveAnswers(tx, a, { height: 181, styles: { Punk: "main" } }));
   await as(a, (tx) => tx.insert(memories).values([{ userId: a, text: "Keine Shorts" }, { userId: a, text: "pausiert", muted: true }]));
   const sent = async () => {
-    await expect(composeLooks(a, { day: "today", waiveOuter: false, again: false })).rejects.toThrow("invalid_output");
+    await expect(compose(a)).rejects.toThrow("invalid_output");
     const { profile, remember } = vi.mocked(suggestLooks).mock.lastCall![1].brief;
     return { profile, remember };
   };
@@ -102,7 +111,7 @@ it("a rated piece carries the opinion of the person to the AI, and asks for no p
   await as(a, (tx) => saveAiSettings(tx, a, { baseUrl: "https://ai.example.test/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" }));
   const [loved, plain] = [await createTestItem(a, { name: "Bandshirt", detail: "skull on the back" }), await createTestItem(a, { name: "Weißes Shirt" })];
   await as(a, (tx) => rateItem(tx, a, loved, 1));
-  await expect(composeLooks(a, { day: "today", waiveOuter: false, again: false })).rejects.toThrow("invalid_output");
+  await expect(compose(a)).rejects.toThrow("invalid_output");
   const { brief, sheets } = vi.mocked(suggestLooks).mock.lastCall![1];
   const piece = (id: string) => brief.options.find((g) => g.id === id);
   expect(piece(loved)).toMatchObject({ opinion: "likes", detail: "skull on the back" });
@@ -116,7 +125,7 @@ describe("completing an outfit", () => {
   const closet = async (user: string) => ({
     shirt: await createTestItem(user), other: await createTestItem(user), pants: await createTestItem(user, { category: "pants", layer: null }), shoes: await createTestItem(user, { category: "shoes", layer: null }),
   });
-  const ask = (user: string, itemIds: string[], more = {}) => completeLook(user, { itemIds, shown: [], withoutAi: false, ...more });
+  const ask = (user: string, itemIds: string[], more = {}) => heard(completeLook(user, { itemIds, shown: [], withoutAi: false, ...more })).then(({ done }) => done);
 
   it("offers the model only what still fits in, and drops an answer that leaves a piece out", async () => {
     const mine = await closet(a);
@@ -156,5 +165,51 @@ describe("completing an outfit", () => {
     expect(await as(a, (tx) => planLook(tx, a, { itemIds: [mine.shirt, mine.pants], leadId: mine.shirt }))).toMatchObject({ ok: false });
     expect(await as(b, (tx) => planLook(tx, b, { itemIds: look, leadId: mine.shirt }))).toMatchObject({ ok: false });
     expect((await plan()).pinnedItemId).toBeNull();
+  });
+});
+
+describe("looks of the day that arrive one by one", () => {
+  const start = async (user: string) => {
+    await as(user, (tx) => saveAiSettings(tx, user, { baseUrl: "https://ai.example.test/v1", visionModel: "", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+    const looks: RankedLook[] = [];
+    for (const title of ["Eins", "Zwei"]) {
+      const [top, bottom, shoes] = [await createTestItem(user), await createTestItem(user, { category: "pants", layer: null }), await createTestItem(user, { category: "shoes", layer: null })];
+      looks.push({ look: [{ slot: "top" as const, itemId: top }, { slot: "bottom" as const, itemId: bottom }, { slot: "shoes" as const, itemId: shoes }], title, reason: "Darum." });
+    }
+    const gate = Promise.withResolvers<void>();
+    vi.mocked(suggestLooks).mockClear();
+    vi.mocked(suggestLooks).mockImplementationOnce(async (_user, { onLook }) => {
+      onLook!(looks[0]);
+      await gate.promise;
+      onLook!(looks[1]);
+      return looks;
+    });
+    return { looks, finish: gate.resolve };
+  };
+  const plan = async () => (await as(a, (tx) => tx.select().from(dayPlans)))[0];
+
+  it("reach every open page from the first one on, are paid once, and are kept when a page closes", async () => {
+    const { finish } = await start(a);
+    const pages = [1, 2].map(() => composeLooks(a, { day: "today", again: false }));
+    const first = await Promise.all(pages.map((page) => page.next()));
+    expect(first.map(({ value }) => "look" in value && value.look.title)).toEqual(["Eins", "Eins"]);
+    await pages[0].return(undefined);
+    finish();
+    const { looks, done } = await heard(pages[1]);
+    expect(looks.map((l) => l.title)).toEqual(["Zwei"]);
+    expect(done.looks.map((l) => l.title)).toEqual(["Eins", "Zwei"]);
+    expect(suggestLooks).toHaveBeenCalledTimes(1);
+    expect((await plan()).aiLooks).toHaveLength(2);
+  });
+  it("leave a look alone that the person chose in the meantime", async () => {
+    const { looks, finish } = await start(a);
+    const page = composeLooks(a, { day: "today", again: false });
+    await page.next();
+    const mine = looks[0].look.map((w) => w.itemId);
+    await as(a, (tx) => planLook(tx, a, { itemIds: mine, leadId: null }));
+    finish();
+    const { done } = await heard(page);
+    expect((await plan()).currentLook).toEqual(mine);
+    expect(done.looks[0]).toMatchObject({ role: "current", title: "Eins" });
   });
 });

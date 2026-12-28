@@ -42,11 +42,20 @@ describe("completing an outfit that somebody began", () => {
   });
 });
 
+describe("a jacket on a cold and rainy day", () => {
+  it("comes along where one is free, and is never a must", () => {
+    expect(itemIn(suggest(input(wardrobe())).suggestions[0].look, "outer")).toBeDefined();
+    const none = suggest(input(wardrobe().filter((g) => g.category !== "outerwear")));
+    expect(none.suggestions.length).toBeGreaterThan(0);
+    expect(none.conflict).toBeNull();
+  });
+});
+
 describe("the small wardrobe where bluffing is impossible", () => {
   it("shows three looks when everything is free, and four is the true maximum", () => {
     expect(suggest(input(wardrobe(), { pinnedId: "H" })).suggestions).toHaveLength(3);
     const rows = allRows({
-      garments: wardrobe(), pairs: [], excluded: [], neverTerms: [], pinnedId: "H", needsOuter: true,
+      garments: wardrobe(), pairs: [], excluded: [], neverTerms: [], pinnedId: "H",
     });
     expect(maxDiverse(rows, 99)).toBe(4);
   });

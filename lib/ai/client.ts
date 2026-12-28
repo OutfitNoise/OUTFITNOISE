@@ -5,7 +5,7 @@ import { productionPolicy, type AddressPolicy } from "@/lib/ai/address-policy";
 import { loadProviderAccess, type ProviderAccess } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
 import { recordTokens } from "@/lib/ai/limits";
-import { assertProviderUrl, createSafeFetch } from "@/lib/ai/safe-fetch";
+import { assertProviderUrl, createSafeFetch, isEvents } from "@/lib/ai/safe-fetch";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { env } from "@/lib/env";
 
@@ -14,6 +14,8 @@ export type AiClient = {
   baseUrl: string;
   /** Throws not_configured when the user left this model empty. */
   model(kind: ModelKind): LanguageModel;
+  /** The same model for an answer that is read while it is being written. */
+  streaming(kind: ModelKind): LanguageModel;
   /** Same rules as `model`, for requests the SDK does not cover. */
   modelName(kind: ModelKind | "image"): string;
   post(path: string, body: unknown, signal: AbortSignal): Promise<Response>;
@@ -25,14 +27,24 @@ export type AiClient = {
   onUsage?(input: number, output: number, searches?: number): Promise<void>;
 };
 
+/** Some servers ignore the wish for a stream and answer in one piece. That answer is paid for, so it becomes a stream of one event. */
+async function asEvents(response: Response): Promise<Response> {
+  if (!response.ok || isEvents(response.headers.get("content-type"))) return response;
+  const whole = (await response.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[]; usage?: unknown } | null;
+  const content = whole?.choices?.[0]?.message?.content;
+  const event = { choices: [{ index: 0, delta: { content: typeof content === "string" ? content : "" }, finish_reason: "stop" }], usage: whole?.usage };
+  return new Response(`data: ${JSON.stringify(event)}\n\ndata: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+}
+
 export function createAiClient(access: ProviderAccess, policy: AddressPolicy = productionPolicy()): AiClient {
   const safeFetch = createSafeFetch(policy);
   const pictureFetch = createSafeFetch(policy, { maxBytes: 16 * 1024 * 1024, timeoutMs: 150_000 });
-  const provider = createOpenAICompatible({
+  const eventFetch = createSafeFetch(policy, { events: true });
+  const providerWith = (options: { fetch: typeof safeFetch; includeUsage?: boolean }) => createOpenAICompatible({
+    ...options,
     name: "provider",
     baseURL: access.baseUrl,
     apiKey: access.apiKey ?? undefined,
-    fetch: safeFetch,
     supportsStructuredOutputs: true,
     // OpenAI itself rejects max_tokens for its newer models; most other servers know nothing else.
     transformRequestBody: ({ max_tokens, ...body }) =>
@@ -40,6 +52,8 @@ export function createAiClient(access: ProviderAccess, policy: AddressPolicy = p
         ? { ...body, max_completion_tokens: max_tokens }
         : { ...body, max_tokens },
   });
+  const provider = providerWith({ fetch: safeFetch });
+  const streamingProvider = providerWith({ fetch: async (url, init) => asEvents(await eventFetch(url, init)), includeUsage: true });
   const modelName = (kind: ModelKind | "image") => {
     const name = { vision: access.visionModel, text: access.textModel, image: access.imageModel }[kind];
     if (!name) throw new AiError("not_configured");
@@ -52,6 +66,7 @@ export function createAiClient(access: ProviderAccess, policy: AddressPolicy = p
     baseUrl: access.baseUrl,
     modelName,
     model: (kind) => provider(modelName(kind)),
+    streaming: (kind) => streamingProvider(modelName(kind)),
     post: send(safeFetch),
     postForPicture: send(pictureFetch),
     get: (path) =>

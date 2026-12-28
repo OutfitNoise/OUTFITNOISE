@@ -28,6 +28,9 @@ RUN apk upgrade --no-cache \
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* \
   && mkdir -p /data/media && chown 1000:1000 /data/media && chmod 700 /data/media
 COPY --from=artifact /app ./
+# Shown in the settings. The pipeline passes the version of the release, an own build may leave it out.
+ARG APP_VERSION=""
+ENV APP_VERSION=$APP_VERSION
 # 1000 is the user "node" of the base image. A number, so that the host and Kubernetes can check it.
 USER 1000:1000
 VOLUME /data/media

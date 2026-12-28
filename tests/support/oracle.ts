@@ -7,7 +7,6 @@ export type Case = {
   excluded: string[];
   neverTerms: string[];
   pinnedId: string | null;
-  needsOuter: boolean;
 };
 /** top, mid, outer, bottom, dress, shoes */
 export type Row = (string | null)[];
@@ -39,7 +38,6 @@ export function allRows(c: Case): Row[] {
             for (const shoes of at[5]) {
               if (!shoes) continue;
               if (dress ? top || bottom : !((top || mid) && bottom)) continue;
-              if (c.needsOuter && !outer) continue;
               const row = [top, mid, outer, bottom, dress, shoes];
               if (c.pinnedId && !row.includes(c.pinnedId)) continue;
               const clash = c.pairs.some(

@@ -8,12 +8,12 @@ import { prepareImage, probeImage } from "@/lib/ai/image";
 import { editPicture } from "@/lib/ai/image-edit";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, looksPrompt, textProbe, type AiGarment, type LooksBrief, type ChatContext, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, looksPrompt, textProbe, type LooksBrief, type ChatContext, type RatingContext,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
-  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ScannedGarment,
+  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MOST_LOOKS, proposedLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
+  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
@@ -130,19 +130,31 @@ export type RankedLook = { look: Look; title: string; reason: string };
 type Candidate = RankedLook & { score: number };
 
 const MAX_LOOKS = 4;
-/** With fewer than this, a second question is worth it if rules were the reason. */
-const ENOUGH = 3;
+/** So many good looks appear as soon as they are written. The last place waits for the best of the rest. */
+const AT_ONCE = MAX_LOOKS - 1;
+/** With fewer good ones than this, a second question is worth the wait if rules were the reason. */
+const ENOUGH = 2;
 /** The model calls everything below a filler. Such a look is shown only if there is no better one. */
 const GOOD = 6;
 /** For both rounds together. A person is waiting, and a proxy in front of the app gives up after a while too. */
 const LOOKS_MS = 105_000;
 const WORTH_MS = 25_000;
 
+type LooksInput = {
+  brief: LooksBrief;
+  /** Pictures of the pieces, numbered as in `brief`. */
+  sheets?: Buffer[];
+  check: (look: Look) => Violation[];
+  /** Keys of looks the person already saw. */
+  known: ReadonlySet<string>;
+  /** Told at once about every look that is certain to be in the result, in the same order. */
+  onLook?: (look: RankedLook) => void;
+};
 /**
  * The looks of a day, put together by the provider. With `sheets` the model for pictures sees the pieces; a provider that refuses
  * pictures gets the description alone. What cannot be worn is dropped, and if too little is left, asked once more with the reasons.
  */
-export async function suggestLooks(userId: string, input: { brief: LooksBrief; /** Pictures of the pieces, numbered as in `brief`. */ sheets?: Buffer[]; check: (look: Look) => Violation[]; /** Keys of looks the person already saw. */ known: ReadonlySet<string> }): Promise<RankedLook[]> {
+export async function suggestLooks(userId: string, input: LooksInput): Promise<RankedLook[]> {
   const brief = { ...input.brief, options: input.brief.options.slice(0, MAX_WARDROBE) };
   const client = await getUserAiClient(userId);
   let sheets = input.sheets ?? [];
@@ -150,57 +162,74 @@ export async function suggestLooks(userId: string, input: { brief: LooksBrief; /
   await consumeAiLimit(userId, "looks");
   const language = await languageOf(userId);
   const until = Date.now() + LOOKS_MS;
+  const choice = chooseLooks(brief, input);
   const ask = (rejected: { itemIds: string[]; problems: string[] }[], shown: string[][]) => generateStructured({
     client, kind: sheets.length ? "vision" : "text", prompt: looksPrompt({ ...brief, shown }, rejected, language, sheets.length), image: sheets.length ? sheets : undefined, schema: looksAnswerSchema,
+    each: { of: "looks", most: MOST_LOOKS, tell: (item) => { const look = proposedLookSchema.safeParse(item); if (look.success) choice.consider(look.data); } },
     // Six planned and reviewed candidates, and models that think before they write need room for that too.
     timeoutMs: Math.max(1_000, until - Date.now()), maxOutputTokens: 16_000,
   });
   const ids = new Map(brief.options.map((garment) => [garment.id, garment]));
-  let accepted: Candidate[] = [];
   let rejected: { itemIds: string[]; problems: string[] }[] = [];
   for (let round = 0; round < 2; round++) {
     let answer: LooksAnswer;
     try {
-      const shown = [...brief.shown, ...accepted.map(({ look }) => look.map((w) => w.itemId))];
+      const shown = [...brief.shown, ...choice.kept().map(({ look }) => look.map((w) => w.itemId))];
       answer = await ask(rejected, shown).catch((error) => {
         if (!sheets.length || !(error instanceof AiError) || error.code !== "images_unsupported") throw error;
         sheets = [];
         return ask(rejected, shown);
       });
     } catch (error) {
-      // What the first round found is still good.
-      if (accepted.length) break;
+      // What was found before the provider gave up is still good.
+      if (choice.kept().length) break;
       throw error;
     }
-    accepted = acceptLooks({ looks: answer.looks.filter(({ itemIds }) => !input.known.has(comboKey(itemIds))) }, brief.options, input.check, accepted, brief.completes);
+    // Whoever did not write piece by piece comes in here as a whole. Nothing counts twice.
+    answer.looks.forEach(choice.consider);
+    const accepted = choice.kept();
     rejected = answer.looks.flatMap(({ itemIds }) => {
       const look = itemIds.flatMap((itemId) => (ids.has(itemId) ? [{ slot: slotOf(ids.get(itemId)!), itemId }] : []));
       const problems = input.check(look).map((v) => ("slot" in v ? `${v.kind}: ${v.slot}` : v.kind));
       if (look.length < itemIds.length) problems.unshift("unknown_item");
       return problems.length ? [{ itemIds, problems }] : accepted.length ? [] : [{ itemIds, problems: ["already_shown"] }];
     });
-    if (accepted.length && (accepted.length >= ENOUGH || !rejected.length || until - Date.now() < WORTH_MS)) break;
+    const enough = accepted.length > ENOUGH || accepted.filter(({ score }) => score >= GOOD).length >= ENOUGH;
+    if (accepted.length && (enough || !rejected.length || until - Date.now() < WORTH_MS)) break;
   }
-  const best = accepted.sort((a, b) => b.score - a.score);
-  const good = best.filter(({ score }) => score >= GOOD).slice(0, MAX_LOOKS);
-  return (good.length ? good : best.slice(0, 1)).map(({ look, title, reason }) => ({ look, title, reason }));
+  return choice.result();
 }
 
 /**
- * Only looks made of known garments that pass the rules and differ enough from better ones. `kept` are looks of an earlier round.
- * When an outfit is completed most of it is given, so one other piece is enough.
+ * Only looks made of known garments that pass the rules and differ enough from the others. The first good ones are shown at once and
+ * keep their place, because the model writes its best first. Of two similar ones that nobody has seen yet, the better one stays.
+ * When an outfit is completed most of it is given, so one other piece is enough to be different.
  */
-export function acceptLooks(result: LooksAnswer, garments: AiGarment[], check: (look: Look) => Violation[], kept: Candidate[] = [], completes = false): Candidate[] {
-  const byId = new Map(garments.map((garment) => [garment.id, garment]));
-  const accepted = [...kept];
+export function chooseLooks({ options, completes }: Pick<LooksBrief, "options" | "completes">, { check, known, onLook }: Pick<LooksInput, "check" | "known" | "onLook">) {
+  const byId = new Map(options.map((garment) => [garment.id, garment]));
+  const shown: Candidate[] = [];
+  let waiting: Candidate[] = [];
   const alike = (a: Look, b: Look) => (completes ? lookKey(a) === lookKey(b) : lookDistance(a, b) < MIN_DISTANCE);
-  for (const { itemIds, title, reason, score } of [...result.looks].sort((a, b) => b.score - a.score)) {
-    if (!itemIds.every((id) => byId.has(id))) continue;
-    const look = itemIds.map((itemId) => ({ slot: slotOf(byId.get(itemId)!), itemId }));
-    if (check(look).length || accepted.some((other) => alike(other.look, look))) continue;
-    accepted.push({ look, title, reason, score });
-  }
-  return accepted;
+  return {
+    consider({ itemIds, title, reason, score }: ProposedLook): void {
+      if (known.has(comboKey(itemIds)) || !itemIds.every((id) => byId.has(id))) return;
+      const look = itemIds.map((itemId) => ({ slot: slotOf(byId.get(itemId)!), itemId }));
+      if (check(look).length || shown.some((other) => alike(other.look, look))) return;
+      const rivals = waiting.filter((other) => alike(other.look, look));
+      if (rivals.some((other) => other.score >= score)) return;
+      waiting = waiting.filter((other) => !rivals.includes(other));
+      const candidate = { look, title, reason, score };
+      if (score < GOOD || shown.length >= AT_ONCE) return void waiting.push(candidate);
+      shown.push(candidate);
+      onLook?.({ look, title, reason });
+    },
+    kept: (): Candidate[] => [...shown, ...waiting],
+    result(): RankedLook[] {
+      const rest = waiting.toSorted((a, b) => b.score - a.score);
+      const best = [...shown, ...rest.filter(({ score }) => score >= GOOD)].slice(0, MAX_LOOKS);
+      return (best.length ? best : rest.slice(0, 1)).map(({ look, title, reason }) => ({ look, title, reason }));
+    },
+  };
 }
 
 export async function listModels(userId: string): Promise<string[]> {

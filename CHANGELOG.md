@@ -2,13 +2,35 @@
 
 All changes that people or operators notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/). Before an update, read [Updates and rollback](docs/deployment/updates.md).
 
-GitHub shows a release page only for the newest stable version. The images of all versions stay available. The versions before 0.7.0 have no tag any more.
+Every stable version from 0.7.0 on has a release page on GitHub. The images of all versions stay available. The versions before 0.7.0 have no tag any more.
 
 ## [Unreleased]
+
+## [0.9.0] - 2026-12-28
+
+No migration. The database of 0.8.0 stays as it is.
+
+### Added
+
+- **Settings → General** shows the installed version. The operator also sees if a newer version is available. For this, the server asks GitHub at most every 12 hours. `UPDATE_CHECK=false` switches it off
+- **Settings → General** leads to the Discord server of the project. It is a plain link, so nothing goes to Discord before you open it
+- The log of the server says how long each answer of the AI provider took, and where the time for new looks went
+
+### Changed
+
+- Looks and ideas of the AI appear one by one, the first as soon as it is written. If your provider cannot do this, they still appear together
+- An outfit no longer needs a jacket, not even when it is cold or wet. The AI and the rules of the app add one only where it fits. The button **Show a look without a jacket** is gone, because nothing has to be allowed any more
+- The app asks the AI a second time only if fewer than two good looks are left, so new looks are often ready sooner
+
+### Fixed
+
+- A very long answer of an AI provider could keep the server busy for seconds
 
 ## [0.8.0] - 2026-12-27
 
 This version contains the migration `0017_looks_with_photos`.
+
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:ccf52b7ace4fd95b2796a1a54b89324b51197bd4921199eb21e47cfba8703e18`
 
 ### Added
 
@@ -181,6 +203,7 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.8.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.9.0...main
+[0.9.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.9.0
 [0.8.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.8.0
 [0.7.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.7.0

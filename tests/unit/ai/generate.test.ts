@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAiClient } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
-import { generateStructured } from "@/lib/ai/generate";
+import { generateStructured, itemReader, parseJson } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
 import { analysisPrompt, ratingPrompt, looksPrompt } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
@@ -26,7 +26,7 @@ afterAll(() => mock.close());
 beforeEach(() => mock.setMode("ok"));
 
 const context = { weather: null, wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [] };
-const day = { ...context, occasion: "Büro", options: [], commute: "walk", needsOuter: false, season: "winter", pinned: [], neverTogether: [], shown: [] };
+const day = { ...context, occasion: "Büro", options: [], commute: "walk", season: "winter", pinned: [], neverTogether: [], shown: [] };
 const client = (apiKey: string | null = SECRET) =>
   createAiClient({ baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", apiKey }, openPolicy);
 const analyze = () =>
@@ -189,5 +189,29 @@ describe("prepareImage", () => {
     const metadata = await sharp(await prepareImage(photo)).metadata();
     expect(metadata).toMatchObject({ width: 1024, height: 768, format: "jpeg" });
     expect(metadata.exif).toBeUndefined();
+  });
+});
+
+describe("an answer that is read while it is written", () => {
+  const items = [{ title: 'A "quoted" } bracket ] and a \\ slash', ids: ["a", "b"] }, { title: "second", more: { deep: [1, { x: "}" }] } }];
+  const answer = `<think>first {"looks": [{"title": "only a thought"}]}</think>Here: {"plan": "[x]", "looks": ${JSON.stringify(items)}, "other": [{"no": 1}]}`;
+
+  it("finds the same objects no matter where the pieces are cut", () => {
+    for (let size = 1; size <= answer.length; size++) {
+      const read = itemReader("looks");
+      const pieces = Array.from({ length: Math.ceil(answer.length / size) }, (_, i) => answer.slice(i * size, (i + 1) * size));
+      expect(pieces.flatMap(read), `pieces of ${size}`).toEqual(items);
+    }
+  });
+
+  // A server that wants to keep the app busy sends brackets and tags without end. Reading from the front again took minutes here.
+  it("stays quick with a long answer in tiny pieces", () => {
+    const read = itemReader("looks");
+    read('{"looks":[{"title":"');
+    for (let i = 0; i < 200_000; i++) read("}}}}}}}}}}");
+    expect(read('"}]}')).toHaveLength(1);
+  });
+  it("stays quick with thoughts that never end", () => {
+    expect(parseJson(`<think>a</think>${"<think>".repeat(300_000)}{"a":1}`)).toEqual({ a: 1 });
   });
 });

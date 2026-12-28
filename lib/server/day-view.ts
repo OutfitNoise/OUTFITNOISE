@@ -35,7 +35,6 @@ export type LookView = {
 };
 export type Fix =
   | { kind: "release"; itemId: string; label: string; button: string }
-  | { kind: "waive_outer"; button: string }
   | { kind: "unpin"; button: string }
   | { kind: "add"; button: string };
 export type DayView = {
@@ -126,20 +125,18 @@ export function toLook(context: DayContext, ids: string[]): Look | null {
 }
 
 /** What speaks against suggesting this look: the same judge for the rules, the AI and every save. */
-export const lookViolations = (context: DayContext, look: Look, waiveOuter = false): Violation[] => checkLook(look, {
-  garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs, needsOuter: context.needs.needsOuter && !waiveOuter, pinnedId: context.plan.pinnedId,
+export const lookViolations = (context: DayContext, look: Look): Violation[] => checkLook(look, {
+  garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs, pinnedId: context.plan.pinnedId,
 });
 /** The looks of the AI that can still be worn. A garment may have gone to the laundry since. */
-export const aiLooksOf = (context: DayContext, waiveOuter = false) => (context.plan.aiLooks ?? []).flatMap(({ itemIds, title, reason }) => {
+export const aiLooksOf = (context: DayContext) => (context.plan.aiLooks ?? []).flatMap(({ itemIds, title, reason }) => {
   const look = toLook(context, itemIds);
-  return look && lookViolations(context, look, waiveOuter).length === 0 ? [{ look, title, reason }] : [];
+  return look && lookViolations(context, look).length === 0 ? [{ look, title, reason }] : [];
 });
 
 /** The first thing that speaks against wearing this look now, as a sentence. */
-export function objection(context: DayContext, look: Look, requireOuter = false): string | null {
-  const [violation] = checkLook(look, {
-    garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs, needsOuter: requireOuter && context.needs.needsOuter,
-  });
+export function objection(context: DayContext, look: Look): string | null {
+  const [violation] = checkLook(look, { garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs });
   if (!violation) return null;
   const { t } = context;
   const name = (id: string) => garmentLabel(t, context.byId.get(id)!);
@@ -163,7 +160,6 @@ function conflictView(context: DayContext, conflict: Conflict): DayView["conflic
     : t("day.conflict.exclusive");
   const fix = conflict.relaxation;
   if (!fix) return { text, fix: conflict.reason === "missing_slot" ? { kind: "add", button: t("day.conflict.add") } : null };
-  if (fix.kind === "waive_outer") return { text, fix: { kind: "waive_outer", button: t("day.conflict.waiveOuter") } };
   if (fix.kind === "unpin") return { text, fix: { kind: "unpin", button: t("day.conflict.unpin") } };
   const g = context.byId.get(fix.itemId)!;
   return {
@@ -197,14 +193,14 @@ function currentLook(context: DayContext, byAi: boolean): { look: Look | null; n
   return objection(context, look) ? null : { look, notice: notices.join(" ") || null };
 }
 
-export async function buildDayView(tx: Tx, context: DayContext, options: { waiveOuter?: boolean; byAi?: boolean } = {}): Promise<DayView> {
+export async function buildDayView(tx: Tx, context: DayContext, options: { byAi?: boolean } = {}): Promise<DayView> {
   const { plan, t } = context;
-  const result = suggest({ ...context.search, waiveOuter: options.waiveOuter });
+  const result = suggest(context.search);
   const byAi = options.byAi ?? false;
   const kept = currentLook(context, byAi);
   const chosen = kept?.look;
   const looks: { look: Look; role: LookView["role"]; idea?: { title: string; reason: string } }[] = byAi
-    ? aiLooksOf(context, options.waiveOuter).map(({ look, title, reason }) => ({ look, role: "idea", idea: { title, reason } }))
+    ? aiLooksOf(context).map(({ look, title, reason }) => ({ look, role: "idea", idea: { title, reason } }))
     : result.suggestions.map(({ look, role }) => ({ look, role }));
   if (chosen) {
     // The person's own choice stays in front; alternatives must still be real alternatives to it.

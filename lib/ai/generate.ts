@@ -1,10 +1,10 @@
 import "server-only";
-import { generateText, Output, type JSONSchema7, type ModelMessage } from "ai";
+import { generateText, Output, streamText, type JSONSchema7, type ModelMessage } from "ai";
 import { z } from "zod";
 import type { AiClient, ModelKind } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
 import { correctionRequest, jsonOnly, type Prompt } from "@/lib/ai/prompts";
-import { rejectsResponseFormat, toAiError } from "@/lib/ai/provider-errors";
+import { rejectsResponseFormat, rejectsStream, toAiError } from "@/lib/ai/provider-errors";
 
 /** For the whole task including fallback and correction. */
 const TIMEOUT_MS: Record<ModelKind, number> = { vision: 45_000, text: 20_000 };
@@ -23,8 +23,25 @@ export type ModelRequest = {
   signal?: AbortSignal;
 };
 
-const count = ({ client }: ModelRequest, usage: { inputTokens?: number; outputTokens?: number }) =>
-  client.onUsage?.(usage.inputTokens ?? 0, usage.outputTokens ?? 0);
+type Usage = { inputTokens?: number; outputTokens?: number };
+type Answer = { text: string; usage: Usage; /** Until the first character, if the answer was read while it was written. */ firstTextMs?: number };
+
+/** Counts the tokens and notes how long the provider took. The line in the log names no person and nothing of the question. */
+async function measured({ client, kind }: ModelRequest, ask: () => Promise<Answer>): Promise<string> {
+  const started = performance.now();
+  const note = (more: object) => console.info("ai answer", { model: client.modelName(kind), ms: Math.round(performance.now() - started), ...more });
+  let answer: Answer;
+  try {
+    answer = await ask();
+  } catch (error) {
+    note({ failed: toAiError(error).code });
+    throw error;
+  }
+  const { text, usage, firstTextMs } = answer;
+  note({ firstTextMs, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens });
+  await client.onUsage?.(usage.inputTokens ?? 0, usage.outputTokens ?? 0);
+  return text;
+}
 
 function firstMessage({ prompt, image }: ModelRequest): ModelMessage {
   return {
@@ -45,12 +62,11 @@ const settings = (request: ModelRequest) => ({
 
 export async function generatePlain(request: ModelRequest): Promise<string> {
   try {
-    const { text, usage } = await generateText({
+    const text = await measured(request, () => generateText({
       ...settings(request),
       instructions: request.prompt.instructions,
       messages: [firstMessage(request)],
-    });
-    await count(request, usage);
+    }));
     return text.trim();
   } catch (error) {
     throw toAiError(error, !!request.image);
@@ -74,7 +90,9 @@ function wireSchema(schema: z.ZodType): JSONSchema7 {
 
 /** Finds the object in answers wrapped in a code fence, an introduction or a visible train of thought. */
 export function parseJson(text: string): unknown {
-  const answer = text.replace(/<think>[\s\S]*?<\/think>/g, "");
+  // Only up to the last closing tag: behind it, each opening tag would search the whole rest in vain.
+  const thought = text.lastIndexOf("</think>") + 1;
+  const answer = text.slice(0, thought + 7).replace(/<think>[\s\S]*?<\/think>/g, "") + text.slice(thought + 7);
   try {
     return JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
   } catch {
@@ -82,19 +100,91 @@ export function parseJson(text: string): unknown {
   }
 }
 
-/** JSON-schema mode first, plain JSON when the server refuses it, and at most one correction overall. */
-export async function generateStructured<T>(request: ModelRequest & { schema: z.ZodType<T> }): Promise<T> {
+/**
+ * Takes an answer piece by piece and gives back the objects of the list `name` that each piece finishes. The provider decides how
+ * long the answer is and how small the pieces are, so every character is read once and nothing starts again from the front.
+ */
+export function itemReader(name: string): (piece: string) => unknown[] {
+  const marks = new RegExp(`</?think>|"${name}"`, "g");
+  const longest = Math.max("</think>".length, name.length + 2);
+  // `before` is the end of what came before the list, in case a mark is cut in two. `item` is the object that is still open.
+  let [before, item] = ["", ""];
+  let [thinking, listed, quoted, escaped, ended] = [false, false, false, false, false];
+  let depth = 0;
+  return (piece) => {
+    if (!listed) {
+      before += piece;
+      marks.lastIndex = 0;
+      let read = 0;
+      for (let mark; !listed && (mark = marks.exec(before)); read = marks.lastIndex) {
+        if (mark[0].endsWith("think>")) thinking = mark[0] === "<think>";
+        else listed = !thinking;
+      }
+      piece = before.slice(read);
+      before = listed ? "" : piece.slice(-(longest - 1));
+      if (!listed) return [];
+    }
+    const items: unknown[] = [];
+    let start = 0;
+    for (let i = 0; i < piece.length && !ended; i++) {
+      const c = piece[i];
+      if (escaped) escaped = false;
+      else if (quoted) {
+        if (c === "\\") escaped = true; else if (c === '"') quoted = false;
+      } else if (depth && c === '"') quoted = true;
+      else if (c === "[" || (depth && c === "{")) {
+        if (depth++ === 1) start = i;
+      } else if (depth && (c === "}" || c === "]")) {
+        if (--depth === 0) ended = true;
+        else if (depth === 1) {
+          items.push(parseJson(item + piece.slice(start, i + 1)));
+          item = "";
+        }
+      }
+    }
+    if (depth > 1) item += piece.slice(start);
+    return items;
+  };
+}
+
+/** The first `most` items of one list in the answer, told one by one while the model still writes. A repeated question starts from the front again. */
+type Each = { of: string; most: number; tell: (item: unknown) => void };
+async function readWhileWritten(options: Parameters<typeof streamText>[0], { of, most, tell }: Each): Promise<Answer> {
+  const started = performance.now();
+  const answer: Answer = { text: "", usage: {} };
+  const finished = itemReader(of);
+  let told = 0;
+  // Without this handler the SDK prints the error, and with it the question.
+  for await (const part of streamText({ ...options, onError: () => {} }).stream) {
+    if (part.type === "error") throw part.error;
+    if (part.type === "abort") throw new AiError("timeout");
+    if (part.type === "finish") answer.usage = part.totalUsage;
+    if (part.type !== "text-delta") continue;
+    answer.firstTextMs ??= Math.round(performance.now() - started);
+    answer.text += part.text;
+    if (told >= most) continue;
+    for (const item of finished(part.text)) if (told++ < most) tell(item);
+  }
+  return answer;
+}
+
+/**
+ * JSON-schema mode first, plain JSON when the server refuses it, and at most one correction overall. With `each` the answer is
+ * read while it is written; a server that refuses this is asked again without.
+ */
+export async function generateStructured<T>(request: ModelRequest & { schema: z.ZodType<T>; each?: Each }): Promise<T> {
   const schema = wireSchema(request.schema);
   const schemaText = JSON.stringify(schema);
   const messages = [firstMessage(request)];
   const shared = settings(request);
+  let { each } = request;
   let schemaMode = true;
   let corrected = false;
   for (;;) {
     let text: string;
     try {
       const { instructions } = request.prompt;
-      const answer = await generateText({
+      const options = {
         ...shared,
         instructions: schemaMode ? instructions : `${instructions}\n\n${jsonOnly(schemaText)}`,
         messages,
@@ -102,10 +192,15 @@ export async function generateStructured<T>(request: ModelRequest & { schema: z.
         output: schemaMode
           ? { ...Output.text(), responseFormat: Promise.resolve({ type: "json" as const, schema }) }
           : Output.text(),
-      });
-      text = answer.text;
-      await count(request, answer.usage);
+      };
+      text = await measured(request, () => (each ? readWhileWritten({ ...options, model: request.client.streaming(request.kind) }, each) : generateText(options)));
     } catch (error) {
+      // Some servers do not say what they refuse. The stream is the last suspect, so everything else gets a new chance without it.
+      if (each && (rejectsStream(error) || (!schemaMode && rejectsResponseFormat(error, !!request.image)))) {
+        each = undefined;
+        schemaMode = true;
+        continue;
+      }
       if (schemaMode && rejectsResponseFormat(error, !!request.image)) {
         schemaMode = false;
         continue;

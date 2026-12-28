@@ -194,7 +194,14 @@ describe("AI routes", () => {
 });
 
 describe("looks of the day by the AI", () => {
-  const looks = (more: object = {}, who = c) => sendJson("looks/route.ts", "looks", { day: "today", ...more }, who);
+  type Shown = { key: string; pieces: { id: string }[] };
+  /** Reads to the last line. `told`: the looks that came one by one before it. */
+  const looks = async (more: object = {}, who = c) => {
+    const response = await sendJson("looks/route.ts", "looks", { day: "today", ...more }, who);
+    if (response.status !== 200) return { ...(await answer(response)), told: [] };
+    const lines = (await response.text()).trimEnd().split("\n").map((line) => JSON.parse(line) as { look: Shown; done: { looks: Shown[] } });
+    return { status: 200, body: lines.at(-1)!.done, told: lines.slice(0, -1).map(({ look }) => look.key) };
+  };
   const ids = (body: { looks: { pieces: { id: string }[] }[] }) => body.looks.map((l) => l.pieces.map((p) => p.id).sort().join("+"));
   const view = (day: "today" | "tomorrow" = "today") => loadDayPage(c.id, day);
   const settings = (rerankEnabled: boolean, looksPhotos = false) => runAsUser(c.id, (tx) => saveAiSettings(tx, c.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", rerankEnabled, looksPhotos, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
@@ -213,8 +220,10 @@ describe("looks of the day by the AI", () => {
 
   it("ask once for the day, also from two tabs, and send only own pieces", async () => {
     expect(await view()).toMatchObject({ byAi: true, ask: true, looks: [] });
-    const [first, second] = (await Promise.all([looks(), looks()].map(async (r) => answer(await r)))) as { status: number; body: never }[];
+    const [first, second] = await Promise.all([looks(), looks()]);
     expect(first.status).toBe(200);
+    expect(first.told).toEqual(ids(first.body));
+    expect(second.told).toEqual(first.told);
     expect(ids(first.body)).toHaveLength(3);
     expect(ids(second.body)).toEqual(ids(first.body));
     expect(asks()).toHaveLength(1);
@@ -233,7 +242,7 @@ describe("looks of the day by the AI", () => {
     expect((await looks({ again: true })).status).toBe(502);
     expect(ids(await view())).toEqual(before);
     mock.setMode("ok");
-    const { body } = await answer(await looks({ again: true }));
+    const { body } = await looks({ again: true });
     expect(ids(body)).not.toEqual(before);
     expect(ids(await view())).toEqual(ids(body));
   });
@@ -247,7 +256,7 @@ describe("looks of the day by the AI", () => {
   it("say so when the provider invents pieces, after one more try, and store nothing", async () => {
     mock.setMode("invented_ids");
     const before = asks().length;
-    expect(await answer(await looks())).toMatchObject({ status: 502, body: { code: "invalid_output" } });
+    expect(await looks()).toMatchObject({ status: 502, body: { code: "invalid_output" } });
     expect(asks().length - before).toBe(2);
     expect((await view()).ask).toBe(true);
     // The way out: the looks of the app, only because the person asks for them.
@@ -269,7 +278,7 @@ describe("looks of the day by the AI", () => {
   it("send nothing while the person has not switched them on, and need a sign-in and a valid question", async () => {
     await settings(false);
     const before = asks().length;
-    expect(await answer(await looks())).toMatchObject({ status: 502, body: { code: "not_configured" } });
+    expect(await looks()).toMatchObject({ status: 502, body: { code: "not_configured" } });
     expect(await view()).toMatchObject({ byAi: false, ask: false });
     expect(asks()).toHaveLength(before);
     expect((await looks({ day: "yesterday" })).status).toBe(400);

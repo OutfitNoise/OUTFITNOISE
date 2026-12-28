@@ -26,8 +26,6 @@ export type DayNeeds = {
   formality: number;
   commute: Commute;
   weather: DayWeather | null;
-  /** A complete look needs an outer layer today. */
-  needsOuter: boolean;
   wet: boolean;
   /** Wished total insulation with and without the outer layer, on the scale of garmentWarmth sums. */
   warmthOutside: number | null;
@@ -63,7 +61,6 @@ export function planDay(input: {
     formality: day * 0.6 + evening * 0.4,
     commute: input.commute,
     weather,
-    needsOuter: coldest !== null && (coldest < 13 || (wet && input.commute !== "car")),
     wet,
     warmthOutside: coldest === null ? null : warmthFor(coldest) + offset,
     // Indoors counts as about 20°, or the midday temperature when it is warmer than that.

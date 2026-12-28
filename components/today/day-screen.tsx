@@ -3,6 +3,7 @@ import { ArrowLeft, Check, ChevronDown, LayoutGrid, RefreshCw, TriangleAlert } f
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { changePlanAction, loadDayAction, releaseItemAction, swapAction, undoSwapAction, undoWearAction, wearAction } from "@/app/actions/day";
+import { askForLooks } from "@/components/ask-for-looks";
 import { Collage, MiniCollage, pieceKey } from "@/components/today/collage";
 import { PiecePicker } from "@/components/today/piece-picker";
 import { PlanSheet, type PlanDraft } from "@/components/today/plan-sheet";
@@ -38,15 +39,17 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
   const [notice, setNotice] = useState<Notice | null>(initial.notice ? { text: initial.notice } : null);
   const [worn, setWorn] = useState<Worn | null>(initial.worn);
   const [saving, setSaving] = useState<"wear" | "plan" | "looks" | null>(null);
+  /** The first looks of the AI are here, the others are still being written. */
+  const [arriving, setArriving] = useState(false);
   /** Why the AI has no look for this day. */
   const [problem, setProblem] = useState<string | null>(null);
-  /** The person agreed to go without a jacket today. */
-  const waived = useRef(false);
   const [settled, setSettled] = useState<string | null>(null);
   const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
   // Every input gets a number. Only the answer to the newest one may touch the screen.
   const latest = useRef(0);
   const confirmed = useRef(initial.looks);
+  /** The question to the AI whose answer may still touch the screen. */
+  const asked = useRef<{ begun: boolean } | null>(null);
   const trigger = useRef<string | null>(null);
 
   const look = looks[index] as LookView | undefined;
@@ -56,6 +59,8 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
   function show(next: DayView) {
     latest.current++;
+    asked.current = null;
+    setArriving(false);
     confirmed.current = next.looks;
     setView(next);
     setLooks(next.looks);
@@ -71,6 +76,8 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
   async function commit(target: LookView, pending: Notice | null, work: () => ReturnType<typeof swapAction>) {
     const ticket = ++latest.current;
+    // Looks that are arriving may still join. An answer that has not begun would replace what the person just chose.
+    if (!asked.current?.begun) asked.current = null;
     const at = index;
     setLooks((list) => place(list, at, target));
     setPicked(null);
@@ -142,17 +149,52 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     setPicked(null);
     setNotice(null);
   };
-  /** Asks the AI for the looks of this day. The server keeps them, so this happens once and not on every visit. */
+  /**
+   * Asks the AI for the looks of this day. The server keeps them, so this happens once and not on every visit. The first look
+   * appears as soon as it is written. The others join behind it and leave what the person does with it alone.
+   */
   async function compose(again: boolean, signal?: AbortSignal) {
-    const ticket = latest.current;
-    const answer = await fetch("/api/looks", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day, again, waiveOuter: waived.current }), signal,
-    }).then(async (r) => (await r.json()) as DayView & { error?: string }, () => null).catch(() => null);
-    // Whoever changed the plan or swapped a piece in the meantime does not want this answer any more.
-    if (signal?.aborted || ticket !== latest.current) return;
-    if (answer?.looks) show({ ...answer, notice: answer.notice ?? view.notice });
-    else if (again) setNotice({ text: answer?.error ?? t("today.offline.unchanged"), error: true });
-    else setProblem(answer?.error ?? t("common.offline.server"));
+    const mine = { begun: false };
+    asked.current = mine;
+    const arrived = new Set<string>();
+    const join = (...more: LookView[]) => {
+      const fresh = more.filter((l) => !arrived.has(l.key));
+      fresh.forEach((l) => arrived.add(l.key));
+      const add = (list: LookView[]) => [...list, ...fresh.filter((l) => !list.some((other) => other.key === l.key))];
+      confirmed.current = add(confirmed.current);
+      setLooks(add);
+    };
+    const answer = await askForLooks<LookView, DayView>({ day, again }, (next) => {
+      if (signal?.aborted || asked.current !== mine) return;
+      if (!mine.begun) {
+        mine.begun = true;
+        confirmed.current = [];
+        setLooks([]);
+        setIndex(0);
+        setOuterOff(false);
+        setPicked(null);
+        setSaving(null);
+        setNotice(view.notice && !again ? { text: view.notice } : null);
+        setArriving(true);
+      }
+      join(next);
+    }, signal);
+    // Whoever changed the plan or swapped a piece before the first look does not want this answer any more.
+    if (signal?.aborted || asked.current !== mine) return;
+    if (!mine.begun || answer?.done?.ask) {
+      if (answer?.done) show({ ...answer.done, notice: answer.done.notice ?? view.notice });
+      else if (again) setNotice({ text: answer?.error ?? t("today.offline.unchanged"), error: true });
+      else setProblem(answer?.error ?? t("common.offline.server"));
+      return;
+    }
+    asked.current = null;
+    setArriving(false);
+    if (!answer?.done) return;
+    join(...answer.done.looks);
+    setView(answer.done);
+    if (arrived.size < 2) setComparing(false);
+    // Somebody may have put a look on while the others were still arriving.
+    setWorn((before) => answer.done!.worn ?? before);
   }
   const composeOnce = useEffectEvent((signal: AbortSignal) => void compose(false, signal));
   useEffect(() => {
@@ -169,7 +211,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
   const titleOf = (l: LookView) => (l.role !== "current" && l.title) || t(`today.role.${l.role}`);
   const again = view.byAi && (
-    <Button look="plain" size="small" busy={saving === "looks"} disabled={saving !== null} onClick={() => void composeAgain()}>{saving !== "looks" && <RefreshCw aria-hidden className="size-4" />}{t(saving === "looks" ? "today.ai.composing" : "today.ai.again")}</Button>
+    <Button look="plain" size="small" busy={saving === "looks" || arriving} disabled={saving !== null || arriving} onClick={() => void composeAgain()}>{saving !== "looks" && !arriving && <RefreshCw aria-hidden className="size-4" />}{t(arriving ? "today.ai.arriving" : saving === "looks" ? "today.ai.composing" : "today.ai.again")}</Button>
   );
   /** On the phone the other looks lie below the fold. A small count beside the text says that they exist and opens them all. */
   const compare = (short: boolean) => looks.length > 1 && (
@@ -209,7 +251,8 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
         </div>
       </header>
 
-      {view.ask ? (
+      <p className="sr-only" role="status">{arriving && t("today.ai.arriving")}</p>
+      {view.ask && !look ? (
         <section className="mt-2 lg:col-span-2 lg:mt-4">
           {problem ? (
             <div className="mt-8 max-w-md">
@@ -217,7 +260,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               <Message tone="error" className="mt-3">{problem}</Message>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button look="primary" size="tall" onClick={() => setProblem(null)}>{t("today.ai.retry")}</Button>
-                <Button size="tall" busy={saving === "plan"} onClick={() => void reload(() => loadDayAction(day, waived.current, true))}>{t("today.ai.without")}</Button>
+                <Button size="tall" busy={saving === "plan"} onClick={() => void reload(() => loadDayAction(day, true))}>{t("today.ai.without")}</Button>
               </div>
             </div>
           ) : (
@@ -240,10 +283,9 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               <Button look="primary" size="tall" className="mt-6" busy={saving === "plan"} onClick={() => {
                 const fix = view.conflict!.fix!;
                 void reload(async () => {
-                  waived.current = fix.kind === "waive_outer";
                   if (fix.kind === "release") await releaseItemAction(day, fix.itemId);
                   if (fix.kind === "unpin") return changePlanAction(day, { pinnedItemId: null });
-                  return loadDayAction(day, fix.kind === "waive_outer");
+                  return loadDayAction(day);
                 });
               }}>{view.conflict.fix.button}</Button>
             ))}
@@ -297,7 +339,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               </p>
             </div>
 
-            {looks.length > 1 && (
+            {(looks.length > 1 || arriving) && (
               <div role="group" aria-label={t("today.suggestions")} className={cn("mt-3 grid items-start gap-3", looks.length > 3 ? "grid-cols-4 lg:grid-cols-2" : "grid-cols-3")}>
                 {looks.map((l, i) => (
                   <button key={i} type="button" aria-pressed={i === index} onClick={() => go(i - index)} className="min-w-0 text-center text-small active:opacity-60">
@@ -305,6 +347,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
                     <span className={cn("mt-1 block hyphens-auto break-words", i === index ? "text-ink" : "text-muted")}>{titleOf(l)}</span>
                   </button>
                 ))}
+                {arriving && looks.length < 3 && <span aria-hidden className="h-21 rounded-image bg-tile opacity-60 motion-safe:animate-pulse lg:h-31" />}
               </div>
             )}
             <div className="mt-2 -ml-3 flex flex-wrap">
