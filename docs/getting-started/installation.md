@@ -22,7 +22,7 @@ An AI provider is optional. Closet, outfit selection, planning and statistics wo
 ghcr.io/outfitnoise/outfitnoise:<version>
 ```
 
-The [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases) names the newest version and its digest. Use a fixed version or the digest, not `:latest`, so that an update happens only when you want it.
+The [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases) names the newest version and its digest. We recommend `ghcr.io/outfitnoise/outfitnoise:latest`: it is always the newest stable version, and an update needs no new value. It changes only when you pull the image, so make a [backup](../administration/backups.md) before that. Use a fixed version or the digest if you want to choose each version yourself.
 
 If Docker answers `unauthorized` or `denied`, the image is not public for you. Then sign in once on the server with a GitHub token that has only the right `read:packages`: `docker login ghcr.io`.
 

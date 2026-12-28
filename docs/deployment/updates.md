@@ -8,18 +8,20 @@ The app shows the installed version under **Settings → General**. The operator
 
 1. **Make a backup**, see [Backups](../administration/backups.md). Some versions change the database, and there is no other way back.
 2. Read the notes of all versions between yours and the new one, also the table below.
-3. Set `GARDEROBE_IMAGE` to the new version, preferably with the digest:
+3. Look at `GARDEROBE_IMAGE`. We recommend `latest`, the newest stable version. Then there is nothing to change:
 
    ```text
-   ghcr.io/outfitnoise/outfitnoise@sha256:<digest from the release page>
+   ghcr.io/outfitnoise/outfitnoise:latest
    ```
 
-4. Start it.
+   To choose each version yourself, enter `ghcr.io/outfitnoise/outfitnoise@sha256:<digest from the release page>` instead, and change it for each update.
+
+4. Pull the image and start it. A restart without a pull keeps the old version, also with `latest`.
 
    | Installation | How |
    | --- | --- |
-   | Docker Compose | In the folder with `docker-compose.yml`: `docker compose up -d --wait` |
-   | Coolify | **Redeploy** the service |
+   | Docker Compose | In the folder with `docker-compose.yml`: `docker compose pull && docker compose up -d --wait` |
+   | Coolify | In the menu next to **Restart**: **Restart (pull latest)**. The button **Restart** alone pulls nothing |
 
 The job `migrate` runs before the app, each migration in its own transaction. If one fails, the job ends with an error, the new app does not start, and the database stays in the last good state.
 
@@ -27,7 +29,7 @@ Do not run `scripts/setup.sh` for an update. It is not needed. If you do it by m
 
 ## Rollback
 
-1. Set `GARDEROBE_IMAGE` to the old version and start it.
+1. Set `GARDEROBE_IMAGE` to the old version or its digest, not to `latest`, and start it.
 2. If the new version changed the database, also [restore the backup](../administration/backups.md#restore) from before the update. Migrations only run forward.
 
 > **Data loss:** a restore replaces the whole database content. Everything that people entered after the backup is gone.

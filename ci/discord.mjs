@@ -2,7 +2,7 @@
 //   node ci/discord.mjs   publish.yml: VERSION, REFERENCE and the secret DISCORD_RELEASE_WEBHOOK
 // Limits and fields: https://docs.discord.com/developers/resources/webhook#execute-webhook
 import { appendFileSync } from "node:fs";
-import { readText, splitText, VERSION } from "./release.mjs";
+import { latestOf, readText, splitText, VERSION } from "./release.mjs";
 import { isMain } from "./util.mjs";
 
 /** All embeds of a message may hold 6000 characters together. Two texts of this length leave room for the titles. */
@@ -23,8 +23,8 @@ export function discordMessage({ version, reference, page, text }) {
   return {
     content: [
       `**OUTFITNOISE ${version}**\n<${page}>`,
-      `Exactly this version (recommended) · Genau diese Version (empfohlen):\n\`\`\`env\nGARDEROBE_IMAGE=${reference}\n\`\`\``,
-      `Always the newest stable version · Immer die neueste stabile Version:\n\`\`\`env\nGARDEROBE_IMAGE=${reference.replace(/@.*$/, ":latest")}\n\`\`\``,
+      `Recommended, always the newest stable version · Empfohlen, immer die neueste stabile Version:\n\`\`\`env\nGARDEROBE_IMAGE=${latestOf(reference)}\n\`\`\``,
+      `Exactly this version · Genau diese Version:\n\`\`\`env\nGARDEROBE_IMAGE=${reference}\n\`\`\``,
     ].join("\n"),
     embeds: [
       // Discord shows only the first of several embeds with the same address, so the second one has none.

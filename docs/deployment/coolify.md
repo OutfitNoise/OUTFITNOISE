@@ -5,7 +5,7 @@ The basis is `docker-compose.coolify.yml` as **Services → Docker Compose Empty
 ## First setup
 
 1. In Coolify, choose **Services → Docker Compose Empty** and paste the content of `docker-compose.coolify.yml`.
-2. Set `GARDEROBE_IMAGE` to your image with version or digest, for example `ghcr.io/outfitnoise/outfitnoise:0.8.0` or `ghcr.io/outfitnoise/outfitnoise@sha256:…`. Only if the image is not public for you: once `docker login ghcr.io` on the server with a token that has only `read:packages`.
+2. Set `GARDEROBE_IMAGE` to your image. We recommend `ghcr.io/outfitnoise/outfitnoise:latest`, the newest stable version. A fixed version such as `ghcr.io/outfitnoise/outfitnoise:0.8.0` or a digest (`…@sha256:…`) works too. Only if the image is not public for you: once `docker login ghcr.io` on the server with a token that has only `read:packages`.
 3. Give an HTTPS domain to the service `garderobe` only. The database gets no port.
 4. **Deploy**. The job `migrate` sets up roles and tables and stops. After that, `garderobe` becomes healthy.
 5. Look up `SERVICE_PASSWORD_64_SETUP` in the environment variables, open the domain and create the first account with it. The code works once. You can choose the language at the top of the page.
@@ -42,7 +42,7 @@ See [Backups](../administration/backups.md). The names of the containers come fr
 
 ## Update and rollback
 
-See [Updates and rollback](updates.md): backup, enter the new reference in `GARDEROBE_IMAGE`, **Redeploy**.
+See [Updates and rollback](updates.md): backup, then **Restart (pull latest)** in the menu next to **Restart**. If you use a fixed version or digest, enter the new one in `GARDEROBE_IMAGE` before that.
 
 A release can do the update automatically if you switch it on in GitHub, see [ci-cd.md](../development/release-process.md#deploying-to-coolify). Without this setting, the pipeline changes nothing in your Coolify. Switch off automatic deployments of Coolify on Git pushes for this service. Otherwise Coolify starts untested versions.
 

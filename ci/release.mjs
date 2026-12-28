@@ -61,11 +61,21 @@ export function splitText(text) {
 
 const env = (value) => `\`\`\`env\nGARDEROBE_IMAGE=${value}\n\`\`\``;
 const INSTALL = [
-  { title: "Installation and update", digest: "Recommended, exactly this version. It changes only when you change the value:", latest: "Or always the newest stable version, at the next deployment that pulls the image. Read the notes of each version before you deploy:" },
-  { title: "Installation und Update", digest: "Empfohlen, genau diese Version. Sie ändert sich erst, wenn du den Wert änderst:", latest: "Oder immer die neueste stabile Version, beim nächsten Deployment, das das Image neu lädt. Lies vor jedem Deployment, was sich geändert hat:" },
+  {
+    title: "Installation and update", latest: "Recommended, always the newest stable version. It changes at the next deployment that pulls the image. Make a backup before that:",
+    digest: "Or exactly this version. It changes only when you change the value:", only: "Exactly this pre-release:",
+  },
+  {
+    title: "Installation und Update", latest: "Empfohlen, immer die neueste stabile Version. Sie wechselt beim nächsten Deployment, das das Image neu lädt. Mach vorher ein Backup:",
+    digest: "Oder genau diese Version. Sie ändert sich erst, wenn du den Wert änderst:", only: "Genau diese Vorabversion:",
+  },
 ];
+/** "latest" of the same image. */
+export const latestOf = (reference) => reference.replace(/@.*$/, ":latest");
 /** The values to copy. A pre-release never is "latest", so it names only the digest. */
-const install = (version, reference, words) => [`### ${words.title}`, words.digest, env(reference), ...(version.includes("-") ? [] : [words.latest, env(reference.replace(/@.*$/, ":latest"))])].join("\n\n");
+const install = (version, reference, words) => [
+  `### ${words.title}`, ...(version.includes("-") ? [words.only] : [words.latest, env(latestOf(reference)), words.digest]), env(reference),
+].join("\n\n");
 
 /**
  * The page of the GitHub release, first in English, then in German. Without a written text (only allowed for a pre-release)

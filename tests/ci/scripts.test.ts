@@ -262,8 +262,9 @@ describe("release version", () => {
     const digest = "ghcr.io/x/y@sha256:1", text = "New things\n\n<!-- Deutsch -->\n\nNeue Dinge\n";
     const [english, german] = releaseNotes("1.3.1", digest, [], text).split("## Deutsch");
     for (const [part, own, other] of [[english, "New things", "Neue Dinge"], [german, "Neue Dinge", "New things"]]) {
-      expect(part).toContain(`GARDEROBE_IMAGE=${digest}\n`);
-      expect(part).toContain("GARDEROBE_IMAGE=ghcr.io/x/y:latest\n");
+      // The recommended value comes first.
+      expect(part.match(/GARDEROBE_IMAGE=.*/g)).toEqual(["GARDEROBE_IMAGE=ghcr.io/x/y:latest", `GARDEROBE_IMAGE=${digest}`]);
+      expect(part).toMatch(/(Recommended|Empfohlen)[^`]*```env\nGARDEROBE_IMAGE=ghcr.io\/x\/y:latest\n/);
       expect(part).toContain(own);
       expect(part).not.toContain(other);
     }
@@ -286,8 +287,7 @@ describe("message to Discord", () => {
 
   it("holds both languages, both values to copy, and calls nobody", () => {
     const { content, embeds, allowed_mentions } = message("Hello @everyone\n<!-- Deutsch -->\nHallo\n");
-    expect(content).toContain(`GARDEROBE_IMAGE=${reference}\n`);
-    expect(content).toContain("GARDEROBE_IMAGE=ghcr.io/x/y:latest\n");
+    expect(content.match(/GARDEROBE_IMAGE=.*/g)).toEqual(["GARDEROBE_IMAGE=ghcr.io/x/y:latest", `GARDEROBE_IMAGE=${reference}`]);
     expect(embeds.map((e: { description: string }) => e.description)).toEqual(["Hello @everyone", "Hallo"]);
     // Embeds with the same address are merged into one.
     expect(embeds.map((e: { url?: string }) => e.url)).toEqual([page, undefined]);

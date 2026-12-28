@@ -31,7 +31,7 @@ How to report a vulnerability: [SECURITY.md](../../SECURITY.md). Which data leav
 - [ ] HTTPS, and only the app is reachable from outside
 - [ ] Both keys are in a password manager, separate from the backup
 - [ ] A backup runs regularly, is on another computer, and a restore was tested
-- [ ] A fixed version or digest instead of `:latest`
+- [ ] A backup before each update. With `:latest`, each deployment that pulls the image can be an update
 - [ ] Only the servers that are needed are in `AI_ALLOWED_PRIVATE_HOSTS`
 - [ ] The proxy sets `X-Forwarded-For` itself
 - [ ] You watch the releases on GitHub (**Watch → Custom → Releases**)
