@@ -11,6 +11,8 @@
 
 A private web app that knows your clothes, suggests outfits for today and rates your look, with an AI provider of your choice or without AI.
 
+**[outfitnoise.app](https://outfitnoise.app)**
+
 [![Latest release](https://img.shields.io/github/v/release/OutfitNoise/OUTFITNOISE?label=release&color=c9231a)](https://github.com/OutfitNoise/OUTFITNOISE/releases/latest)
 [![CI](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml)
 [![Licence: GNU AGPLv3](https://img.shields.io/badge/licence-AGPL--3.0-0b0b0b)](LICENSE)

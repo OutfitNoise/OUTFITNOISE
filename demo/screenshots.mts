@@ -43,6 +43,10 @@ const ENGLISH: Record<string, string> = {
 const TYPES: Record<string, string> = {
   Regenjacke: "rain jacket", Pullover: "sweater", Rollkragenpullover: "turtleneck", Mantel: "coat", Feldjacke: "field jacket", Hemd: "shirt", Bluse: "blouse", Stoffhose: "trousers", Stiefelette: "Chelsea boots",
 };
+/** Style words of the pieces, shown on the page of a piece. */
+const STYLES: Record<string, string> = {
+  bequem: "comfortable", klassisch: "classic", minimalistisch: "minimalist", praktisch: "practical", romantisch: "romantic", rustikal: "rustic", sportlich: "sporty", verspielt: "playful",
+};
 const WORDS = {
   en: {
     ask: "What should I wear to the exhibition tonight?",
@@ -103,7 +107,8 @@ function speak(language: Language) {
   const name = (german: string) => (language === "en" ? ENGLISH[german] : german);
   sql([`UPDATE app.profiles SET locale = '${language}' WHERE user_id = ${user};`,
     ...Object.entries(ENGLISH).map(([de, en]) => `UPDATE app.items SET name = ${quoted(name(de))} WHERE user_id = ${user} AND name IN (${quoted(de)}, ${quoted(en)});`),
-    ...Object.entries(TYPES).map(([de, en]) => `UPDATE app.items SET subcategory = ${quoted(language === "en" ? en : de)} WHERE user_id = ${user} AND subcategory IN (${quoted(de)}, ${quoted(en)});`)].join("\n"));
+    ...Object.entries(TYPES).map(([de, en]) => `UPDATE app.items SET subcategory = ${quoted(language === "en" ? en : de)} WHERE user_id = ${user} AND subcategory IN (${quoted(de)}, ${quoted(en)});`),
+    ...Object.entries(STYLES).map(([de, en]) => `UPDATE app.items SET style_tags = array_replace(style_tags, ${quoted(language === "en" ? de : en)}, ${quoted(language === "en" ? en : de)}) WHERE user_id = ${user};`)].join("\n"));
   const known = (value: unknown) => ({ value, certainty: value === null ? "unknown" : "recognized" });
   const piece = (category: string, kind: string, color: string, hex: string, [left, top, right, bottom]: number[]) => ({
     category: known(category), layer: known(category === "top" ? "mid" : null), subcategory: known(kind), color: known({ name: color, hex }), pattern: known("uni"), warmth: known(3), formality: known(3),
