@@ -115,7 +115,7 @@ export async function image() {
   // Same Dockerfile as for self-builders, but the stage "artifact" is the tested archive. Nothing is compiled again.
   docker("buildx", "build", "--target", "run", "--provenance=false", "--platform", PLATFORM, "--build-context", context(`${ROOT}/layout`, manifest.ociManifest),
     "--build-arg", `APP_VERSION=${version}`, "--label", `org.opencontainers.image.revision=${sha}`, "--label", `org.opencontainers.image.version=${version}`, "--label", `org.opencontainers.image.source=${source}`,
-    "--label", "org.opencontainers.image.title=OUTFITNOISE", "--label", "org.opencontainers.image.licenses=NOASSERTION",
+    "--label", "org.opencontainers.image.title=OUTFITNOISE", "--label", `org.opencontainers.image.licenses=${json("package.json").license}`,
     "--output", `type=docker,oci-mediatypes=true,dest=${archive},name=${tag}`, ".");
   const layout = `${ROOT}/image-layout`;
   const digest = unpack(archive, layout);
