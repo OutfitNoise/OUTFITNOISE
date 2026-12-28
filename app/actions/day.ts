@@ -17,9 +17,9 @@ const ids = z.array(z.uuid()).min(1).max(12);
 const occasion = z.string().refine(isOccasion).transform((v) => v as OccasionId);
 const degrees = z.number().min(-40).max(50);
 
-export async function loadDayAction(day: "today" | "tomorrow", waiveOuter = false, withoutAi = false): Promise<DayView> {
+export async function loadDayAction(day: "today" | "tomorrow", withoutAi = false): Promise<DayView> {
   const parsed = choice.parse(day);
-  return withUserTransaction(async (tx, userId) => dayView(tx, userId, parsed, { waiveOuter: waiveOuter === true, withoutAi: withoutAi === true }));
+  return withUserTransaction(async (tx, userId) => dayView(tx, userId, parsed, { withoutAi: withoutAi === true }));
 }
 
 const planSchema = z.object({

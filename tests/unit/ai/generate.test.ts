@@ -26,7 +26,7 @@ afterAll(() => mock.close());
 beforeEach(() => mock.setMode("ok"));
 
 const context = { weather: null, wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [] };
-const day = { ...context, occasion: "Büro", options: [], commute: "walk", needsOuter: false, season: "winter", pinned: [], neverTogether: [], shown: [] };
+const day = { ...context, occasion: "Büro", options: [], commute: "walk", season: "winter", pinned: [], neverTogether: [], shown: [] };
 const client = (apiKey: string | null = SECRET) =>
   createAiClient({ baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", apiKey }, openPolicy);
 const analyze = () =>

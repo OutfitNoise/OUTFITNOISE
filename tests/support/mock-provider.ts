@@ -115,7 +115,7 @@ function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
     const [tops, bottoms, shoes, outer] = [of("top"), of("pants"), of("shoes"), of("outerwear")];
     // The next round goes on where the last one stopped.
     const looks = [0, 1, 2].map((n) => n + data.shown.length).map((n) => ({
-      itemIds: [...new Set([...data.pinned, ...[tops, bottoms, shoes, ...(data.needsOuter ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : []))])],
+      itemIds: [...new Set([...data.pinned, ...[tops, bottoms, shoes, ...(data.weather && n % 3 < 2 ? [outer] : [])].flatMap((list) => (list.length ? [list[n % list.length].id] : []))])],
       title: ["Ruhig und klar", "Neu gemischt", "Mal lauter"][n % 3], reason: `Die Farben passen zusammen, Idee ${n + 1}.`,
     }));
     if (mode === "invented_ids") return JSON.stringify({ looks: [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });

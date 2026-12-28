@@ -2,7 +2,7 @@
 
 ## Today and tomorrow
 
-**Today** shows one look large, laid out like clothes on a table: head and neck above, then the upper body, trousers or skirt below, shoes at the bottom, small things where they are worn. The other looks are below it, and **Compare all** puts all of them next to each other with their explanations. They fit the weather, the occasion and what is clean and at home. Swap one piece, and everything else stays. **Worn today** enters the look into your history. **Tomorrow** plans the next day.
+**Today** shows one look large, laid out like clothes on a table: head and neck above, then the upper body, trousers or skirt below, shoes at the bottom, small things where they are worn. The other looks are below it, and **Compare all** puts all of them next to each other with their explanations. They fit the weather, the occasion and what is clean and at home. A jacket is never a must: it comes along when the weather or the look asks for one. Swap one piece, and everything else stays. **Worn today** enters the look into your history. **Tomorrow** plans the next day.
 
 ![Today with a look](../assets/screenshots/en/today-desktop.webp)
 

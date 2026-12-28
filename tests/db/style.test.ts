@@ -20,7 +20,7 @@ async function heard<Part, Result>(steps: AsyncGenerator<Step<Part, Result>>) {
   for await (const step of steps) if ("done" in step) return { looks, done: step.done }; else looks.push(step.look);
   throw new Error("no result");
 }
-const compose = (user: string, more = {}) => heard(composeLooks(user, { day: "today", waiveOuter: false, again: false, ...more }));
+const compose = (user: string, more = {}) => heard(composeLooks(user, { day: "today", again: false, ...more }));
 
 let a: string, b: string;
 beforeEach(async () => { [a, b] = [await createTestUser(), await createTestUser()]; });
@@ -190,7 +190,7 @@ describe("looks of the day that arrive one by one", () => {
 
   it("reach every open page from the first one on, are paid once, and are kept when a page closes", async () => {
     const { finish } = await start(a);
-    const pages = [1, 2].map(() => composeLooks(a, { day: "today", waiveOuter: false, again: false }));
+    const pages = [1, 2].map(() => composeLooks(a, { day: "today", again: false }));
     const first = await Promise.all(pages.map((page) => page.next()));
     expect(first.map(({ value }) => "look" in value && value.look.title)).toEqual(["Eins", "Eins"]);
     await pages[0].return(undefined);
@@ -203,7 +203,7 @@ describe("looks of the day that arrive one by one", () => {
   });
   it("leave a look alone that the person chose in the meantime", async () => {
     const { looks, finish } = await start(a);
-    const page = composeLooks(a, { day: "today", waiveOuter: false, again: false });
+    const page = composeLooks(a, { day: "today", again: false });
     await page.next();
     const mine = looks[0].look.map((w) => w.itemId);
     await as(a, (tx) => planLook(tx, a, { itemIds: mine, leadId: null }));

@@ -43,8 +43,6 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
   const [arriving, setArriving] = useState(false);
   /** Why the AI has no look for this day. */
   const [problem, setProblem] = useState<string | null>(null);
-  /** The person agreed to go without a jacket today. */
-  const waived = useRef(false);
   const [settled, setSettled] = useState<string | null>(null);
   const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
   // Every input gets a number. Only the answer to the newest one may touch the screen.
@@ -166,7 +164,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
       confirmed.current = add(confirmed.current);
       setLooks(add);
     };
-    const answer = await askForLooks<LookView, DayView>({ day, again, waiveOuter: waived.current }, (next) => {
+    const answer = await askForLooks<LookView, DayView>({ day, again }, (next) => {
       if (signal?.aborted || asked.current !== mine) return;
       if (!mine.begun) {
         mine.begun = true;
@@ -262,7 +260,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               <Message tone="error" className="mt-3">{problem}</Message>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button look="primary" size="tall" onClick={() => setProblem(null)}>{t("today.ai.retry")}</Button>
-                <Button size="tall" busy={saving === "plan"} onClick={() => void reload(() => loadDayAction(day, waived.current, true))}>{t("today.ai.without")}</Button>
+                <Button size="tall" busy={saving === "plan"} onClick={() => void reload(() => loadDayAction(day, true))}>{t("today.ai.without")}</Button>
               </div>
             </div>
           ) : (
@@ -285,10 +283,9 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
               <Button look="primary" size="tall" className="mt-6" busy={saving === "plan"} onClick={() => {
                 const fix = view.conflict!.fix!;
                 void reload(async () => {
-                  waived.current = fix.kind === "waive_outer";
                   if (fix.kind === "release") await releaseItemAction(day, fix.itemId);
                   if (fix.kind === "unpin") return changePlanAction(day, { pinnedItemId: null });
-                  return loadDayAction(day, fix.kind === "waive_outer");
+                  return loadDayAction(day);
                 });
               }}>{view.conflict.fix.button}</Button>
             ))}

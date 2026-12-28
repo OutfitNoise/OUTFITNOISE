@@ -5,7 +5,7 @@ import {
 import {
   createScorer, scoreGarment, scoreLook, scorePair, type History, type Scorer, type Taste,
 } from "@/lib/domain/score";
-import { itemIn, lookKey, slotOf, type Garment, type Look, type Slot } from "@/lib/domain/types";
+import { lookKey, slotOf, type Garment, type Look, type Slot } from "@/lib/domain/types";
 
 export type SearchInput = {
   garments: Garment[];
@@ -14,8 +14,6 @@ export type SearchInput = {
   taste: Taste;
   history: History;
   pinnedId?: string | null;
-  /** The person allowed a look without a jacket although the weather asks for one. */
-  waiveOuter?: boolean;
   /** In how many essential positions two looks have to differ. */
   minDistance?: number;
   /** Upper bound for combinations checked by the exact phase. */
@@ -27,7 +25,6 @@ export type Suggestion = { look: Look; role: Role; score: number };
 
 export type Relaxation =
   | { kind: "release"; itemId: string; block: Exclude<Block, "never_wear" | "never_term"> }
-  | { kind: "waive_outer" }
   | { kind: "unpin"; itemId: string };
 export type Conflict = {
   reason: "pinned_blocked" | "missing_slot" | "pairs_exclude_each_other";
@@ -58,7 +55,6 @@ type Problem = {
   pairs: PairBook;
   scorer: Scorer;
   pinned: Garment | null;
-  needsOuter: boolean;
   input: SearchInput;
 };
 
@@ -77,7 +73,7 @@ function buildProblem(input: SearchInput): Problem {
     if (pool) pool.push(garment);
     else pools.set(slot, [garment]);
   }
-  return { byId, pools, pairs, scorer, pinned, needsOuter: input.needs.needsOuter && !input.waiveOuter, input };
+  return { byId, pools, pairs, scorer, pinned, input };
 }
 
 const pinnedIsUnusable = (input: SearchInput, problem: Problem) =>
@@ -94,7 +90,6 @@ function plans(problem: Problem): PlannedSlot[][] {
     if (pinnedSlot === "dress" && !required.has("dress")) continue;
     if (pinnedSlot === "top" && !required.has("top")) continue;
     if ((pinnedSlot === "top" || pinnedSlot === "bottom") && required.has("dress")) continue;
-    if (problem.needsOuter) required.add("outer");
     if (pinnedSlot && pinnedSlot !== "accessory") required.add(pinnedSlot);
     const slots = ORDER.filter((s) => required.has(s) || s === "outer" || s === "mid");
     result.push(slots.map((slot) => ({ slot, optional: !required.has(slot) })));
@@ -115,7 +110,6 @@ function satisfied(problem: Problem, look: Look): boolean {
       restrictions: problem.input.restrictions,
       pairs: problem.pairs,
       pinnedId: problem.pinned?.id,
-      needsOuter: problem.needsOuter,
     }).length === 0
   );
 }
@@ -267,7 +261,6 @@ function findRelaxation(input: SearchInput, problem: Problem, missing: Slot[]): 
       return { kind: "release", itemId: g.id, block };
     }
   }
-  if (problem.needsOuter && isPossible({ ...input, waiveOuter: true })) return { kind: "waive_outer" };
   if (input.pinnedId && isPossible({ ...input, pinnedId: null })) return { kind: "unpin", itemId: input.pinnedId };
   return null;
 }
@@ -375,9 +368,7 @@ export function complete(input: SearchInput, laidOut: ReadonlySet<string>): Look
   if (!lead) return [];
   const garments = [...laid, ...joinable(input.garments, laid, new PairBook(input.restrictions.pairs))];
   const restrictions = { ...input.restrictions, excludedToday: new Set([...input.restrictions.excludedToday].filter((id) => !laidOut.has(id))) };
-  const search = (waiveOuter?: boolean) => suggest({ ...input, garments, restrictions, pinnedId: lead.id, minDistance: 1, waiveOuter }).suggestions;
-  const found = search(input.waiveOuter);
-  return (found.length > 0 ? found : search(true))
+  return suggest({ ...input, garments, restrictions, pinnedId: lead.id, minDistance: 1 }).suggestions
     .map(({ look }) => [...look, ...laid.filter((g) => itemIsMissing(look, g.id)).map((g) => ({ slot: slotOf(g), itemId: g.id }))])
     .filter((look) => look.length > laid.length && checkLook(look, { garments: new Map(garments.map((g) => [g.id, g])), restrictions }).length === 0);
 }
@@ -412,16 +403,12 @@ export function repair(input: SearchInput, look: Look, outItemId: string, prefer
   if (problem.pinned?.id === outItemId) return { kind: "none", proven: true, slot, reason: "pinned" };
 
   const { byId, scorer, pools, pairs } = problem;
-  const keepsOuter = problem.needsOuter && itemIn(look, "outer") !== undefined;
   const worn = new Set(look.map((w) => w.slot));
   const required = new Set<Slot>(templateOf(worn));
   // With shirt and pullover, either one may stay out. checkLook makes sure that one of them remains.
   if (worn.has("mid") && !worn.has("dress")) required.delete("top");
-  if (keepsOuter) required.add("outer");
   const ok = (candidate: Look) =>
-    checkLook(candidate, {
-      garments: byId, restrictions: input.restrictions, pairs, pinnedId: problem.pinned?.id, needsOuter: keepsOuter,
-    }).length === 0;
+    checkLook(candidate, { garments: byId, restrictions: input.restrictions, pairs, pinnedId: problem.pinned?.id }).length === 0;
 
   /** Replacements per position; null means "leave this optional layer out". */
   const optionsAt = (index: number): (string | null)[] => {

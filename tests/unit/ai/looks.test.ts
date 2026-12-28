@@ -20,7 +20,7 @@ vi.mock("@/lib/ai/language", () => ({ languageOf: async () => language }));
 const mock = await startMockProvider({ trickleMs: 100 });
 const garments = [...Array(6)].flatMap((_, i) => [garment(`t${i}`, "top"), garment(`p${i}`, "pants"), garment(`s${i}`, "shoes")]);
 const brief: LooksBrief = {
-  occasion: "Casual", weather: null, season: "winter", wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [], options: garments, commute: "walk", needsOuter: false, pinned: [], neverTogether: [], shown: [],
+  occasion: "Casual", weather: null, season: "winter", wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [], options: garments, commute: "walk", pinned: [], neverTogether: [], shown: [],
 };
 const check = (look: Parameters<typeof checkLook>[0]) => checkLook(look, { garments: new Map(garments.map((g) => [g.id, g])), restrictions: { neverTerms: [], excludedToday: new Set(), pairs: [] } });
 const suggest = (more: Partial<Parameters<typeof suggestLooks>[1]> = {}) => suggestLooks("u", { brief, check, known: new Set(), ...more });

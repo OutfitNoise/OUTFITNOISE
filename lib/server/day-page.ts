@@ -13,8 +13,8 @@ const PATIENCE_MS = 2_500;
 export const isByAi = async (tx: Tx, userId: string) => { const ai = await readAiSettings(tx, userId); return !!ai?.rerankEnabled && !!ai.textModel; };
 
 /** `withoutAi` is the way out when the provider does not answer: the person asks for the looks of the app this once. */
-export async function dayView(tx: Tx, userId: string, day: DayChoice, options: { waiveOuter?: boolean; withoutAi?: boolean } = {}): Promise<DayView> {
-  return buildDayView(tx, await loadDayContext(tx, userId, day), { waiveOuter: options.waiveOuter, byAi: !options.withoutAi && await isByAi(tx, userId) });
+export async function dayView(tx: Tx, userId: string, day: DayChoice, options: { withoutAi?: boolean } = {}): Promise<DayView> {
+  return buildDayView(tx, await loadDayContext(tx, userId, day), { byAi: !options.withoutAi && await isByAi(tx, userId) });
 }
 
 /** The day as it is now. Weather is refreshed behind the scenes, so the look on screen never changes by itself. */

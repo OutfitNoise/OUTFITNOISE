@@ -47,7 +47,7 @@ export class PairBook {
   }
 }
 
-/** The slots a complete look must fill. A pullover may be worn over a shirt or on its own. */
+/** The slots a complete look must fill. A pullover may be worn over a shirt or on its own. A jacket is never a must, whatever the weather. */
 export const TEMPLATES = {
   twoPiece: ["bottom", "top", "shoes"],
   knit: ["bottom", "mid", "shoes"],
@@ -77,7 +77,6 @@ export function checkLook(
     restrictions: Restrictions;
     pairs?: PairBook;
     pinnedId?: string | null;
-    needsOuter?: boolean;
   },
 ): Violation[] {
   const { garments, restrictions } = context;
@@ -103,7 +102,6 @@ export function checkLook(
   if (slots.has("dress")) {
     for (const slot of ["top", "bottom"] as const) if (slots.has(slot)) violations.push({ kind: "slot_taken", slot });
   }
-  if (context.needsOuter && !slots.has("outer")) violations.push({ kind: "missing_slot", slot: "outer" });
   for (let i = 0; i < look.length; i++) {
     for (let j = i + 1; j < look.length; j++) {
       if (pairs.forbids(look[i].itemId, look[j].itemId)) {

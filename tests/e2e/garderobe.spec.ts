@@ -113,9 +113,7 @@ test("weather comes from the chosen place and survives an outage with its age", 
   await expect(a.getByText("Gespeichert.", { exact: true })).toBeVisible();
   await a.goto("/");
   await expect(a.getByText("6° und Regen · mittags 19°")).toBeVisible();
-  // Cold rain and no jacket: say so, and leave the decision to the person.
-  await expect(a.getByText("Für einen vollständigen Look fehlt heute: Jacke.")).toBeVisible();
-  await a.getByRole("button", { name: "Look ohne Jacke zeigen" }).click();
+  // Cold rain and no jacket: a look is complete without one.
   await expect(a.getByRole("list", { name: "Dein Look" }).getByRole("listitem")).toHaveCount(3);
   await a.goto("/schrank?neu=1");
   await a.getByTestId("photos").setInputFiles(file("jacke"));

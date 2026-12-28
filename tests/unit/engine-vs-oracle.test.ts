@@ -4,7 +4,7 @@ import { checkLook } from "@/lib/domain/rules";
 import { repair, suggest } from "@/lib/domain/search";
 import type { Garment, Look, PairFact, Slot } from "@/lib/domain/types";
 import { allRows, maxDiverse, minChanges, type Case, type Row } from "../support/oracle";
-import { clientDay, garment, input } from "../support/wardrobe";
+import { garment, input } from "../support/wardrobe";
 
 const SEED = 20261218;
 const RUNS = Number(process.env.PROPERTY_RUNS ?? 10_000);
@@ -34,7 +34,6 @@ const cases = fc
     excluded: fc.array(fc.nat(11), { maxLength: 2 }),
     neverTerms: fc.constantFrom<string[]>([], [], ["gelb"]),
     pin: fc.oneof({ weight: 2, arbitrary: fc.constant(null) }, { weight: 1, arbitrary: fc.nat(11) }),
-    needsOuter: fc.boolean(),
   })
   .map((raw): Case => {
     const core = raw.core.map((s, i) => ({ ...s, mid: false, category: CORE[i] }));
@@ -52,14 +51,12 @@ const cases = fc
       excluded: raw.excluded.map(id),
       neverTerms: raw.neverTerms,
       pinnedId: raw.pin === null ? null : id(raw.pin),
-      needsOuter: raw.needsOuter,
     };
   });
 
 const toInput = (c: Case) =>
   input(c.garments, {
     pinnedId: c.pinnedId,
-    needs: { ...clientDay, needsOuter: c.needsOuter },
     restrictions: { neverTerms: c.neverTerms, excludedToday: new Set(c.excluded), pairs: c.pairs },
   });
 
@@ -81,8 +78,7 @@ describe(`engine against complete enumeration (seed ${SEED}, ${RUNS} cases each)
         const fix = result.conflict?.relaxation;
         if (!fix) return;
         const relaxed: Case =
-          fix.kind === "waive_outer" ? { ...c, needsOuter: false }
-          : fix.kind === "unpin" ? { ...c, pinnedId: null }
+          fix.kind === "unpin" ? { ...c, pinnedId: null }
           : {
               ...c,
               excluded: c.excluded.filter((e) => e !== fix.itemId),

@@ -21,7 +21,7 @@ import { ratingContext } from "@/lib/server/rating-context";
 import { swapOptions } from "@/lib/server/ratings";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 
-export const looksRequestSchema = z.object({ day: z.enum(["today", "tomorrow"]), waiveOuter: z.boolean().default(false), again: z.boolean().default(false) });
+export const looksRequestSchema = z.object({ day: z.enum(["today", "tomorrow"]), again: z.boolean().default(false) });
 type LooksRequest = z.output<typeof looksRequestSchema>;
 
 const outfit = z.array(z.uuid()).min(1).max(12);
@@ -60,7 +60,7 @@ async function prepare(tx: Tx, userId: string, context: DayContext, options: War
   };
 }
 
-type Question = Pick<LooksBrief, "needsOuter" | "shown" | "completes"> & { check: (look: Look) => Violation[]; /** Looks that would be no news. */ known: string[][] };
+type Question = Pick<LooksBrief, "shown" | "completes"> & { check: (look: Look) => Violation[]; /** Looks that would be no news. */ known: string[][] };
 /** `started`: when the person asked. The line in the log tells where the time went, without a word about the person or the pieces. */
 async function ask(userId: string, started: number, { pieces, withPhotos, brief }: Awaited<ReturnType<typeof prepare>>, { check, known, ...question }: Question, tell: (look: RankedLook) => void) {
   const since = () => Math.round(performance.now() - started);
@@ -109,7 +109,7 @@ export async function* completeLook(userId: string, request: CompleteRequest): A
   if ("done" in before) return yield before;
   yield* live<Idea, Completion>(async (tell) => {
     const looks = await ask(userId, started, before.prepared, {
-      completes: true, needsOuter: before.context.needs.needsOuter, shown: request.shown, known: [...request.shown, request.itemIds], check: problemsIn(before.context),
+      completes: true, shown: request.shown, known: [...request.shown, request.itemIds], check: problemsIn(before.context),
     }, (look) => tell(ideaOf(look)));
     // A lot can happen while the provider thinks.
     const check = problemsIn(await runAsUser(userId, (tx) => loadDayContext(tx, userId, "today")));
@@ -130,30 +130,30 @@ export async function* composeLooks(userId: string, request: LooksRequest): Asyn
   });
   const { context, prepared } = before;
   const question = questionOf(context);
-  const key = [userId, question, request.waiveOuter, request.again].join("|");
+  const key = [userId, question, request.again].join("|");
   const work = async (tell: (look: LookView) => void): Promise<DayView> => {
     // Read again now that this request is the only one: another tab may have been faster, and its answer still holds.
     const ready = request.again ? null : await runAsUser(userId, async (tx) => {
       const now = await loadDayContext(tx, userId, request.day);
-      return aiLooksOf(now, request.waiveOuter).length > 0 ? buildDayView(tx, now, { byAi: true, waiveOuter: request.waiveOuter }) : null;
+      return aiLooksOf(now).length > 0 ? buildDayView(tx, now, { byAi: true }) : null;
     });
     if (ready) return ready;
-    const shown = request.again ? aiLooksOf(context, request.waiveOuter).map(({ look }) => look.map((w) => w.itemId)) : [];
+    const shown = request.again ? aiLooksOf(context).map(({ look }) => look.map((w) => w.itemId)) : [];
     const looks = await ask(userId, started, prepared, {
-      needsOuter: context.needs.needsOuter && !request.waiveOuter, shown, known: shown, check: (look) => lookViolations(context, look, request.waiveOuter),
+      shown, known: shown, check: (look) => lookViolations(context, look),
     }, ({ look, ...idea }) => tell(lookView(context, look, "idea", idea)));
     return runAsUser(userId, async (tx) => {
       const after = await loadDayContext(tx, userId, request.day);
       if (questionOf(after) !== question) return buildDayView(tx, after, { byAi: true });
       const aiLooks = looks.map(ideaOf);
       after.plan.aiLooks = aiLooks;
-      if (aiLooksOf(after, request.waiveOuter).length === 0) throw new AiError("invalid_output");
+      if (aiLooksOf(after).length === 0) throw new AiError("invalid_output");
       // Fresh looks replace the earlier choice, but not one the person made while the others were still on their way.
       if (JSON.stringify(after.plan.currentLook) === JSON.stringify(context.plan.currentLook)) after.plan.currentLook = null;
       const set = { aiLooks, currentLook: after.plan.currentLook, updatedAt: new Date() };
       await tx.insert(dayPlans).values({ userId, day: after.day, occasion: after.plan.occasion, ...set })
         .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
-      return buildDayView(tx, after, { byAi: true, waiveOuter: request.waiveOuter });
+      return buildDayView(tx, after, { byAi: true });
     });
   };
   let mine = running.get(key);
