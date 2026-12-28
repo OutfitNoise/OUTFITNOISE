@@ -9,11 +9,13 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 ### Added
 
 - **Settings → General** shows the installed version. The operator also sees if a newer version is available. For this, the server asks GitHub at most every 12 hours. `UPDATE_CHECK=false` switches it off
+- **Settings → General** leads to the Discord server of the project. It is a plain link, so nothing goes to Discord before you open it
 - The log of the server says how long each answer of the AI provider took, and where the time for new looks went
 
 ### Changed
 
 - Looks and ideas of the AI appear one by one, the first as soon as it is written. If your provider cannot do this, they still appear together
+- An outfit no longer needs a jacket, not even when it is cold or wet. The AI and the rules of the app add one only where it fits. The button **Show a look without a jacket** is gone, because nothing has to be allowed any more
 - The app asks the AI a second time only if fewer than two good looks are left, so new looks are often ready sooner
 
 ## [0.8.0] - 2026-12-27

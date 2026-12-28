@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { Suspense } from "react";
+import { DiscordCard } from "@/components/settings/discord-card";
 import { getT } from "@/i18n/server";
 import { readVersion } from "@/lib/domain/version";
 import { env } from "@/lib/env";
@@ -28,6 +29,7 @@ export async function AboutSection({ operator }: { operator: boolean }) {
       {operator && installed && (
         <Suspense fallback={<p className="text-small text-muted">{t("settings.about.checking")}</p>}><UpdateNote installed={installed} /></Suspense>
       )}
+      <DiscordCard />
     </section>
   );
 }

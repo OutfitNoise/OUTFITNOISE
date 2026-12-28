@@ -217,7 +217,6 @@
       "missing": "Für einen vollständigen Look fehlt heute: {slots}.",
       "exclusive": "Die freien Teile schließen sich nach deinen Angaben gegenseitig aus.",
       "add": "Teil hinzufügen",
-      "waiveOuter": "Look ohne Jacke zeigen",
       "unpin": "Festes Teil lösen",
       "allowToday": "Heute doch erlauben",
       "back": "Ist wieder da"
@@ -839,7 +838,12 @@
       "how": "Mach vor dem Update ein Backup. Die Release-Seite nennt den Wert für GARDEROBE_IMAGE.",
       "notes": "Was ist neu in {version}?",
       "failed": "Ob es eine neuere Version gibt, konnte der Server gerade nicht prüfen.",
-      "off": "Die Suche nach neueren Versionen ist ausgeschaltet."
+      "off": "Die Suche nach neueren Versionen ist ausgeschaltet.",
+      "discord": {
+        "title": "Komm auf unseren Discord",
+        "text": "Frag nach, wenn die Einrichtung hakt, zeig deine Looks und erfahr von neuen Versionen.",
+        "join": "Discord beitreten"
+      }
     },
     "title": "Einstellungen",
     "regional": {
