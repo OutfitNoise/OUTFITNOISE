@@ -15,9 +15,9 @@ const DiscordMark = ({ className }: { className: string }) => (
 export async function DiscordCard() {
   const t = await getT();
   return (
-    <div data-tile className="mt-6 flex items-start gap-4 rounded-image bg-tile p-5 text-on-tile shadow-image sm:gap-6 sm:p-6">
+    <div data-tile className="mt-6 flex flex-wrap items-start gap-4 rounded-image bg-tile p-5 text-on-tile shadow-image sm:gap-6 sm:p-6">
       <span className="flex size-14 shrink-0 -rotate-6 items-center justify-center rounded-avatar bg-primary text-on-primary sm:size-20"><DiscordMark className="size-8 sm:size-12" /></span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 basis-40">
         <h3>{t("settings.about.discord.title")}</h3>
         <p className="mt-1">{t("settings.about.discord.text")}</p>
         <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className={buttonStyle({ look: "primary", className: "mt-4" })}>{t("settings.about.discord.join")}</a>
