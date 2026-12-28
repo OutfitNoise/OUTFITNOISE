@@ -2,6 +2,8 @@
 
 New versions are on the [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases), all changes are in the [changelog](../../CHANGELOG.md).
 
+The app shows the installed version under **Settings → General**. The operator also sees there if a newer stable version exists, with a link to its notes. For this, the server asks GitHub when the operator opens the settings, at most every 12 hours. GitHub sees the address of the server, but not who asks and not which version is installed. `UPDATE_CHECK=false` switches it off. The app never updates itself.
+
 ## Update
 
 1. **Make a backup**, see [Backups](../administration/backups.md). Some versions change the database, and there is no other way back.
@@ -38,6 +40,7 @@ Do not run `scripts/setup.sh` for an update. It is not needed. If you do it by m
 | 0.4.0 | `0012_appearance` to `0014_ask_again_for_ai_looks` | Columns for the theme and for the looks of the AI. Existing accounts keep their look. Each person is asked again before the AI puts the daily looks together | Backup recommended |
 | 0.5.1 | `0015_real_world_details` | The answer about fit is split into upper and lower body, some answers become lists. Nothing is lost | Backup needed |
 | 0.6.1 | `0016_worn_garments` | New table for single pieces that a person recorded as worn. Existing data does not change | Backup needed |
+| 0.8.0 | `0017_looks_with_photos` | One more setting: whether the AI may see the pieces. It is off | Backup recommended |
 
 ## Remove an installation
 

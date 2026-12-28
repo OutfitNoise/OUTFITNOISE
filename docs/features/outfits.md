@@ -52,7 +52,8 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 
 - **Outfits for today and tomorrow** need one request per day, and one more after a change of occasion, weather, note or fixed piece, or with **New suggestions**. The app keeps the looks for the day. If the provider does not answer, you see the reason, and you can ask for a look without AI. You switch this on or off under Settings → AI provider. Without it, the rules of the app choose the looks.
 - **Let the AI see your pieces** is a switch of its own. It sends up to 100 small numbered pictures of your available pieces on contact sheets, so that the model knows prints, shades and cuts and not only their description. It is off until you switch it on. If the model does not accept pictures, the text model answers with the descriptions.
-- The model first plans different ideas, then judges its own looks and leaves out the weak ones. The app shows at most four, and fewer if only fewer are good. If its rules refuse too many of them, it asks one more time and names the reasons.
+- The model first plans different ideas, then judges its own looks and leaves out the weak ones. The app shows at most four, and fewer if only fewer are good. If its rules refuse too many of them and fewer than two good ones are left, it asks one more time and names the reasons.
+- The first three good looks appear one by one, as soon as the model has written them, and keep their place. The best of the rest takes the last place at the end. You can already use a look while the others arrive. A provider that cannot answer in parts gives all looks at once. See [How long it takes](../configuration/ai-providers.md#how-long-it-takes).
 - A fixed piece is in every look, and the look is built around it.
 - With more than 40 available pieces of one kind, or 30 accessories, the app chooses which ones the model gets.
 - When you swap one piece, the app offers the replacements itself, without a request.

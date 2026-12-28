@@ -63,6 +63,7 @@ Never use a value from an example, from this page or from a website that generat
 | `GARDEROBE_PORT` | Port on the host. Only Docker Compose | 1 to 65535 | `3000` | no |
 | `TZ` | Time zone of the container. Each person sets their own time zone in the app, this value does not replace it | Name such as `Europe/Berlin` | `Europe/Berlin` | no |
 | `MEDIA_QUOTA_MB` | Storage for photos per person | Whole number, MB | `2048` | no |
+| `UPDATE_CHECK` | Whether the server asks GitHub for a newer version, see [Updates](../deployment/updates.md) | `true` or `false` | `true` | no |
 | `SMTP_URL` | Mail server for the password link. Works only together with `MAIL_FROM` | `smtps://user:password@mail.example.org:465` | empty: no mails | **yes** |
 | `MAIL_FROM` | Sender of these mails | `OUTFITNOISE <clothes@example.org>` | empty | no |
 | `AI_ALLOWED_PRIVATE_HOSTS` | AI servers in your own network that people may use | `host`, `host:port` or `[ipv6]:port`, separated by commas: `ollama:11434` | empty: public HTTPS addresses only | no |
@@ -99,6 +100,7 @@ You do not enter these in a server installation. The Compose files give them fix
 | `DB_USER`, `AUTH_DB_USER` | The two roles of the app | `garderobe_app`, `garderobe_auth` |
 | `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD` | Administration account, **only in the job `migrate`** | From `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 | `MEDIA_ROOT` | Folder of the encrypted photos | `/data/media` (volume) |
+| `APP_VERSION` | Version that the settings show. Part of the image, set with `--build-arg APP_VERSION=…` | Version of the release |
 | `POSTGRES_DB`, `POSTGRES_INITDB_ARGS` | First start of the database | `garderobe`, SCRAM passwords |
 
 ## Known to the app, not passed on by the Compose files

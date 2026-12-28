@@ -19,6 +19,7 @@ Your wardrobe is on your own server. The app has no tracking, sends no statistic
 | Photon (`photon.komoot.io`) | The text in the field of the place search. The service sees the address of your server, not you. The app stores only the name of the place and rounded coordinates, no street | Only while you search for a place in the settings |
 | Your AI provider | Photo of a piece (also for background removal, if you ask for it), outfit photo, rating photo with your words about the occasion, inspiration sheet, description of available pieces, small pictures of these pieces for the daily looks only if you allow it in the settings, occasion, note and weather, style profile, memory, feedback and recently worn looks, chat messages, search words and region of the online search, your language. Never name, email address or place | Only if you set it up |
 | A shop | Request for the page and picture whose link you enter or that an online search found. The shop sees the address of your server, not you | Only if you have the page read or search online |
+| GitHub (`api.github.com`) | The question for the newest version, nothing else. GitHub sees the address of your server | When the operator opens the settings, at most every 12 hours. Off with `UPDATE_CHECK=false` |
 | Your mail server | Address and link | Only with SMTP |
 
 - What you write, and earlier answers of Noise AI, keep their language. OUTFITNOISE sends nothing to a translation service.

@@ -3,13 +3,14 @@ import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { planLookAction, saveOutfitAction } from "@/app/actions/day";
+import { askForLooks } from "@/components/ask-for-looks";
 import { GarmentPicture } from "@/components/garment-picture";
 import { MiniCollage } from "@/components/today/collage";
 import { Button, cn, Field, Input, Message } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { slotLabel } from "@/lib/domain/explain";
 import { SLOTS } from "@/lib/domain/types";
-import type { Completion } from "@/lib/server/ai-looks";
+import type { Completion, Idea } from "@/lib/server/ai-looks";
 import type { PieceView } from "@/lib/server/day-view";
 
 const STEP = 30;
@@ -70,16 +71,22 @@ export function Builder({ garments, start, lead, byAi }: { garments: PieceView[]
     const mine = ++question.current;
     setError(null);
     setAsking(true);
-    const answer = await fetch("/api/looks", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemIds: own, shown: seen.current.slice(-20), withoutAi }),
-    }).then((r) => r.json() as Promise<Partial<Completion> & { error?: string }>).catch(() => null);
+    // The first idea is on the table as soon as it is written. The others join behind it, so that nothing moves under the finger.
+    let arrived: Idea[] = [];
+    const join = (more: Idea[], fromAi: boolean) => {
+      const fresh = more.filter((idea) => !arrived.some((other) => other.itemIds.join() === idea.itemIds.join()));
+      if (mine !== question.current || fresh.length === 0) return;
+      if (arrived.length === 0) setPicked(0);
+      arrived = [...arrived, ...fresh];
+      seen.current.push(...fresh.map((idea) => idea.itemIds));
+      setIdeas({ looks: arrived, byAi: fromAi });
+    };
+    const answer = await askForLooks<Idea, Completion>({ itemIds: own, shown: seen.current.slice(-20), withoutAi }, (idea) => join([idea], true));
     if (mine !== question.current) return;
     setAsking(false);
-    if (!answer?.looks) return setError({ text: answer?.error ?? t("outfits.builder.offline"), wayOut: byAi && !withoutAi });
-    if (answer.looks.length === 0) return setError({ text: t("outfits.builder.noIdea"), wayOut: byAi && !withoutAi });
-    seen.current.push(...answer.looks.map((l) => l.itemIds));
-    setIdeas({ looks: answer.looks, byAi: !!answer.byAi });
-    setPicked(0);
+    if (answer?.done) join(answer.done.looks, answer.done.byAi);
+    if (arrived.length > 0) return;
+    setError({ text: answer?.done ? t("outfits.builder.noIdea") : answer?.error ?? t("outfits.builder.offline"), wayOut: byAi && !withoutAi });
   }
   const act = (work: () => Promise<{ ok: true } | { ok: false; text: string }>, next: string) => run(async () => {
     setError(null);
@@ -116,7 +123,7 @@ export function Builder({ garments, start, lead, byAi }: { garments: PieceView[]
           {(!ideas || byAi) && <Button look={whole ? "quiet" : "primary"} className="min-w-0 grow" busy={asking} disabled={asking || busy || own.length === 0} onClick={() => void complete(false)}>
             {!asking && <Sparkles aria-hidden className="size-5 shrink-0" />}<span className="min-w-0 hyphens-auto break-words">{t(asking ? "outfits.builder.completing" : again ? "outfits.builder.others" : byAi ? "outfits.builder.completeAi" : "outfits.builder.complete")}</span>
           </Button>}
-          {whole && <Button look="primary" className="grow" disabled={asking || busy} onClick={() => act(() => planLookAction(chosen, lead), "/")}>{t("outfits.builder.today")}</Button>}
+          {whole && <Button look="primary" className="grow" disabled={busy || (asking && !idea)} onClick={() => act(() => planLookAction(chosen, lead), "/")}>{t("outfits.builder.today")}</Button>}
         </div>
         {pieces.length > 0 && !whole && !asking && !error && <p className="mt-2 text-small text-muted">{t("outfits.builder.hint")}</p>}
         <div role="status">{asking && byAi && <p className="mt-2 text-small text-muted">{t("outfits.builder.patience")}</p>}</div>
@@ -124,7 +131,7 @@ export function Builder({ garments, start, lead, byAi }: { garments: PieceView[]
         {error?.wayOut && <Button size="small" className="mt-2" onClick={() => void complete(true)}>{t("outfits.builder.without")}</Button>}
         {whole && <div className="mt-4 flex items-end gap-3">
           <div className="min-w-0 flex-1"><Field label={t("outfits.builder.name")}><Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Field></div>
-          <Button disabled={asking || busy} onClick={() => act(() => saveOutfitAction(chosen, title, "manual"), "/outfits")}>{t("outfits.builder.save")}</Button>
+          <Button disabled={busy || (asking && !idea)} onClick={() => act(() => saveOutfitAction(chosen, title, "manual"), "/outfits")}>{t("outfits.builder.save")}</Button>
         </div>}
       </div>
       <div className="mt-6 lg:mt-0">

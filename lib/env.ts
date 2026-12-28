@@ -57,6 +57,9 @@ function load() {
       .filter(Boolean),
     weatherUrl: process.env.WEATHER_URL || "https://api.open-meteo.com",
     geocodingUrl: process.env.GEOCODING_URL || "https://photon.komoot.io",
+    /** Set while the image is built. Missing in development and in own builds. */
+    version: process.env.APP_VERSION || undefined,
+    updateCheck: process.env.UPDATE_CHECK !== "false",
     bgRemovalUrl: process.env.BG_REMOVAL_URL || undefined,
     defaultAi:
       process.env.DEFAULT_AI_ENABLED === "true" && process.env.DEFAULT_AI_BASE_URL

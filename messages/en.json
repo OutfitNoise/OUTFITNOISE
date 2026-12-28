@@ -829,6 +829,18 @@
     }
   },
   "settings": {
+    "about": {
+      "title": "About OUTFITNOISE",
+      "installed": "Installed version: {version}",
+      "unknown": "Own build without a version number",
+      "checking": "Looking for a newer version …",
+      "current": "This is the newest version.",
+      "newer": "Version {version} is available.",
+      "how": "Make a backup before you update. The release page names the value for GARDEROBE_IMAGE.",
+      "notes": "What is new in {version}?",
+      "failed": "The server could not check for a newer version right now.",
+      "off": "The check for newer versions is switched off."
+    },
     "title": "Settings",
     "regional": {
       "title": "Language and formats",
@@ -1966,6 +1978,7 @@
       "close": "Keep this design"
     },
     "ai": {
+      "arriving": "More looks are on their way …",
       "composing": "Noise AI is putting your looks together …",
       "patience": "This can take up to two minutes. After that, the looks are saved for the day.",
       "again": "New suggestions",

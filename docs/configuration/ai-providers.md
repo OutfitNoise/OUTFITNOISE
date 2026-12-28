@@ -104,6 +104,27 @@ The app counts per person, so that a mistake does not become expensive:
 
 The limits are fixed in `lib/ai/limits.ts`. **Settings → AI provider** shows your use of the last 30 days in tokens, as the provider reported it. The bill of the provider counts, not this number. An online search has an additional price at the provider: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search).
 
+## How long it takes
+
+New looks are the slowest question, because the model plans, judges and explains up to six outfits. Most of this time passes at the provider. What helps:
+
+- Choose a faster model. Models that think for a long time before they write are slow here. If the AI may see your pieces, the vision model counts, otherwise the text model.
+- Switch **Let the AI see your pieces** off. Then no contact sheets go along, but the looks may get worse.
+
+The log of the app measures it. Open it as described under [Problems](../troubleshooting.md):
+
+| Line | Value | Meaning |
+| --- | --- | --- |
+| `ai answer` | `model`, `ms` | One answer of the provider, in thousandths of a second. This line appears for every question to a vision or text model |
+| | `firstTextMs` | Until the provider wrote the first character. If this is most of `ms`, the model thinks for a long time. Missing if the provider answered in one piece |
+| | `inputTokens`, `outputTokens` | Size of question and answer |
+| | `failed` | The reason, if there was no answer |
+| `looks ready` | `ms`, `firstLookMs` | Until all looks were ready, and until the first one was ready to be shown |
+| | `preparedMs`, `picturesMs` | Time of the app itself, before it asked the provider |
+| | `sheets`, `pieces`, `looks` | Contact sheets and pieces that went along, and looks that came back |
+
+Two lines `ai answer` before one line `looks ready` mean that the app had to ask twice. The lines contain no names, pictures, questions or answers.
+
 ## What the provider gets
 
 See [Data protection](../security/data-protection.md). In short: photos and words that belong to the action, never your name, email address or place.
@@ -116,5 +137,6 @@ See [Data protection](../security/data-protection.md). In short: photos and word
 | The model is not known | Load the list again. Some providers write the name with a prefix |
 | The picture test fails | The model does not understand pictures. Choose another one |
 | The address is refused | It is private. The operator has to allow it, see above |
+| All looks appear at the same time | The provider or a proxy hands over the answer in one piece. Nothing is wrong, it only takes longer until the first look, see [Reverse proxy](../deployment/reverse-proxy.md) |
 | A search or a picture stops after some time | The proxy waits too short, see [Reverse proxy](../deployment/reverse-proxy.md) |
 | The limit is reached | Wait until the next full hour or the next day |

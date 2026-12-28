@@ -254,6 +254,28 @@ test("the AI sees the garments, and its looks can be compared and chosen", async
   await expect(page.getByText(/Idee 2\./)).toBeVisible();
 });
 
+test("the first look is there while the AI still writes, and stays when the others join", async () => {
+  sql(`UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL WHERE user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`);
+  mock.setMode("trickle");
+  await page.goto("/");
+  const looks = page.getByRole("group", { name: t("today.suggestions") }).getByRole("button");
+  const arriving = page.getByRole("button", { name: t("today.ai.arriving") });
+  await expect(page.getByText(/Idee 1\./)).toBeVisible({ timeout: 30_000 });
+  await expect(arriving).toBeDisabled();
+  await expect(looks).toHaveCount(1);
+  await noOverflow(page, "a look while others arrive");
+  await page.screenshot({ path: `.data/e2e/arriving-${test.info().project.name}.png` });
+  await expect(looks.nth(1)).toBeVisible({ timeout: 15_000 });
+  await looks.nth(1).click();
+  await expect(arriving).toHaveCount(0, { timeout: 15_000 });
+  await expect(looks.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/Idee 2\./)).toBeVisible();
+  mock.setMode("ok");
+  const titles = await looks.allInnerTexts();
+  await page.reload();
+  await expect(looks).toHaveText(titles);
+});
+
 test("an outfit begins with a piece from the closet, the AI completes it, and it becomes the look of the day", async () => {
   const user = `user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`;
   sql(`UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL, pinned_item_id = NULL WHERE ${user}`);
@@ -273,10 +295,14 @@ test("an outfit begins with a piece from the closet, the AI completes it, and it
   mock.setMode("500");
   await page.getByRole("button", { name: t("outfits.builder.completeAi") }).click();
   await expect(page.getByRole("button", { name: t("outfits.builder.without") })).toBeVisible({ timeout: 30_000 });
-  mock.setMode("ok");
+  mock.setMode("trickle");
   await page.getByRole("button", { name: t("outfits.builder.completeAi") }).click();
   const ideas = page.getByRole("group", { name: t("outfits.builder.ideas") }).getByRole("button");
   await expect(ideas.first()).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: t("outfits.builder.completing") })).toBeDisabled();
+  await expect(today).toBeEnabled();
+  await expect(page.getByRole("button", { name: t("outfits.builder.others") })).toBeEnabled({ timeout: 15_000 });
+  mock.setMode("ok");
   if (topName) for (const name of await ideas.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))) expect(name).toContain(topName);
   await noOverflow(page, "builder with ideas");
   await ideas.last().click();

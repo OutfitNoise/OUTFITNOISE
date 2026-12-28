@@ -17,7 +17,7 @@ vi.mock("@/lib/ai/client", async (original) => ({ ...(await original<object>()),
 vi.mock("@/lib/ai/limits", () => ({ consumeAiLimit: vi.fn(), recordTokens: vi.fn() }));
 vi.mock("@/lib/ai/language", () => ({ languageOf: async () => language }));
 
-const mock = await startMockProvider();
+const mock = await startMockProvider({ trickleMs: 100 });
 const garments = [...Array(6)].flatMap((_, i) => [garment(`t${i}`, "top"), garment(`p${i}`, "pants"), garment(`s${i}`, "shoes")]);
 const brief: LooksBrief = {
   occasion: "Casual", weather: null, season: "winter", wardrobe: {}, learned: [], worn: [], feedback: [], earlier: [], profile: {}, remember: [], options: garments, commute: "walk", needsOuter: false, pinned: [], neverTogether: [], shown: [],
@@ -34,9 +34,9 @@ beforeEach(() => {
 });
 
 describe("the choice among the proposals", () => {
-  it("shows the four best, the best first, and no filler", async () => {
+  it("shows the first three good ones in the order of the model, then the best of the rest, and no filler", async () => {
     mock.setAnswer(() => ({ looks: [look(0, 7), look(1, 9), look(2, 5), look(3, 8), look(4, 6), look(5, 7)] }));
-    expect(await titles()).toEqual(["Look 1", "Look 3", "Look 0", "Look 5"]);
+    expect(await titles()).toEqual(["Look 0", "Look 1", "Look 3", "Look 5"]);
     expect(mock.requests).toHaveLength(1);
   });
   it("shows two good ones rather than a third weak one, and a weak one only when there is nothing else", async () => {
@@ -45,17 +45,29 @@ describe("the choice among the proposals", () => {
     mock.setAnswer(() => ({ looks: [look(0, 3), look(1, 5)] }));
     expect(await titles()).toEqual(["Look 1"]);
   });
-  it("keeps the better one of two looks that are nearly the same", async () => {
+  it("keeps one of two looks that are nearly the same: the one on the screen, otherwise the better one", async () => {
     mock.setAnswer(() => ({ looks: [look(0, 6), look(1, 9, ["t0", "p0", "s1"]), look(2, 8), look(3, 8)] }));
-    expect(await titles()).toEqual(["Look 1", "Look 2", "Look 3"]);
+    expect(await titles()).toEqual(["Look 0", "Look 2", "Look 3"]);
+    mock.setAnswer(() => ({ looks: [look(0, 5), look(1, 9, ["t0", "p0", "s1"]), look(2, 8), look(3, 8), look(4, 6), look(5, 7, ["t4", "p4", "s5"])] }));
+    expect(await titles()).toEqual(["Look 1", "Look 2", "Look 3", "Look 5"]);
   });
   it("asks once more when rules cost too many looks, says why, and keeps the good ones of the first answer", async () => {
     mock.setAnswer((data) => ({ looks: data.rejected.length ? [look(1, 7), look(2, 9)] : [look(0, 8), look(4, 9, ["t4", "p4"]), look(5, 9, ["t5", "p5", "ghost"])] }));
-    expect(await titles()).toEqual(["Look 2", "Look 0", "Look 1"]);
+    expect(await titles()).toEqual(["Look 0", "Look 1", "Look 2"]);
     expect(mock.requests).toHaveLength(2);
     const { rejected, shown } = JSON.parse(mock.requests[1].body.messages[1].content[0]?.text ?? mock.requests[1].body.messages[1].content);
     expect(rejected).toEqual([{ itemIds: ["t4", "p4"], problems: ["missing_slot: shoes"] }, { itemIds: ["t5", "p5", "ghost"], problems: ["unknown_item", "missing_slot: shoes"] }]);
     expect(shown).toEqual([["t0", "p0", "s0"]]);
+  });
+  it("does not ask again when two good ones are there, but does for one good one and a filler", async () => {
+    const broken = look(4, 9, ["t4", "p4"]);
+    mock.setAnswer(() => ({ looks: [look(0, 8), look(1, 6), broken] }));
+    expect(await titles()).toEqual(["Look 0", "Look 1"]);
+    expect(mock.requests).toHaveLength(1);
+    mock.setMode("ok");
+    mock.setAnswer((data) => ({ looks: data.rejected.length ? [look(2, 7)] : [look(0, 8), look(1, 5), broken] }));
+    expect(await titles()).toEqual(["Look 0", "Look 2"]);
+    expect(mock.requests).toHaveLength(2);
   });
   it("keeps the first answer when the second question fails", async () => {
     mock.setAnswer((data) => { if (data.rejected.length) return { nonsense: true }; return { looks: [look(0, 8), look(4, 9, ["t4", "p4"])] }; });
@@ -64,6 +76,50 @@ describe("the choice among the proposals", () => {
   it("does not show a look again", async () => {
     mock.setAnswer((data) => ({ looks: data.rejected.length ? [look(3, 8)] : [look(0, 9)] }));
     expect(await titles({ known: new Set(["p0+s0+t0"]) })).toEqual(["Look 3"]);
+  });
+});
+
+describe("looks that appear while the model still writes", () => {
+  const six = { looks: [look(0, 7), look(1, 9), look(2, 5), look(3, 8), look(4, 6), look(5, 7)] };
+  const watched = async () => {
+    const seen: { title: string; at: number }[] = [];
+    const looks = await suggest({ onLook: ({ title }) => seen.push({ title, at: performance.now() }) });
+    return { seen: seen.map((l) => l.title), waited: performance.now() - (seen[0]?.at ?? performance.now()), looks: looks.map((l) => l.title) };
+  };
+  it("are told one by one, long before the end, and stay in their place", async () => {
+    mock.setAnswer(() => six);
+    mock.setMode("trickle");
+    const { seen, waited, looks } = await watched();
+    expect(seen).toEqual(["Look 0", "Look 1", "Look 3"]);
+    expect(looks).toEqual(["Look 0", "Look 1", "Look 3", "Look 5"]);
+    // Four pauses of the provider follow the first look.
+    expect(waited).toBeGreaterThan(300);
+  });
+  it("survive a provider that breaks off", async () => {
+    mock.setAnswer(() => six);
+    mock.setMode("breaks_off");
+    expect(await watched()).toMatchObject({ seen: ["Look 0"], looks: ["Look 0"] });
+  });
+  it.each(["no_stream", "stream_ignored", "no_json_schema"] as const)("come all the same from a provider with %s", async (mode) => {
+    mock.setAnswer(() => six);
+    mock.setMode(mode);
+    expect((await watched()).looks).toEqual(["Look 0", "Look 1", "Look 3", "Look 5"]);
+    expect(mock.requests).toHaveLength(mode === "stream_ignored" ? 1 : 2);
+  });
+  it("are not told twice when the model has to correct its answer", async () => {
+    mock.setAnswer(() => six);
+    mock.setMode("invalid_once");
+    expect((await watched()).seen).toEqual(["Look 0", "Look 1", "Look 3"]);
+  });
+  it("count their tokens and leave a line about the time that says nothing about the person", async () => {
+    const [log, onUsage] = [vi.spyOn(console, "info").mockImplementation(() => {}), vi.fn(async () => {})];
+    vi.mocked(getUserAiClient).mockResolvedValue({ ...createAiClient({ baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", apiKey: "secret-key" }, openPolicy), onUsage });
+    await suggest({ brief: { ...brief, occasion: "Geheimes Treffen" } });
+    const [text, facts] = log.mock.lastCall!;
+    log.mockRestore();
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith(100, 20);
+    expect(text).toBe("ai answer");
+    expect(facts).toEqual({ model: "mock-text", ms: expect.any(Number), firstTextMs: expect.any(Number), inputTokens: 100, outputTokens: 20 });
   });
 });
 

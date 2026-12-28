@@ -4,7 +4,7 @@ import { translatorFor } from "@/i18n/translator";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
 import type { LooksBrief } from "@/lib/ai/prompts";
-import { suggestLooks } from "@/lib/ai/tasks";
+import { suggestLooks, type RankedLook } from "@/lib/ai/tasks";
 import { dayPlans } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { occasionLabel, seasonOf } from "@/lib/domain/day";
@@ -14,7 +14,8 @@ import { comboKey, type Look } from "@/lib/domain/types";
 import { weatherLine } from "@/lib/domain/weather";
 import { isByAi } from "@/lib/server/day-page";
 import { loadDayContext, type DayContext } from "@/lib/server/day-context";
-import { aiLooksOf, buildDayView, lookView, lookViolations, type DayView } from "@/lib/server/day-view";
+import { aiLooksOf, buildDayView, lookView, lookViolations, type DayView, type LookView } from "@/lib/server/day-view";
+import { live, type Step } from "@/lib/server/live";
 import { pieceSheets } from "@/lib/server/piece-sheets";
 import { ratingContext } from "@/lib/server/rating-context";
 import { swapOptions } from "@/lib/server/ratings";
@@ -27,7 +28,9 @@ const outfit = z.array(z.uuid()).min(1).max(12);
 /** `itemIds`: what the person laid out. `shown`: outfits they already saw and want no more. `withoutAi`: the way out when the provider does not answer. */
 export const completeRequestSchema = z.object({ itemIds: outfit, shown: z.array(outfit).max(20).default([]), withoutAi: z.boolean().default(false) });
 type CompleteRequest = z.output<typeof completeRequestSchema>;
-export type Completion = { looks: { itemIds: string[]; title: string | null; reason: string }[]; byAi: boolean };
+export type Idea = { itemIds: string[]; title: string | null; reason: string };
+export type Completion = { looks: Idea[]; byAi: boolean };
+const ideaOf = ({ look, title, reason }: RankedLook) => ({ itemIds: look.map((w) => w.itemId), title, reason });
 
 /** Facts for the model are always English; it answers in the language of the person. */
 const en = translatorFor("en");
@@ -38,7 +41,7 @@ const [PER_SLOT, MAX_ACCESSORIES] = [40, 30];
 const questionOf = ({ day, plan, weather }: DayContext) => JSON.stringify([day, plan.occasion, plan.eveningOccasion, plan.note, plan.pinnedId, plan.manual && weather]);
 
 /** Two tabs, or a page that is opened twice, share one paid answer. */
-const running = new Map<string, Promise<DayView>>();
+const running = new Map<string, ReturnType<typeof live<LookView, DayView>>>();
 
 /** What the model gets to know. `pinned` comes first, so that its pictures always go along. */
 async function prepare(tx: Tx, userId: string, context: DayContext, options: WardrobeItem[], pinned: string[]) {
@@ -58,19 +61,28 @@ async function prepare(tx: Tx, userId: string, context: DayContext, options: War
 }
 
 type Question = Pick<LooksBrief, "needsOuter" | "shown" | "completes"> & { check: (look: Look) => Violation[]; /** Looks that would be no news. */ known: string[][] };
-async function ask(userId: string, { pieces, withPhotos, brief }: Awaited<ReturnType<typeof prepare>>, { check, known, ...question }: Question) {
+/** `started`: when the person asked. The line in the log tells where the time went, without a word about the person or the pieces. */
+async function ask(userId: string, started: number, { pieces, withPhotos, brief }: Awaited<ReturnType<typeof prepare>>, { check, known, ...question }: Question, tell: (look: RankedLook) => void) {
+  const since = () => Math.round(performance.now() - started);
+  const preparedMs = since();
   const { sheets, numbers } = withPhotos ? await pieceSheets(userId, pieces) : { sheets: [], numbers: new Map<string, number>() };
-  return suggestLooks(userId, {
+  const picturesMs = since() - preparedMs;
+  let firstLookMs: number | undefined;
+  const looks = await suggestLooks(userId, {
     sheets, check, known: new Set(known.map(comboKey)),
     brief: { ...brief, ...question, options: brief.options.map((g) => ({ ...g, picture: numbers.get(g.id) })) },
+    onLook(look) { firstLookMs ??= since(); tell(look); },
   });
+  console.info("looks ready", { ms: since(), firstLookMs, preparedMs, picturesMs, sheets: sheets.length, pieces: pieces.length, looks: looks.length });
+  return looks;
 }
 
 /**
  * Finishes an outfit the person has begun, for the day as it is planned. Nothing is stored. The laid out pieces stay whatever
  * their state is, because an outfit may also be saved for later; everything that joins them has to be free.
  */
-export async function completeLook(userId: string, request: CompleteRequest): Promise<Completion> {
+export async function* completeLook(userId: string, request: CompleteRequest): AsyncGenerator<Step<Idea, Completion>> {
+  const started = performance.now();
   const laidOut = new Set(request.itemIds);
   const problemsIn = (context: DayContext) => (look: Look): Violation[] => [
     ...checkLook(look, { garments: context.byId, restrictions: context.search.restrictions, pairs: context.pairs }).filter((v) => v.kind !== "blocked" || !laidOut.has(v.itemId)),
@@ -94,17 +106,20 @@ export async function completeLook(userId: string, request: CompleteRequest): Pr
     if (options.length === 0) return nothing(byAi);
     return { context, prepared: await prepare(tx, userId, context, options, [...laidOut]) };
   });
-  if ("done" in before) return before.done;
-  const looks = await ask(userId, before.prepared, {
-    completes: true, needsOuter: before.context.needs.needsOuter, shown: request.shown, known: [...request.shown, request.itemIds], check: problemsIn(before.context),
-  });
-  // A lot can happen while the provider thinks.
-  const check = problemsIn(await runAsUser(userId, (tx) => loadDayContext(tx, userId, "today")));
-  return { byAi: true, looks: looks.filter(({ look }) => check(look).length === 0).map(({ look, title, reason }) => ({ itemIds: look.map((w) => w.itemId), title, reason })) };
+  if ("done" in before) return yield before;
+  yield* live<Idea, Completion>(async (tell) => {
+    const looks = await ask(userId, started, before.prepared, {
+      completes: true, needsOuter: before.context.needs.needsOuter, shown: request.shown, known: [...request.shown, request.itemIds], check: problemsIn(before.context),
+    }, (look) => tell(ideaOf(look)));
+    // A lot can happen while the provider thinks.
+    const check = problemsIn(await runAsUser(userId, (tx) => loadDayContext(tx, userId, "today")));
+    return { byAi: true, looks: looks.filter(({ look }) => check(look).length === 0).map(ideaOf) };
+  }).follow();
 }
 
 /** Asks the provider without an open transaction, checks its answer against the wardrobe as it is afterwards and keeps it for the day. */
-export async function composeLooks(userId: string, request: LooksRequest): Promise<DayView> {
+export async function* composeLooks(userId: string, request: LooksRequest): AsyncGenerator<Step<LookView, DayView>> {
+  const started = performance.now();
   const before = await runAsUser(userId, async (tx) => {
     // Nothing leaves the server before the person switched this on.
     if (!(await isByAi(tx, userId))) throw new AiError("not_configured");
@@ -116,7 +131,7 @@ export async function composeLooks(userId: string, request: LooksRequest): Promi
   const { context, prepared } = before;
   const question = questionOf(context);
   const key = [userId, question, request.waiveOuter, request.again].join("|");
-  const work = async (): Promise<DayView> => {
+  const work = async (tell: (look: LookView) => void): Promise<DayView> => {
     // Read again now that this request is the only one: another tab may have been faster, and its answer still holds.
     const ready = request.again ? null : await runAsUser(userId, async (tx) => {
       const now = await loadDayContext(tx, userId, request.day);
@@ -124,24 +139,27 @@ export async function composeLooks(userId: string, request: LooksRequest): Promi
     });
     if (ready) return ready;
     const shown = request.again ? aiLooksOf(context, request.waiveOuter).map(({ look }) => look.map((w) => w.itemId)) : [];
-    const looks = await ask(userId, prepared, {
+    const looks = await ask(userId, started, prepared, {
       needsOuter: context.needs.needsOuter && !request.waiveOuter, shown, known: shown, check: (look) => lookViolations(context, look, request.waiveOuter),
-    });
+    }, ({ look, ...idea }) => tell(lookView(context, look, "idea", idea)));
     return runAsUser(userId, async (tx) => {
       const after = await loadDayContext(tx, userId, request.day);
       if (questionOf(after) !== question) return buildDayView(tx, after, { byAi: true });
-      const aiLooks = looks.map(({ look, title, reason }) => ({ itemIds: look.map((w) => w.itemId), title, reason }));
+      const aiLooks = looks.map(ideaOf);
       after.plan.aiLooks = aiLooks;
       if (aiLooksOf(after, request.waiveOuter).length === 0) throw new AiError("invalid_output");
-      // Fresh looks replace the earlier choice. Without the wish for new ones there was none that still held.
-      after.plan.currentLook = null;
-      const set = { aiLooks, currentLook: null, updatedAt: new Date() };
+      // Fresh looks replace the earlier choice, but not one the person made while the others were still on their way.
+      if (JSON.stringify(after.plan.currentLook) === JSON.stringify(context.plan.currentLook)) after.plan.currentLook = null;
+      const set = { aiLooks, currentLook: after.plan.currentLook, updatedAt: new Date() };
       await tx.insert(dayPlans).values({ userId, day: after.day, occasion: after.plan.occasion, ...set })
         .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
       return buildDayView(tx, after, { byAi: true, waiveOuter: request.waiveOuter });
     });
   };
-  const mine = running.get(key) ?? work().finally(() => running.delete(key));
-  running.set(key, mine);
-  return mine;
+  let mine = running.get(key);
+  if (!mine) {
+    running.set(key, mine = live(work));
+    void mine.end.then(() => running.delete(key));
+  }
+  yield* mine.follow();
 }

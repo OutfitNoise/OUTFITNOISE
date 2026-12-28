@@ -9,6 +9,7 @@ With Docker Compose, the app listens only on `127.0.0.1:3000`. A reverse proxy o
 | `BETTER_AUTH_URL` is exactly the address in the browser, with `https://`, without a path | Links, cookies and the check of the origin use it |
 | Use an own domain or subdomain | The app does not run below a path such as `/outfitnoise` |
 | Wait at least 180 seconds for an answer | An online search or a background removal can take this long |
+| Do not collect answers before you pass them on (`proxy_buffering`) | Looks of the AI arrive one by one. nginx follows the header `X-Accel-Buffering` of the app by itself |
 | Allow uploads of at least 10 MB | A photo may have 8 MB |
 | Set `X-Forwarded-For` to the address of the visitor, and do not take over a value that the visitor sends | The limits for sign-in and registration count each address separately |
 | Publish only the app | The database never needs a port on the host |

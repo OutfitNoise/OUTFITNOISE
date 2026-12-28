@@ -829,6 +829,18 @@
     }
   },
   "settings": {
+    "about": {
+      "title": "Über OUTFITNOISE",
+      "installed": "Installierte Version: {version}",
+      "unknown": "Eigener Build ohne Versionsnummer",
+      "checking": "Suche nach einer neueren Version …",
+      "current": "Das ist die neueste Version.",
+      "newer": "Version {version} ist verfügbar.",
+      "how": "Mach vor dem Update ein Backup. Die Release-Seite nennt den Wert für GARDEROBE_IMAGE.",
+      "notes": "Was ist neu in {version}?",
+      "failed": "Ob es eine neuere Version gibt, konnte der Server gerade nicht prüfen.",
+      "off": "Die Suche nach neueren Versionen ist ausgeschaltet."
+    },
     "title": "Einstellungen",
     "regional": {
       "title": "Sprache und Formate",
@@ -1966,6 +1978,7 @@
       "close": "Dieses Design behalten"
     },
     "ai": {
+      "arriving": "Weitere Looks kommen gleich …",
       "composing": "Noise AI stellt deine Looks zusammen …",
       "patience": "Das kann bis zu zwei Minuten dauern. Danach bleiben die Looks für den Tag gespeichert.",
       "again": "Neue Vorschläge",

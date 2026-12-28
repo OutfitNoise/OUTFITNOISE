@@ -10,6 +10,7 @@ const TIMEOUT_MS = 110_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const FORWARDED_HEADERS = new Set(["accept", "authorization", "content-type", "user-agent"]);
 
+export const isEvents = (contentType: string | null) => !!contentType?.startsWith("text/event-stream");
 const bareHost = (hostname: string) => hostname.replace(/^\[|\]$/g, "");
 const portOf = (url: { protocol: string; port: string }) => Number(url.port) || (url.protocol === "https:" ? 443 : 80);
 
@@ -55,25 +56,43 @@ function guardedConnector(policy: AddressPolicy): buildConnector.connector {
   };
 }
 
-async function readLimited(body: AsyncIterable<Uint8Array> | null, maxBytes: number): Promise<Buffer<ArrayBuffer>> {
-  const chunks: Uint8Array[] = [];
+async function* limited(body: AsyncIterable<Uint8Array> | null, maxBytes: number): AsyncGenerator<Uint8Array> {
   let size = 0;
   for await (const chunk of body ?? []) {
     size += chunk.byteLength; // after decompression
     if (size > maxBytes) throw new AiError("provider_error");
-    chunks.push(chunk);
+    yield chunk;
   }
+}
+async function readLimited(body: AsyncIterable<Uint8Array> | null, maxBytes: number): Promise<Buffer<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of limited(body, maxBytes)) chunks.push(chunk);
   return Buffer.concat(chunks);
+}
+/** The body as it arrives, with the same limits and the same errors as one that is read as a whole. */
+function passOn(body: AsyncIterable<Uint8Array> | null, maxBytes: number, asAiError: (error: unknown) => AiError): ReadableStream<Uint8Array> {
+  const chunks = limited(body, maxBytes);
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        const { value, done } = await chunks.next();
+        if (done) controller.close(); else controller.enqueue(value);
+      } catch (error) {
+        controller.error(asAiError(error));
+      }
+    },
+    cancel: async () => void (await chunks.return(undefined)),
+  });
 }
 
 /**
  * The single way to talk to addresses that a user typed in. Redirects are refused unless `redirects` allows some; every
  * hop then passes the same checks, and the key does not travel to another origin. Every failure leaves as an AiError without
- * details of the request.
+ * details of the request. With `events` a stream of events is handed on while it arrives; everything else is read first.
  */
 export function createSafeFetch(
   policy: AddressPolicy = productionPolicy(),
-  { timeoutMs = TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES, redirects = 0 } = {},
+  { timeoutMs = TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES, redirects = 0, events = false } = {},
 ): typeof globalThis.fetch {
   const dispatcher = new Agent({ connect: guardedConnector(policy) });
   return async (input, init = {}) => {
@@ -83,6 +102,11 @@ export function createSafeFetch(
     const headers = Object.fromEntries([...given].filter(([name]) => FORWARDED_HEADERS.has(name)));
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    const asAiError = (error: unknown) => {
+      if (error instanceof AiError) return error;
+      const cause = (error as Error).cause;
+      return cause instanceof AiError ? cause : new AiError(signal.aborted ? "timeout" : "unreachable");
+    };
     try {
       const ask = () =>
         undiciFetch(url, {
@@ -103,16 +127,16 @@ export function createSafeFetch(
         url = next;
         response = await ask();
       }
-      const body = await readLimited(response.body, maxBytes);
       const contentType = response.headers.get("content-type") ?? "application/octet-stream";
+      if (events && response.ok && isEvents(contentType)) {
+        return new Response(passOn(response.body, maxBytes, asAiError), { status: response.status, headers: { "content-type": contentType } });
+      }
+      const body = await readLimited(response.body, maxBytes);
       const answer = new Response(body.length ? body : null, { status: response.status, headers: { "content-type": contentType } });
       // A constructed Response has no address of its own; relative links on the page need the final one.
       return Object.defineProperty(answer, "url", { value: url.href });
     } catch (error) {
-      if (error instanceof AiError) throw error;
-      const cause = (error as Error).cause;
-      if (cause instanceof AiError) throw cause;
-      throw new AiError(signal.aborted ? "timeout" : "unreachable");
+      throw asAiError(error);
     }
   };
 }

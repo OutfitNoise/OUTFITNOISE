@@ -2,13 +2,25 @@
 
 All changes that people or operators notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/). Before an update, read [Updates and rollback](docs/deployment/updates.md).
 
-GitHub shows a release page only for the newest stable version. The images of all versions stay available. The versions before 0.7.0 have no tag any more.
+Every stable version from 0.7.0 on has a release page on GitHub. The images of all versions stay available. The versions before 0.7.0 have no tag any more.
 
 ## [Unreleased]
+
+### Added
+
+- **Settings → General** shows the installed version. The operator also sees if a newer version is available. For this, the server asks GitHub at most every 12 hours. `UPDATE_CHECK=false` switches it off
+- The log of the server says how long each answer of the AI provider took, and where the time for new looks went
+
+### Changed
+
+- Looks and ideas of the AI appear one by one, the first as soon as it is written. If your provider cannot do this, they still appear together
+- The app asks the AI a second time only if fewer than two good looks are left, so new looks are often ready sooner
 
 ## [0.8.0] - 2026-12-27
 
 This version contains the migration `0017_looks_with_photos`.
+
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:ccf52b7ace4fd95b2796a1a54b89324b51197bd4921199eb21e47cfba8703e18`
 
 ### Added
 
