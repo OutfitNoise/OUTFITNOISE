@@ -6,9 +6,15 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+### Fixed
+
+- The label of the image names the license, AGPL-3.0-only
+
 ## [0.9.0] - 2026-12-28
 
 No migration. The database of 0.8.0 stays as it is.
+
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:6b4148d44d82ae47872c0dd1c76aa550f97af721a2e3f699c153d907965d9f00`
 
 ### Added
 

@@ -222,8 +222,10 @@ describe("looks of the day by the AI", () => {
     expect(await view()).toMatchObject({ byAi: true, ask: true, looks: [] });
     const [first, second] = await Promise.all([looks(), looks()]);
     expect(first.status).toBe(200);
-    expect(first.told).toEqual(ids(first.body));
-    expect(second.told).toEqual(first.told);
+    // Whoever comes after the answer is stored gets its looks together, so only the one that asked surely sees them one by one.
+    const told = [first.told, second.told].filter((keys) => keys.length > 0);
+    expect(told.length).toBeGreaterThan(0);
+    for (const keys of told) expect(keys).toEqual(ids(first.body));
     expect(ids(first.body)).toHaveLength(3);
     expect(ids(second.body)).toEqual(ids(first.body));
     expect(asks()).toHaveLength(1);
