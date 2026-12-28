@@ -165,7 +165,8 @@ export const proposedLookSchema = z.object({
 });
 export type ProposedLook = z.output<typeof proposedLookSchema>;
 /** More than the person gets to see: the model reviews its own proposals, and only the good ones are shown. */
-export const looksAnswerSchema = z.object({ looks: z.array(proposedLookSchema).transform((list) => list.slice(0, 8)) });
+export const MOST_LOOKS = 8;
+export const looksAnswerSchema = z.object({ looks: z.array(proposedLookSchema).transform((list) => list.slice(0, MOST_LOOKS)) });
 
 const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
 export const chatAnswerSchema = z.object({

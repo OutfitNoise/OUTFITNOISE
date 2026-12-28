@@ -90,7 +90,9 @@ function wireSchema(schema: z.ZodType): JSONSchema7 {
 
 /** Finds the object in answers wrapped in a code fence, an introduction or a visible train of thought. */
 export function parseJson(text: string): unknown {
-  const answer = text.replace(/<think>[\s\S]*?<\/think>/g, "");
+  // Only up to the last closing tag: behind it, each opening tag would search the whole rest in vain.
+  const thought = text.lastIndexOf("</think>") + 1;
+  const answer = text.slice(0, thought + 7).replace(/<think>[\s\S]*?<\/think>/g, "") + text.slice(thought + 7);
   try {
     return JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
   } catch {
@@ -98,32 +100,59 @@ export function parseJson(text: string): unknown {
   }
 }
 
-/** The objects of the list `name` in an answer that is still being written, as far as they are finished. */
-export function finishedItems(text: string, name: string): unknown[] {
-  const answer = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "");
-  const items: unknown[] = [];
-  const key = answer.indexOf(`"${name}"`);
-  let [depth, start, quoted] = [0, 0, false];
-  for (let i = key < 0 ? -1 : answer.indexOf("[", key); i >= 0 && i < answer.length; i++) {
-    const c = answer[i];
-    if (quoted) {
-      if (c === "\\") i++; else if (c === '"') quoted = false;
-    } else if (c === '"') quoted = true;
-    else if (c === "{" || c === "[") {
-      if (depth++ === 1) start = i;
-    } else if (c === "}" || c === "]") {
-      if (--depth === 0) break;
-      if (depth === 1) items.push(parseJson(answer.slice(start, i + 1)));
+/**
+ * Takes an answer piece by piece and gives back the objects of the list `name` that each piece finishes. The provider decides how
+ * long the answer is and how small the pieces are, so every character is read once and nothing starts again from the front.
+ */
+export function itemReader(name: string): (piece: string) => unknown[] {
+  const marks = new RegExp(`</?think>|"${name}"`, "g");
+  const longest = Math.max("</think>".length, name.length + 2);
+  // `before` is the end of what came before the list, in case a mark is cut in two. `item` is the object that is still open.
+  let [before, item] = ["", ""];
+  let [thinking, listed, quoted, escaped, ended] = [false, false, false, false, false];
+  let depth = 0;
+  return (piece) => {
+    if (!listed) {
+      before += piece;
+      marks.lastIndex = 0;
+      let read = 0;
+      for (let mark; !listed && (mark = marks.exec(before)); read = marks.lastIndex) {
+        if (mark[0].endsWith("think>")) thinking = mark[0] === "<think>";
+        else listed = !thinking;
+      }
+      piece = before.slice(read);
+      before = listed ? "" : piece.slice(-(longest - 1));
+      if (!listed) return [];
     }
-  }
-  return items;
+    const items: unknown[] = [];
+    let start = 0;
+    for (let i = 0; i < piece.length && !ended; i++) {
+      const c = piece[i];
+      if (escaped) escaped = false;
+      else if (quoted) {
+        if (c === "\\") escaped = true; else if (c === '"') quoted = false;
+      } else if (depth && c === '"') quoted = true;
+      else if (c === "[" || (depth && c === "{")) {
+        if (depth++ === 1) start = i;
+      } else if (depth && (c === "}" || c === "]")) {
+        if (--depth === 0) ended = true;
+        else if (depth === 1) {
+          items.push(parseJson(item + piece.slice(start, i + 1)));
+          item = "";
+        }
+      }
+    }
+    if (depth > 1) item += piece.slice(start);
+    return items;
+  };
 }
 
-/** Items of one list in the answer, told one by one while the model still writes. A repeated question starts from the front again. */
-type Each = { of: string; tell: (item: unknown) => void };
-async function readWhileWritten(options: Parameters<typeof streamText>[0], { of, tell }: Each): Promise<Answer> {
+/** The first `most` items of one list in the answer, told one by one while the model still writes. A repeated question starts from the front again. */
+type Each = { of: string; most: number; tell: (item: unknown) => void };
+async function readWhileWritten(options: Parameters<typeof streamText>[0], { of, most, tell }: Each): Promise<Answer> {
   const started = performance.now();
   const answer: Answer = { text: "", usage: {} };
+  const finished = itemReader(of);
   let told = 0;
   // Without this handler the SDK prints the error, and with it the question.
   for await (const part of streamText({ ...options, onError: () => {} }).stream) {
@@ -133,9 +162,8 @@ async function readWhileWritten(options: Parameters<typeof streamText>[0], { of,
     if (part.type !== "text-delta") continue;
     answer.firstTextMs ??= Math.round(performance.now() - started);
     answer.text += part.text;
-    if (!part.text.includes("}")) continue;
-    const items = finishedItems(answer.text, of);
-    for (; told < items.length; told++) tell(items[told]);
+    if (told >= most) continue;
+    for (const item of finished(part.text)) if (told++ < most) tell(item);
   }
   return answer;
 }

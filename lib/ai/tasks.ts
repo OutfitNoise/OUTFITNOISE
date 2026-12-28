@@ -12,7 +12,7 @@ import {
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, proposedLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
+  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MOST_LOOKS, proposedLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
   type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { searchDialect } from "@/lib/ai/search-dialect";
@@ -165,7 +165,7 @@ export async function suggestLooks(userId: string, input: LooksInput): Promise<R
   const choice = chooseLooks(brief, input);
   const ask = (rejected: { itemIds: string[]; problems: string[] }[], shown: string[][]) => generateStructured({
     client, kind: sheets.length ? "vision" : "text", prompt: looksPrompt({ ...brief, shown }, rejected, language, sheets.length), image: sheets.length ? sheets : undefined, schema: looksAnswerSchema,
-    each: { of: "looks", tell: (item) => { const look = proposedLookSchema.safeParse(item); if (look.success) choice.consider(look.data); } },
+    each: { of: "looks", most: MOST_LOOKS, tell: (item) => { const look = proposedLookSchema.safeParse(item); if (look.success) choice.consider(look.data); } },
     // Six planned and reviewed candidates, and models that think before they write need room for that too.
     timeoutMs: Math.max(1_000, until - Date.now()), maxOutputTokens: 16_000,
   });
