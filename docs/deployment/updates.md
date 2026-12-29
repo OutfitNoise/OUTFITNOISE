@@ -2,7 +2,7 @@
 
 New versions are on the [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases), all changes are in the [changelog](../../CHANGELOG.md).
 
-The app shows the installed version under **Settings → General**. The operator also sees there if a newer stable version exists, with a link to its notes. For this, the server asks GitHub when the operator opens the settings, at most every 12 hours. GitHub sees the address of the server, but not who asks and not which version is installed. `UPDATE_CHECK=false` switches it off. The app never updates itself.
+The app shows the installed version under **Settings → General**. The operator also sees there if a newer stable version exists, with a link to its notes. For this, the server asks GitHub when the operator opens the settings, at most every 15 minutes. GitHub sees the address of the server, but not who asks and not which version is installed. `UPDATE_CHECK=false` switches it off. The app never updates itself.
 
 ## Update
 

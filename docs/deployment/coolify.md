@@ -5,7 +5,7 @@ The basis is `docker-compose.coolify.yml` as **Services → Docker Compose Empty
 ## First setup
 
 1. In Coolify, choose **Services → Docker Compose Empty** and paste the content of `docker-compose.coolify.yml`.
-2. Set `GARDEROBE_IMAGE` to your image. We recommend `ghcr.io/outfitnoise/outfitnoise:latest`, the newest stable version. A fixed version such as `ghcr.io/outfitnoise/outfitnoise:0.11.0` or a digest (`…@sha256:…`) works too. Only if the image is not public for you: once `docker login ghcr.io` on the server with a token that has only `read:packages`.
+2. Set `GARDEROBE_IMAGE` to your image. We recommend `ghcr.io/outfitnoise/outfitnoise:latest`, the newest stable version. A fixed version such as `ghcr.io/outfitnoise/outfitnoise:0.11.1` or a digest (`…@sha256:…`) works too. Only if the image is not public for you: once `docker login ghcr.io` on the server with a token that has only `read:packages`.
 3. Give an HTTPS domain to the service `garderobe` only. The database gets no port.
 4. **Deploy**. The job `migrate` sets up roles and tables and stops. After that, `garderobe` becomes healthy.
 5. Look up `SERVICE_PASSWORD_64_SETUP` in the environment variables, open the domain and create the first account with it. The code works once. You can choose the language at the top of the page.
