@@ -16,7 +16,7 @@ import { isByAi } from "@/lib/server/day-page";
 import { loadDayContext, type DayContext } from "@/lib/server/day-context";
 import { aiLooksOf, buildDayView, lookView, lookViolations, type DayView, type LookView } from "@/lib/server/day-view";
 import { live, type Step } from "@/lib/server/live";
-import { pieceSheets } from "@/lib/server/piece-sheets";
+import { mostSheets, pieceSheets } from "@/lib/server/piece-sheets";
 import { ratingContext } from "@/lib/server/rating-context";
 import { swapOptions } from "@/lib/server/ratings";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
@@ -51,7 +51,7 @@ async function prepare(tx: Tx, userId: string, context: DayContext, options: War
   const pieces = [...first, ...options.filter((g) => !pinned.includes(g.id))];
   const ai = await readAiSettings(tx, userId);
   return {
-    pieces, withPhotos: !!ai?.looksPhotos && !!ai.visionModel,
+    pieces, sheetsAllowed: ai?.looksPhotos && ai.visionModel ? mostSheets(ai.baseUrl) : 0,
     brief: {
       ...(await ratingContext(tx, context, words, pieces)), pinned, season: seasonOf(context.day, context.profile.latitude),
       weather: context.weather ? `${weatherLine(en, context.weather)} (Celsius)` : null, commute: context.needs.commute,
@@ -62,10 +62,10 @@ async function prepare(tx: Tx, userId: string, context: DayContext, options: War
 
 type Question = Pick<LooksBrief, "shown" | "completes"> & { check: (look: Look) => Violation[]; /** Looks that would be no news. */ known: string[][] };
 /** `started`: when the person asked. The line in the log tells where the time went, without a word about the person or the pieces. */
-async function ask(userId: string, started: number, { pieces, withPhotos, brief }: Awaited<ReturnType<typeof prepare>>, { check, known, ...question }: Question, tell: (look: RankedLook) => void) {
+async function ask(userId: string, started: number, { pieces, sheetsAllowed, brief }: Awaited<ReturnType<typeof prepare>>, { check, known, ...question }: Question, tell: (look: RankedLook) => void) {
   const since = () => Math.round(performance.now() - started);
   const preparedMs = since();
-  const { sheets, numbers } = withPhotos ? await pieceSheets(userId, pieces) : { sheets: [], numbers: new Map<string, number>() };
+  const { sheets, numbers } = await pieceSheets(userId, pieces, sheetsAllowed);
   const picturesMs = since() - preparedMs;
   let firstLookMs: number | undefined;
   const looks = await suggestLooks(userId, {
