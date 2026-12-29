@@ -3,9 +3,8 @@ import { isNewer, readVersion } from "@/lib/domain/version";
 import { env } from "@/lib/env";
 
 const REPOSITORY = "OutfitNoise/OUTFITNOISE";
-const KEEP_MS = 12 * 60 * 60 * 1000;
-/** After a failure the next look may come sooner, but not with every visit. */
-const RETRY_MS = 15 * 60 * 1000;
+/** Short, because "this is the newest version" is wrong for this long after a release. GitHub allows 60 questions an hour. */
+const KEEP_MS = 15 * 60 * 1000;
 const PATIENCE_MS = 4_000;
 
 export type Updates = { state: "off" | "failed" | "current" } | { state: "newer"; version: string; url: string };
@@ -28,13 +27,10 @@ async function ask(): Promise<string | null> {
   }
 }
 
-/** Whether GitHub has a newer stable version than `installed`. One answer serves everybody for half a day. */
+/** Whether GitHub has a newer stable version than `installed`. One answer serves everybody for a quarter of an hour, also a failure. */
 export async function checkForUpdates(installed: string): Promise<Updates> {
   if (!env().updateCheck) return { state: "off" };
-  if (!known || known.until < Date.now()) {
-    const mine = known = { until: Date.now() + KEEP_MS, latest: ask() };
-    void mine.latest.then((latest) => { if (!latest) mine.until = Date.now() + RETRY_MS; });
-  }
+  if (!known || known.until < Date.now()) known = { until: Date.now() + KEEP_MS, latest: ask() };
   const latest = await known.latest;
   if (!latest) return { state: "failed" };
   return isNewer(latest, installed) ? { state: "newer", version: latest, url: `https://github.com/${REPOSITORY}/releases/tag/v${latest}` } : { state: "current" };

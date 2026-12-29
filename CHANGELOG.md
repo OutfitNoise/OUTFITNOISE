@@ -6,6 +6,14 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-29
+
+No migration. The database of 0.8.0 stays as it is.
+
+### Fixed
+
+- **Settings → General** notices a new version within 15 minutes. Before, it could say "This is the newest version" for up to 12 hours after a release
+
 ## [0.11.0] - 2026-12-29
 
 No migration. The database of 0.8.0 stays as it is.

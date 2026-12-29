@@ -38,15 +38,15 @@ it("names a newer version with a link of its own, and tells GitHub nothing about
   expect(await check("0.10.0")).toEqual({ state: "current" });
   expect(JSON.stringify(github.mock.calls)).not.toContain("0.9.0");
 });
-it("asks once for many visits, and again after half a day", async () => {
+it("asks once for many visits, and notices a release within a quarter of an hour", async () => {
   github.mockImplementation(release("v0.9.0"));
   const check = await fresh();
   await Promise.all([check("0.9.0"), check("0.9.0")]);
-  later(11 * 60);
+  later(14);
   await check("0.9.0");
   expect(github).toHaveBeenCalledTimes(1);
   github.mockImplementation(release("v0.9.1"));
-  later(2 * 60);
+  later(2);
   expect(await check("0.9.0")).toMatchObject({ state: "newer", version: "0.9.1" });
 });
 it.each([
