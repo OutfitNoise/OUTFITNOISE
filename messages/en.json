@@ -124,7 +124,7 @@
     },
     "setup": {
       "title": "Create the first account",
-      "text": "You find the setup code in Coolify under {variable}. It is valid exactly once.",
+      "text": "You find the setup code in the file .env under {variable}, in Coolify under {coolify}. It is valid exactly once.",
       "code": "Setup code"
     },
     "forgot": {
@@ -984,7 +984,7 @@
     },
     "memory": {
       "title": "Noise AI Memory",
-      "intro": "Your AI provider receives what you keep here when Noise AI talks to you, rates your outfit or gives you an extra idea. The AI model itself learns nothing from it.",
+      "intro": "Your AI provider receives what you keep here when Noise AI talks to you, rates your outfit or puts looks together for you. The AI model itself learns nothing from it.",
       "remember": "Remember something",
       "edit": "Change entry",
       "what": "What should Noise AI know?",
@@ -1947,7 +1947,7 @@
       "rain": "It is raining",
       "wind": "It is windy",
       "note": "Note for the day",
-      "noteHint": "Only sent to your AI provider if you switched on extra ideas there."
+      "noteHint": "Goes to your AI provider only when it puts your looks together or you write to Noise AI."
     },
     "reasons": {
       "title": "Why this look?",

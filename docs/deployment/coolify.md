@@ -48,7 +48,7 @@ A release can do the update automatically if you switch it on in GitHub, see [ci
 
 ## `exclude_from_hc`
 
-`exclude_from_hc: true` in the job `migrate` comes from the Coolify template. The job stops after the migrations and must not decide the health of the service. We did not find the option in the Coolify documentation. If Coolify shows the service as unhealthy although the app runs, this is the first suspect. The standard Compose file does not need the option.
+`exclude_from_hc: true` in the job `migrate` tells Coolify that this job must not decide the health of the service, because it stops after the migrations. Coolify [describes the option](https://coolify.io/docs/services/configuration/docker-compose) for one-time jobs. The standard Compose file does not need the option.
 
 ## Troubleshooting
 
