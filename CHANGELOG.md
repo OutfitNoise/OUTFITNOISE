@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 No migration. The database of 0.8.0 stays as it is.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:c499b8263db1d2c728f4ba3c72751842cfb0ae8d3ed53821a6e6c619d8615aec`
+
 ### Fixed
 
 - **Settings → General** notices a new version within 15 minutes. Before, it could say "This is the newest version" for up to 12 hours after a release
