@@ -163,7 +163,8 @@ describe("rights and supply chain in every workflow", () => {
     expect(publish.jobs.discord.if).toBe("needs.resolve.outputs.stable == 'true' && needs.release_page.outputs.created == 'true'");
     expect(publish.jobs.discord.permissions).toEqual({ contents: "read" });
     for (const file of files) expect(readFileSync(`.github/workflows/${file}`, "utf8").split("secrets.DISCORD_RELEASE_WEBHOOK").length - 1, file).toBe(file === "publish.yml" ? 1 : 0);
-    expect(publish.jobs.deploy.if).toContain("vars.COOLIFY_DEPLOY == 'true'");
+    // No workflow reaches a server. The operator updates by hand.
+    expect(Object.keys(publish.jobs)).toEqual(["resolve", "publish", "release_page", "discord"]);
     for (const file of files.filter((f) => f !== "publish.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
   });
 });

@@ -21,7 +21,7 @@ Compose stops with the name of the variable if one of them is missing.
 
 | Name | Purpose | Format, example | Secret | Coolify fills it from |
 | --- | --- | --- | --- | --- |
-| `GARDEROBE_IMAGE` | Image of the app and of the migration job | `ghcr.io/outfitnoise/outfitnoise:0.9.0` or `…@sha256:<digest>` | no | – (you enter it) |
+| `GARDEROBE_IMAGE` | Image of the app and of the migration job | `ghcr.io/outfitnoise/outfitnoise:0.10.0` or `…@sha256:<digest>` | no | – (you enter it) |
 | `BETTER_AUTH_URL` | Public address, exactly as in the browser. Decides about links, the origin check and secure cookies | URL without a path, `https://clothes.example.org` | no | `SERVICE_URL_GARDEROBE_3000` (your domain) |
 | `BETTER_AUTH_SECRET` | Signs the sessions | At least 32 random characters | **yes** | `SERVICE_PASSWORD_64_AUTHSECRET` |
 | `SETUP_TOKEN` | One-time code for the first account | Long random text | **yes** | `SERVICE_PASSWORD_64_SETUP` |
@@ -126,4 +126,4 @@ They have no meaning on a server.
 | `KEEP_STACK`, `REUSE`, `RUNS` | Browser and speed tests | Keep or reuse the test installation, number of runs |
 | `PROPERTY_RUNS` | Unit tests | Number of random cases |
 | `CI`, `CI_BASE`, `CI_EXTENDED`, `PR_TITLE`, `REFERENCE`, `VERSION`, `IMAGE_VERSION` | `ci/*.mjs` | Set by the workflows |
-| `COOLIFY_DEPLOY`, `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `COOLIFY_TOKEN`, `PUBLIC_URL`, `OUTFITNOISE_ATTEST` | `publish.yml` | Optional settings in GitHub, see [Release process](../development/release-process.md) |
+| `OUTFITNOISE_ATTEST` | `publish.yml` | Optional variable in GitHub, see [CI and CD](../development/ci-cd.md) |

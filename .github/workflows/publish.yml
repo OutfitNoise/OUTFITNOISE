@@ -1,6 +1,6 @@
 # Publishes a release image. Starting this by hand with the version number is the approval; a tag alone publishes nothing.
 # It takes the image that the green run of release.yml tested for this tag, and pushes it unchanged. Nothing is built here.
-# Deploying to Coolify is off unless vars.COOLIFY_DEPLOY is "true".
+# It changes no server. The operator updates an installation by hand.
 name: Publish release
 on:
   workflow_dispatch:
@@ -128,33 +128,3 @@ jobs:
           VERSION: ${{ needs.resolve.outputs.version }}
           REFERENCE: ${{ needs.publish.outputs.reference }}
         run: node ci/discord.mjs
-
-  deploy:
-    name: Update Coolify
-    needs: [resolve, publish]
-    if: vars.COOLIFY_DEPLOY == 'true' && needs.resolve.outputs.stable == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: production
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    steps:
-      - env:
-          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
-          COOLIFY_SERVICE: ${{ vars.COOLIFY_SERVICE_UUID }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
-          REFERENCE: ${{ needs.publish.outputs.reference }}
-        run: |
-          set -eu
-          api() { curl --fail-with-body -sS -H "Authorization: Bearer $COOLIFY_TOKEN" -H "Content-Type: application/json" "$@"; }
-          # The image is set by digest, so a restart can never pull anything else.
-          api -X PATCH "$COOLIFY_URL/api/v1/services/$COOLIFY_SERVICE/envs" -d "{\"key\":\"GARDEROBE_IMAGE\",\"value\":\"$REFERENCE\"}" > /dev/null
-          api "$COOLIFY_URL/api/v1/deploy?uuid=$COOLIFY_SERVICE&force=false" > /dev/null
-          for _ in $(seq 1 60); do
-            if curl -fsS "$PUBLIC_URL/api/health" | grep -q '"ok":true'; then echo "Healthy: $REFERENCE" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-            sleep 10
-          done
-          echo "The app did not become healthy. Way back: docs/development/release-process.md, section Rollback. Nothing was rolled back automatically." >&2
-          exit 1
