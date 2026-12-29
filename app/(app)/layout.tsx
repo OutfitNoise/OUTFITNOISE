@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const t = await getT();
   return (
     <Localized use={["common", "navigation", "vocabulary", "look", "day", "feedback", "products", "wardrobe"]}>
-      <a href="#inhalt" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:bg-raised focus:p-3">{t("navigation.skip")}</a>
+      <a href="#inhalt" className="fixed left-4 top-4 z-50 rounded-button bg-raised p-3 not-focus:sr-only">{t("navigation.skip")}</a>
       <TopBar />
       <main id="inhalt" className="lg:min-h-dvh lg:pl-60">{children}</main>
       <Nav userName={user.name} />

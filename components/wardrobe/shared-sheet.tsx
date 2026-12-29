@@ -39,7 +39,7 @@ export function SharedContent({ canRead, scanOpen, onLink, onScan, onRate, onDon
   return (
     <div className="space-y-5">
       <div className="flex justify-center gap-2 overflow-hidden">
-        {arrived.urls.slice(0, 3).map((url) => <img key={url} src={url} alt={t("wardrobe.photo.yours")} className="max-h-60 min-w-0 rounded-image object-contain" />)}
+        {arrived.urls.slice(0, 3).map((url) => <img key={url} src={url} alt={t("wardrobe.photo.yours")} className="max-h-72 min-w-0 rounded-image object-contain" />)}
       </div>
       <div className="grid gap-3">
         <Button look="primary" size="tall" onClick={() => setAsPieces(true)}><Plus aria-hidden className="size-5" />{t("wardrobe.shared.pieces", { count: photos.length })}</Button>
