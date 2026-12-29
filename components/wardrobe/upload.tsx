@@ -45,7 +45,7 @@ async function send(row: Row, category: ItemCategory): Promise<string> {
   return answer.itemId;
 }
 
-export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: string }) {
+export function Upload({ onDone, doneLabel, given }: { onDone: () => void; doneLabel?: string; /** Photos that are there already, because another app shared them. */ given?: File[] }) {
   const t = useT();
   const categories = CATEGORIES.map((value) => ({ value, label: categoryLabel(t, value) }));
   const router = useRouter();
@@ -64,9 +64,7 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
       patch(row.key, { state: "failed", error: saidOf(error, { key: "wardrobe.photo.notSaved" }) });
     }
   }
-  async function add(event: ChangeEvent<HTMLInputElement>) {
-    const files = [...(event.target.files ?? [])];
-    event.target.value = "";
+  async function add(files: File[]) {
     // One that cannot be read stays in the list and says so when it is sent.
     const kept = await Promise.all(files.map((file) => holdPhoto(file).catch(() => file)));
     const fresh = kept.map((file): Row => {
@@ -76,17 +74,28 @@ export function Upload({ onDone, doneLabel }: { onDone: () => void; doneLabel?: 
     });
     setRows((all) => [...all, ...fresh]);
   }
+  const started = useRef(false);
+  useEffect(() => {
+    if (!given || started.current) return;
+    started.current = true;
+    void add(given);
+  });
+  function pick(event: ChangeEvent<HTMLInputElement>) {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = "";
+    void add(files);
+  }
   const open = rows.filter((r) => r.state === "choose");
   const failed = rows.filter((r) => r.state === "failed");
   const picker = (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className={buttonStyle({ look: rows.length ? "quiet" : "primary", size: "tall", className: "relative cursor-pointer has-focus-visible:focus-ring" })}>
         <Camera aria-hidden className="size-5" />{t("wardrobe.photo.take")}
-        <input type="file" accept="image/*" capture="environment" onChange={add} className="sr-only" />
+        <input type="file" accept="image/*" capture="environment" onChange={pick} className="sr-only" />
       </label>
       <label className={buttonStyle({ look: "quiet", size: "tall", className: "relative cursor-pointer has-focus-visible:focus-ring" })}>
         <Images aria-hidden className="size-5" />{t("wardrobe.photo.choose")}
-        <input type="file" accept="image/*" multiple onChange={add} className="sr-only" data-testid="photos" />
+        <input type="file" accept="image/*" multiple onChange={pick} className="sr-only" data-testid="photos" />
       </label>
     </div>
   );

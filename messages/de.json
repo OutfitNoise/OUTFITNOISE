@@ -849,6 +849,15 @@
     },
     "title": "Einstellungen",
     "docsText": "Anleitungen mit Bildern, Antworten und Lösungen. Öffnet docs.outfitnoise.app.",
+    "install": {
+      "title": "App auf diesem Gerät",
+      "button": "App installieren",
+      "offered": "Mit eigenem Symbol und ohne die Leisten des Browsers. Auf Android kannst du dann Fotos und Shop-Links mit OUTFITNOISE teilen.",
+      "installed": "Die App ist installiert. Auf Android steht OUTFITNOISE im Teilen-Menü: Teile ein Foto oder einen Shop-Link, um es in deinen Closet zu legen.",
+      "insecure": "Dein Browser kann die App nur über HTTPS installieren. Die Adresse deines Servers beginnt mit http://.",
+      "apple": "Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Auf Apple-Geräten können Apps keine Fotos mit OUTFITNOISE teilen.",
+      "other": "Öffne das Menü deines Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“. Auf Android kannst du dann Fotos und Shop-Links mit OUTFITNOISE teilen."
+    },
     "regional": {
       "title": "Sprache und Formate",
       "hint": "Was du geschrieben hast und frühere Antworten von Noise AI behalten ihre Sprache.",
@@ -2375,6 +2384,14 @@
       "none": "Der Shop zeigt kein Bild, das sich laden lässt.",
       "save": "Bild ersetzen",
       "saved": "Das neue Bild ist gespeichert."
+    },
+    "shared": {
+      "title": "Mit OUTFITNOISE geteilt",
+      "text": "Gespeichert wird erst, wenn du wählst.",
+      "waiting": "Wird geöffnet …",
+      "nothing": "Es ist kein Foto und kein Link angekommen. Teile es noch einmal, oder wähle hier ein Foto.",
+      "pieces": "{count, plural, one {Als Teil speichern} other {Als # Teile speichern}}",
+      "scanOpen": "Bei deinem letzten Outfit-Foto sind noch Teile offen. Schließe sie zuerst ab, um alle Teile aus diesem Foto zu lesen."
     }
   }
 }

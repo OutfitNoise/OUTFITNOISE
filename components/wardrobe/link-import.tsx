@@ -21,11 +21,11 @@ import { shrinkPhoto } from "./upload";
  * One product page becomes a garment, or adds to `item`. Nothing is stored before the person saves. A shop that refuses
  * leaves the form open, so the garment can still be entered by hand with the link and an own picture.
  */
-export function LinkImport({ items, item, start, onDone, onOpen }: { items: WardrobeItem[]; item?: WardrobeItem; /** A page the person has just chosen: it is read at once. */ start?: string; onDone: () => void; onOpen?: (id: string) => void }) {
+export function LinkImport({ items, item, start, link: given, onDone, onOpen }: { items: WardrobeItem[]; item?: WardrobeItem; /** A page the person has just chosen: it is read at once. */ start?: string; /** A link from another app. Only filled in, because any website could send one. */ link?: string; onDone: () => void; onOpen?: (id: string) => void }) {
   const t = useT();
   const router = useRouter();
   const [uploadKey] = useState(() => crypto.randomUUID());
-  const [link, setLink] = useState(start ?? item?.shopUrl ?? "");
+  const [link, setLink] = useState(start ?? given ?? item?.shopUrl ?? "");
   const [shop, setShop] = useState<ShopFacts | null>(null);
   const [asked, setAsked] = useState("");
   const [shopPictures, setShopPictures] = useState<Picture[]>([]);

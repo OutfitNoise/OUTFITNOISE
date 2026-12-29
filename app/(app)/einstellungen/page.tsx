@@ -3,6 +3,7 @@ import { ActionRow } from "@/components/action-row";
 import { AboutSection } from "@/components/settings/about-section";
 import { AccountSection, type InvitationView } from "@/components/settings/account-section";
 import { AiSection } from "@/components/settings/ai-section";
+import { InstallSection } from "@/components/settings/install-section";
 import { LanguageSection } from "@/components/settings/language-section";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
@@ -47,6 +48,7 @@ export default async function SettingsPage() {
             <ActionRow href={docsUrl(locale)} Icon={BookOpen} title={t("navigation.docs")} text={t("settings.docsText")} />
           </section>
           <LanguageSection formats={profile.formats} timeZone={profile.timezone} />
+          <InstallSection />
           <AboutSection operator={user.role === "operator"} />
         </>,
         alltag: <ProfileSection profile={profile} />,

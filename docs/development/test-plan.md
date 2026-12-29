@@ -61,7 +61,7 @@ Needs a real provider and real photos. Both cost money and hand over data, so on
 | Device | To check | Status |
 | --- | --- | --- |
 | iPhone, Safari and installed app | safe areas, keyboard, camera, VoiceOver | not yet tested |
-| Android, Chrome and installed app | camera, back gesture, TalkBack | not yet tested |
+| Android, Chrome and installed app | camera, back gesture, TalkBack, sharing a photo from the gallery and a link from a shop app, long press on the icon | not yet tested. `tests/e2e/share.spec.ts` sends the same form as the phone, but not from the share menu |
 | Tablet, landscape | arrangement, focus | only simulated |
 
 Procedure for the screen reader: listen to the look, replace the shoes, undo, confirm wearing. Only the changed selection may be announced. After closing, the focus is on the shoes again. Repeat it after a change of the language: the voice must change with it.

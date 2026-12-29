@@ -6,6 +6,16 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+### Added
+
+- **Share with OUTFITNOISE:** On Android, the installed app is in the share menu. A shared photo becomes a piece, is read as a whole outfit or gets a rating. A shared shop link waits in the form for shop links. Nothing is saved or sent to an AI provider before you choose. Apple devices do not offer this to web apps
+- **Settings → General** says how the app gets onto the home screen of this device. Where the browser allows it, one button installs it
+- A long press on the icon of the installed app leads directly to Add, Closet and Rate an outfit. The dialog before the installation shows pictures of the app
+
+### Fixed
+
+- With very large text, the signs of the bottom bar no longer reach into each other and past the edge of the screen
+
 ## [0.10.0] - 2026-12-29
 
 No migration. The database of 0.8.0 stays as it is.

@@ -849,6 +849,15 @@
     },
     "title": "Settings",
     "docsText": "Guides with pictures, answers and solutions. Opens docs.outfitnoise.app.",
+    "install": {
+      "title": "App on this device",
+      "button": "Install the app",
+      "offered": "With its own icon and without the bars of the browser. On Android, you can then share photos and shop links with OUTFITNOISE.",
+      "installed": "The app is installed. On Android, OUTFITNOISE is in the share menu: share a photo or a shop link to add it to your closet.",
+      "insecure": "Your browser can only install the app over HTTPS. The address of your server starts with http://.",
+      "apple": "In Safari, tap Share, then “Add to Home Screen”. On Apple devices, apps cannot share photos with OUTFITNOISE.",
+      "other": "Open the menu of your browser and choose “Install app” or “Add to Home screen”. On Android, you can then share photos and shop links with OUTFITNOISE."
+    },
     "regional": {
       "title": "Language and formats",
       "hint": "Texts you wrote and earlier answers of Noise AI keep their language.",
@@ -2375,6 +2384,14 @@
       "none": "The shop shows no picture that can be loaded.",
       "save": "Replace picture",
       "saved": "The new picture is saved."
+    },
+    "shared": {
+      "title": "Shared with OUTFITNOISE",
+      "text": "Nothing is saved until you choose.",
+      "waiting": "Opening …",
+      "nothing": "No photo or link arrived. Share it once more, or choose a photo here.",
+      "pieces": "{count, plural, one {Save as a piece} other {Save as # pieces}}",
+      "scanOpen": "Your last outfit photo still has open pieces. Finish them first to read all pieces from this one."
     }
   }
 }
