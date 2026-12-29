@@ -56,8 +56,8 @@ export function compareReadmes(english, german) {
   const [codeA, codeB] = [blocks(english), blocks(german)];
   if (codeA.length !== codeB.length) problems.push(`README.de.md: ${codeB.length} code blocks, README.md has ${codeA.length}`);
   else codeA.forEach((code, i) => { if (code !== codeB[i]) problems.push(`README.de.md: code block ${i + 1} differs from README.md: "${code.split("\n")[0]}"`); });
-  // Each README shows the pictures of its own language.
-  const links = (text) => new Set([...prose(text).matchAll(/(?:\]\(|\s(?:src|srcset|href)=")([^)#\s"]+)/g)].map((m) => m[1].replace(/^(docs\/assets\/\w+)\/(en|de)\//, "$1/")).filter((l) => !/README/.test(l)));
+  // Each README shows the pictures of its own language and leads to the documentation in its own language.
+  const links = (text) => new Set([...prose(text).matchAll(/(?:\]\(|\s(?:src|srcset|href)=")([^)#\s"]+)/g)].map((m) => m[1].replace(/^(docs\/assets\/\w+)\/(en|de)\//, "$1/").replace(/^(https:\/\/docs\.outfitnoise\.app)\/(en|de)(?=\/|$)/, "$1")).filter((l) => !/README/.test(l)));
   const [linksA, linksB] = [links(english), links(german)];
   for (const link of linksA) if (!linksB.has(link)) problems.push(`README.de.md: the link ${link} of README.md is missing`);
   for (const link of linksB) if (!linksA.has(link)) problems.push(`README.md: the link ${link} of README.de.md is missing`);

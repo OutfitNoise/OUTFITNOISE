@@ -1,4 +1,5 @@
 "use client";
+import { ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteAiAction, listModelsAction, saveAiAction, testAiAction } from "@/app/actions/settings";
@@ -10,6 +11,7 @@ import type { AiErrorCode } from "@/lib/ai/errors";
 import type { PublicAiSettings } from "@/lib/ai/credentials";
 import type { ProviderOffer } from "@/lib/ai/client";
 import { searchDialect } from "@/lib/ai/search-dialect";
+import { docsUrl } from "@/lib/docs";
 import { COUNTRY_CODES } from "@/lib/domain/product-search";
 
 const PRESETS = [
@@ -74,6 +76,7 @@ export function AiSection({ settings, offer, tokens }: { settings: PublicAiSetti
       <div>
         <h2 id="ki-titel">{t("settings.ai.title")}</h2>
         <p className="mt-1 text-small text-muted">{t("settings.ai.intro")}</p>
+        <a href={docsUrl(t.locale, "ai")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-small link">{t("settings.ai.guide")}<ArrowUpRight aria-hidden className="size-4 shrink-0" /></a>
       </div>
       <Field label={t("settings.ai.provider")}>
         <Select value={preset} onChange={(e) => {

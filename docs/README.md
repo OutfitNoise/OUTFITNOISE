@@ -1,6 +1,8 @@
 # OUTFITNOISE documentation
 
-Start here. The READMEs introduce the project, these pages explain how to run, use and change it. The documentation is in English.
+> 📖 **You want to install or use OUTFITNOISE?** [docs.outfitnoise.app](https://docs.outfitnoise.app/en) has guides with pictures and a search, in English and [German](https://docs.outfitnoise.app/de).
+
+The READMEs introduce the project. The pages in this folder belong to this version of the code and explain how to run, use and change it. They are in English.
 
 | You want to | Read |
 | --- | --- |

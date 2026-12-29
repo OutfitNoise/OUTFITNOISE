@@ -137,9 +137,8 @@ The setup changed none of this itself.
 | Setting | Value |
 | --- | --- |
 | Ruleset for `main` | Template `.github/rulesets/main.json`: no deletion, no force push, linear history, only through a pull request, conversations resolved, required check "OUTFITNOISE Merge Gate". For private repositories of a personal account this needs GitHub Pro (or Team/Enterprise) |
-| Environment `production` | Only for the automatic deployment: secret `COOLIFY_TOKEN`, variables `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `PUBLIC_URL`, only branch `main`. Secrets and branch rules of an environment need GitHub Pro or Team in a private repository. With GitHub Free, create the secret and variables directly in the repository |
 | Repository secret `DISCORD_RELEASE_WEBHOOK` | Optional: address of a Discord webhook. "Publish release" posts each new stable version there. Whoever knows the address can write into the channel |
-| Repository variables | `COOLIFY_DEPLOY=true` only for automatic deployment. `OUTFITNOISE_ATTEST=true` only with a plan that allows attestations for private repositories (Enterprise Cloud) |
+| Repository variable | `OUTFITNOISE_ATTEST=true` only with a plan that allows attestations for private repositories (Enterprise Cloud) |
 | Actions | Workflow permissions "read" as the default. Only `publish.yml` and the weekly report need more |
 | Dependabot | Switch on version updates. Updates come as a pull request with 7 days waiting time |
 | Coolify | Switch off automatic deployments on Git pushes for this service |

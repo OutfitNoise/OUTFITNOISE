@@ -80,6 +80,9 @@ describe("documents", () => {
     expect(compareReadmes(en, de.replace("pnpm dev", "pnpm start")).join()).toMatch(/code block 1 differs/);
     expect(compareReadmes(en, de.replace("docs/ci.md", "docs/x.md"))).toHaveLength(2);
     expect(compareReadmes(en, de.replace("de/a.webp", "de/b.webp"))).toHaveLength(2);
+    const page = (language: string, name: string) => `\n[d](https://docs.outfitnoise.app/${language}/${name})\n`;
+    expect(compareReadmes(en + page("en", "ai"), de + page("de", "ai"))).toEqual([]);
+    expect(compareReadmes(en + page("en", "ai"), de + page("de", "faq"))).toHaveLength(2);
   });
   it("find an environment variable without a description", () => {
     const sources = { "lib/a.ts": 'process.env.KNOWN; required("DB_HOST")', "compose.yml": 'A: "${KNOWN:-1}" B: "${NEW_ONE:?}"', ".env.example": "KNOWN=\n# DB_HOST=\nTEMPLATE=1\n" };

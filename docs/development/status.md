@@ -191,7 +191,7 @@ Migration `0015_real_world_details`.
 
 ## Open
 
-- Automatic deployment to a real Coolify instance, and `arm64`. Manual updates on a real Coolify work, as the operator reported
+- `arm64`. Manual updates on a real Coolify work, as the operator reported
 - iPhone, Android, installed app
 - Sending through a real SMTP server
 - Recognition quality of real photos, also how exact the crops of outfit photos are: only tested with a simulated AI so far

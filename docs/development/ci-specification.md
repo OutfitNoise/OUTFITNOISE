@@ -227,7 +227,7 @@ Start standard Compose and the normalised Coolify test copy separately with uniq
 
 A normalised Compose run simulates the platform. In the report, name the real Coolify import, the creation of magic variables, proxy routing and restart separately. A real platform test only takes place in an authorised test instance. Keep the standard installation fully usable without Coolify.
 
-### 7.4 Containers, Releases and Optional Deployment
+### 7.4 Containers and Releases
 
 1. **Build the image** — After the browser approval, create a minimal multi-stage image with a suitable non-root user, matching .dockerignore, health check and runtime configuration. Use the tested artifact if the target platform matches. If Docker must compile again, test the real container again with all critical user paths.
 2. **Prove identity** — Export one OCI artifact per target architecture with checksum and manifest digest. Pass the same artifact on to smoke and scan. Compare archive hash with archive hash and registry digest with the matching OCI manifest digest. Do not confuse these values with the local image id.
@@ -235,7 +235,7 @@ A normalised Compose run simulates the platform. In the report, name the real Co
 4. **Approve** — A release only through a protected SemVer tag or an explicitly approved run on a protected state. Resolve the tag to an immutable commit SHA and check that it belongs to the approved history. For this SHA, run the complete graph including the extended matrix in the trusted release run. A green PR commit alone is not enough. No publication from forks, PRs or untested artifacts of other runs.
 5. **Publish** — Separate the build without write permissions from the publish job with minimal registry permissions. Verify the tested digests before and after the transfer without changing the manifests. For several platforms, create the index only from tested manifests. Create provenance and check the assignment to repository, workflow and commit, as far as supported. Give OIDC and attestation permissions only to the jobs intended for them.
 6. **Versioning** — Use immutable SemVer and commit tags. Beta and RC get their own tags. Update moving aliases such as latest only after a successful approval and only forward for stable versions. No alias update after partial errors. Repetitions check existing digests and do not overwrite foreign versions.
-7. **Roll out** — Coolify is optional and disabled by default. After a successful publication, deploy explicitly by digest. Check whether Git webhooks would bypass the approval. Document the change and keep Compose working for independent self-hosting. Serialise production releases and deployments per target. Record the last working digest and the matching schema state.
+7. **Roll out** — The operator updates every server by hand. No workflow deploys, and none holds access to a server (decision of 2026-12-29, before that an optional deployment to Coolify). Check whether Git webhooks of the platform would bypass the approval. Document the change and keep Compose working for independent self-hosting. Serialise production releases.
 8. **Restore** — Check readiness, delivered version and central user paths. After an error, go back to the previous image only if schema compatibility is confirmed. Otherwise stop and apply the documented restoration plan. No automatic destructive database rollbacks.
 
 ## 8. Repository Rules and Developer Workflow

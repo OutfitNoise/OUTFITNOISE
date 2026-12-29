@@ -125,6 +125,7 @@
     "setup": {
       "title": "Create the first account",
       "text": "You find the setup code in the file .env under {variable}, in Coolify under {coolify}. It is valid exactly once.",
+      "guide": "Guide: the first setup step by step",
       "code": "Setup code"
     },
     "forgot": {
@@ -460,6 +461,7 @@
     "statistics": "Statistics",
     "system": "System",
     "settings": "Settings",
+    "docs": "Documentation",
     "searchCloset": "Search closet",
     "addSheet": {
       "title": "Add",
@@ -846,6 +848,7 @@
       }
     },
     "title": "Settings",
+    "docsText": "Guides with pictures, answers and solutions. Opens docs.outfitnoise.app.",
     "regional": {
       "title": "Language and formats",
       "hint": "Texts you wrote and earlier answers of Noise AI keep their language.",
@@ -900,6 +903,7 @@
     "ai": {
       "title": "AI provider",
       "intro": "Optional. With it, OUTFITNOISE puts your looks together, reads colour and type from photos, rates outfit photos and answers in Noise AI. Closet and builder work without it.",
+      "guide": "Guide: connect an AI step by step",
       "provider": "Provider",
       "offer": "Provided by the operator",
       "own": "Own address",

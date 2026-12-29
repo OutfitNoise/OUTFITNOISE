@@ -21,9 +21,9 @@ If the 3 days are over, start the run of the tag again with "Re-run all jobs" an
 
 Back to an old version: enter its reference as described in the installation guides. Nothing is built again. If the newer version contains a migration that changes data, also restore the backup from before the update.
 
-## Deploying to Coolify
+## Updating a server
 
-Off, as long as `COOLIFY_DEPLOY` is not `true`. When it is on, the last job of "Publish release" sets `GARDEROBE_IMAGE` for stable versions through the Coolify API to the reference with digest, starts the deployment and waits until `PUBLIC_URL/api/health` answers. The deployment call is not yet tested against a real Coolify instance.
+No workflow changes a server. The operator updates each installation by hand, with Coolify or with Docker Compose: [Updates and rollback](../deployment/updates.md).
 
 ## Registry and visibility
 

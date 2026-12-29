@@ -125,6 +125,7 @@
     "setup": {
       "title": "Das erste Konto anlegen",
       "text": "Den Einrichtungscode findest du in der Datei .env unter {variable}, in Coolify unter {coolify}. Er gilt genau einmal.",
+      "guide": "Anleitung: erste Einrichtung Schritt für Schritt",
       "code": "Einrichtungscode"
     },
     "forgot": {
@@ -460,6 +461,7 @@
     "statistics": "Statistik",
     "system": "System",
     "settings": "Einstellungen",
+    "docs": "Dokumentation",
     "searchCloset": "Closet durchsuchen",
     "addSheet": {
       "title": "Neu",
@@ -846,6 +848,7 @@
       }
     },
     "title": "Einstellungen",
+    "docsText": "Anleitungen mit Bildern, Antworten und Lösungen. Öffnet docs.outfitnoise.app.",
     "regional": {
       "title": "Sprache und Formate",
       "hint": "Was du geschrieben hast und frühere Antworten von Noise AI behalten ihre Sprache.",
@@ -900,6 +903,7 @@
     "ai": {
       "title": "KI-Anbieter",
       "intro": "Freiwillig. Damit stellt OUTFITNOISE deine Looks zusammen, liest Farbe und Art aus Fotos, beurteilt Outfit-Fotos und antwortet in Noise AI. Closet und eigene Looks funktionieren ohne.",
+      "guide": "Anleitung: KI Schritt für Schritt verbinden",
       "provider": "Anbieter",
       "offer": "Vom Betreiber bereitgestellt",
       "own": "Eigene Adresse",

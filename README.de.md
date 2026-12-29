@@ -11,7 +11,7 @@
 
 Eine private Web-App, die deine Kleidung kennt, Outfits für heute vorschlägt und deinen Look bewertet, mit einem KI-Anbieter deiner Wahl oder ganz ohne KI.
 
-**[outfitnoise.app](https://outfitnoise.app)**
+**[outfitnoise.app](https://outfitnoise.app)** · **[📖 Dokumentation](https://docs.outfitnoise.app/de)**
 
 [![Neueste Version](https://img.shields.io/github/v/release/OutfitNoise/OUTFITNOISE?label=release&color=c9231a)](https://github.com/OutfitNoise/OUTFITNOISE/releases/latest)
 [![CI](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml)
@@ -131,7 +131,9 @@ Du möchtest ein eigenes bauen? Wie das geht, zeigt die [Anleitung für Designs]
 
 ## Loslegen
 
-Du brauchst einen Server mit `linux/amd64` und Docker oder Coolify, dazu eine Domain mit HTTPS. Ein KI-Anbieter ist freiwillig. Die Anleitungen sind auf Englisch.
+Du brauchst einen Server mit `linux/amd64` und Docker oder Coolify, dazu eine Domain mit HTTPS. Ein KI-Anbieter ist freiwillig. Die Dateien unten sind auf Englisch.
+
+**Dokumentation:** jeder Schritt mit Bildern, auf Deutsch und Englisch, unter **[docs.outfitnoise.app](https://docs.outfitnoise.app/de)**. Fang mit dem [Schnellstart](https://docs.outfitnoise.app/de/getting-started/quick-start) an, [verbinde eine KI](https://docs.outfitnoise.app/de/ai/connect) oder [löse ein Problem](https://docs.outfitnoise.app/de/troubleshooting).
 
 1. **Weg wählen:** Die [Installation](docs/getting-started/installation.md) vergleicht [Docker Compose](docs/deployment/docker-compose.md) und [Coolify](docs/deployment/coolify.md).
 2. **Werte setzen:** Die [Umgebungsvariablen](docs/configuration/environment-variables.md) sind dort einzeln erklärt.
@@ -139,7 +141,7 @@ Du brauchst einen Server mit `linux/amd64` und Docker oder Coolify, dazu eine Do
 4. **KI verbinden, wenn du willst:** [KI-Anbieter](docs/configuration/ai-providers.md).
 5. **Backup machen:** [Backups](docs/administration/backups.md), auch von deinen Schlüsseln.
 
-Alles Weitere steht in der [vollständigen Dokumentation](docs/README.md). Was neu ist, zeigt das [Änderungsprotokoll](CHANGELOG.md).
+Die Dateien in [docs/](docs/README.md) gehören zu diesem Stand des Codes. Was neu ist, zeigt das [Änderungsprotokoll](CHANGELOG.md).
 
 ## Community & Mitmachen
 
