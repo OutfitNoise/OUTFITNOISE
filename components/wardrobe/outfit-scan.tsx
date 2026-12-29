@@ -10,6 +10,12 @@ import { scanDraft, type Picture, type Piece } from "./outfit-draft";
 import { fileButton, PieceReview, post, toPiece } from "./piece-review";
 import { shrinkPhoto } from "./upload";
 
+/** Puts a photo under review. An earlier one goes. */
+export async function reviewPhoto(owner: string, file: Blob) {
+  scanDraft.discard();
+  await scanDraft.open(file).then((picture) => scanDraft.change({ owner, photo: picture }), (e: unknown) => scanDraft.change({ owner, error: saidOf(e, { key: "wardrobe.photo.unreadable" }) }));
+}
+
 /** One photo becomes several garments. Everything stays in the draft in memory until the person saves. */
 export function OutfitScan({ owner, receiver, items, canSearch, onDone }: { canSearch: boolean; owner: string; receiver: string; items: WardrobeItem[]; onDone: () => void }) {
   const t = useT();
@@ -19,9 +25,7 @@ export function OutfitScan({ owner, receiver, items, canSearch, onDone }: { canS
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
-    scanDraft.discard();
-    await scanDraft.open(file).then((picture) => scanDraft.change({ owner, photo: picture }), (e: unknown) => scanDraft.change({ owner, error: saidOf(e, { key: "wardrobe.photo.unreadable" }) }));
+    if (file) await reviewPhoto(owner, file);
   }
   /** One more request, only when something resembles an own garment. The person can already decide; a failure costs nothing but the hint. */
   async function compare(of: Picture, shot: Blob, found: Piece[]) {

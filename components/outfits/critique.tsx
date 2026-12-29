@@ -2,7 +2,7 @@
 import { ArrowRight, AudioLines, Camera } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { rateAnswerAction } from "@/app/actions/chat";
 import { Feedback } from "@/components/feedback";
 import { GarmentPicture } from "@/components/garment-picture";
@@ -11,6 +11,7 @@ import { useFormat, useT } from "@/i18n/client";
 import { say, saidOf, Told, type Said } from "@/i18n/said";
 import { checkDraft } from "@/components/wardrobe/outfit-draft";
 import { holdPhoto } from "@/components/photo-file";
+import { photoForRating } from "@/components/shared-content";
 import { shrinkPhoto } from "@/components/wardrobe/upload";
 import { OCCASION_IDS, occasionLabel, type OccasionId } from "@/lib/domain/day";
 import { ANSWER_REASONS, answerReasonLabel, type AnswerFeedback } from "@/lib/domain/feedback";
@@ -124,16 +125,22 @@ export function Critique({ chat, canSearch, owner, receiver, keepPhoto, ratings,
   const { ratingId: latest, photo: checked } = checkDraft.useDraft(owner);
   const running = useRef<AbortController | null>(null);
   const result = useRef<HTMLHeadingElement>(null);
-  async function pick(e: ChangeEvent<HTMLInputElement>) {
+  function pick(e: ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0];
     e.target.value = "";
-    if (!picked) return;
+    if (picked) void take(picked);
+  }
+  async function take(picked: File) {
     const file = await holdPhoto(picked).catch((problem: unknown) => setError(saidOf(problem, { key: "wardrobe.photo.notLoaded" })));
     if (!file) return;
     if (photo) URL.revokeObjectURL(photo.url);
     setPhoto({ file, url: URL.createObjectURL(file), key: crypto.randomUUID() });
     setError("");
   }
+  useEffect(() => {
+    const given = photoForRating.take();
+    if (given) void take(given);
+  });
   /** Puts cut-outs of unclear garments next to the candidates. The rating is there already; this only sharpens the questions. */
   async function compare(id: string, body: FormData) {
     const failed = await fetch(`/api/ratings/${id}/compare`, { method: "POST", body }).then((r) => !r.ok, () => true);

@@ -33,7 +33,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Drizzle, Better A
 | `lib/auth`, `lib/crypto`, `lib/db`, `lib/media`, `lib/shop` | Accounts, encryption, database, photos, shop pages |
 | `i18n`, `messages` | Languages, see [Internationalization](internationalization.md) |
 | `themes` | Themes, see [Themes](../design/themes.md) |
-| `sw` | Service worker: only the offline page and static files, never private data |
+| `sw` | Service worker. Its cache holds only the offline page and static files, never private data. It also receives what other apps share: photos and links wait in memory, at most two minutes, until the page fetches them once |
 | `db/migrations` | SQL, see [Database migrations](database-migrations.md) |
 | `scripts` | Start of the development, migration, setup, password reset |
 | `ops` | Backup, restore, local test installation |

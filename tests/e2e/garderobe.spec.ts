@@ -1143,6 +1143,13 @@ test("no sideways scrolling and no small touch targets at 320 px or with 200 % t
       const wide = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(wide, `${path} at ${width} / ${font}`).toBeLessThanOrEqual(0);
     }
+    if (font === "200%") {
+      const over = await a.evaluate(() => [...document.querySelectorAll("nav ul > li")].filter((e) => e.getClientRects().length).flatMap((part) => {
+        const place = part.getBoundingClientRect();
+        return [...part.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).filter((r) => r.width && (r.left < place.left - 1 || r.right > place.right + 1)).map((r) => `${part.textContent} ${Math.round(r.left)}-${Math.round(r.right)}`);
+      }));
+      expect(over, "a part of the bottom bar reaches into the next one").toEqual([]);
+    }
     if (font === "100%") {
       await a.goto("/");
       const small = await a.evaluate(() => [...document.querySelectorAll<HTMLElement>("main button, nav a, nav button, header a, main a")].filter((e) => e.offsetParent && !e.closest("p")).map((e) => [e.textContent!.trim() || e.ariaLabel, e.getBoundingClientRect()] as const).filter(([, r]) => r.width > 1 && (r.width < 44 || r.height < 44)).map(([t, r]) => `${t} ${r.width}x${r.height}`));

@@ -104,6 +104,9 @@ test("an outfit is rated for an occasion in the person's own words", async () =>
   await send.click();
   await expect(page.getByRole("heading", { name: t("outfits.critique.forOccasion", { occasion: "Metalcore-Konzert" }) })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Danach mit Freunden in eine Bar").first()).toBeVisible();
+  // The page loads its data again after the rating and once more after the comparison. Leaving in the middle of that makes
+  // Next.js open this page again, right into the next test.
+  await page.waitForFunction(() => performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/outfits/kritik?_rsc=")).length >= 2);
 });
 
 test("a comparison that loses the connection leaves the rating on the screen", async () => {
