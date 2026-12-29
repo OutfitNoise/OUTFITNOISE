@@ -48,7 +48,7 @@ export function Nav({ userName }: { userName: string }) {
     if (current === path) places.current.set(path, window.scrollY);
     restore.current = current === href ? 0 : (places.current.get(href) ?? 0);
   }
-  // Five parts share the width of the phone, so very large text stops growing here before it overlaps.
+  // Five parts share the width of the phone, so with very large text, words and signs stop growing here before they overlap.
   const tab = ({ href, name, Icon }: (typeof TABS)[number]) => (
     <li key={href} className="min-w-0 flex-1 lg:flex-none">
       <Link
@@ -56,7 +56,7 @@ export function Nav({ userName }: { userName: string }) {
         className={cn("relative flex h-18 flex-col items-center justify-center gap-1 text-[length:min(0.75rem,3.9vw)] leading-4 font-medium transition-colors hover:text-ink active:bg-active lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:rounded-e-button lg:type-navigation lg:text-action lg:hover:bg-hover", current === href ? "text-on-nav-active lg:bg-side-active" : "text-nav-muted")}
       >
         <Marker on={current === href} />
-        <span aria-hidden className={cn("max-lg:-my-1 max-lg:rounded-button max-lg:px-4 max-lg:py-1", current === href && "max-lg:bg-nav-active")}><Icon className={cn("block size-6 lg:size-5", current === href ? "stroke-strong" : "stroke-rest")} /></span>
+        <span aria-hidden className={cn("max-lg:-my-1 max-lg:rounded-button max-lg:px-[min(1rem,5vw)] max-lg:py-1", current === href && "max-lg:bg-nav-active")}><Icon className={cn("block size-[min(1.5rem,7.5vw)] lg:size-5", current === href ? "stroke-strong" : "stroke-rest")} /></span>
         <span className="whitespace-nowrap">{t(`navigation.${name}`)}</span>
       </Link>
     </li>
@@ -75,7 +75,7 @@ export function Nav({ userName }: { userName: string }) {
         <li className="flex flex-1 justify-center lg:order-first lg:mb-4 lg:px-5">
           <button type="button" aria-haspopup="dialog" aria-expanded={adding} onClick={openAddSheet}
             className={"inline-flex size-[min(3.5rem,17.5vw)] flex-col items-center justify-center rounded-quick bg-quick text-[length:min(0.75rem,3.9vw)] leading-4 font-semibold text-on-quick shadow-quick transition-[background-color,scale] duration-(--motion-fast) hover:bg-primary-hover active:scale-(--motion-press-scale) active:bg-primary-active lg:h-12 lg:w-full lg:flex-row lg:gap-2 lg:rounded-button lg:type-button lg:text-action"}>
-            <Plus aria-hidden className="size-6 stroke-heavy lg:size-5" />{t("navigation.add")}
+            <Plus aria-hidden className="size-[min(1.5rem,7.5vw)] stroke-heavy lg:size-5" />{t("navigation.add")}
           </button>
         </li>
         {tab(TABS[2])}
