@@ -6,11 +6,23 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
+No migration. The database of 0.8.0 stays as it is.
+
+### Added
+
+- The documentation at [docs.outfitnoise.app](https://docs.outfitnoise.app) is one tap away: in the sidebar on the desktop, in **Settings → General**, at the AI provider and at the page for the first account. The links open in your language
+
 ### Fixed
 
 - The label of the image names the license, AGPL-3.0-only
 - The page for the first account says where the setup code is with Docker Compose too, not only with Coolify
 - The hint at the note of a day now says that Noise AI receives the note too when you write to it. The text about the memory no longer names “extra ideas”
+
+### Removed
+
+- The release workflow can no longer update a Coolify by itself. The operator updates every server by hand. The variables `COOLIFY_DEPLOY`, `COOLIFY_URL`, `COOLIFY_SERVICE_UUID`, `COOLIFY_TOKEN` and `PUBLIC_URL` in GitHub have no effect any more
 
 ## [0.9.0] - 2026-12-28
 
@@ -211,7 +223,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.9.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.10.0...main
+[0.10.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.10.0
 [0.9.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.9.0
 [0.8.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.8.0
 [0.7.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.7.0
