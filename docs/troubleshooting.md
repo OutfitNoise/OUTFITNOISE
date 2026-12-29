@@ -31,8 +31,9 @@ The app writes no keys, no photos and no words of people into its log. Neverthel
 
 | Sign | Cause and solution |
 | --- | --- |
-| Sign-in or saving is refused | `BETTER_AUTH_URL` is not exactly the address in the browser. Check `https`, the subdomain and the port |
-| Links in invitations or emails are wrong | The same |
+| Sign-in or saving is refused | The address in the browser fits neither the header `Host` that the proxy sends nor `BETTER_AUTH_URL`. Let the proxy pass on `Host`, and check `https`, the subdomain and the port of `BETTER_AUTH_URL` |
+| You sign in and land on the sign-in page again | `BETTER_AUTH_URL` starts with `https://`, but you opened the app without HTTPS. The browser does not keep the cookie then |
+| Links in invitations or emails are wrong | `BETTER_AUTH_URL` is not exactly the address in the browser |
 | `502` or `504` of the proxy | Is `garderobe` healthy? Does the proxy point to the right port? See [Reverse proxy](deployment/reverse-proxy.md) |
 | The setup code is refused | It works only for the first account. Everybody else needs an invitation |
 | No mail arrives | See [Users](administration/users.md#reset-a-password-by-email) |

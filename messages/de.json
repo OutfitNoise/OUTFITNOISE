@@ -124,7 +124,7 @@
     },
     "setup": {
       "title": "Das erste Konto anlegen",
-      "text": "Den Einrichtungscode findest du in Coolify unter {variable}. Er gilt genau einmal.",
+      "text": "Den Einrichtungscode findest du in der Datei .env unter {variable}, in Coolify unter {coolify}. Er gilt genau einmal.",
       "code": "Einrichtungscode"
     },
     "forgot": {
@@ -984,7 +984,7 @@
     },
     "memory": {
       "title": "Noise AI Memory",
-      "intro": "Was du hier festhältst, bekommt dein KI-Anbieter mit, wenn Noise AI mit dir spricht, dein Outfit beurteilt oder dir eine zusätzliche Idee macht. Das KI-Modell selbst lernt davon nichts.",
+      "intro": "Was du hier festhältst, bekommt dein KI-Anbieter mit, wenn Noise AI mit dir spricht, dein Outfit beurteilt oder Looks für dich zusammenstellt. Das KI-Modell selbst lernt davon nichts.",
       "remember": "Etwas merken",
       "edit": "Eintrag ändern",
       "what": "Was soll Noise AI wissen?",
@@ -1947,7 +1947,7 @@
       "rain": "Es regnet",
       "wind": "Es ist windig",
       "note": "Notiz zum Tag",
-      "noteHint": "Wird nur an deinen KI-Anbieter geschickt, wenn du dort zusätzliche Ideen eingeschaltet hast."
+      "noteHint": "Wird nur an deinen KI-Anbieter geschickt, wenn in den Einstellungen „Outfits für heute und morgen von der KI“ eingeschaltet ist."
     },
     "reasons": {
       "title": "Warum dieser Look?",
