@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 No migration. The database of 0.8.0 stays as it is.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:46363cdfbef8a4fc6fe3a07dfd5859ba90cbb9fc8d9dc1a4e49dcdf79a0115ff`
+
 ### Added
 
 - The documentation at [docs.outfitnoise.app](https://docs.outfitnoise.app) is one tap away: in the sidebar on the desktop, in **Settings → General**, at the AI provider and at the page for the first account. The links open in your language
