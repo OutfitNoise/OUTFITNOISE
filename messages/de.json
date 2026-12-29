@@ -1947,7 +1947,7 @@
       "rain": "Es regnet",
       "wind": "Es ist windig",
       "note": "Notiz zum Tag",
-      "noteHint": "Wird nur an deinen KI-Anbieter geschickt, wenn in den Einstellungen „Outfits für heute und morgen von der KI“ eingeschaltet ist."
+      "noteHint": "Geht nur an deinen KI-Anbieter, wenn er deine Looks zusammenstellt oder du Noise AI schreibst."
     },
     "reasons": {
       "title": "Warum dieser Look?",

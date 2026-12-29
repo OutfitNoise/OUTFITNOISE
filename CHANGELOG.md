@@ -10,7 +10,7 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 - The label of the image names the license, AGPL-3.0-only
 - The page for the first account says where the setup code is with Docker Compose too, not only with Coolify
-- Two texts about notes and memory still named “extra ideas”. They now say that the AI puts your looks together
+- The hint at the note of a day now says that Noise AI receives the note too when you write to it. The text about the memory no longer names “extra ideas”
 
 ## [0.9.0] - 2026-12-28
 

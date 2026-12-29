@@ -1947,7 +1947,7 @@
       "rain": "It is raining",
       "wind": "It is windy",
       "note": "Note for the day",
-      "noteHint": "Only sent to your AI provider if “Outfits for today and tomorrow from the AI” is switched on in the settings."
+      "noteHint": "Goes to your AI provider only when it puts your looks together or you write to Noise AI."
     },
     "reasons": {
       "title": "Why this look?",
