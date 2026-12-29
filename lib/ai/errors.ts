@@ -2,6 +2,7 @@
 export const AI_ERROR_CODES = [
   "not_configured", "invalid_url", "blocked_address", "unauthorized", "model_not_found", "images_unsupported", "timeout", "rate_limited",
   "unreachable", "invalid_output", "provider_error", "search_unsupported", "edit_unsupported", "limit_reached",
+  "plan_limit", "plan_not_eligible", "plan_sign_in",
 ] as const;
 export type AiErrorCode = (typeof AI_ERROR_CODES)[number];
 

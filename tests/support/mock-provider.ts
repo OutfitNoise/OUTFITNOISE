@@ -6,6 +6,7 @@
  * `POST /__mode {"mode":"slow"}`, `GET /__requests` and `DELETE /__requests`.
  * The app never talks to loopback, so a browser test binds a private address and releases it in AI_ALLOWED_PRIVATE_HOSTS.
  */
+import { createHash, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -78,7 +79,7 @@ function promptData(body: any): any {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
+export function answerFor(body: any, hasImage: boolean, mode: MockMode): string {
   const data = promptData(body);
   if (data.task === "rate") {
     const id = mode === "invented_ids" ? INVENTED_ID : (data.options[0]?.id ?? null);
@@ -167,6 +168,8 @@ export async function startMockProvider(options: { port?: number; host?: string;
   let picture: Buffer | null = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let answer: ((data: any) => object | null) | null = null;
+  /** Sign-ins at OpenRouter that the person allowed: code to challenge. A code works once. */
+  const codes = new Map<string, string>();
   const closing = new AbortController();
 
   const json = (response: ServerResponse, status: number, value: unknown) => {
@@ -216,6 +219,11 @@ export async function startMockProvider(options: { port?: number; host?: string;
       return response.end();
     }
 
+    if (path.endsWith("/auth/keys")) {
+      const fits = body?.code_challenge_method === "S256" && codes.get(body.code) === createHash("sha256").update(String(body.code_verifier)).digest("base64url");
+      codes.delete(body?.code);
+      return fits ? json(response, 200, { key: `sk-or-mock-${randomUUID()}` }) : refuse(response, 403, "Invalid code or code_verifier");
+    }
     if (path.endsWith("/models")) return json(response, 200, { object: "list", data: [{ id: "mock-vision" }, { id: "mock-text" }] });
     if (path.endsWith("/responses")) {
       if (mode === "images_unsupported" && raw.includes("search_content_types")) return refuse(response, 400, "Image results are not supported.");
@@ -271,6 +279,14 @@ export async function startMockProvider(options: { port?: number; host?: string;
     baseUrl: `http://${host}:${boundPort}/v1`,
     get requests() {
       return requests;
+    },
+    /** What the person does on the page of OpenRouter. Gives the address it leads back to, or the code it shows without one. */
+    allowOpenRouter(authorizeUrl: string): string {
+      const asked = new URL(authorizeUrl).searchParams;
+      const code = randomUUID();
+      codes.set(code, asked.get("code_challenge")!);
+      const back = asked.get("callback_url");
+      return back ? `${back}?${new URLSearchParams({ code, state: asked.get("state")! })}` : code;
     },
     /** What `/responses` answers. */
     setSearch(next: typeof search) {

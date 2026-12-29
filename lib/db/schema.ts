@@ -293,6 +293,22 @@ export const aiSettings = app.table("ai_settings", {
   productSearch: boolean("product_search").notNull().default(true),
   searchUsed: boolean("search_used").notNull().default(false),
   searchCountry: text("search_country").notNull().default("DE"),
+  access: text().$type<"key" | "chatgpt">().notNull().default("key"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+export const chatgptAccounts = app.table("chatgpt_accounts", {
+  userId: text("user_id").primaryKey(),
+  state: text().$type<"connected" | "expired" | "disconnected">().notNull(),
+  clientId: text("client_id").notNull(),
+  subject: text().notNull(),
+  visionModel: text("vision_model").notNull().default(""),
+  textModel: text("text_model").notNull().default(""),
+  ciphertext: bytea(),
+  iv: bytea(),
+  authTag: bytea("auth_tag"),
+  keyVersion: integer("key_version"),
+  expiresAt: ts("expires_at"),
+  renewingUntil: ts("renewing_until"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 export const aiCredentials = app.table("ai_credentials", {

@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { analyzeItemAction, deleteItemAction, removeCutoutAction, setAvailabilityAction, wearHistoryAction } from "@/app/actions/wardrobe";
 import { GarmentPicture } from "@/components/garment-picture";
 import { Menu } from "@/components/menu";
-import { Button, buttonStyle, Choice, IconButton, Message } from "@/components/ui";
+import { Button, buttonStyle, Choice, IconButton, Message, withUsageLink } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import type { AnalysisErrorCode } from "@/lib/ai/errors";
 import { garmentLabel } from "@/lib/domain/explain";
@@ -89,7 +89,7 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
         {item.analysisStatus === "failed" && (
           <div>
             <p>{t(item.colorName ? "wardrobe.detail.analysisFailed" : "wardrobe.detail.colorMissing")}</p>
-            <p className="text-small text-muted">{t(`aiErrors.${(item.analysisError ?? "interrupted") as AnalysisErrorCode}`)}</p>
+            <p className="text-small text-muted">{withUsageLink(t(`aiErrors.${(item.analysisError ?? "interrupted") as AnalysisErrorCode}`))}</p>
           </div>
         )}
         {mode === "view" && (

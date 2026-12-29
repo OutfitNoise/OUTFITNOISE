@@ -1,6 +1,6 @@
 [
   {
-    "file": "components/settings/ai-section.tsx",
+    "file": "components/settings/provider-form.tsx",
     "text": "https://…/v1",
     "reason": "Shape of an address, no words to translate."
   },

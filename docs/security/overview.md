@@ -9,10 +9,12 @@ How to report a vulnerability: [SECURITY.md](../../SECURITY.md). Which data leav
 | No open registration, setup code and invitations work once | Unknown people on your server |
 | Row level security in PostgreSQL, forced also for the owner of the tables | A query in the code that forgets to ask whose piece it is |
 | Two separate database roles. The administration account reaches only the job `migrate` | An error in one part that reaches everything |
-| Photos and API keys encrypted (AES-256-GCM), bound to the person | A copied volume or a stolen backup |
+| Photos, API keys and ChatGPT sign-ins encrypted (AES-256-GCM), bound to the person | A copied volume or a stolen backup |
 | Limits for sign-in, registration and AI actions | Guessing passwords, unwanted cost |
 | Every address that people, shops or providers name is checked before the request. Internal addresses are refused | Requests into your own network (SSRF) |
 | Content Security Policy with a new nonce for each page, no foreign scripts, no embedding | Injected scripts, clickjacking |
+| The sign-in with a ChatGPT plan works only in the browser that began it, once and for ten minutes (`state`, `nonce`, PKCE) | Somebody who makes you connect a foreign account, or who sees the copied address |
+| The sign-in at OpenRouter has the same limits (`state`, PKCE). The key goes from OpenRouter to the server, never through the browser | Somebody who sees the address or the code, or who makes you use a foreign key |
 | Check of the origin for each change, `httpOnly` and `SameSite` cookies | Requests from other websites |
 | The container runs as user 1000, without capabilities and without new privileges | Damage after a break-in |
 | Uploaded pictures are decoded and written again, metadata is removed | Prepared files, hidden locations |

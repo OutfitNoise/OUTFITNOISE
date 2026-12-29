@@ -29,7 +29,7 @@ A full closet, and still nothing to wear. OUTFITNOISE keeps your clothes as phot
 
 - **For whom:** for people who like clothes, want to wear more of what they already have, and do not want to give photos of their wardrobe to a shop or a platform. For yourself, your household or a few friends.
 - **What the AI does:** it recognises pieces in photos, puts looks together, rates an outfit and talks with you about style. It works with your own pieces and names what to change.
-- **AI is your decision:** you choose the provider and enter your own key, or you use a model in your own network. Closet, planning, statistics and simple suggestions also work without AI.
+- **AI is your decision:** you choose the provider and enter your own key, sign in with OpenRouter or your ChatGPT Plus or Pro, or use a model in your own network. Closet, planning, statistics and simple suggestions also work without AI.
 - **Why your own server:** photos, style profile and feedback are in your database. There is no advertising and no tracking.
 - **How your data is used:** your preferences and pieces only shape your own suggestions. An AI provider gets only what a function needs, and only after you set one up. Your name, your email address and your place are never sent to it. [Data protection](docs/security/data-protection.md) lists every recipient.
 
@@ -50,7 +50,7 @@ A full closet, and still nothing to wear. OUTFITNOISE keeps your clothes as phot
 | 🌍 **English and German** | Each person chooses their own language |
 | 📱 **Made for the phone** | Installable as an app, and complete on the desktop |
 | ✉️ **Invitation only** | No open registration. The data of each person is separated in the database |
-| 🔑 **Your AI provider** | OpenAI, OpenRouter, Mistral, Groq, Ollama, LM Studio or another OpenAI-compatible address |
+| 🔑 **Your AI provider** | OpenAI, OpenRouter, Mistral, Groq, Ollama, LM Studio or another OpenAI-compatible address. Or sign in: with your own ChatGPT Plus or Pro without an API key, or at OpenRouter without copying one |
 | 🏠 **Self-hosted** | One container image and PostgreSQL, with Docker Compose or Coolify |
 
 What is measured, and what is not yet tested, is in the [status](docs/development/status.md). The quality of the answers depends on the model that you choose.

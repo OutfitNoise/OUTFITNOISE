@@ -2,7 +2,7 @@ import "server-only";
 import type { AiClient } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
 import { codeForResponse } from "@/lib/ai/provider-errors";
-import type { SearchDialect } from "@/lib/ai/search-dialect";
+import type { PictureDialect } from "@/lib/ai/search-dialect";
 
 // https://developers.openai.com/api/reference/resources/images/methods/edit
 // https://openrouter.ai/docs/api/api-reference/images/generate-an-image
@@ -11,7 +11,7 @@ const TIMEOUT_MS = 140_000;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 /** Sends one picture and returns the edited one, still unchecked. */
-export async function editPicture(client: AiClient, dialect: SearchDialect, prompt: string, jpeg: Buffer): Promise<Buffer> {
+export async function editPicture(client: AiClient, dialect: PictureDialect, prompt: string, jpeg: Buffer): Promise<Buffer> {
   const url = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   const shared = { model: client.modelName("image"), prompt, background: "transparent", output_format: "webp", quality: "medium", n: 1 };
   const [path, body] = dialect === "openai"

@@ -57,6 +57,10 @@ function load() {
       .filter(Boolean),
     weatherUrl: process.env.WEATHER_URL || "https://api.open-meteo.com",
     geocodingUrl: process.env.GEOCODING_URL || "https://photon.komoot.io",
+    /** Where the ChatGPT plan signs in and answers. Only tests point somewhere else. */
+    chatgpt: { authUrl: process.env.CHATGPT_AUTH_URL || "https://auth.openai.com", apiUrl: process.env.CHATGPT_API_URL || "https://api.openai.com/v1" },
+    /** Where a person signs in at OpenRouter. Only tests point somewhere else. */
+    openRouterUrl: process.env.OPENROUTER_URL || "https://openrouter.ai",
     /** Set while the image is built. Missing in development and in own builds. */
     version: process.env.APP_VERSION || undefined,
     updateCheck: process.env.UPDATE_CHECK !== "false",

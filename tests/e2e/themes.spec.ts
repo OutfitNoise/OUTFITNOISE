@@ -96,7 +96,7 @@ test("a new account chooses its language, tries every look, starts with BLUSH an
   await expect(page.getByRole("heading", { name: t("start.ai.title") })).toBeVisible();
   await settled(page);
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
-  await page.getByLabel(t("settings.ai.apiKey")).fill("test-key-themes-WXYZ");
+  await page.getByRole("textbox", { name: t("settings.ai.apiKey") }).fill("test-key-themes-WXYZ");
   await page.getByLabel(t("settings.ai.visionModel")).fill("mock-vision");
   await page.getByLabel(t("settings.ai.textModel")).fill("mock-text");
   await page.getByRole("button", { name: t("settings.ai.test") }).click();

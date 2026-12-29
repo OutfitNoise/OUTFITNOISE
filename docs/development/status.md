@@ -189,6 +189,31 @@ Migration `0015_real_world_details`.
 | Own occasion and context for a rating | reached |
 | Fit of upper and lower body apart, several answers, visible type of choice | reached. Whether people understand the texts is **not yet tested** |
 
+## ChatGPT plan instead of an API key, 2026-12-29
+
+Migration `0018_chatgpt`. One sign-in with a real ChatGPT account was tested with a separate program that sent the same requests, only with drawn clothes. The tests of the app itself run against a replica of the sign-in and of `/responses` (`tests/support/mock-chatgpt.ts`).
+
+| Target | Status |
+| --- | --- |
+| Sign-in with the copied address, on a computer | reached with a real account. On a phone **not yet tested** |
+| Requests over the plan: text, picture, recognition of a piece, looks from 100 pieces with five contact sheets | reached with a real account: 2.7 s, 2.0 s, 8.5 s and 26.3 s, one request each. Five of five looks used only existing pieces |
+| Outfit scan, rating, conversation, Wardrobe Check | reached against the replica. With a real account **not yet tested** |
+| The built image and the real OpenAI | reached: an invented code is refused, and the app explains it. The complete sign-in with a real account was tested only in the separate program |
+| Renewal and end of the access | reached with a real account and against the replica, also with two requests at the same time |
+| Limit of the plan reached | reached against the replica, before and in the middle of an answer. With a real account **not yet tested** |
+| Never from the plan to the API key without the decision of the person | reached, with a test in the browser |
+| Online search over the plan | reached against the replica. With a real account only the search tool itself was tested, in the separate program: one search, 14.9 s. Region, pictures and hit quality **not yet tested** |
+| Guide for copying the address on a computer, Android and iPhone | reached, the browser of the device decides which one is open. On real phones **not yet tested** |
+| Background removal with AI over the plan | not possible, OpenAI does not offer pictures as an answer there. It needs an API key |
+
+## Sign-in at OpenRouter instead of copying a key, 2026-12-29
+
+| Target | Status |
+| --- | --- |
+| Sign-in that leads back, and a code to copy where OpenRouter cannot lead back | reached according to the provider documentation against a replica (`tests/support/mock-provider.ts`). The built image also reached the real OpenRouter, which refused an invented code as expected. With a real account **not yet tested** |
+| Only in the browser that began it, once and for ten minutes | reached, with tests |
+| Choice between key and ChatGPT plan stays with the person | reached: a new key does not switch a plan off |
+
 ## Open
 
 - `arm64`. Manual updates on a real Coolify work, as the operator reported

@@ -16,7 +16,7 @@ This first account is the **operator**. It can invite other people. It cannot se
 
 ## 2. Back up the two keys
 
-Copy both values into your password manager **now**. Without them, all photos and all stored API keys are lost, even if you have a backup of the data.
+Copy both values into your password manager **now**. Without them, all photos, all stored API keys and all ChatGPT sign-ins are lost, even if you have a backup of the data.
 
 | Key for | Docker Compose | Coolify |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ The app asks each new person for these things. Everything can be changed later i
 
 1. **Language:** English or German.
 2. **Theme:** one of six, in light, in dark or like the device.
-3. **AI provider:** optional, see [AI providers](../configuration/ai-providers.md).
+3. **AI provider:** optional, with an API key, a sign-in at OpenRouter or your ChatGPT plan, see [AI providers](../configuration/ai-providers.md).
 4. **Style:** ten steps about style, colours, fit and daily life. All of them are optional, **Later** remembers the position.
 
 ## 4. Add your first pieces

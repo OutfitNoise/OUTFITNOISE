@@ -326,7 +326,7 @@ test("an invited account sees nothing of the first, and copied photo links are w
 test("own AI provider: key stays hidden, analysis respects manual edits, a new address drops the key", async () => {
   await a.goto("/einstellungen#ki");
   await a.getByLabel("Base-URL").fill("http://host.docker.internal:4010/v1");
-  await a.getByLabel(/^API-Key/).fill("sk-test-0123456789-ABCD");
+  await a.getByRole("textbox", { name: "API-Key" }).fill("sk-test-0123456789-ABCD");
   await a.getByLabel("Modell für Bilder").fill("mock-vision");
   await a.getByLabel(/^Modell für Text/).fill("mock-text");
   await a.getByRole("button", { name: "Verbindung testen" }).click();

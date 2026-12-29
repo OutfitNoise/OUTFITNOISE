@@ -29,7 +29,7 @@ The READMEs introduce the project. The pages in this folder belong to this versi
 ## Configuration
 
 - [Environment variables](configuration/environment-variables.md): the complete reference
-- [AI providers](configuration/ai-providers.md): your own key, local models, a provider for everybody
+- [AI providers](configuration/ai-providers.md): your own key, your ChatGPT plan, local models, a provider for everybody
 - [Encryption keys](configuration/encryption.md): what they protect, how to change them, what happens if they are lost
 
 ## Features

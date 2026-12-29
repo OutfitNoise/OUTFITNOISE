@@ -78,8 +78,13 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   saveFormatsAction: () => settings.saveFormatsAction({ region: "US" }),
   saveAiAction: () => settings.saveAiAction(ai()),
   deleteAiAction: () => settings.deleteAiAction(),
-  listModelsAction: () => settings.listModelsAction(),
-  testAiAction: () => settings.testAiAction(),
+  listModelsAction: () => settings.listModelsAction("key"),
+  testAiAction: () => settings.testAiAction("key"),
+  chooseAiAccessAction: () => settings.chooseAiAccessAction("chatgpt"),
+  connectOpenRouterAction: () => settings.connectOpenRouterAction("foreign"),
+  connectChatGptAction: () => settings.connectChatGptAction("http://127.0.0.1:14551/auth/callback?code=foreign&state=foreign"),
+  saveChatGptAction: () => settings.saveChatGptAction({ visionModel: "foreign", textModel: "foreign", rerankEnabled: false, looksPhotos: true, productSearch: false, searchUsed: true, searchCountry: "US" }),
+  disconnectChatGptAction: () => settings.disconnectChatGptAction(),
   createInvitationAction: () => settings.createInvitationAction("fremd"),
   revokeInvitationAction: () => settings.revokeInvitationAction(of.invitation),
   deleteAccountAction: () => settings.deleteAccountAction("not the password"),
@@ -309,8 +314,8 @@ describe("own things", () => {
     expect(await settings.saveAiAction(ai({ baseUrl: "http://127.0.0.1/v1" }))).toMatchObject({ ok: false });
     expect(await settings.saveAiAction(ai({ baseUrl: "" }))).toMatchObject({ ok: false });
     await settings.deleteAiAction();
-    expect(await settings.listModelsAction()).toMatchObject({ ok: false, text: expect.stringContaining("kein KI-Anbieter") });
-    expect(await settings.testAiAction()).toMatchObject({ ok: false });
+    expect(await settings.listModelsAction("key")).toMatchObject({ ok: false, text: expect.stringContaining("kein KI-Anbieter") });
+    expect(await settings.testAiAction("key")).toMatchObject({ ok: false });
   });
 
   it("chat answers can be judged and cleaned up", async () => {

@@ -9,13 +9,11 @@ import { ProfileSection } from "@/components/settings/profile-section";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Localized, titled } from "@/i18n/localized";
 import { getLocale, getT } from "@/i18n/server";
-import { defaultProviderOffer } from "@/lib/ai/client";
-import { readAiSettings } from "@/lib/ai/credentials";
-import { tokensUsed } from "@/lib/ai/limits";
 import { requirePageUser } from "@/lib/auth/session";
 import { authPool } from "@/lib/db/pools";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { docsUrl } from "@/lib/docs";
+import { readAiSection } from "@/lib/server/ai-section";
 import { getProfile } from "@/lib/server/profile";
 import { THEMES } from "@/themes/registry";
 import { getAppearance } from "@/themes/server";
@@ -29,12 +27,12 @@ async function invitations(): Promise<InvitationView[]> {
   return rows.map((r) => ({ ...r, expiresAt: r.expiresAt.toISOString() }));
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ openrouter?: string | string[] }> }) {
   const user = await requirePageUser();
-  const { profile, ai, tokens } = await runAsUser(user.id, async (tx) => ({
+  const query = await searchParams;
+  const { profile, ai } = await runAsUser(user.id, async (tx) => ({
     profile: await getProfile(tx, user.id),
-    ai: await readAiSettings(tx, user.id),
-    tokens: await tokensUsed(tx),
+    ai: await readAiSection(tx, user.id, query),
   }));
   const [t, locale, appearance] = await Promise.all([getT(), getLocale(), getAppearance()]);
   return (
@@ -52,7 +50,7 @@ export default async function SettingsPage() {
           <AboutSection operator={user.role === "operator"} />
         </>,
         alltag: <ProfileSection profile={profile} />,
-        ki: <AiSection settings={ai} offer={defaultProviderOffer()} tokens={tokens} />,
+        ki: <AiSection {...ai} />,
         konto: <AccountSection email={user.email} invitations={user.role === "operator" ? await invitations() : null} />,
       }} />
     </div>

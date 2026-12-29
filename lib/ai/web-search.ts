@@ -1,4 +1,5 @@
 import "server-only";
+import { codeForPlan, toPlanRequest, wholePlanAnswer } from "@/lib/ai/chatgpt-wire";
 import type { AiClient } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
 import type { Prompt } from "@/lib/ai/prompts";
@@ -17,18 +18,24 @@ export type WebAnswer = { text: string; sources: { url: string; title: string | 
 
 function requestBody(dialect: SearchDialect, model: string, prompt: Prompt, country: string, withImages: boolean) {
   const user_location = { type: "approximate", country };
-  const shared = { model, instructions: prompt.instructions, input: prompt.data, max_output_tokens: MAX_OUTPUT_TOKENS, max_tool_calls: SEARCH_LIMITS.searches };
-  if (dialect === "openrouter") {
-    return { ...shared, tools: [{ type: "openrouter:web_search", parameters: { max_results: SEARCH_LIMITS.results, max_uses: SEARCH_LIMITS.searches, search_context_size: "low", user_location } }] };
-  }
-  return {
-    ...shared, store: false, tool_choice: "required",
+  const openAiTools = {
+    tool_choice: "required",
     tools: [{
       type: "web_search", search_context_size: "low", user_location,
       ...(withImages && { search_content_types: ["text", "image"], image_settings: { max_results: SEARCH_LIMITS.results } }),
     }],
     include: ["web_search_call.action.sources", ...(withImages ? ["web_search_call.results"] : [])],
   };
+  if (dialect === "chatgpt") {
+    // A plan accepts no limit, so only the instructions say how often to search. The bare tool is all that is known to work with every plan.
+    const question = toPlanRequest({ model, messages: [{ role: "system", content: prompt.instructions }, { role: "user", content: prompt.data }] });
+    return { ...question, ...(withImages ? openAiTools : { tools: [{ type: "web_search" }] }) };
+  }
+  const shared = { model, instructions: prompt.instructions, input: prompt.data, max_output_tokens: MAX_OUTPUT_TOKENS, max_tool_calls: SEARCH_LIMITS.searches };
+  if (dialect === "openrouter") {
+    return { ...shared, tools: [{ type: "openrouter:web_search", parameters: { max_results: SEARCH_LIMITS.results, max_uses: SEARCH_LIMITS.searches, search_context_size: "low", user_location } }] };
+  }
+  return { ...shared, store: false, ...openAiTools };
 }
 
 type Json = Record<string, unknown>;
@@ -60,18 +67,18 @@ function read(body: Json): WebAnswer {
   return answer;
 }
 
-/** One request; the provider searches at most SEARCH_LIMITS.searches times inside it. */
+/** One request. Inside it the provider searches at most SEARCH_LIMITS.searches times, a ChatGPT plan as often as it likes. */
 export async function searchWeb(client: AiClient, dialect: SearchDialect, prompt: Prompt, country: string): Promise<WebAnswer> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const ask = (withImages: boolean) => client.post("/responses", requestBody(dialect, client.modelName("text"), prompt, country, withImages), signal);
   let response = await ask(true);
   // Not every model offers picture results; the pages themselves have pictures too.
-  if (response.status === 400 && dialect === "openai") response = await ask(false);
+  if (response.status === 400 && dialect !== "openrouter") response = await ask(false);
   if (!response.ok) {
-    const code = codeForResponse(response.status, await response.text(), false);
+    const code = (dialect === "chatgpt" ? codeForPlan : codeForResponse)(response.status, await response.text(), false);
     throw new AiError(code === "provider_error" && response.status < 500 ? "search_unsupported" : code);
   }
-  const body = (await response.json().catch(() => null)) as unknown;
+  const body: unknown = dialect === "chatgpt" ? await wholePlanAnswer(response) : await response.json().catch(() => null);
   if (!isObject(body)) throw new AiError("invalid_output");
   const answer = read(body);
   const usage = isObject(body.usage) ? body.usage : {};

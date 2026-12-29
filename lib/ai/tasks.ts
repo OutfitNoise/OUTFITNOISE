@@ -1,7 +1,10 @@
 import "server-only";
+import { z } from "zod";
 import { translatorFor } from "@/i18n/translator";
 import { languageOf } from "@/lib/ai/language";
 import { getUserAiClient, type AiClient, type ModelKind } from "@/lib/ai/client";
+import { codeForPlan } from "@/lib/ai/chatgpt-wire";
+import type { AiAccess } from "@/lib/ai/credentials";
 import { AiError, type AiErrorCode } from "@/lib/ai/errors";
 import { generatePlain, generateStructured, parseJson } from "@/lib/ai/generate";
 import { prepareImage, probeImage } from "@/lib/ai/image";
@@ -15,7 +18,6 @@ import {
   chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MOST_LOOKS, proposedLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
   type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ScannedGarment,
 } from "@/lib/ai/schemas";
-import { searchDialect } from "@/lib/ai/search-dialect";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { comboKey, lookKey, slotOf, type Look } from "@/lib/domain/types";
@@ -79,7 +81,7 @@ export async function compareGarments(userId: string, input: { sheet: Buffer; ca
 export async function findProducts(userId: string, input: { query: string; country: string; used: boolean; without: string[] }): Promise<Pick<WebAnswer, "sources" | "images"> & { /** Null: the answer was unreadable. */ products: FoundProduct[] | null }> {
   const client = await getUserAiClient(userId);
   client.modelName("text");
-  const dialect = searchDialect(client.baseUrl);
+  const { dialect } = client;
   if (!dialect) throw new AiError("search_unsupported");
   await consumeAiLimit(userId, "search");
   const { text, sources, images } = await searchWeb(client, dialect, productSearchPrompt(input, await languageOf(userId)), input.country);
@@ -99,8 +101,8 @@ export async function judgeProducts(userId: string, input: { sheet: Buffer; cand
 export async function removeBackground(userId: string, photo: Buffer): Promise<Buffer> {
   const client = await getUserAiClient(userId);
   client.modelName("image");
-  const dialect = searchDialect(client.baseUrl);
-  if (!dialect) throw new AiError("edit_unsupported");
+  const { dialect } = client;
+  if (!dialect || dialect === "chatgpt") throw new AiError("edit_unsupported");
   const image = await prepareImage(photo);
   await consumeAiLimit(userId, "cutout");
   return editPicture(client, dialect, CUTOUT_PROMPT, image);
@@ -232,25 +234,34 @@ export function chooseLooks({ options, completes }: Pick<LooksBrief, "options" |
   };
 }
 
-export async function listModels(userId: string): Promise<string[]> {
-  const client = await getUserAiClient(userId);
+export type ModelEntry = { id: string; /** What the provider calls it. */ name: string };
+export async function listModels(userId: string, way: AiAccess): Promise<ModelEntry[]> {
+  const client = await getUserAiClient(userId, way);
   await consumeAiLimit(userId, "settings");
   const response = await client.get("/models");
-  if (!response.ok) throw new AiError(codeForResponse(response.status, await response.text(), false));
-  const body = (await response.json().catch(() => null)) as { data?: unknown } | null;
+  if (!response.ok) throw new AiError((way === "chatgpt" ? codeForPlan : codeForResponse)(response.status, await response.text(), false));
+  const body = (await response.json().catch(() => null)) as { data?: unknown; models?: unknown } | null;
+  if (way === "chatgpt") return planModels(body?.models);
   const list = Array.isArray(body) ? body : body?.data;
   if (!Array.isArray(list)) throw new AiError("invalid_output");
   const ids = list
     .map((model) => (model as { id?: unknown } | null)?.id)
     .filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 200);
-  return [...new Set(ids)].sort((a, b) => a.localeCompare(b)).slice(0, 1_000);
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b)).slice(0, 1_000).map((id) => ({ id, name: id }));
+}
+
+/** In the order of OpenAI, the newest one first. Without pictures a model is of little use here, so only those that see are offered. */
+function planModels(list: unknown): ModelEntry[] {
+  const models = z.array(z.object({ slug: z.string().min(1).max(200), display_name: z.string().max(200).optional(), visibility: z.string().optional(), input_modalities: z.array(z.string()).optional() })).safeParse(list);
+  if (!models.success) throw new AiError("invalid_output");
+  return models.data.filter((m) => (m.visibility ?? "list") === "list" && (m.input_modalities?.includes("image") ?? true)).map((m) => ({ id: m.slug, name: m.display_name || m.slug }));
 }
 
 export type ConnectionTest = Record<ModelKind, "ok" | AiErrorCode>;
 
 /** Two independent answers: a pure text model stays usable for text. */
-export async function testConnection(userId: string): Promise<ConnectionTest> {
-  const client = await getUserAiClient(userId);
+export async function testConnection(userId: string, way: AiAccess): Promise<ConnectionTest> {
+  const client = await getUserAiClient(userId, way);
   await consumeAiLimit(userId, "settings");
   const [text, vision] = await Promise.all([probe(() => askForText(client)), probe(() => askForColor(client))]);
   return { text, vision };

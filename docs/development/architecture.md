@@ -29,7 +29,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Drizzle, Better A
 | `components` | Interface. Knows no theme names and no fixed texts |
 | `lib/domain` | Rules without database and network: selection of outfits, comparison of pieces, style profile |
 | `lib/server` | Reads and writes for the current person |
-| `lib/ai` | Provider, prompts, schemas, limits, check of addresses |
+| `lib/ai` | Provider, prompts, schemas, limits, check of addresses. `chatgpt.ts` signs in with a ChatGPT plan and renews the access, `chatgpt-wire.ts` translates between the requests of the app and `/responses` of OpenAI. `openrouter.ts` gets a key through the sign-in at OpenRouter, `attempt.ts` seals what the browser keeps during both sign-ins |
 | `lib/auth`, `lib/crypto`, `lib/db`, `lib/media`, `lib/shop` | Accounts, encryption, database, photos, shop pages |
 | `i18n`, `messages` | Languages, see [Internationalization](internationalization.md) |
 | `themes` | Themes, see [Themes](../design/themes.md) |

@@ -27,9 +27,17 @@ function read(): InstallState {
   if (window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && navigator.standalone === true)) return "installed";
   if (offer) return "offered";
   if (!window.isSecureContext) return "insecure";
+  return readDevice() === "apple" ? "apple" : "other";
+}
+
+/** Only for help that is worded differently per device. */
+export type Device = "computer" | "android" | "apple";
+function readDevice(): Device {
+  const { userAgent, maxTouchPoints } = navigator;
   // An iPad calls itself a Mac, but no Mac has a touch screen.
-  if (/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return "apple";
-  return "other";
+  if (/iPhone|iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return "apple";
+  return /Android/.test(userAgent) ? "android" : "computer";
 }
 const subscribe = (done: () => void) => { listeners.add(done); return () => { listeners.delete(done); }; };
+export const useDevice = () => useSyncExternalStore(subscribe, readDevice, (): Device => "computer");
 export const useInstallState = () => useSyncExternalStore(subscribe, read, (): InstallState => "other");

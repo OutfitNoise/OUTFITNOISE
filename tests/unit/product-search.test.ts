@@ -34,11 +34,13 @@ it("removes only tracking from a link", () => {
   expect(withoutTracking("https://shop.example/p?farbe=rot&utm_source=openai&gclid=1")).toBe("https://shop.example/p?farbe=rot");
 });
 
-it("offers the search only for the real addresses of the two providers", () => {
+it("offers the search only for the real addresses of the two providers and for a ChatGPT plan", () => {
   expect(searchDialect("https://api.openai.com/v1")).toBe("openai");
   expect(searchDialect("https://openrouter.ai/api/v1")).toBe("openrouter");
   for (const other of ["https://api.openai.com.example/v1", "https://example/api.openai.com", "http://192.168.1.5:11434/v1", "kein Link"]) expect(searchDialect(other)).toBeNull();
   expect(canSearch(null)).toBe(false);
+  const plan = { access: "chatgpt" as const, baseUrl: "http://anywhere/v1", textModel: "t", productSearch: true };
+  expect([canSearch(plan), canSearch({ ...plan, productSearch: false }), canSearch({ ...plan, textModel: "" }), canSearch({ ...plan, access: "key" })]).toEqual([true, false, false, false]);
 });
 
 describe("searchWeb", () => {

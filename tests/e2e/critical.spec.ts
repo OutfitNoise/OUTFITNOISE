@@ -46,7 +46,7 @@ test("the own AI provider is set up, tested and its key stays hidden", async ({ 
   await page.goto("/einstellungen#ki");
   await settled(page); // WebKit can fill a field before React has taken over the page, and then React keeps the empty value
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
-  await page.getByLabel(t("settings.ai.apiKey")).fill("test-key-critical-WXYZ");
+  await page.getByRole("textbox", { name: t("settings.ai.apiKey") }).fill("test-key-critical-WXYZ");
   await page.getByLabel(t("settings.ai.visionModel")).fill("mock-vision");
   await page.getByLabel(t("settings.ai.textModel")).fill("mock-text");
   await page.getByRole("button", { name: t("settings.ai.test") }).click();

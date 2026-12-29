@@ -15,7 +15,7 @@ export function stack(project = "garderobe-test", port = 3300, image = process.e
     mkdirSync(dir, { recursive: true });
     const copy = normaliseCoolify(readFileSync(COOLIFY, "utf8"))
       .replace(/    expose:\r?\n      - "3000"\r?\n/, `    ports:\n      - "127.0.0.1:${port}:3000"\n    extra_hosts:\n      - "host.docker.internal:host-gateway"\n`)
-      .replace("      MEDIA_ROOT: /data/media\n", '      MEDIA_ROOT: /data/media\n      WEATHER_URL: "${WEATHER_URL:-}"\n      GEOCODING_URL: "${GEOCODING_URL:-}"\n');
+      .replace("      MEDIA_ROOT: /data/media\n", '      MEDIA_ROOT: /data/media\n      WEATHER_URL: "${WEATHER_URL:-}"\n      GEOCODING_URL: "${GEOCODING_URL:-}"\n      CHATGPT_AUTH_URL: "${CHATGPT_AUTH_URL:-}"\n      CHATGPT_API_URL: "${CHATGPT_API_URL:-}"\n      OPENROUTER_URL: "${OPENROUTER_URL:-}"\n');
     if (!copy.includes("ports:") || !copy.includes("WEATHER_URL")) throw new Error(`${COOLIFY} no longer matches the test copy`);
     writeFileSync(file, copy);
     const secret = () => randomBytes(32).toString("hex");
@@ -23,8 +23,9 @@ export function stack(project = "garderobe-test", port = 3300, image = process.e
     const fresh = {
       GARDEROBE_IMAGE: image, SERVICE_URL_GARDEROBE_3000: `http://localhost:${port}`, SERVICE_USER_POSTGRES: "setup_admin", SERVICE_PASSWORD_64_PGADMIN: secret(),
       SERVICE_PASSWORD_64_APPDB: secret(), SERVICE_PASSWORD_64_AUTHDB: secret(), SERVICE_PASSWORD_64_AUTHSECRET: secret(), SERVICE_PASSWORD_64_SETUP: secret(),
-      SERVICE_REALBASE64_32_AIKEY: key(), SERVICE_REALBASE64_32_MEDIAKEY: key(), AI_ALLOWED_PRIVATE_HOSTS: "host.docker.internal:4010",
+      SERVICE_REALBASE64_32_AIKEY: key(), SERVICE_REALBASE64_32_MEDIAKEY: key(), AI_ALLOWED_PRIVATE_HOSTS: "host.docker.internal:4010,host.docker.internal:4012",
       WEATHER_URL: "http://host.docker.internal:4011", GEOCODING_URL: "http://host.docker.internal:4011",
+      CHATGPT_AUTH_URL: "http://host.docker.internal:4012", CHATGPT_API_URL: "http://host.docker.internal:4012/v1", OPENROUTER_URL: "http://host.docker.internal:4010",
     };
     write({ ...fresh, ...(existsSync(envFile) ? read() : {}), ...values });
   };

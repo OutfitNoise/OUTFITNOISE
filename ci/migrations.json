@@ -15,5 +15,6 @@
   "0014_ask_again_for_ai_looks.sql": "0384f3a242ae7e886bb602239e89ae417a6b0e0ea85d03568b68caa9ffb8bcc9",
   "0015_real_world_details.sql": "47a530e2450747d4728d1508b5d7845ee5bddae0bac1522aac2df2e1b875293c",
   "0016_worn_garments.sql": "5df901704e96fc4b46331533dd887f34b40e198f08b81514753b214ca323b55c",
-  "0017_looks_with_photos.sql": "fe8e8d95388392cd54152b2f342e5b46c4e78b33ec909855dd3e25ec75dae2bf"
+  "0017_looks_with_photos.sql": "fe8e8d95388392cd54152b2f342e5b46c4e78b33ec909855dd3e25ec75dae2bf",
+  "0018_chatgpt.sql": "1a83e74ce2f147961edab305ac4d8f9d80b19c39e5be772c13f24a614ca03dec"
 }
