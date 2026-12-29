@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 No migration. The database of 0.8.0 stays as it is.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:52f847757fdd3962513e41be879f584042d61596cf4871c82f29203d6cab850f`
+
 ### Added
 
 - **Share with OUTFITNOISE:** On Android, the installed app is in the share menu. A shared photo becomes a piece, is read as a whole outfit or gets a rating. A shared shop link waits in the form for shop links. Nothing is saved or sent to an AI provider before you choose. Apple devices do not offer this to web apps
