@@ -1,5 +1,5 @@
 "use client";
-import { AudioLines, CalendarCheck, ChartNoAxesColumn, Layers, Plus, Settings, Shirt, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, AudioLines, BookOpen, CalendarCheck, ChartNoAxesColumn, Layers, Plus, Settings, Shirt, type LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type MouseEvent } from "react";
@@ -8,6 +8,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/components/ui";
 import { useQuery } from "@/components/use-query";
 import { useT } from "@/i18n/client";
+import { docsUrl } from "@/lib/docs";
 
 const TABS = [
   { href: "/", name: "today", Icon: CalendarCheck },
@@ -85,6 +86,9 @@ export function Nav({ userName }: { userName: string }) {
         {side("/schrank/statistik", t("navigation.statistics"), ChartNoAxesColumn)}
         <p className="meta px-5 pb-2 pt-6 text-nav-muted">{t("navigation.system")}</p>
         {side("/einstellungen", t("navigation.settings"), Settings)}
+        <a href={docsUrl(t.locale)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 rounded-e-button px-5 text-small text-nav-muted hover:bg-hover hover:text-ink">
+          <BookOpen aria-hidden className="size-5 stroke-rest" />{t("navigation.docs")}<ArrowUpRight aria-hidden className="ml-auto size-4 shrink-0" />
+        </a>
       </div>
       <p className="mt-auto hidden truncate border-t border-line px-5 py-4 text-small text-nav-muted lg:block">{userName}</p>
     </nav>

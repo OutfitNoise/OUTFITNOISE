@@ -11,7 +11,7 @@
 
 A private web app that knows your clothes, suggests outfits for today and rates your look, with an AI provider of your choice or without AI.
 
-**[outfitnoise.app](https://outfitnoise.app)**
+**[outfitnoise.app](https://outfitnoise.app)** · **[📖 Documentation](https://docs.outfitnoise.app/en)**
 
 [![Latest release](https://img.shields.io/github/v/release/OutfitNoise/OUTFITNOISE?label=release&color=c9231a)](https://github.com/OutfitNoise/OUTFITNOISE/releases/latest)
 [![CI](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml)
@@ -133,13 +133,15 @@ You want to build your own? The [theme guide](docs/design/themes.md) shows how.
 
 You need a `linux/amd64` server with Docker or Coolify, and a domain with HTTPS. An AI provider is optional.
 
+**Documentation:** every step with pictures, in English and German, at **[docs.outfitnoise.app](https://docs.outfitnoise.app/en)**. Start with the [quick start](https://docs.outfitnoise.app/en/getting-started/quick-start), [connect an AI](https://docs.outfitnoise.app/en/ai/connect) or [solve a problem](https://docs.outfitnoise.app/en/troubleshooting).
+
 1. **Choose your way:** [Installation](docs/getting-started/installation.md) compares [Docker Compose](docs/deployment/docker-compose.md) and [Coolify](docs/deployment/coolify.md).
 2. **Set the values:** [Environment variables](docs/configuration/environment-variables.md) explains each one.
 3. **Create the first account:** [First setup](docs/getting-started/first-setup.md).
 4. **Connect an AI, if you want:** [AI providers](docs/configuration/ai-providers.md).
 5. **Make a backup:** [Backups](docs/administration/backups.md), also of your keys.
 
-Everything else is in the [complete documentation](docs/README.md). The [changelog](CHANGELOG.md) shows what is new.
+The files in [docs/](docs/README.md) belong to this version of the code. The [changelog](CHANGELOG.md) shows what is new.
 
 ## Community & contributions
 

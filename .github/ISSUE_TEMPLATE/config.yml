@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/OutfitNoise/OUTFITNOISE/security/policy
     about: Please do not open a public issue for a vulnerability. This page explains the private way.
   - name: Documentation
-    url: https://github.com/OutfitNoise/OUTFITNOISE/blob/main/docs/README.md
+    url: https://docs.outfitnoise.app
     about: Installation, configuration, backups and troubleshooting.
