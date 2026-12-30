@@ -11,7 +11,7 @@
 
 Eine private Web-App, die deine Kleidung kennt, Outfits für heute vorschlägt und deinen Look bewertet, mit einem KI-Anbieter deiner Wahl oder ganz ohne KI.
 
-**[outfitnoise.app](https://outfitnoise.app)** · **[📖 Dokumentation](https://docs.outfitnoise.app/de)**
+**[outfitnoise.app](https://outfitnoise.app)** · **[📖 Dokumentation](https://docs.outfitnoise.app/de)** · **[🗺️ Roadmap](https://github.com/orgs/OutfitNoise/projects/1)**
 
 [![Neueste Version](https://img.shields.io/github/v/release/OutfitNoise/OUTFITNOISE?label=release&color=c9231a)](https://github.com/OutfitNoise/OUTFITNOISE/releases/latest)
 [![CI](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OutfitNoise/OUTFITNOISE/actions/workflows/ci.yml)
@@ -148,6 +148,7 @@ Die Dateien in [docs/](docs/README.md) gehören zu diesem Stand des Codes. Was n
 OUTFITNOISE ist ein unabhängiges Projekt. Eine Person pflegt es, und alle, die es besser machen möchten, sind willkommen. Programmieren musst du dafür nicht:
 
 - 🐛 [Einen Fehler melden](https://github.com/OutfitNoise/OUTFITNOISE/issues/new?template=bug-report.yml)
+- 🗳️ [Für eine Idee auf der Roadmap abstimmen](https://github.com/OutfitNoise/OUTFITNOISE/issues/35), mit einem 👍
 - 💡 [Eine Funktion oder Idee vorschlagen](https://github.com/OutfitNoise/OUTFITNOISE/issues/new?template=feature-request.yml)
 - 📖 [Die Dokumentation verbessern](https://github.com/OutfitNoise/OUTFITNOISE/issues/new?template=documentation.yml)
 - 🌍 [Eine Übersetzung korrigieren oder eine Sprache ergänzen](docs/development/internationalization.md)
