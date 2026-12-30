@@ -12,6 +12,7 @@ afterEach(() => {
   process.argv = argv;
   process.exitCode = undefined;
   Object.defineProperty(process, "stdin", { value: stdin, configurable: true });
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -40,7 +41,10 @@ it("sets a password that the sign-in accepts, ends every session and never shows
   expect(code).toBe(0);
   expect(printed).toContain("Password changed");
   expect(printed).not.toContain(NEXT);
+  // The sessions have to end also when the clock of the app is behind the clock of the database.
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 5_000 });
   expect([await works(a.cookie), await works(b.cookie)]).toEqual([false, true]);
+  vi.useRealTimers();
   expect(await works(await signIn({ email: a.email, password: NEXT }))).toBe(true);
   await expect(signIn({ email: a.email, password: PASSWORD })).rejects.toThrow();
 });

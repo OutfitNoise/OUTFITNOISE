@@ -6,6 +6,10 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Password reset on the server console:** It ends all sessions of the account at once. Before, a session stayed open for as long as the clock of the app was behind the clock of the database
+
 ## [0.12.1] - 2026-12-30
 
 No migration. The database of 0.12.0 stays as it is.

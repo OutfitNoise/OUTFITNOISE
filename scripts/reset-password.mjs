@@ -32,7 +32,8 @@ try {
   if (!rows[0]) throw new Error("No account with this address.");
   const updated = await client.query(`UPDATE auth.account SET password = $1, "updatedAt" = now() WHERE "userId" = $2 AND "providerId" = 'credential'`, [`${salt}:${key.toString("hex")}`, rows[0].id]);
   if (updated.rowCount === 0) await client.query(`INSERT INTO auth.account (id, "accountId", "providerId", "userId", password) VALUES ($1, $2, 'credential', $2, $3)`, [randomUUID(), rows[0].id, `${salt}:${key.toString("hex")}`]);
-  await client.query(`UPDATE auth.session SET "expiresAt" = now() WHERE "userId" = $1`, [rows[0].id]);
+  // Deleted, not expired: the app compares the end of a session with its own clock.
+  await client.query(`DELETE FROM auth.session WHERE "userId" = $1`, [rows[0].id]);
   await client.query("COMMIT");
   console.log("Password changed. All devices of this account are signed out.");
 } catch (error) {
