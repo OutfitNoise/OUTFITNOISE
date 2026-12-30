@@ -185,6 +185,8 @@ describe("AI summary of pull requests", () => {
     expect(job.permissions).toEqual({ contents: "read", checks: "read", "pull-requests": "write" });
     const claude = (job.steps as Step[]).find((s) => s.uses?.startsWith("anthropics/claude-code-action"))!;
     expect(claude.with?.allow_fork_prs).toBeUndefined();
+    // Code of the pull request never lands in the job that holds the token.
+    expect((job.steps as Step[]).find((s) => s.uses?.startsWith("actions/checkout"))?.with?.ref).toBeUndefined();
     expect(claude.with?.claude_args).toContain('--allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)"');
     for (const file of readdirSync(".github/workflows")) expect(readFileSync(`.github/workflows/${file}`, "utf8").includes("CLAUDE_CODE_OAUTH_TOKEN"), file).toBe(file === "pr-summary.yml");
   });

@@ -133,6 +133,7 @@ A new package must be 7 days old before it can be installed (`minimumReleaseAge`
 
 - It is optional and not a part of the merge gate. Without the secret `CLAUDE_CODE_OAUTH_TOKEN` the job only writes a notice.
 - It runs only for branches of this repository and for Dependabot. Pull requests from forks get no summary, so their code never runs next to the token.
+- The job checks out the default branch, not the pull request. Claude sees the changes only as text through `gh pr diff`.
 - Claude can only read files and run `gh pr view`, `gh pr diff` and `gh pr checks`. A shell step of the workflow writes the comment.
 - The recommendation can be wrong. The merge gate and your review decide.
 

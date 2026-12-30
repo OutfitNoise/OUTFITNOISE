@@ -41,10 +41,10 @@ jobs:
           echo "id=${comment%% *}" >> "$GITHUB_OUTPUT"
           if [[ "$comment" == *"sha=$SHA "* ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; else echo "current=false" >> "$GITHUB_OUTPUT"; fi
           if [ "$HAS_TOKEN" != "true" ]; then echo "::notice::No summary: the repository secret CLAUDE_CODE_OAUTH_TOKEN is not set."; fi
+      # The default branch, not the pull request: its code reaches Claude only as text through gh pr diff.
       - if: steps.existing.outputs.current == 'false' && env.HAS_TOKEN == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - id: claude
         if: steps.existing.outputs.current == 'false' && env.HAS_TOKEN == 'true'
@@ -56,10 +56,10 @@ jobs:
           prompt: |
             Write the summary comment for pull request #${{ env.PR }} in ${{ github.repository }}.
             The CI run of its head commit ${{ env.SHA }} ended with "${{ env.CONCLUSION }}".
-            The head commit is checked out in the working directory. AGENTS.md holds the project rules.
+            The working directory holds the default branch, not the pull request. AGENTS.md there holds the project rules.
 
-            Find the facts with `gh pr view ${{ env.PR }}`, `gh pr diff ${{ env.PR }}` and `gh pr checks ${{ env.PR }}`.
-            Read changed files and their callers where the diff alone does not show the effect.
+            Find the changes with `gh pr view ${{ env.PR }}`, `gh pr diff ${{ env.PR }}` and `gh pr checks ${{ env.PR }}`.
+            Read files of the default branch, such as callers of changed code, where the diff alone does not show the effect.
 
             Return the comment in the field `body` as GitHub Markdown, in English, at most 400 words, with these sections:
             ### What changes
