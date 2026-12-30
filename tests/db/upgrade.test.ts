@@ -53,7 +53,8 @@ beforeAll(async () => {
       VALUES ('${A}', '00000000-0000-4000-8000-0000000000c1', 'card', '0123456789abcdef0123456789abcdef.bin', 'image/webp', 1234, 600, 800, 1);
     INSERT INTO app.outfits (id, user_id, combo_key, source, saved) VALUES ('00000000-0000-4000-8000-0000000000d1', '${A}', 'a1+a2', 'suggestion', true);
     INSERT INTO app.outfit_items (user_id, outfit_id, item_id, slot) VALUES ('${A}', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a1', 'mid'), ('${A}', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a2', 'bottom');
-    INSERT INTO app.wear_log (user_id, outfit_id, worn_on) VALUES ('${A}', '00000000-0000-4000-8000-0000000000d1', '2026-12-01');`);
+    INSERT INTO app.wear_log (user_id, outfit_id, worn_on) VALUES ('${A}', '00000000-0000-4000-8000-0000000000d1', '2026-12-01');
+    INSERT INTO app.day_plans (user_id, day, occasion, current_look) VALUES ('${A}', '2026-12-02', 'client', '{00000000-0000-4000-8000-0000000000a1}');`);
   // The update: new role passwords, as after a new deployment, and every migration.
   await migrate({ connection: upgraded.connection, roles: roles("app-new", "auth-new"), migrationsDir: path.resolve("db/migrations"), log: () => {} });
   await migrate({ connection: fresh.connection, roles: roles("app-new", "auth-new"), migrationsDir: path.resolve("db/migrations"), log: () => {} });
@@ -77,6 +78,9 @@ describe(`upgrade from ${from}`, () => {
     const [counts] = await query(upgraded.connection, `SELECT (SELECT count(*) FROM auth."user")::int AS users, (SELECT count(*) FROM app.items)::int AS items,
       (SELECT count(*) FROM app.media_variants)::int AS variants, (SELECT count(*) FROM app.outfit_items)::int AS pieces, (SELECT count(*) FROM app.wear_log)::int AS worn`);
     expect(counts).toEqual({ users: 2, items: 3, variants: 1, pieces: 2, worn: 1 });
+    // A day keeps the occasion the person had chosen, and nobody gets a usual week they did not set.
+    expect(await query(upgraded.connection, "SELECT occasion, current_look, planned_look FROM app.day_plans")).toEqual([{ occasion: "client", current_look: ["00000000-0000-4000-8000-0000000000a1"], planned_look: null }]);
+    expect(await query(upgraded.connection, "SELECT DISTINCT week_occasions FROM app.profiles")).toEqual([{ week_occasions: [] }]);
     expect(await query(upgraded.connection, "SELECT conname FROM pg_constraint WHERE NOT convalidated")).toEqual([]);
   });
 

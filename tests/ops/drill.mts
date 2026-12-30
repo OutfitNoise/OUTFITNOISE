@@ -74,7 +74,7 @@ try {
     await page.getByRole("button", { name: "Später", exact: true }).click();
     await page.getByTestId("photos").setInputFiles(`${dir}/photo.jpg`);
     await page.locator("label").filter({ hasText: /^Schuhe$/ }).first().click();
-    await page.getByText("Für einen vollständigen Look fehlt heute").waitFor();
+    await page.getByText("Für einen vollständigen Look fehlt").waitFor();
     await page.goto(`${one.url}/einstellungen#ki`);
     await page.getByLabel("Base-URL").fill("http://host.docker.internal:4010/v1");
     await page.getByRole("textbox", { name: "API-Key" }).fill(key);

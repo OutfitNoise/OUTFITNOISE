@@ -97,7 +97,9 @@ function judgeGarment(scorer: Scorer, garment: Garment, slot: Slot): number {
     const days = daysBetween(garment.lastWornOn, history.today);
     // Trousers, jackets and shoes may return after a day; what touches the skin rests longer.
     const rest = slot === "top" || slot === "dress" ? 5 : 2;
-    if (days >= 0 && days < rest) score -= 0.7 * (1 - days / rest);
+    // The same day is also the day next to it in a plan. There even the favourite trousers change, but formal shoes may stay.
+    if (days === 0 && rest === 2) score -= 1.2;
+    else if (days >= 0 && days < rest) score -= 0.7 * (1 - days / rest);
   }
   score += Math.min(0.25, Math.log1p(garment.wearCount) * 0.08);
   return score;
@@ -130,18 +132,24 @@ function judgePair(scorer: Scorer, a: Garment, b: Garment): number {
   return score;
 }
 
-/** Warmth of the whole look, outside with the outer layer and inside without it. */
-export function scoreWarmth(needs: DayNeeds, look: Look, garments: ReadonlyMap<string, Garment>): number {
-  if (needs.warmthOutside === null || needs.warmthInside === null) return 0;
+/** What a look adds up to indoors, and what the outer layer adds outside. */
+export function lookWarmth(look: Look, garments: ReadonlyMap<string, Garment>): { inside: number; outside: number } {
   let inside = 0;
-  let outer = 0;
+  let outside = 0;
   for (const { slot, itemId } of look) {
     if (slot === "shoes" || slot === "accessory") continue;
     const warmth = garmentWarmth(garments.get(itemId)!);
-    if (slot === "outer") outer = warmth * 1.4;
+    if (slot === "outer") outside = warmth * 1.4;
     else inside += slot === "dress" ? warmth * 1.8 : warmth;
   }
-  const cold = Math.max(0, needs.warmthOutside - (inside + outer));
+  return { inside, outside };
+}
+
+/** Warmth of the whole look, outside with the outer layer and inside without it. */
+export function scoreWarmth(needs: DayNeeds, look: Look, garments: ReadonlyMap<string, Garment>): number {
+  if (needs.warmthOutside === null || needs.warmthInside === null) return 0;
+  const { inside, outside } = lookWarmth(look, garments);
+  const cold = Math.max(0, needs.warmthOutside - (inside + outside));
   const hot = Math.max(0, inside - needs.warmthInside - 1.5);
   return -(cold * 0.22 + hot * 0.3);
 }

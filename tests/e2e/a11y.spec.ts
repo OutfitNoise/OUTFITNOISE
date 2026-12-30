@@ -40,10 +40,20 @@ test("pages without an account, with an error", async () => {
 
 test("every screen of an account", async () => {
   await signIn(page, who);
-  for (const route of ["/", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
+  for (const route of ["/", "/woche", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
     await page.goto(route);
     await axe(route);
   }
+  // Seven days with one shirt: looks, repetitions and every button of a day.
+  await page.goto("/woche");
+  await page.getByRole("button", { name: t("week.plan") }).click();
+  await expect(page.getByText(t("week.state.planned"), { exact: true })).toHaveCount(7);
+  await axe("a planned week");
+  await page.getByRole("button", { name: t("week.swap") }).first().click();
+  await axe("swapping days");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: t("week.usual.set") }).click();
+  await axe("the usual week");
   await page.goto("/einstellungen#ki");
   await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();
   await axe("sign-in with a ChatGPT plan");

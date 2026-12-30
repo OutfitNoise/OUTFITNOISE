@@ -72,7 +72,7 @@ test("three photos without AI become the first look", async () => {
     await a.locator("label").filter({ hasText: new RegExp(`^${category}$`) }).first().click();
   };
   await add("pullover-offwhite", "Oberteil");
-  await expect(a.getByText("Für einen vollständigen Look fehlt heute: Hose und Schuhe.")).toBeVisible();
+  await expect(a.getByText("Für einen vollständigen Look fehlt: Hose und Schuhe.")).toBeVisible();
   await a.getByRole("link", { name: "Teil hinzufügen" }).click();
   await add("hose-dunkelblau", "Hose");
   await a.getByRole("button", { name: "Fertig" }).click();

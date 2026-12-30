@@ -109,7 +109,7 @@ try {
     await page.getByRole("button", { name: "Später", exact: true }).click();
     await page.getByTestId("photos").setInputFiles(path.join(root, "photo.jpg"));
     await page.locator("label").filter({ hasText: /^Schuhe$/ }).first().click();
-    await page.getByText("Für einen vollständigen Look fehlt heute").waitFor();
+    await page.getByText("Für einen vollständigen Look fehlt").waitFor();
     photo = standard.must("exec", "-T", "postgresql", "sh", "-c", 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT id FROM app.media LIMIT 1"').trim();
     hash = await photoHash();
     const files = standard.must("exec", "-T", "garderobe", "sh", "-c", "find /data/media -type f -name '*.bin' | head -1 | xargs head -c 4096").length;

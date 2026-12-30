@@ -188,16 +188,16 @@
       "never_term": "{name} {many, select, true {stehen} other {steht}} auf „Trage ich nie“",
       "lent": "{name} {many, select, true {sind} other {ist}} verliehen",
       "laundry": "{name} {many, select, true {sind} other {ist}} in der Wäsche",
-      "not_today": "{name} hast du für heute abgelehnt"
+      "not_today": "{name} hast du für diesen Tag abgelehnt"
     },
     "nothingFree": {
-      "top": "Kein anderes Oberteil ist heute frei. Schau im Closet nach Teilen in der Wäsche.",
-      "mid": "Kein anderer Pullover ist heute frei. Schau im Closet nach Teilen in der Wäsche.",
-      "outer": "Keine andere Jacke ist heute frei. Schau im Closet nach Teilen in der Wäsche.",
-      "bottom": "Keine andere Hose ist heute frei. Schau im Closet nach Teilen in der Wäsche.",
-      "dress": "Kein anderes Kleid ist heute frei. Schau im Closet nach Teilen in der Wäsche.",
-      "shoes": "Kein anderes Paar Schuhe ist heute frei. Schau im Closet nach Teilen in der Wäsche.",
-      "accessory": "Kein anderes Accessoire ist heute frei. Schau im Closet nach Teilen in der Wäsche."
+      "top": "Kein anderes Oberteil ist frei. Schau im Closet nach Teilen in der Wäsche.",
+      "mid": "Kein anderer Pullover ist frei. Schau im Closet nach Teilen in der Wäsche.",
+      "outer": "Keine andere Jacke ist frei. Schau im Closet nach Teilen in der Wäsche.",
+      "bottom": "Keine andere Hose ist frei. Schau im Closet nach Teilen in der Wäsche.",
+      "dress": "Kein anderes Kleid ist frei. Schau im Closet nach Teilen in der Wäsche.",
+      "shoes": "Kein anderes Paar Schuhe ist frei. Schau im Closet nach Teilen in der Wäsche.",
+      "accessory": "Kein anderes Accessoire ist frei. Schau im Closet nach Teilen in der Wäsche."
     },
     "nothingFits": {
       "top": "Kein freies Oberteil passt zu den übrigen Teilen.",
@@ -218,11 +218,11 @@
       "invalid": "Diese Auswahl ist nicht mehr gültig."
     },
     "conflict": {
-      "missing": "Für einen vollständigen Look fehlt heute: {slots}.",
+      "missing": "Für einen vollständigen Look fehlt: {slots}.",
       "exclusive": "Die freien Teile schließen sich nach deinen Angaben gegenseitig aus.",
       "add": "Teil hinzufügen",
       "unpin": "Festes Teil lösen",
-      "allowToday": "Heute doch erlauben",
+      "allowToday": "Doch erlauben",
       "back": "Ist wieder da"
     },
     "notice": {
@@ -231,8 +231,8 @@
     },
     "limit": {
       "time": "Mehr Looks waren in der kurzen Suchzeit nicht zu finden.",
-      "scarce": "Mehr {looks, plural, one {Looks} other {verschiedene Looks}} gibt es heute nicht. {slots, plural, one {Nur} other {Je nur}} ein Teil ist frei: {names}.",
-      "variety": "Mehr deutlich verschiedene Looks gibt dein Closet heute nicht her."
+      "scarce": "Mehr {looks, plural, one {Looks} other {verschiedene Looks}} gibt es nicht. {slots, plural, one {Nur} other {Je nur}} ein Teil ist frei: {names}.",
+      "variety": "Mehr deutlich verschiedene Looks gibt dein Closet nicht her."
     },
     "error": {
       "gone": "Ein Teil dieses Looks gibt es nicht mehr. Lade die Seite neu.",
@@ -241,6 +241,11 @@
       "keepsSelection": "{reason} Deine aktuelle Auswahl bleibt.",
       "nothingLogged": "{reason} Es wurde nichts eingetragen.",
       "learningOff": "Lernen aus Feedback ist ausgeschaltet. Du änderst das unter Noise AI Memory."
+    },
+    "misfit": {
+      "rain": "Es soll regnen, und zu diesem Look gehört keine wasserdichte Jacke.",
+      "cold": "Für das Wetter an diesem Tag ist der Look wahrscheinlich zu kalt.",
+      "warm": "Für das Wetter an diesem Tag ist der Look wahrscheinlich zu warm."
     }
   },
   "errors": {
@@ -448,7 +453,8 @@
     "builder": "Selbst zusammenstellen",
     "noise": "Noise AI",
     "appearance": "Erscheinungsbild",
-    "start": "Einrichtung"
+    "start": "Einrichtung",
+    "week": "Woche"
   },
   "navigation": {
     "label": "Hauptbereiche",
@@ -907,7 +913,7 @@
       "keepPhotos": "Bewertungsfotos aufbewahren",
       "keepPhotosHint": "Ausgeschaltet bleibt nur die Beurteilung, das Foto wird nie gespeichert.",
       "commuteHint": "Entscheidet, wie gut dein Look Regen und Wind aushalten muss. Eine Antwort.",
-      "occasionHint": "Damit beginnen deine Looks. Für jeden Tag kannst du etwas anderes wählen.",
+      "occasionHint": "Damit beginnen deine Looks. Hast du eine übliche Woche festgelegt, geht sie vor.",
       "placeHint": "Ab drei Zeichen erscheinen Vorschläge.",
       "placeSearching": "Orte werden gesucht …",
       "placeCount": "{count, plural, =0 {Kein Ort gefunden.} one {# Ort gefunden.} other {# Orte gefunden.}}",
@@ -1962,7 +1968,8 @@
       "favorite": "Vertraut",
       "surprise": "Mal anders",
       "practical": "Praktisch",
-      "current": "Deine Wahl"
+      "current": "Deine Wahl",
+      "planned": "Geplant"
     },
     "offline": {
       "swap": "Keine Verbindung zum Server. Der Tausch ist noch nicht gespeichert.",
@@ -1983,7 +1990,7 @@
     "occasionEvening": "Anlass: {occasion}, abends {evening}. Ändern",
     "then": "dann {occasion}",
     "timeOfDay": "Tageszeit",
-    "missing": "Heute fehlt etwas",
+    "missing": "Hier fehlt noch etwas",
     "jacketOff": "Jacke ablegen, der Rest bleibt an.",
     "allFree": "Alles davon ist frei und passt zusammen.",
     "undo": "Rückgängig",
@@ -2077,7 +2084,14 @@
       "failed": "Noise AI hat gerade keinen Look",
       "without": "Ohne KI vorschlagen",
       "retry": "Nochmal versuchen"
-    }
+    },
+    "later": {
+      "swapped": "Für {day}: {names}.",
+      "kept": "Für {day} gemerkt",
+      "keep": "Für {day} merken",
+      "not": "{day} nicht"
+    },
+    "week": "Woche"
   },
   "vocabulary": {
     "colors": {
@@ -2467,6 +2481,70 @@
       "nothing": "Es ist kein Foto und kein Link angekommen. Teile es noch einmal, oder wähle hier ein Foto.",
       "pieces": "{count, plural, one {Als Teil speichern} other {Als # Teile speichern}}",
       "scanOpen": "Bei deinem letzten Outfit-Foto sind noch Teile offen. Schließe sie zuerst ab, um alle Teile aus diesem Foto zu lesen."
+    }
+  },
+  "week": {
+    "plan": "Woche planen",
+    "fill": "Offene Tage planen",
+    "again": "Neu planen",
+    "planning": "Woche wird geplant …",
+    "intro": "Ein Look für jeden der nächsten sieben Tage. Die App wählt nach Anlass, Wetter und dem, was frei ist.",
+    "state": {
+      "open": "Offen",
+      "planned": "Geplant",
+      "fixed": "Deine Wahl",
+      "worn": "Getragen"
+    },
+    "mayChange": "kann sich noch ändern",
+    "noPlace": "Ohne Ort plant die App nur nach dem Anlass.",
+    "setPlace": "Ort angeben",
+    "empty": "Noch kein Look",
+    "occasion": "Anlass am {day}",
+    "then": "abends {occasion}",
+    "swap": "Tauschen",
+    "clear": "Leeren",
+    "swapWith": {
+      "title": "Mit welchem Tag tauschen?",
+      "text": "Nur der Look von {day} wechselt. Anlass und Wetter bleiben beim Datum."
+    },
+    "repeats": {
+      "look": "Derselbe Look wie am {day}",
+      "top": "Dasselbe Oberteil wie am {day}"
+    },
+    "usual": {
+      "title": "Meine übliche Woche",
+      "text": "Lege einmal fest, was du an welchem Wochentag vorhast. Einzelne Tage änderst du weiter oben.",
+      "set": "Festlegen",
+      "change": "Ändern",
+      "save": "Speichern",
+      "remove": "Nicht mehr nutzen"
+    },
+    "done": {
+      "planned": "{count, plural, one {Ein Tag ist geplant.} other {# Tage sind geplant.}}",
+      "empty": "Kein vollständiger Look für {days}. Öffne den Tag, dann siehst du, was fehlt.",
+      "nothing": "Alle Tage haben schon einen Look.",
+      "swapped": "{first} und {second} sind getauscht.",
+      "cleared": "{day} ist wieder offen.",
+      "occasion": {
+        "again": "{day}: {occasion}. Der Look ist neu gewählt.",
+        "only": "{day}: {occasion}."
+      },
+      "usual": "Deine übliche Woche ist gespeichert.",
+      "noUsual": "Es gilt wieder dein üblicher Anlass aus dem Profil."
+    },
+    "error": {
+      "past": "Dieser Tag lässt sich nicht mehr planen. Die Woche ist jetzt aktuell.",
+      "worn": "Der Look von heute ist schon als getragen eingetragen und bleibt.",
+      "blocked": "{reason} Deshalb passt der Look nicht auf {day}."
+    },
+    "ai": {
+      "plan": "Woche mit KI planen",
+      "text": "Die KI plant alle Tage, die du nicht selbst entschieden hast. Sie bekommt Anlass und Wetter dieser Tage und sonst dasselbe wie für die Looks auf Heute.",
+      "planning": "Die KI stellt deine Woche zusammen. Das kann bis zu zwei Minuten dauern.",
+      "lost": "Die Verbindung ist abgebrochen. Die KI kann trotzdem noch fertig werden. Lade die Seite neu, dann siehst du die aktuelle Woche.",
+      "done": "{count, plural, one {Die KI hat einen Tag geplant.} other {Die KI hat # Tage geplant.}}",
+      "filled": "{count, plural, one {Einen weiteren hat die App ausgesucht.} other {# weitere hat die App ausgesucht.}}",
+      "impossible": "Für die offenen Tage ist kein vollständiger Look möglich. Öffne einen Tag, dann siehst du, was fehlt."
     }
   }
 }

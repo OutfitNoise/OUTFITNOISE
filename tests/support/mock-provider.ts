@@ -122,6 +122,20 @@ export function answerFor(body: any, hasImage: boolean, mode: MockMode): string 
     if (mode === "invented_ids") return JSON.stringify({ looks: [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });
     return JSON.stringify({ looks });
   }
+  if (data.task === "week") {
+    type Piece = { id: string; category: string; layer?: string };
+    const of = (category: string) => (data.pieces as Piece[]).filter((p) => p.category === category && p.layer !== "mid").map((p) => p.id);
+    const used = (data.fixed as { itemIds: string[] }[]).flatMap((d) => d.itemIds).concat(data.days.flatMap((d: { pinned: string[] }) => d.pinned));
+    const [tops, bottoms, shoes] = [of("top"), of("pants"), of("shoes")];
+    const free = tops.filter((id) => !used.includes(id));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const looks = data.days.map((d: any, i: number) => ({
+      day: d.day, itemIds: [d.pinned.find((id: string) => tops.includes(id)) ?? free[(i + d.before.length) % free.length] ?? tops[0], bottoms[(i + d.before.length) % bottoms.length], shoes[(d.day + d.before.length) % shoes.length]],
+      title: `Tag ${d.day}`, reason: `Passt zu ${d.occasion}.`,
+    }));
+    if (mode === "invented_ids") return JSON.stringify({ looks: [{ day: data.days[0].day, itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });
+    return JSON.stringify({ looks });
+  }
   if (data.task === "inspiration") return JSON.stringify({
     findings: [
       { feature: "fitsTop", value: "oversized", pictures: 99 }, { feature: "colors", value: "Schwarz", pictures: 2 }, { feature: "styles", value: "Punk", pictures: 1 },
@@ -167,7 +181,7 @@ export async function startMockProvider(options: { port?: number; host?: string;
   let search: { output: unknown[]; usage?: object } = { output: [] };
   let picture: Buffer | null = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let answer: ((data: any) => object | null) | null = null;
+  let answer: ((data: any) => object | null | Promise<object | null>) | null = null;
   /** Sign-ins at OpenRouter that the person allowed: code to challenge. A code works once. */
   const codes = new Map<string, string>();
   const closing = new AbortController();
@@ -240,7 +254,7 @@ export async function startMockProvider(options: { port?: number; host?: string;
 
     completions++;
     const broken = mode === "invalid_json" || (mode === "invalid_once" && completions === 1);
-    const own = answer?.(promptData(body));
+    const own = await answer?.(promptData(body));
     const content = broken ? "Gern! Hier ist das Ergebnis: {kaputt" : own ? JSON.stringify(own) : answerFor(body, hasImage, mode);
     const usage = { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 };
     if (body.stream && mode !== "stream_ignored") {
@@ -296,7 +310,7 @@ export async function startMockProvider(options: { port?: number; host?: string;
     setPicture(next: Buffer | null) {
       picture = next;
     },
-    /** Own answers by the data of the prompt. Null: the usual one. */
+    /** Own answers by the data of the prompt, also later. Null: the usual one. */
     setAnswer(next: typeof answer) {
       answer = next;
     },
