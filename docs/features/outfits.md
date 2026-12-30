@@ -27,7 +27,7 @@ There are two ways to choose the looks:
 | Worn | Today, after **Worn today** | It stays |
 
 - **No repeats:** No look comes twice, and what you wear on the skin (tops and dresses) comes once. Pullovers, trousers, shoes and jackets can return, if possible not on two days in a row. With a small closet, first a top returns and then a whole look. The day says so. Warm and dry counts more than variety, so your only winter coat can come every day.
-- **Occasion:** Choose it for each day in the list. **My usual week** sets one occasion for each weekday, and a single day can differ. Without it, the usual occasion of your style profile applies.
+- **Occasion:** Tap it to choose another one for this day. In the same place, a note says in your own words what you have planned, for example *a wedding, outdoors*. The note is the same as on the page of the day. The rules of the app cannot read it, so it changes no look on its own. The AI reads it when it plans the week or the day. **My usual week** sets one occasion for each weekday, and a single day can differ. Without it, the usual occasion of your style profile applies.
 - **Swap:** Choose **Swap** on one day and then the other day. Only the looks change places. If a piece is not available on the other day, the app says so and changes nothing.
 - **Clear** opens a day again. **Plan the open days** fills it.
 - A tap on a day opens it like **Today**, with all looks, **Why?** and the exchange of one piece.

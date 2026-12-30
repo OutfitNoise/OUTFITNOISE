@@ -985,7 +985,17 @@ Icon button:
 - One answer: chips with a round sign (`Choice`). Several answers: chips with a square check mark (`PickSign many`)
 - The sign is always visible, also before the first tap. Colour is never the only sign of a selection
 - A question says "Choose one" or "Several possible", what it is for, and gives an example
-- Long lists use a normal select field. An entry for own words opens a text field (`SelectOrOwn`). No search-as-you-type lists, because phones do not show them reliably
+- Long lists use a normal select field (`Select`). An entry for own words opens a text field (`SelectOrOwn`). No search-as-you-type lists, because phones do not show them reliably
+
+### Native controls
+
+- Lists, switches, sliders and the sign of a closed part are real browser controls, so that keyboard, screen reader and phone work as people know them. Their look comes from `app/globals.css`, once for all themes
+- An open list looks like the menu: `--popover`, `--border-strong`, `--radius-popover`, `--shadow-dialog`, rows of at least 44 px. A check mark shows the chosen row, colour alone never does
+- Chrome, Edge and Safari from version 27 on show this list (`appearance: base-select`). Firefox draws its own list in the colours of the theme
+- Use `Select` from `components/ui.tsx` and no plain `select`. Only there, Escape closes the list and not the sheet around it, and a long list scrolls inside a sheet
+- Use `Toggle` and no plain checkbox
+- With high contrast, all of them keep the look of the system
+- The calendar of a date field and the colour picker belong to the system and cannot be styled
 
 ### Badges
 

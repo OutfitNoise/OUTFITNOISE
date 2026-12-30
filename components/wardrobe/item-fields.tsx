@@ -1,7 +1,7 @@
 "use client";
 import { useId, type ReactNode } from "react";
 import { SelectOrOwn } from "@/components/select-or-own";
-import { Area, Field, Input, Select } from "@/components/ui";
+import { Area, Field, Input, Select, Toggle } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import type { Formatter } from "@/i18n/format";
 import type { ScannedGarment } from "@/lib/ai/schemas";
@@ -121,9 +121,7 @@ export function ItemFields({ values, set, certainty, omit = [] }: { values: Item
           <legend className="text-small font-medium">{t("wardrobe.form.seasons")}</legend>
           <div className="grid grid-cols-2">
             {SEASONS.map((value) => (
-              <label key={value} className="flex min-h-11 items-center gap-3">
-                <input type="checkbox" checked={values.seasons.includes(value)} onChange={(e) => set({ seasons: SEASONS.filter((s) => (s === value ? e.target.checked : values.seasons.includes(s))) })} className="size-5 accent-primary" />{capitalized(wordFor(t, "seasons", value))}
-              </label>
+              <Toggle key={value} label={capitalized(wordFor(t, "seasons", value))} checked={values.seasons.includes(value)} onChange={(on) => set({ seasons: SEASONS.filter((s) => (s === value ? on : values.seasons.includes(s))) })} />
             ))}
           </div>
         </fieldset>
@@ -134,7 +132,7 @@ export function ItemFields({ values, set, certainty, omit = [] }: { values: Item
         <Field label={t("wardrobe.form.notes")} hint={t("wardrobe.form.notesHint")}><Area name="notes" maxLength={600} value={values.notes} placeholder={t("wardrobe.form.notesExample")} onChange={(e) => set({ notes: e.target.value })} /></Field>
         {shows("shopUrl") && <Field label={t("wardrobe.form.shopUrl")}><Input name="shopUrl" inputMode="url" autoCapitalize="none" maxLength={2000} value={values.shopUrl} onChange={(e) => set({ shopUrl: e.target.value })} /></Field>}
         <Field label={t("wardrobe.form.price")} hint={t("wardrobe.form.priceHint")}>{text("price", 20, { inputMode: "decimal" })}</Field>
-        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={values.neverWear} onChange={(e) => set({ neverWear: e.target.checked })} className="size-5 accent-primary" />{t("wardrobe.form.neverWear")}</label>
+        <Toggle label={t("wardrobe.form.neverWear")} checked={values.neverWear} onChange={(neverWear) => set({ neverWear })} />
       </Section>
     </div>
   );

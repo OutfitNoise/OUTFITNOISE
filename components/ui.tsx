@@ -2,7 +2,7 @@
 import type { VariantProps } from "class-variance-authority";
 import { Check, Circle, CircleDot, LoaderCircle, Square, SquareCheck, TriangleAlert, X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { buttonStyle, cn } from "@/components/style";
 import { useT } from "@/i18n/client";
 import { CHATGPT_USAGE_URL } from "@/lib/ai/chatgpt-errors";
@@ -54,7 +54,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
           // The dialog knows only its own trigger, and a sheet is opened by state. So the place it was opened from is kept here.
           onOpenAutoFocus={() => { opener.current = document.activeElement; }}
           onCloseAutoFocus={(e) => { if (opener.current instanceof HTMLElement && opener.current.isConnected) { e.preventDefault(); opener.current.focus(); } }}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] flex-col overflow-clip rounded-t-sheet border-t border-line-strong bg-popover shadow-dialog data-[state=open]:animate-rise md:max-w-xl md:border-x lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:rounded-dialog lg:border"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] flex-col overflow-clip rounded-t-sheet border-t border-line-strong bg-popover shadow-dialog data-[state=open]:animate-rise md:max-w-xl md:border-x lg:bottom-auto lg:top-1/2 lg:[translate:0_-50%] lg:rounded-dialog lg:border"
         >
           <SheetHandle onDown={() => onOpenChange(false)} />
           <div className="flex items-start justify-between gap-4 pl-4 pr-2 lg:pt-3">
@@ -124,7 +124,20 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 export const Input = ({ className, ...rest }: ComponentProps<"input">) => <input className={cn(control, className)} {...rest} />;
 export const Area = ({ className, ...rest }: ComponentProps<"textarea">) => <textarea className={cn(control, "min-h-24", className)} {...rest} />;
-export const Select = ({ className, ...rest }: ComponentProps<"select">) => <select className={cn(control, className)} {...rest} />;
+/**
+ * An open list stands alone: Escape closes the list and not the sheet around it, and the sheet does not hold the list still
+ * while it scrolls. Sheets listen on the document, so these events stop before they get there.
+ */
+const keepInList = (e: Event) => {
+  if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+  if (e.target instanceof Element && CSS.supports("selector(:open)") && e.target.closest("select:open")) e.stopPropagation();
+};
+/** The list itself is styled in app/globals.css. */
+export function Select({ className, ...rest }: ComponentProps<"select">) {
+  // The same function counts once, however many lists there are.
+  useEffect(() => { for (const kind of ["keydown", "wheel", "touchmove"]) window.addEventListener(kind, keepInList, { capture: true, passive: true }); }, []);
+  return <select className={cn(control, "flex items-center justify-between gap-2", className)} {...rest} />;
+}
 
 /** Our own sentences name one address outside the app: where a ChatGPT plan shows its limit. There the person can do something about it. */
 export function withUsageLink(text: string): ReactNode {

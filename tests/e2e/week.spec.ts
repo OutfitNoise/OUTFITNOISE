@@ -1,6 +1,6 @@
 // The next seven days: planning by the rules, changing days, the usual week, and planning by the AI.
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { addDays } from "@/lib/domain/day";
+import { addDays, type OccasionId } from "@/lib/domain/day";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { settled } from "../support/settled";
 import { noOverflow, personWithLook, sql, t } from "./support";
@@ -68,17 +68,34 @@ test("a day can be swapped, emptied and filled again, also with the keyboard", a
 test("the usual week sets the occasions, and a single day can differ", async () => {
   await button(t("week.usual.set")).click();
   const sheet = page.getByRole("dialog", { name: t("week.usual.title") });
+  // Escape closes an open list alone. The sheet with everything chosen so far stays.
+  await sheet.getByRole("combobox").first().click();
+  await expect(page.locator("select:open")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("select:open")).toHaveCount(0);
+  await expect(sheet).toBeVisible();
   for (const list of await sheet.getByRole("combobox").all()) await list.selectOption("work");
   await sheet.getByRole("button", { name: t("week.usual.save") }).click();
   await said(t("week.done.usual"));
-  const occasion = (ahead: number) => card(ahead).getByRole("combobox");
-  await expect(occasion(4)).toHaveValue("work");
-  await occasion(4).selectOption("celebration");
-  await said(nameOf(4));
-  await expect(occasion(4)).toHaveValue("celebration");
-  await expect(occasion(2)).toHaveValue("work");
+  const occasion = (ahead: number, id: OccasionId) => card(ahead).getByRole("button", { name: t("week.occasion", { day: nameOf(ahead), occasion: t(`vocabulary.occasions.${id}`) }) });
+  await expect(occasion(2, "work")).toBeVisible();
+  // The occasion and own words for a day, with the keyboard. The focus comes back to the day.
+  await occasion(4, "work").press("Enter");
+  const day = page.getByRole("dialog", { name: t("today.plan.title") });
+  await day.getByRole("radio", { name: t("vocabulary.occasions.celebration") }).check();
+  await day.getByLabel(t("today.plan.note")).fill("Hochzeit von Anna, draußen");
+  await day.getByRole("button", { name: t("common.save") }).press("Enter");
+  await said(t("week.done.note.saved", { day: nameOf(4) }));
+  await expect(occasion(4, "celebration")).toBeFocused();
+  await expect(card(4)).toContainText("Hochzeit von Anna, draußen");
   // The days with a look the person moved keep the occasion this look was chosen for.
-  await expect(occasion(1)).toHaveValue("casual");
+  await expect(occasion(1, "casual")).toBeVisible();
+  await page.goto(`/?tag=${addDays(today(), 4)}`);
+  await settled(page);
+  await page.getByRole("button", { name: t("today.occasion", { occasion: t("vocabulary.occasions.celebration") }) }).click();
+  await expect(day.getByLabel(t("today.plan.note"))).toHaveValue("Hochzeit von Anna, draußen");
+  await page.goto("/woche");
+  await settled(page);
 });
 
 test("the page of a later day shows the planned look, keeps a changed one and leads back", async () => {
@@ -131,4 +148,20 @@ test("the AI plans the days the person has not decided, one after the other", as
   await expect(page.locator("header").getByRole("alert")).toBeVisible();
   await expect(card(0)).toContainText("Tag 1");
   expect(plans("string_agg(planned_look::text, '|' ORDER BY day)")).toBe(before);
+});
+
+test("the three words of the title stay whole on a small phone with large text", async () => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", "/?tag=morgen", "/woche"]) {
+    await page.goto(path);
+    await settled(page);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await noOverflow(page, `${path} at 320 px with 200 % text`);
+    const lines = await page.getByRole("heading", { level: 1 }).evaluate((title) => [...title.parentElement!.children].map((word) => {
+      const text = document.createRange();
+      text.selectNodeContents(word);
+      return text.getClientRects().length;
+    }));
+    expect(lines, path).toEqual([1, 1, 1]);
+  }
 });

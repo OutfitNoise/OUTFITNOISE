@@ -117,7 +117,7 @@ export function ThemePreview({ screen, onScreen }: { screen: PreviewScreen; onSc
         <IconButton label={t("appearance.screens.profile")} aria-pressed={screen === "profile"} onClick={() => onScreen("profile")}><UserRound aria-hidden className="size-5" /></IconButton>
       </header>
       <div
-        key={screen} className="min-h-0 flex-1 touch-pan-y overflow-y-auto p-4"
+        key={screen} className="min-h-0 flex-1 [touch-action:pan-y] overflow-y-auto p-4"
         onPointerDown={(e) => { from.current = (e.target as Element).closest("[data-tile], input") || e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }; }}
         onPointerUp={(e) => {
           const start = from.current;
