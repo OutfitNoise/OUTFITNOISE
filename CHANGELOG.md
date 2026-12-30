@@ -6,6 +6,16 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
+No migration. The database of 0.12.0 stays as it is.
+
+### Fixed
+
+- **ChatGPT plan:** The app reads the answers of OpenAI. They come without a content type, so 0.12.0 refused each one with "The provider ended the request with an error"
+- **ChatGPT plan:** If the plan does not support the chosen model, the message says so
+- When an AI provider ends a question with an error, the server log now names the status, and for a ChatGPT plan also the name of the error. It never contains the question, a photo or a key
+
 ## [0.12.0] - 2026-12-30
 
 This version contains the migration `0018_chatgpt`. A way back to 0.11.1 needs the backup.
@@ -267,7 +277,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.12.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.12.1...main
+[0.12.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.1
 [0.12.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.0
 [0.11.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.1
 [0.11.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.0

@@ -32,7 +32,10 @@ export function toAiError(error: unknown, sentImage = false): AiError {
     // The SDK wraps what happens in the middle of a stream. The reason is known there already.
     if (error.cause instanceof AiError) return error.cause;
     if (error.statusCode === undefined) return new AiError("unreachable");
-    return new AiError(codeForResponse(error.statusCode, error.responseBody ?? "", sentImage));
+    const code = codeForResponse(error.statusCode, error.responseBody ?? "", sentImage);
+    // The person only reads "an error", so the operator needs the number.
+    if (code === "provider_error") console.warn("ai provider did not answer", { status: error.statusCode });
+    return new AiError(code);
   }
   const name = error instanceof Error ? error.name : "";
   return new AiError(name === "TimeoutError" || name === "AbortError" ? "timeout" : "provider_error");

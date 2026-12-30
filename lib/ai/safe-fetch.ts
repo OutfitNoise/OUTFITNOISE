@@ -88,7 +88,7 @@ function passOn(body: AsyncIterable<Uint8Array> | null, maxBytes: number, asAiEr
 /**
  * The single way to talk to addresses that a user typed in. Redirects are refused unless `redirects` allows some; every
  * hop then passes the same checks, and the key does not travel to another origin. Every failure leaves as an AiError without
- * details of the request. With `events` a stream of events is handed on while it arrives; everything else is read first.
+ * details of the request. With `events` a stream of events, or of no named type, is handed on while it arrives; everything else is read first.
  */
 export function createSafeFetch(
   policy: AddressPolicy = productionPolicy(),
@@ -127,8 +127,9 @@ export function createSafeFetch(
         url = next;
         response = await ask();
       }
-      const contentType = response.headers.get("content-type") ?? "application/octet-stream";
-      if (events && response.ok && isEvents(contentType)) {
+      const named = response.headers.get("content-type");
+      const contentType = named ?? "application/octet-stream";
+      if (events && response.ok && (!named || isEvents(named))) {
         return new Response(passOn(response.body, maxBytes, asAiError), { status: response.status, headers: { "content-type": contentType } });
       }
       const body = await readLimited(response.body, maxBytes);

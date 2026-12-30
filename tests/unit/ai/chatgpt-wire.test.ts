@@ -1,6 +1,6 @@
 // The app speaks one language with every provider. A ChatGPT plan has its own, and it is strict.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { toPlanRequest } from "@/lib/ai/chatgpt-wire";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { codeForPlan, toPlanRequest } from "@/lib/ai/chatgpt-wire";
 import { createPlanClient } from "@/lib/ai/client";
 import { generatePlain, generateStructured } from "@/lib/ai/generate";
 import { probeImage } from "@/lib/ai/image";
@@ -57,6 +57,15 @@ describe("a question on a ChatGPT plan", () => {
     expect(counted).toEqual([[700, 90], [700, 90]]);
   });
 
+  it("reads the stream too when it names its type, for every kind of question", async () => {
+    mock.state.answering = "typed";
+    expect(await generatePlain({ client: client(), kind: "text", prompt: textProbe })).toBe("ready");
+    expect(await generatePlain({ client: client(), kind: "vision", prompt: imageProbe, image })).toBe("Red");
+    const told: unknown[] = [];
+    expect((await looks((item) => told.push(item))).looks).toHaveLength(told.length);
+    expect((await searchWeb(client(), "chatgpt", { instructions: "Regeln", data: "Bandshop Hoodie" }, "AT")).searches).toBe(1);
+  });
+
   it("hands over every look as soon as it is written", async () => {
     const told: unknown[] = [];
     const { looks: all } = await looks((item) => told.push(item));
@@ -87,6 +96,25 @@ describe("a question on a ChatGPT plan", () => {
     await expect(looks(() => {})).rejects.toMatchObject({ name: "AiError", code });
     // No second question with other settings: each one counts towards the limit of the person.
     expect(mock.calls).toHaveLength(2);
+  });
+
+  it("tells the operator why there was no answer, but nothing of the question", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const answering of ["unavailable", "whole", "limit"] as const) {
+      mock.state.answering = answering;
+      await expect(generatePlain({ client: client(), kind: "text", prompt: textProbe })).rejects.toThrow();
+    }
+    expect(warn.mock.calls.map(([, facts]) => facts)).toEqual([
+      { status: 503, type: "application/json", reason: "subscription_sharing_usage_unavailable", field: undefined }, { status: 200, type: "application/json", reason: undefined, field: undefined },
+    ]);
+    warn.mockRestore();
+  });
+
+  it.each([
+    ['{"detail":"The \'x-1\' model is not supported with a ChatGPT account."}', "model_not_found"], ['{"error":{"code":"subscription_sharing_unsupported_capability","param":"model"}}', "model_not_found"],
+    ['{"error":{"code":"subscription_sharing_unsupported_capability","param":"tools"}}', "provider_error"], ['{"detail":"Unsupported parameter: top_p"}', "provider_error"],
+  ])("reads the refusal %s as %s", (body, code) => {
+    expect(codeForPlan(400, body, false)).toBe(code);
   });
 
   it("neither edits pictures nor works without a model", () => {
