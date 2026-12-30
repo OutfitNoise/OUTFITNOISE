@@ -6,6 +6,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-30
+
 This version contains the migration `0018_chatgpt`. A way back to 0.11.1 needs the backup.
 
 ### Added
@@ -263,7 +265,9 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.11.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.12.0...main
+[0.12.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.0
+[0.11.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.1
 [0.11.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.0
 [0.10.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.10.0
 [0.9.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.9.0

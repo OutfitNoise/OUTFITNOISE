@@ -199,7 +199,7 @@ Migration `0018_chatgpt`. One sign-in with a real ChatGPT account was tested wit
 | Requests over the plan: text, picture, recognition of a piece, looks from 100 pieces with five contact sheets | reached with a real account: 2.7 s, 2.0 s, 8.5 s and 26.3 s, one request each. Five of five looks used only existing pieces |
 | Outfit scan, rating, conversation, Wardrobe Check | reached against the replica. With a real account **not yet tested** |
 | The built image and the real OpenAI | reached: an invented code is refused, and the app explains it. The complete sign-in with a real account was tested only in the separate program |
-| Renewal and end of the access | reached with a real account and against the replica, also with two requests at the same time |
+| Renewal and end of the access | reached with a real account and against the replica, also with two requests at the same time. Two first sign-ins side by side: the older access is ended at OpenAI, only against the replica |
 | Limit of the plan reached | reached against the replica, before and in the middle of an answer. With a real account **not yet tested** |
 | Never from the plan to the API key without the decision of the person | reached, with a test in the browser |
 | Online search over the plan | reached against the replica. With a real account only the search tool itself was tested, in the separate program: one search, 14.9 s. Region, pictures and hit quality **not yet tested** |

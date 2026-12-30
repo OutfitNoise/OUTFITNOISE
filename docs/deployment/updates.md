@@ -43,6 +43,7 @@ Do not run `scripts/setup.sh` for an update. It is not needed. If you do it by m
 | 0.5.1 | `0015_real_world_details` | The answer about fit is split into upper and lower body, some answers become lists. Nothing is lost | Backup needed |
 | 0.6.1 | `0016_worn_garments` | New table for single pieces that a person recorded as worn. Existing data does not change | Backup needed |
 | 0.8.0 | `0017_looks_with_photos` | One more setting: whether the AI may see the pieces. It is off | Backup recommended |
+| 0.12.0 | `0018_chatgpt` | New table for connected ChatGPT plans, and one more setting: whether the AI uses the plan or the key. Existing accounts keep their provider | Backup needed |
 
 ## Remove an installation
 
