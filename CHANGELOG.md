@@ -6,6 +6,10 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-30
+
+This version has no migration.
+
 ### Added
 
 - **Own words for a day of the week:** On **Week**, tap the occasion of a day. There you choose the occasion and can write a note, for example *a wedding, outdoors*. The AI follows it when it plans the week. The rules of the app cannot read it, so a note alone changes no look
@@ -17,7 +21,7 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ### Fixed
 
-- On **Today** and **Week**, the title was wider than a small phone with very large text
+- With very large text on a small phone, some pages were wider than the screen: the title of **Today** and **Week**, long answers in the style questions, and some buttons and switches. Long words now break
 
 ## [0.13.0] - 2026-12-30
 
@@ -315,7 +319,9 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.12.1...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.14.0...main
+[0.14.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.14.0
+[0.13.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.13.0
 [0.12.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.1
 [0.12.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.0
 [0.11.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.1

@@ -53,7 +53,7 @@ export default async function StyleDna() {
           {STEPS.map((s) => (
             <li key={s.id}>
               <Link href={edit(s.id)} className="flex min-h-12 items-center justify-between gap-4 border-b border-line py-2 hover:bg-hover active:bg-active">
-                <span>{stepText(t, s.id, "title")}</span><span className="shrink-0 text-small text-muted">{t("styleProfile.page.count", { given: s.questions.filter((q) => !isEmpty(answers[q.key])).length, all: s.questions.length })}</span>
+                <span className="hyphens-auto wrap-anywhere">{stepText(t, s.id, "title")}</span><span className="shrink-0 text-small text-muted">{t("styleProfile.page.count", { given: s.questions.filter((q) => !isEmpty(answers[q.key])).length, all: s.questions.length })}</span>
               </Link>
             </li>
           ))}

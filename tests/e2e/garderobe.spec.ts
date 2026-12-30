@@ -1134,7 +1134,7 @@ for (const scheme of ["light", "dark"] as const) {
 
 test("no sideways scrolling and no small touch targets at 320 px or with 200 % text", async () => {
   await a.emulateMedia({ colorScheme: "light" });
-  for (const [width, font] of [[320, "100%"], [360, "100%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
+  for (const [width, font] of [[320, "100%"], [360, "100%"], [320, "200%"], [390, "200%"], [768, "100%"], [1280, "100%"]] as const) {
     await a.setViewportSize({ width, height: 740 });
     for (const path of ["/", "/woche", "/schrank", "/outfits", "/outfits/neu", "/outfits/kritik", "/schrank/statistik", "/noise", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/stil", "/stil/inspiration", "/stil/fragen?schritt=du", "/stil/fragen?schritt=farben", "/stil/fragen?schritt=ki"]) {
       await a.goto(path);

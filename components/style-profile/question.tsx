@@ -59,7 +59,7 @@ const low = (s: string) => s.toLocaleLowerCase("de");
 /** The option somebody means who types its name, otherwise the own word. */
 const known = (t: T, q: Question, options: readonly string[], name: string) => options.find((o) => low(o) === low(name) || low(optionLabel(t, q, o)) === low(name)) ?? name;
 const legend = "text-small font-medium text-secondary";
-const chip = "relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 py-1 text-left type-label text-action hover:bg-hover active:bg-active";
+const chip = "relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 py-1 text-left type-label text-action hyphens-auto wrap-anywhere hover:bg-hover active:bg-active";
 const chosen = "border-selected bg-selected text-on-selected hover:bg-selected active:bg-selected";
 
 /** Name of a question, how many answers it takes and what they are good for. */
@@ -194,7 +194,7 @@ function SizesInput({ q, value, onChange }: { q: Of<"sizes">; value: Size[]; onC
       </div>
       {brands.map((b, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2 border-l border-line-strong pl-3">
-          <Select aria-label={t("styleProfile.input.category")} className="w-auto min-w-36 flex-1" value={b.kind} onChange={(e) => edit(i, { kind: e.target.value })}>{SIZE_KINDS.map((k) => <option key={k} value={k}>{sizeKindLabel(t, k)}</option>)}</Select>
+          <Select aria-label={t("styleProfile.input.category")} className="w-auto min-w-[min(9rem,100%)] flex-1" value={b.kind} onChange={(e) => edit(i, { kind: e.target.value })}>{SIZE_KINDS.map((k) => <option key={k} value={k}>{sizeKindLabel(t, k)}</option>)}</Select>
           <Input aria-label={t("styleProfile.input.brand")} placeholder={t("styleProfile.input.brand")} maxLength={40} className="w-auto min-w-28 flex-1" value={b.brand} onChange={(e) => edit(i, { brand: e.target.value })} />
           <Input aria-label={t("styleProfile.input.size")} placeholder={t("styleProfile.input.size")} maxLength={20} className="w-24" value={b.size} onChange={(e) => edit(i, { size: e.target.value })} />
           <IconButton label={t("styleProfile.input.removeSize")} onClick={() => save(usual, brands.filter((_, n) => n !== i))}><X aria-hidden className="size-5" /></IconButton>

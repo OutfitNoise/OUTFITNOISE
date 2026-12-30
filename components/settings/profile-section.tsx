@@ -33,7 +33,7 @@ export function ProfileSection({ profile }: { profile: Profile }) {
       <div id="ort">
         <p className="text-small font-medium">{t("settings.profile.place")}</p>
         {place ? (
-          <div className="flex items-center justify-between gap-3"><p>{place.name}</p><Button size="small" onClick={() => { setPlace(null); setNote(null); }}>{t("common.change")}</Button></div>
+          <div className="flex flex-wrap items-center gap-3"><p className="flex-1">{place.name}</p><Button size="small" onClick={() => { setPlace(null); setNote(null); }}>{t("common.change")}</Button></div>
         ) : <PlaceSearch onPick={({ name, latitude, longitude }) => { setPlace({ name, latitude, longitude }); setNote(null); }} />}
         <p className="mt-1 text-small text-muted">{t.rich("settings.profile.placePrivacy", { link: (text) => <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="link inline-flex py-1">{text}</a> })}</p>
       </div>
