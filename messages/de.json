@@ -2499,7 +2499,8 @@
     "noPlace": "Ohne Ort plant die App nur nach dem Anlass.",
     "setPlace": "Ort angeben",
     "empty": "Noch kein Look",
-    "occasion": "Anlass am {day}",
+    "occasion": "Anlass am {day}: {occasion}",
+    "noteExample": "Zum Beispiel: Hochzeit, draußen",
     "then": "abends {occasion}",
     "swap": "Tauschen",
     "clear": "Leeren",
@@ -2528,6 +2529,11 @@
       "occasion": {
         "again": "{day}: {occasion}. Der Look ist neu gewählt.",
         "only": "{day}: {occasion}."
+      },
+      "note": {
+        "saved": "Die Notiz für {day} ist gespeichert.",
+        "removed": "Die Notiz für {day} ist entfernt.",
+        "forAi": "Die KI beachtet sie, sobald du die Woche mit KI planst."
       },
       "usual": "Deine übliche Woche ist gespeichert.",
       "noUsual": "Es gilt wieder dein üblicher Anlass aus dem Profil."

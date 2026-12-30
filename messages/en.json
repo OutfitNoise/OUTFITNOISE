@@ -2499,7 +2499,8 @@
     "noPlace": "Without a place, the app only plans by occasion.",
     "setPlace": "Enter a place",
     "empty": "No look yet",
-    "occasion": "Occasion on {day}",
+    "occasion": "Occasion on {day}: {occasion}",
+    "noteExample": "For example: a wedding, outdoors",
     "then": "in the evening {occasion}",
     "swap": "Swap",
     "clear": "Clear",
@@ -2528,6 +2529,11 @@
       "occasion": {
         "again": "{day}: {occasion}. The look is chosen anew.",
         "only": "{day}: {occasion}."
+      },
+      "note": {
+        "saved": "The note for {day} is saved.",
+        "removed": "The note for {day} is gone.",
+        "forAi": "The AI follows it as soon as you plan the week with AI."
       },
       "usual": "Your usual week is saved.",
       "noUsual": "Your usual occasion from the profile applies again."

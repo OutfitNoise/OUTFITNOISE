@@ -1,12 +1,12 @@
 "use client";
-import { ArrowLeftRight, CalendarCheck, CalendarDays, Check, CircleDashed, RefreshCw, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarCheck, CalendarDays, Check, ChevronDown, CircleDashed, RefreshCw, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { clearDayAction, planWeekAction, saveUsualWeekAction, setOccasionAction, swapDaysAction } from "@/app/actions/week";
+import { clearDayAction, planWeekAction, saveUsualWeekAction, setPurposeAction, swapDaysAction } from "@/app/actions/week";
 import { askForLooks } from "@/components/ask-for-looks";
 import { MiniCollage } from "@/components/today/collage";
 import { DayNav } from "@/components/today/day-nav";
-import { Button, cn, Field, Message, Select, Sheet } from "@/components/ui";
+import { Button, Choice, cn, Field, Input, Message, Select, Sheet } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import { OCCASION_IDS, occasionLabel, type OccasionId } from "@/lib/domain/day";
 import type { WeekPart } from "@/lib/server/ai-week";
@@ -25,6 +25,7 @@ export function WeekScreen({ initial }: { initial: WeekView }) {
   const [waiting, setWaiting] = useState<string[]>([]);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [swapping, setSwapping] = useState<string | null>(null);
+  const [asking, setAsking] = useState<WeekDay | null>(null);
   const [usualOpen, setUsualOpen] = useState(false);
   const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -33,6 +34,7 @@ export function WeekScreen({ initial }: { initial: WeekView }) {
     if (busy) return;
     setBusy(what);
     setSwapping(null);
+    setAsking(null);
     setUsualOpen(false);
     setNotice(null);
     const answer = await work().catch(() => null);
@@ -83,12 +85,7 @@ export function WeekScreen({ initial }: { initial: WeekView }) {
       <ul aria-busy={busy !== null} className="mt-2 lg:mt-4 grid-cols-4 gap-x-5 gap-y-10 lg:grid">
         {days.map((day, ahead) => (
           <DayCard key={day.day} day={day} href={hrefOf(day.day, ahead)} busy={busy !== null} working={busy === day.day || waiting.includes(day.day)}
-            onOccasion={(occasion) => {
-              // The choice stays visible while the server looks for a look.
-              setView((v) => ({ ...v, days: v.days.map((d) => (d.day === day.day ? { ...d, occasion } : d)) }));
-              void change(day.day, () => setOccasionAction(day.day, occasion));
-            }}
-            onSwap={() => setSwapping(day.day)} onClear={() => void change(day.day, () => clearDayAction(day.day))} />
+            onPurpose={() => setAsking(day)} onSwap={() => setSwapping(day.day)} onClear={() => void change(day.day, () => clearDayAction(day.day))} />
         ))}
         <li className="border-t border-line pt-5 lg:pt-3">
           <h2 className="text-sub">{t("week.usual.title")}</h2>
@@ -113,6 +110,14 @@ export function WeekScreen({ initial }: { initial: WeekView }) {
           </ul>
         </Sheet>
       )}
+      {asking && (
+        <PurposeSheet day={asking} onClose={() => setAsking(null)} onSave={(purpose) => {
+          const { day } = asking;
+          // The choice stays visible while the server looks for a look.
+          setView((v) => ({ ...v, days: v.days.map((d) => (d.day === day ? { ...d, ...purpose } : d)) }));
+          void change(day, () => setPurposeAction(day, purpose));
+        }} />
+      )}
       {usualOpen && <UsualSheet view={view} onClose={() => setUsualOpen(false)} onSave={(occasions) => void change("usual", () => saveUsualWeekAction(occasions))} />}
     </div>
   );
@@ -122,8 +127,8 @@ const Picture = ({ day, className }: { day: WeekDay; className?: string }) => (d
   ? <span className={cn("block rounded-image bg-tile p-1.5 shadow-image", className)}><MiniCollage pieces={day.pieces} className="h-full w-full" /></span>
   : <span aria-hidden className={cn("grid place-items-center rounded-image border border-control text-muted", className)}><CircleDashed className="size-6" /></span>);
 
-function DayCard({ day, href, busy, working, onOccasion, onSwap, onClear }: {
-  day: WeekDay; href: string; busy: boolean; working: boolean; onOccasion: (occasion: OccasionId) => void; onSwap: () => void; onClear: () => void;
+function DayCard({ day, href, busy, working, onPurpose, onSwap, onClear }: {
+  day: WeekDay; href: string; busy: boolean; working: boolean; onPurpose: () => void; onSwap: () => void; onClear: () => void;
 }) {
   const t = useT();
   const format = useFormat();
@@ -142,10 +147,12 @@ function DayCard({ day, href, busy, working, onOccasion, onSwap, onClear }: {
           <span className="text-small text-muted">{format.shortMonthDay(day.day)}</span>
         </div>
         {day.weatherLine && <p className="text-small text-secondary">{day.weatherLine}{day.mayChange && <span className="text-muted"> · {t("week.mayChange")}</span>}</p>}
-        <select aria-label={t("week.occasion", { day: weekday })} value={day.occasion} disabled={busy} onChange={(e) => onOccasion(e.target.value as OccasionId)} className="-ml-1 block min-h-11 max-w-full truncate rounded-button bg-transparent type-label text-action field-sizing-content disabled:opacity-45">
-          {OCCASION_IDS.map((id) => <option key={id} value={id} className="bg-popover text-ink">{occasionLabel(t, id)}</option>)}
-        </select>
+        {/* Not "disabled": the focus comes back here when the sheet closes, and the change is still on its way then. */}
+        <button type="button" aria-haspopup="dialog" aria-label={t("week.occasion", { day: weekday, occasion: occasionLabel(t, day.occasion) })} aria-disabled={busy || undefined} onClick={() => { if (!busy) onPurpose(); }} className={cn("-ml-1 flex min-h-11 items-center gap-1 px-1 text-left type-label text-action active:opacity-60", busy && "opacity-60")}>
+          {occasionLabel(t, day.occasion)}<ChevronDown aria-hidden className="size-4 shrink-0" />
+        </button>
         {day.eveningOccasion && <p className="text-small text-muted">{t("week.then", { occasion: occasionLabel(t, day.eveningOccasion) })}</p>}
+        {day.note && <p className="mb-1 line-clamp-2 text-small text-muted">{day.note}</p>}
         <p className={cn("flex items-center gap-1.5 text-small", day.state === "open" ? "text-muted" : "text-secondary")}><Sign aria-hidden className="size-4 shrink-0" />{t(`week.state.${day.state}`)}{day.title && <span className="truncate"> · {day.title}</span>}</p>
         {day.repeats && <p className="mt-1 text-small text-muted">{day.repeats}</p>}
         {day.problem && <p className="mt-1 text-small text-warn"><TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />{day.problem}</p>}
@@ -158,6 +165,23 @@ function DayCard({ day, href, busy, working, onOccasion, onSwap, onClear }: {
         )}
       </div>
     </li>
+  );
+}
+
+/** The occasion decides for the rules of the app. Own words say what no list knows; only the AI can read them. */
+function PurposeSheet({ day, onClose, onSave }: { day: WeekDay; onClose: () => void; onSave: (purpose: Pick<WeekDay, "occasion" | "note">) => void }) {
+  const t = useT();
+  const format = useFormat();
+  const [occasion, setOccasion] = useState(day.occasion);
+  const [note, setNote] = useState(day.note);
+  return (
+    <Sheet open onOpenChange={onClose} title={t("today.plan.title")} description={format.longDay(day.day)}
+      footer={<Button look="primary" size="tall" className="w-full" onClick={() => (occasion === day.occasion && note.trim() === day.note ? onClose() : onSave({ occasion, note: note.trim() }))}>{t("common.save")}</Button>}>
+      <div className="space-y-6">
+        <Choice legend={t("today.plan.occasion")} options={OCCASION_IDS.map((value) => ({ value, label: occasionLabel(t, value) }))} value={occasion} onChange={setOccasion} />
+        <Field label={t("today.plan.note")} hint={t("today.plan.noteHint")}><Input value={note} maxLength={200} placeholder={t("week.noteExample")} onChange={(e) => setNote(e.target.value)} /></Field>
+      </div>
+    </Sheet>
   );
 }
 

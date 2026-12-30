@@ -89,7 +89,7 @@ All files are in `public/fonts/v1`, with their licences (SIL Open Font License 1
 
 The CSS of all themes is in the one style sheet. The preview pictures are six small WebP files that only the picker loads. Budgets: `ci/performance-budgets.json`. They were not raised for the themes.
 
-Measured on 2026-12-23: 15.4 KB of CSS per page, compressed, with a budget of 15 KB after rounding. One theme costs about 0.8 KB, half of it because the build still translates `light-dark()` for browsers from before May 2024. **A seventh theme does not fit into the budget.** Then decide first: give up these old browsers, or raise the budget on purpose.
+Measured on 2026-12-30: 15.3 KB of CSS per page, compressed, with a budget of 15 KB after rounding. So the file can grow by about 200 bytes. One theme costs about 0.8 KB, half of it because the build still translates `light-dark()` for browsers from before May 2024. **A seventh theme does not fit into the budget.** Then decide first: give up these old browsers, or raise the budget on purpose.
 
 ## Checks
 

@@ -26,7 +26,7 @@ export function Collage({ pieces, outerOff, pinnedId, selectedId, onPick, onSwip
   const outerBox = outerOff ? boxes[pieces.findIndex((p) => p.slot === "outer")] : undefined;
   return (
     <div
-      data-tile className={cn("touch-pan-y rounded-image bg-tile shadow-image p-3", className)}
+      data-tile className={cn("[touch-action:pan-y] rounded-image bg-tile shadow-image p-3", className)}
       onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false; }}
       onPointerUp={(e) => {
         const from = start.current;

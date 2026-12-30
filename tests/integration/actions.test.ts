@@ -112,7 +112,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   planWeekAction: () => week.planWeekAction(true),
   swapDaysAction: () => week.swapDaysAction(inDays(0), inDays(1)),
   clearDayAction: () => week.clearDayAction(inDays(0)),
-  setOccasionAction: () => week.setOccasionAction(inDays(0), "client"),
+  setPurposeAction: () => week.setPurposeAction(inDays(0), { occasion: "client", note: "" }),
   saveUsualWeekAction: () => week.saveUsualWeekAction(Array(7).fill("client")),
 };
 /** These work before the sign-in, or end sessions through Better Auth. Tested one by one below. */
@@ -202,7 +202,8 @@ describe("every action", () => {
       ["no plan", () => week.planWeekAction("yes" as never)],
       ["no days to swap", () => week.swapDaysAction("today", "2026-13-01")],
       ["no day to clear", () => week.clearDayAction("' OR 1=1")],
-      ["inherited occasion of a day", () => week.setOccasionAction(inDays(1), "constructor")],
+      ["inherited occasion of a day", () => week.setPurposeAction(inDays(1), { occasion: "constructor" as never, note: "" })],
+      ["a note that is too long", () => week.setPurposeAction(inDays(1), { occasion: "work", note: "x".repeat(201) })],
       ["six weekdays", () => week.saveUsualWeekAction(Array(6).fill("work"))],
       ["an unknown weekday", () => week.saveUsualWeekAction([...Array(6).fill("work"), "constructor"])],
       ["no garments", () => day.wearAction([])],

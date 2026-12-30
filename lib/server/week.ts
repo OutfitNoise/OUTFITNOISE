@@ -18,7 +18,7 @@ import { aiLooksOf, objection, pieceView, setLook, weatherHint, type PieceView }
  */
 export type DayState = "open" | "planned" | "fixed" | "worn";
 export type WeekDay = {
-  day: string; state: DayState; occasion: OccasionId; eveningOccasion: OccasionId | null;
+  day: string; state: DayState; occasion: OccasionId; eveningOccasion: OccasionId | null; /** Own words about the day. */ note: string;
   weatherLine: string | null; /** So far ahead a forecast is often wrong. */ mayChange: boolean;
   pieces: PieceView[]; /** What the AI calls the look. */ title: string | null;
   /** Something the person should look at, and what an earlier day already has. */
@@ -66,7 +66,7 @@ export function viewOf({ week, byAi }: Week): WeekView {
     days: week.map(({ context, look, state, title }, ahead) => {
       const repeated = state === "worn" ? null : repeatOf(looks, context.day, context.byId);
       return {
-        day: context.day, state, occasion: context.plan.occasion, eveningOccasion: context.plan.eveningOccasion, title,
+        day: context.day, state, occasion: context.plan.occasion, eveningOccasion: context.plan.eveningOccasion, note: context.plan.note, title,
         weatherLine: context.weather && weatherLine(t, context.weather, context.degrees), mayChange: ahead >= UNSURE_FROM && context.weatherSource.kind === "forecast",
         pieces: (look ?? []).map((w) => pieceView(t, context.byId.get(w.itemId)!, w.slot)),
         problem: look && state !== "worn" ? objection(context, look) ?? weatherHint(context, look) : null,
@@ -156,16 +156,30 @@ export async function clearDay(tx: Tx, userId: string, day: string): Promise<Wee
   return answer(tx, userId, true, t("week.done.cleared", { day: weekdayIn(found.context)(day) }));
 }
 
-/** A look the person decided on stays, also for another occasion. A look of the app was made for the old one and is found anew. */
-export async function setOccasion(tx: Tx, userId: string, day: string, occasion: OccasionId): Promise<WeekAnswer> {
+/**
+ * What the person has in mind for a day. A look they decided on stays, also for another occasion. A look of the app was made for
+ * the old one and is found anew. The rules of the app cannot read a note, so a new note alone changes no look.
+ */
+export async function setPurpose(tx: Tx, userId: string, day: string, { occasion, note }: { occasion: OccasionId; note: string }): Promise<WeekAnswer> {
   await lockPlans(tx, userId);
-  const before = find((await loadWeek(tx, userId)).week, day);
-  if (!before) return answer(tx, userId, false, (await loadWeek(tx, userId)).week[0].context.t("week.error.past"));
+  const { week, byAi } = await loadWeek(tx, userId);
+  const before = find(week, day);
+  if (!before) return answer(tx, userId, false, week[0].context.t("week.error.past"));
+  const { t, plan } = before.context;
+  const name = weekdayIn(before.context)(day);
   const decided = before.state === "fixed" || before.state === "worn";
-  await writeDay(tx, userId, before.context, { occasion, ...(!decided && { plannedLook: null, aiLooks: null }) });
-  if (before.state === "planned") await fill(tx, userId, (await loadWeek(tx, userId)).week, (d) => d.context.day === day);
-  const { t } = before.context;
-  return answer(tx, userId, true, t(`week.done.occasion.${before.state === "planned" ? "again" : "only"}`, { day: weekdayIn(before.context)(day), occasion: occasionLabel(t, occasion) }));
+  const said: string[] = [];
+  if (occasion !== plan.occasion) {
+    await writeDay(tx, userId, before.context, { occasion, ...(!decided && { plannedLook: null, aiLooks: null }) });
+    if (before.state === "planned") await fill(tx, userId, (await loadWeek(tx, userId)).week, (d) => d.context.day === day);
+    said.push(t(`week.done.occasion.${before.state === "planned" ? "again" : "only"}`, { day: name, occasion: occasionLabel(t, occasion) }));
+  }
+  if (note !== plan.note) {
+    await writeDay(tx, userId, before.context, { note });
+    said.push(t(note ? "week.done.note.saved" : "week.done.note.removed", { day: name }));
+    if (note && byAi && !decided) said.push(t("week.done.note.forAi"));
+  }
+  return answer(tx, userId, true, said.join(" ") || null);
 }
 
 /** Changes what is usual, and lets the days follow that have no occasion of their own and no look the person decided on. */

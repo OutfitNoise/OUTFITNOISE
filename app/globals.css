@@ -1,5 +1,6 @@
 /* Class names stand in the interface code only. Documents and tests mention others, which nobody needs. */
-@import "tailwindcss" source(none);
+/* "theme(inline)": sizes stand in the rules and not in variables, which makes the file smaller. Its size has a budget. */
+@import "tailwindcss" source(none) theme(inline);
 @source "../app";
 @source "../components";
 /* Words in the code that are no class names here. */
@@ -62,13 +63,19 @@
   --shadow-quick: var(--quick-action-shadow);
   --radius-quick: var(--quick-action-radius);
   --font-*: initial;
+  /* The body names the font of the theme. Without these two, the file has the long lists of Tailwind as well. */
+  --default-font-family: sans-serif;
+  --default-mono-font-family: monospace;
   --default-border-width: var(--border-width);
   --default-transition-duration: var(--motion-normal);
   --default-transition-timing-function: var(--motion-easing);
+  /* What changes its colour here: text, areas and lines. */
+  --transition-property-colors: color, background-color, border-color;
   --text-*: initial;
   --text-hero: calc(clamp(2.75rem, 1.55rem + 5.2vw, 5.5rem) * var(--display-scale));
   --text-hero--line-height: calc(var(--heading-line-height) - 0.08);
-  --text-title: calc(clamp(2.25rem, 1.65rem + 2.6vw, 4rem) * var(--display-scale));
+  /* The share of the width holds a long word together on a small phone with large text. With normal text it never counts. */
+  --text-title: calc(min(18vw, clamp(2.25rem, 1.65rem + 2.6vw, 4rem)) * var(--display-scale));
   --text-title--line-height: calc(var(--heading-line-height) - 0.02);
   --text-heading: calc(clamp(1.625rem, 1.4rem + 0.95vw, 2.25rem) * var(--heading-scale));
   --text-heading--line-height: var(--heading-line-height);
@@ -121,7 +128,7 @@
 }
 
 @layer base {
-  html { background: var(--background); -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header) + env(safe-area-inset-top)); }
+  html { background: var(--background); accent-color: var(--primary); scrollbar-color: var(--input) transparent; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header) + env(safe-area-inset-top)); }
   body { @apply text-body; overscroll-behavior-y: none; overflow-wrap: break-word; }
   /* A theme starts here: the page, or a part of it that shows another theme. */
   body, [data-theme]:not(html) { background: var(--page-texture), var(--background); color: var(--foreground); font-family: var(--font-body); font-weight: var(--body-weight); line-height: var(--body-line-height); }
@@ -129,13 +136,44 @@
   h2 { @apply type-heading text-heading; hyphens: auto; overflow-wrap: break-word; }
   h3 { @apply type-heading text-sub; hyphens: auto; overflow-wrap: break-word; }
   button, [role="button"], summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  button:not(:disabled), summary { cursor: pointer; }
+  button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
   summary { @apply type-label text-action; }
   :focus-visible { outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset); }
   /* Pictures stand on their own ground, where the ring of the page could vanish. */
   [data-tile] :focus-visible { outline-color: var(--image-foreground); }
   ::selection { background: var(--selection); color: var(--selection-foreground); }
   .lucide { stroke-width: var(--icon-stroke); }
+  /* A browser that draws its own list takes at least the colours. */
+  option, optgroup { background: var(--popover); color: var(--popover-foreground); }
+}
+/* What a browser would draw in its own look: lists, sliders, the sign of a closed part, the cross of a search. High contrast keeps the look of the system. */
+@layer base {
+  @media (forced-colors: none) {
+    html { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after, ::-webkit-search-cancel-button { @apply sign; }
+    summary::after { display: inline-block; margin-left: 0.25rem; vertical-align: -0.25rem; }
+    [open] > summary::after { rotate: 180deg; }
+    ::-webkit-search-cancel-button { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E"); }
+    ::-webkit-search-cancel-button, ::-webkit-inner-spin-button, ::-webkit-slider-thumb, [type="range"] { appearance: none; }
+    [type="number"] { appearance: textfield; }
+    ::-webkit-slider-runnable-track { height: 2px; background: var(--input); }
+    ::-moz-range-track { height: 2px; background: var(--input); }
+    ::-webkit-slider-thumb { margin-top: -0.6875rem; width: 1.5rem; height: 1.5rem; border-radius: min(var(--radius-button), 0.75rem); background: var(--primary); }
+    ::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: min(var(--radius-button), 0.75rem); background: var(--primary); }
+    ::-webkit-color-swatch { border: 0; border-radius: min(var(--radius-badge), 0.375rem); }
+    ::-moz-color-swatch { border: 0; border-radius: min(var(--radius-badge), 0.375rem); }
+    @supports (appearance: base-select) {
+      select, ::picker(select) { appearance: base-select; }
+      select::picker-icon, option::checkmark { @apply sign; }
+      select:open::picker-icon { rotate: 180deg; }
+      ::picker(select) { margin-block: 0.375rem; max-width: calc(100vw - 1.5rem); padding: 0.25rem; border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-popover); background: var(--popover); box-shadow: var(--shadow-dialog); }
+      option { min-height: 2.75rem; padding: 0.5rem 0.75rem; gap: 0.75rem; border-radius: min(var(--radius-button), 0.75rem); outline-offset: -2px; white-space: normal; }
+      option:is(:hover, :focus) { background: var(--surface-hover); }
+      option::checkmark { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+    }
+  }
 }
 
 /* A garment that fills the screen hides the bars below it, also from the keyboard. */
@@ -181,6 +219,8 @@
 @utility stroke-rest { stroke-width: calc(var(--icon-stroke) * 0.875); }
 @utility stroke-strong { stroke-width: calc(var(--icon-stroke) * 1.125); }
 @utility stroke-heavy { stroke-width: calc(var(--icon-stroke) * 1.25); }
+/* An icon drawn by CSS, the chevron if there is no other: a mask gives the shape, the text its colour. */
+@utility sign { content: ""; flex: none; width: 1.25rem; height: 1.25rem; background: currentColor; mask: var(--sign, var(--chevron)) center / contain no-repeat; }
 /* Room for the fixed navigation on phones. */
 @utility page { @apply mx-auto w-full px-4 pt-5 md:px-6 lg:mx-0 lg:px-10 lg:pt-10; padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 3rem); @media (min-width: 64rem) { padding-bottom: 4rem; } }
 @utility link { @apply text-ink underline decoration-primary decoration-2 underline-offset-4; }

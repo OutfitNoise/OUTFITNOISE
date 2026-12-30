@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { saveAiSettings } from "@/lib/ai/credentials";
 import { dailyExclusions, dayPlans, forecasts, items, profiles, wearLog } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { addDays, weekdayOf, type IsoDay, type OccasionId } from "@/lib/domain/day";
@@ -7,7 +8,7 @@ import { loadDayContext } from "@/lib/server/day-context";
 import { buildDayView } from "@/lib/server/day-view";
 import { deleteItem, setAvailability } from "@/lib/server/items";
 import { localDay } from "@/lib/server/profile";
-import { clearDay, followUsual, loadWeekPage, planOpenDays, saveUsualWeek, setOccasion, swapDays, type WeekView } from "@/lib/server/week";
+import { clearDay, followUsual, loadWeekPage, planOpenDays, saveUsualWeek, setPurpose, swapDays, type WeekView } from "@/lib/server/week";
 import { createTestItem, createTestUser } from "../support/users";
 
 let user: string, tops: string[], shoes: string[];
@@ -168,7 +169,7 @@ describe("changing days", () => {
     const refused = [
       await as((tx) => swapDays(tx, user, day(0), day(1))), await as((tx) => swapDays(tx, user, day(1), day(1))),
       await as((tx) => swapDays(tx, user, day(1), day(7))), await as((tx) => swapDays(tx, user, day(-1), day(1))),
-      await as((tx) => clearDay(tx, user, day(0))), await as((tx) => clearDay(tx, user, day(-1))), await as((tx) => setOccasion(tx, user, day(9), "sport")),
+      await as((tx) => clearDay(tx, user, day(0))), await as((tx) => clearDay(tx, user, day(-1))), await as((tx) => setPurpose(tx, user, day(9), { occasion: "sport", note: "" })),
     ];
     for (const answer of refused) { expect(answer).toMatchObject(no); expect(answer.text).toBeTruthy(); }
     expect(await rows()).toEqual(before);
@@ -188,7 +189,7 @@ describe("changing days", () => {
 
   it("empties a day but keeps its occasion, and fills it again", async () => {
     await plan();
-    await as((tx) => setOccasion(tx, user, day(3), "celebration"));
+    await as((tx) => setPurpose(tx, user, day(3), { occasion: "celebration", note: "" }));
     const cleared = await as((tx) => clearDay(tx, user, day(3)));
     expect(cleared.view.days[3]).toMatchObject({ state: "open", occasion: "celebration", pieces: [] });
     expect((await plan()).view.days[3]).toMatchObject({ state: "planned", occasion: "celebration" });
@@ -199,20 +200,52 @@ describe("occasions", () => {
   it("finds a planned look anew, but leaves a chosen one", async () => {
     const best = await createTestItem(user, { category: "top", layer: "base", formality: 5 });
     await plan();
-    const planned = await as((tx) => setOccasion(tx, user, day(6), "celebration"));
+    const planned = await as((tx) => setPurpose(tx, user, day(6), { occasion: "celebration", note: "" }));
     expect(planned.view.days[6]).toMatchObject({ state: "planned", occasion: "celebration" });
     expect(planned.text).toMatch(/chosen anew/);
     expect(ids(planned.view)[6]).toContain(best);
     const [a, b] = [ids(planned.view)[0], ids(planned.view)[1]];
     await as((tx) => swapDays(tx, user, day(0), day(1)));
-    const fixed = await as((tx) => setOccasion(tx, user, day(0), "sport"));
+    const fixed = await as((tx) => setPurpose(tx, user, day(0), { occasion: "sport", note: "" }));
     expect(fixed.view.days[0]).toMatchObject({ state: "fixed", occasion: "sport" });
     expect([ids(fixed.view)[0], ids(fixed.view)[1]]).toEqual([b, a]);
   });
 
+  it("take own words for a day, which change no look and no usual occasion", async () => {
+    const { view } = await plan();
+    const say = (ahead: number, note: string) => as((tx) => setPurpose(tx, user, day(ahead), { occasion: view.days[ahead].occasion, note }));
+    const saved = await say(4, "Dinner at Anna's");
+    expect(saved).toMatchObject({ ok: true, text: expect.stringMatching(/^The note for \w+day is saved\.$/) });
+    expect(ids(saved.view)).toEqual(ids(view));
+    expect(saved.view.days.map((d) => d.note)).toEqual(["", "", "", "", "Dinner at Anna's", "", ""]);
+    expect((await say(3, "")).text).toBeNull();
+    // The day keeps following the usual week, and the words stay with the date.
+    await as((tx) => saveUsualWeek(tx, user, Array(7).fill("work")));
+    const swapped = await as((tx) => swapDays(tx, user, day(4), day(5)));
+    expect(swapped.view.days[4]).toMatchObject({ occasion: "work", note: "Dinner at Anna's" });
+    expect((await as((tx) => loadDayContext(tx, user, day(4)))).plan.note).toBe("Dinner at Anna's");
+    const both = await as((tx) => setPurpose(tx, user, day(6), { occasion: "sport", note: "Climbing hall" }));
+    expect(both.view.days[6]).toMatchObject({ state: "planned", occasion: "sport", note: "Climbing hall" });
+    expect(both.text).toMatch(/chosen anew\. The note for \w+day is saved\.$/);
+    const gone = await as((tx) => setPurpose(tx, user, day(6), { occasion: "sport", note: "" }));
+    expect(gone).toMatchObject({ text: expect.stringMatching(/^The note for \w+day is gone\.$/), view: { days: expect.arrayContaining([expect.objectContaining({ day: day(6), note: "" })]) } });
+  });
+
+  it("say that the AI follows own words the next time it plans, where it is in charge", async () => {
+    const settings = { baseUrl: "https://ai.example.test/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: false, searchUsed: false, searchCountry: "DE" };
+    await as((tx) => saveAiSettings(tx, user, { ...settings, apiKey: "sk-test" }));
+    const { view } = await plan();
+    const say = async (ahead: number, note: string) => (await as((tx) => setPurpose(tx, user, day(ahead), { occasion: view.days[ahead].occasion, note }))).text;
+    expect(await say(1, "Dinner")).toMatch(/is saved\. The AI follows it/);
+    expect(await say(1, "")).toMatch(/is gone\.$/);
+    // The person has decided on this look, so the AI does not plan the day any more.
+    await as((tx) => swapDays(tx, user, day(2), day(3)));
+    expect(await say(2, "Dinner")).toMatch(/is saved\.$/);
+  });
+
   it("follow the usual week, except where the person decided something else", async () => {
     await plan();
-    await as((tx) => setOccasion(tx, user, day(1), "culture"));
+    await as((tx) => setPurpose(tx, user, day(1), { occasion: "culture", note: "" }));
     await as((tx) => swapDays(tx, user, day(2), day(3)));
     const chosen = ids(await loadWeekPage(user));
     const usual: OccasionId[] = ["work", "work", "client", "client", "sport", "celebration", "work"];

@@ -53,9 +53,16 @@ test("every screen of an account", async () => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await axe("swapping days");
   await page.keyboard.press("Escape");
+  await page.locator("li button[aria-haspopup=dialog]").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await axe("occasion and note of a day");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: t("week.usual.set") }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await axe("the usual week");
+  await page.getByRole("dialog").getByRole("combobox").first().click();
+  await expect(page.locator("select:open")).toHaveCount(1);
+  await axe("an open list");
   await page.goto("/einstellungen#ki");
   await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();
   await axe("sign-in with a ChatGPT plan");

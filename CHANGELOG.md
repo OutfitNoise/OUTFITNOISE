@@ -6,6 +6,19 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+### Added
+
+- **Own words for a day of the week:** On **Week**, tap the occasion of a day. There you choose the occasion and can write a note, for example *a wedding, outdoors*. The AI follows it when it plans the week. The rules of the app cannot read it, so a note alone changes no look
+
+### Changed
+
+- **Lists in the look of the theme:** Every dropdown list now has the colours, corners and font of the theme, with larger rows and a check mark. Before, the browser drew them. Firefox still draws its own list, in the colours of the theme
+- Checkboxes, sliders, scrollbars, the sign of a closed part and the cross in a search follow the theme too
+
+### Fixed
+
+- On **Today** and **Week**, the title was wider than a small phone with very large text
+
 ## [0.13.0] - 2026-12-30
 
 This version contains the migration `0019_week`. A way back to 0.12.1 needs the backup.

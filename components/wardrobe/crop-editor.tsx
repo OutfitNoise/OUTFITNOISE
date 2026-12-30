@@ -23,7 +23,7 @@ export function CropSliders({ crop, onChange }: { crop: Crop; onChange: (crop: C
     <div className="grid grid-cols-2 gap-x-5 gap-y-2">
       {EDGES.map((edge) => (
         <label key={edge} className="block text-small">{t(`wardrobe.crop.${edge}`)}
-          <input type="range" min={0} max={90} value={Math.round(cut[edge] * 100)} aria-valuetext={t("wardrobe.crop.percent", { value: Math.round(cut[edge] * 100) })} onChange={(e) => move(edge, Number(e.target.value) / 100)} className="block h-11 w-full accent-primary" />
+          <input type="range" min={0} max={90} value={Math.round(cut[edge] * 100)} aria-valuetext={t("wardrobe.crop.percent", { value: Math.round(cut[edge] * 100) })} onChange={(e) => move(edge, Number(e.target.value) / 100)} className="block h-11 w-full" />
         </label>
       ))}
     </div>
