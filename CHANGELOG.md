@@ -6,8 +6,23 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+This version contains the migration `0019_week`. A way back to 0.12.1 needs the backup.
+
+### Added
+
+- **Week planner:** **Today** has a third page, **Week**. **Plan the week** chooses one look for each of the next seven days, by the occasion and the weather of the day. No look comes twice and no top comes twice, as long as the closet is large enough. If it is not, the app says which day repeats
+- **Swap days:** Two days exchange their looks. Occasion and weather stay with the date. What you choose, change or swap yourself stays when you plan again
+- **My usual week:** One occasion per weekday, so that you say only once that Monday is for work
+- **Plan week with AI**, if the AI chooses your looks: one request for all days that you have not decided yourself, rarely two. It never runs on its own, and on a planned day **Today** does not ask the AI again
+- **Weather for a week:** The app loads the forecast for the whole week, still with one request. From the sixth day on, it says that the weather may still change
+
+### Changed
+
+- The rules of the app compare more warm looks in cold weather. Before, they could leave out the warmest coat before they had seen the complete look
+
 ### Fixed
 
+- **Tomorrow around a clock change:** In the night in which the clocks change, **Tomorrow** could show today or skip a day
 - **Password reset on the server console:** It ends all sessions of the account at once. Before, a session stayed open for as long as the clock of the app was behind the clock of the database
 
 ## [0.12.1] - 2026-12-30

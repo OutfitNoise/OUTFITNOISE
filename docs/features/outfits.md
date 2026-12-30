@@ -13,6 +13,28 @@ There are two ways to choose the looks:
 | Rules of the app | Weather, occasion, style profile, feedback and history, calculated on your server | None |
 | Your AI provider | Three to four looks from your available pieces, each with a short explanation. You switch it on under Settings → AI provider | One request per day, and one more after a change, rarely two |
 
+## The week
+
+**Today → Week** shows the next seven days, each with its date, weather, occasion and look. Nothing is planned until you choose **Plan the week**. This costs nothing and sends nothing to an AI provider.
+
+![The planned week](../assets/screenshots/en/week-desktop.webp)
+
+| State | Meaning | When you choose **Plan again** |
+| --- | --- | --- |
+| Open | The day has no look | It gets one |
+| Planned | A proposal of the app or of the AI | It gets another one |
+| Your choice | You chose, changed or swapped this look | It stays |
+| Worn | Today, after **Worn today** | It stays |
+
+- **No repeats:** No look comes twice, and what you wear on the skin (tops and dresses) comes once. Pullovers, trousers, shoes and jackets can return, if possible not on two days in a row. With a small closet, first a top returns and then a whole look. The day says so. Warm and dry counts more than variety, so your only winter coat can come every day.
+- **Occasion:** Choose it for each day in the list. **My usual week** sets one occasion for each weekday, and a single day can differ. Without it, the usual occasion of your style profile applies.
+- **Swap:** Choose **Swap** on one day and then the other day. Only the looks change places. If a piece is not available on the other day, the app says so and changes nothing.
+- **Clear** opens a day again. **Plan the open days** fills it.
+- A tap on a day opens it like **Today**, with all looks, **Why?** and the exchange of one piece.
+- The weather comes from the same forecast as for today. From the sixth day on, the page says that it can still change. A planned look never changes by itself. If the weather or a piece in the laundry no longer fits, the day shows a hint.
+
+**Plan week with AI** appears if the AI chooses your looks. It is one request for all days that you did not decide yourself, rarely two, and it never starts by itself. The server checks every look by the same rules as the own plan. A day for which the AI finds nothing gets a look from the app. On a planned day, **Today** and **Tomorrow** do not ask the AI again. **New suggestions** still does.
+
 ## Build an outfit yourself
 
 Open a piece in the closet and choose **Build an outfit with it**, or start without a piece under **Outfits**. Add as many pieces as you want. **Complete with AI** fills the free places and shows up to four ideas. Your own pieces stay in every idea. The ideas suit the occasion and weather of today. When the outfit is complete, choose **Use it today** or save it with a name.
@@ -45,6 +67,7 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 | Wardrobe Check | Vision model | Compares the pieces in a photo with your closet. At most one more request, only for uncertain pieces |
 | Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
 | Outfits for today and tomorrow | Vision model if it may see your pieces, otherwise text model | Puts together three to four looks from your available pieces, by your style profile, memory, feedback, weather, season and occasion |
+| Plan the week | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request |
 | Complete an outfit | The same as for today and tomorrow | Fills the free places around the pieces that you laid out |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
 | Search for products online | Text model with tools, at OpenAI, OpenRouter or with a ChatGPT plan | Finds the product page of a piece that you own |
