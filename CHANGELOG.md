@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 No migration. The database of 0.12.0 stays as it is.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:1f7fecf0eabfdda1a8e7ea5e4a6e6142e2cf0fd3f90a0d609f317925226a762a`
+
 ### Fixed
 
 - **ChatGPT plan:** The app reads the answers of OpenAI. They come without a content type, so 0.12.0 refused each one with "The provider ended the request with an error"
