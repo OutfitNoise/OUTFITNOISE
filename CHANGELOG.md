@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 This version contains the migration `0018_chatgpt`. A way back to 0.11.1 needs the backup.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:ade6fc03f8efd9979d190d8cd550763a89075fa50990ac9c0c0845e0b1e31350`
+
 ### Added
 
 - **Use your ChatGPT plan instead of an API key:** Settings → AI provider has a second way, for ChatGPT Plus and Pro. Requests count towards the limit of the plan and need no API credit. Each person connects their own plan. The online product search works with it too, only the background removal with AI still needs an API key. The app shows how to copy the address on a computer, on Android and on an iPhone. OUTFITNOISE never changes from the plan to the key by itself. [How it works](docs/configuration/ai-providers.md#use-your-chatgpt-plan)
