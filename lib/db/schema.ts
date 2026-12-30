@@ -107,6 +107,8 @@ export const profiles = app.table("profiles", {
   neverTerms: text("never_terms").array().notNull().default([]),
   commute: text().$type<"bike" | "walk" | "transit" | "car">().notNull().default("walk"),
   defaultOccasion: text("default_occasion").notNull().default("casual"),
+  /** One occasion per weekday, Monday first. Empty: every day has the default one. */
+  weekOccasions: text("week_occasions").array().notNull().default([]),
   storeRatingPhotos: boolean("store_rating_photos").notNull().default(false),
   style: jsonb().$type<Answers>().notNull().default({}),
   onboarding: text().$type<"open" | "later" | "done">().notNull().default("open"),
@@ -212,12 +214,16 @@ export const itemWears = app.table("item_wears", {
 export const dayPlans = app.table("day_plans", {
   userId: userId(),
   day: date().notNull(),
-  occasion: text().notNull(),
+  /** Null: the occasion that is usual for this weekday. */
+  occasion: text(),
   eveningOccasion: text("evening_occasion"),
   note: text().notNull().default(""),
   pinnedItemId: uuid("pinned_item_id"),
   manualWeather: jsonb("manual_weather").$type<ManualWeather>(),
+  /** What the person chose. It always goes before the plan of the app. */
   currentLook: uuid("current_look").array(),
+  /** What the app proposed when it planned the week. */
+  plannedLook: uuid("planned_look").array(),
   aiLooks: jsonb("ai_looks").$type<{ itemIds: string[]; title: string; reason: string }[]>(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.day] })]);

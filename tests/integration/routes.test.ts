@@ -4,6 +4,9 @@ import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { IsoDay } from "@/lib/domain/day";
+import type { WeekPart } from "@/lib/server/ai-week";
+import type { WeekAnswer, WeekView } from "@/lib/server/week";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { asAdmin, createTestItem } from "../support/users";
 
@@ -36,9 +39,10 @@ const { ChatProblem, converse } = await import("@/lib/server/chat");
 const { previewCutout } = await import("@/lib/server/cutout");
 const { searchProducts } = await import("@/lib/server/product-search");
 const { getProfile } = await import("@/lib/server/profile");
-const { changePlan } = await import("@/lib/server/day-commands");
+const { changePlan, swapPiece } = await import("@/lib/server/day-commands");
 const { dayView, loadDayPage } = await import("@/lib/server/day-page");
 const { setAvailability } = await import("@/lib/server/items");
+const { loadWeekPage } = await import("@/lib/server/week");
 const { startMockWeather } = await import("../support/mock-weather");
 const { lookUpShop, readShop, ShopError } = await import("@/lib/shop/look-up");
 
@@ -285,6 +289,101 @@ describe("looks of the day by the AI", () => {
     expect(asks()).toHaveLength(before);
     expect((await looks({ day: "yesterday" })).status).toBe(400);
     expect((await looks({}, { ...c, cookie: "" })).status).toBe(401);
+  });
+});
+
+describe("a week by the AI", () => {
+  let d: Person;
+  const own: string[] = [];
+  const settings = (rerankEnabled: boolean) => runAsUser(d.id, (tx) => saveAiSettings(tx, d.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", rerankEnabled, looksPhotos: false, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  beforeAll(async () => {
+    d = await member("d");
+    await runAsUser(d.id, (tx) => getProfile(tx, d.id, "de"));
+    for (let i = 0; i < 9; i++) own.push(await createTestItem(d.id, { category: "top", layer: "base", name: `Hemd ${i}` }));
+    for (const category of ["pants", "shoes"] as const) for (let i = 0; i < 3; i++) own.push(await createTestItem(d.id, { category, layer: null, name: `${category} ${i}` }));
+    await settings(true);
+  });
+  const asks = () => mock.requests.filter((r) => /task\W+week/.test(JSON.stringify(r.body)));
+  const plan = async (who = d, body: object = { week: true }): Promise<{ status: number; body: WeekAnswer; told: string[] }> => {
+    const response = await sendJson("looks/route.ts", "looks", body, who);
+    if (response.status !== 200) return { ...(await answer(response)), told: [] };
+    const lines = (await response.text()).trimEnd().split("\n").map((line) => JSON.parse(line) as { look: WeekPart; done: WeekAnswer });
+    return { status: 200, body: lines.at(-1)!.done, told: lines.slice(0, -1).map(({ look }) => look.day) };
+  };
+  const ids = (view: WeekView) => view.days.map((day) => day.pieces.map((p) => p.id).sort().join("+"));
+  const page = () => loadWeekPage(d.id);
+
+  it("is planned with one question, also from two tabs, and tells the provider no date", async () => {
+    expect((await page()).days.map((day) => day.state)).toEqual(Array(7).fill("open"));
+    expect(asks()).toHaveLength(0);
+    const [first, second] = await Promise.all([plan(), plan()]);
+    expect(first).toMatchObject({ status: 200, body: { ok: true, text: "Die KI hat 7 Tage geplant." } });
+    expect(ids(second.body.view)).toEqual(ids(first.body.view));
+    expect(asks()).toHaveLength(1);
+    const { days } = first.body.view;
+    expect(first.told).toEqual(days.map((day) => day.day));
+    expect(days.every((day, i) => day.state === "planned" && day.title === `Tag ${i + 1}`)).toBe(true);
+    expect(new Set(ids(first.body.view)).size).toBe(7);
+    const sent = JSON.stringify(asks()[0].body);
+    for (const id of own) expect(sent).toContain(id);
+    expect(sent).not.toContain(itemA);
+    for (const day of days) expect(sent).not.toContain(day.day);
+    // The page of a planned day shows this look and has nothing left to ask.
+    expect(await loadDayPage(d.id, days[3].day as IsoDay)).toMatchObject({ ask: false, looks: [{ role: "planned", title: "Tag 4" }] });
+    expect(asks()).toHaveLength(1);
+  });
+  it("gives other looks the next time, and leaves alone what the person decided", async () => {
+    const before = await page();
+    const kept = before.days[2].pieces.map((p) => p.id);
+    await runAsUser(d.id, (tx) => swapPiece(tx, d.id, { choice: before.days[2].day as IsoDay, itemIds: kept, outId: kept.find((id) => own.indexOf(id) >= 12)!, notToday: false, acceptMore: false }));
+    const decided = await page();
+    const { body } = await plan();
+    expect(asks()).toHaveLength(1);
+    const data = JSON.parse(asks()[0].body.messages[1].content);
+    expect(data.days.map((day: { day: number }) => day.day)).toEqual([1, 2, 4, 5, 6, 7]);
+    expect(data.fixed).toEqual([{ day: 3, itemIds: expect.arrayContaining(decided.days[2].pieces.map((p) => p.id)) }]);
+    expect(ids(body.view)[2]).toBe(ids(decided)[2]);
+    for (const i of [0, 1, 3, 4, 5, 6]) expect(ids(body.view)[i], String(i)).not.toBe(ids(decided)[i]);
+  });
+  it("is completed by the app where the AI finds nothing that may stay", async () => {
+    // The same look for every day: only one of them can stay, also after the second question.
+    mock.setAnswer((data) => ({ looks: data.days.map((day: { day: number }) => ({ day: day.day, idea: "", weakness: "", itemIds: [own[0], own[9], own[12]], title: "Immer gleich", reason: "Darum." })) }));
+    const { body } = await plan();
+    mock.setAnswer(null);
+    expect(asks()).toHaveLength(2);
+    expect(body.text).toBe("Die KI hat einen Tag geplant. 5 weitere hat die App ausgesucht.");
+    expect(new Set(ids(body.view)).size).toBe(7);
+    expect(body.view.days.filter((day) => day.title === "Immer gleich")).toHaveLength(1);
+  });
+  it("does not overwrite a day that changed while the AI was thinking", async () => {
+    const { days } = await page();
+    const gate = Promise.withResolvers<void>();
+    mock.setAnswer(async () => { await gate.promise; return null; });
+    const planning = plan();
+    await vi.waitFor(() => expect(asks()).toHaveLength(1));
+    await runAsUser(d.id, (tx) => changePlan(tx, d.id, days[5].day as IsoDay, { occasion: "celebration" }));
+    gate.resolve();
+    const { body } = await planning;
+    mock.setAnswer(null);
+    expect(body.text).toMatch(/^Die KI hat 5 Tage geplant\./);
+    expect(body.view.days[5]).toMatchObject({ state: "open", occasion: "celebration" });
+  });
+  it("changes nothing when the provider fails, and asks nobody without permission, look or sign-in", async () => {
+    const before = ids(await page());
+    mock.setMode("500");
+    expect((await plan()).status).toBe(502);
+    mock.setMode("invented_ids");
+    expect(await plan()).toMatchObject({ status: 502, body: { code: "invalid_output" } });
+    mock.setMode("ok");
+    expect(ids(await page())).toEqual(before);
+    expect((await plan({ ...d, cookie: "" })).status).toBe(401);
+    expect((await plan(d, { week: "yes" })).status).toBe(400);
+    expect((await plan(d, { day: "2020-01-01" })).status).toBe(400);
+    for (const id of own.slice(12)) await runAsUser(d.id, (tx) => setAvailability(tx, id, "lent"));
+    expect(await plan()).toMatchObject({ status: 200, body: { ok: false, text: expect.stringContaining("kein vollständiger Look möglich") } });
+    await settings(false);
+    expect(await plan()).toMatchObject({ status: 502, body: { code: "not_configured" } });
+    expect(asks()).toHaveLength(0);
   });
 });
 

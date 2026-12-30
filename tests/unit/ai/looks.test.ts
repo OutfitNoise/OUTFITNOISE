@@ -2,8 +2,8 @@ import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAiClient, getUserAiClient } from "@/lib/ai/client";
 import { PER_SHEET, pieceSheet } from "@/lib/ai/image";
-import { looksPrompt, type LooksBrief } from "@/lib/ai/prompts";
-import { suggestLooks } from "@/lib/ai/tasks";
+import { looksPrompt, weekPrompt, type LooksBrief, type WeekBrief } from "@/lib/ai/prompts";
+import { suggestLooks, suggestWeek } from "@/lib/ai/tasks";
 import { seasonOf } from "@/lib/domain/day";
 import { checkLook } from "@/lib/domain/rules";
 import { forAi } from "@/lib/domain/style-profile";
@@ -190,5 +190,55 @@ describe("what the model gets to know", () => {
   });
   it("knows the season on both halves of the earth", () => {
     expect([seasonOf("2026-12-27", 52), seasonOf("2026-12-27", -33), seasonOf("2026-03-01", null), seasonOf("2026-11-30", null)]).toEqual(["winter", "summer", "spring", "autumn"]);
+  });
+});
+
+describe("the looks of a week", () => {
+  const day = (n: number) => ({ day: n, occasion: "Casual", weather: null, pinned: [], notOnThisDay: [], before: [] });
+  const week: WeekBrief = { ...brief, days: [1, 2, 4].map(day), fixed: [{ day: 3, itemIds: ["t3", "p3", "s3"] }] };
+  /** Rules of the day, and no top twice. */
+  const judge = (_day: number, l: Parameters<typeof check>[0], certain: ReadonlyMap<number, Parameters<typeof check>[0]>) => {
+    const violations = check(l);
+    return violations.length ? violations : [...certain.values()].some((other) => other[0].itemId === l[0].itemId) ? "top_twice" : [];
+  };
+  const forDay = (n: number, ...itemIds: string[]) => ({ ...look(n, 8, itemIds), day: n });
+  const plan = (more: Partial<Parameters<typeof suggestWeek>[1]> = {}) => suggestWeek("u", { brief: week, check: judge, ...more });
+  const said = (i: number) => { const { content } = mock.requests[i].body.messages[1]; return JSON.parse(typeof content === "string" ? content : content[0].text); };
+
+  it("come in one answer, one per day, whatever else the model writes", async () => {
+    mock.setAnswer(() => ({ looks: [forDay(4, "t4", "p4", "s4"), forDay(1, "t0", "p0", "s0"), forDay(1, "t5", "p5", "s5"), forDay(3, "t5", "p5", "s5"), forDay(2, "t2", "p2", "s2"), forDay(9, "t1", "p1", "s1")] }));
+    const told: number[] = [];
+    const looks = await plan({ onLook: (l) => told.push(l.day) });
+    expect(looks.map((l) => [l.day, l.look[0].itemId])).toEqual([[1, "t0"], [2, "t2"], [4, "t4"]]);
+    expect(told).toEqual([4, 1, 2]);
+    expect(mock.requests).toHaveLength(1);
+    expect(said(0)).toMatchObject({ task: "week", days: [{ day: 1 }, { day: 2 }, { day: 4 }], fixed: [{ day: 3, itemIds: ["t3", "p3", "s3"] }] });
+  });
+  it("are asked for once more only for the days that failed, with the reasons and the days that are certain", async () => {
+    mock.setAnswer((data) => ({ looks: data.rejected.length ? [forDay(2, "t2", "p2", "s2"), forDay(4, "t0", "p4", "s4")] : [forDay(1, "t0", "p0", "s0"), forDay(2, "t0", "p2", "s2"), forDay(4, "t4", "ghost")] }));
+    expect((await plan()).map((l) => l.day)).toEqual([1, 2]);
+    expect(mock.requests).toHaveLength(2);
+    expect(said(1).days.map((d: { day: number }) => d.day)).toEqual([2, 4]);
+    expect(said(1).fixed.map((d: { day: number }) => d.day)).toEqual([3, 1]);
+    expect(said(1).rejected).toEqual([{ day: 2, itemIds: ["t0", "p2", "s2"], problems: ["top_twice"] }, { day: 4, itemIds: ["t4", "ghost"], problems: ["unknown_item"] }]);
+  });
+  it("that arrived stay when the second question fails, and without any it is an error", async () => {
+    mock.setAnswer((data) => (data.rejected.length ? { nonsense: true } : { looks: [forDay(1, "t0", "p0", "s0"), forDay(2, "t0", "p2", "s2")] }));
+    expect((await plan()).map((l) => l.day)).toEqual([1]);
+    mock.setAnswer(() => ({ looks: [forDay(1, "ghost")] }));
+    await expect(plan()).rejects.toMatchObject({ code: "invalid_output" });
+  });
+  it("come from the descriptions when the provider refuses pictures", async () => {
+    mock.setMode("images_unsupported");
+    mock.setAnswer(() => ({ looks: [forDay(1, "t0", "p0", "s0"), forDay(2, "t1", "p1", "s1"), forDay(4, "t2", "p2", "s2")] }));
+    const sheet = await sharp({ create: { width: 20, height: 20, channels: 3, background: "red" } }).jpeg().toBuffer();
+    expect(await plan({ sheets: [sheet] })).toHaveLength(3);
+    expect(mock.requests.map((r) => r.hasImage)).toEqual([true, false]);
+  });
+  it("are asked for without a date and without anything the model does not need", () => {
+    const { data, instructions } = weekPrompt(week, [], language, 2);
+    expect(data).not.toMatch(/\d{4}-\d\d-\d\d/);
+    expect(instructions).toContain("2 sheets");
+    expect(instructions).not.toMatch(/undefined|\[object/);
   });
 });

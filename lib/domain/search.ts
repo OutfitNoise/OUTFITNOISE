@@ -142,8 +142,8 @@ function beam(problem: Problem, emphasis: Emphasis, accept: (look: Look) => bool
           next.push({ look: [...state.look, { slot, itemId: g.id }], score });
         }
       }
-      // Layers are judged by the warmth of the whole look, so the cheap running score is not enough here.
-      const isLayer = slot === "mid" || slot === "outer";
+      // Layers are judged by the warmth of the whole look, so the cheap running score is not enough from the outer layer on.
+      const isLayer = ORDER.indexOf(slot) >= ORDER.indexOf("outer");
       states = next
         .map((s) => ({ state: s, rank: isLayer ? total(s.look) : s.score }))
         .sort((a, b) => b.rank - a.rank)
@@ -163,7 +163,7 @@ function beam(problem: Problem, emphasis: Emphasis, accept: (look: Look) => bool
  * Exact phase. Garments without any pair ban are interchangeable for the question "does a look exist", and three
  * looks use at most three garments per slot. So the three best of them plus everything with a ban keep the answer exact.
  */
-function kernel(problem: Problem): Map<Slot, Garment[]> {
+function kernel(problem: Problem, keep: number): Map<Slot, Garment[]> {
   const banned = new Set<string>();
   for (const pair of problem.input.restrictions.pairs) {
     if (pair.relation !== "fits_over") banned.add(pair.itemA).add(pair.itemB);
@@ -175,7 +175,7 @@ function kernel(problem: Problem): Map<Slot, Garment[]> {
       .sort((a, b) => b.own - a.own)
       .map((x) => x.g);
     result.set(slot, [
-      ...ranked.filter((g) => !banned.has(g.id)).slice(0, WANTED),
+      ...ranked.filter((g) => !banned.has(g.id)).slice(0, keep),
       ...ranked.filter((g) => banned.has(g.id)),
     ]);
   }
@@ -184,8 +184,8 @@ function kernel(problem: Problem): Map<Slot, Garment[]> {
 
 type Budget = { left: number };
 
-function* enumerate(problem: Problem, budget: Budget): Generator<Look> {
-  const pools = kernel(problem);
+function* enumerate(problem: Problem, budget: Budget, keep = WANTED): Generator<Look> {
+  const pools = kernel(problem, keep);
   for (const plan of plans(problem)) {
     const walk = function* (index: number, look: Look): Generator<Look> {
       if (index === plan.length) {
@@ -347,6 +347,26 @@ export function suggest(input: SearchInput): SuggestResult {
           .filter((s) => s !== pinnedSlot && s !== "accessory" && problem.pools.get(s)?.length === 1)
       : [];
   return { suggestions, proven, scarceSlots, conflict: null };
+}
+
+/**
+ * The best look alone, for whoever plans many days at once. `taken` are looks it must not repeat, neither as they are nor
+ * with a layer more or less. Null means that there is none.
+ */
+export function bestLook(input: SearchInput, taken: Look[] = []): Look | null {
+  const problem = buildProblem(input);
+  if (pinnedIsUnusable(input, problem)) return null;
+  const isNew = (look: Look) => taken.every((other) => lookDistance(other, look) > 0);
+  const fast = beam(problem, () => 0, isNew);
+  if (fast) return fast;
+  // The beam can miss a look when little is left. As many garments per slot as there are looks to avoid, and one more, are enough to find it.
+  let best: State | null = null;
+  for (const look of enumerate(problem, { left: input.budget ?? DEFAULT_BUDGET / 10 }, taken.length + 1)) {
+    if (!isNew(look) || !satisfied(problem, look)) continue;
+    const score = scoreLook(problem.scorer, look, problem.byId);
+    if (!best || score > best.score) best = { look, score };
+  }
+  return best?.look ?? null;
 }
 
 /** What may still join the pieces somebody laid out: only free positions, and nothing they ruled out next to one of them. */

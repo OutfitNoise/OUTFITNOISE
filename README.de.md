@@ -41,6 +41,7 @@ Der Schrank ist voll, und trotzdem ist nichts zum Anziehen da. OUTFITNOISE bewah
 | 📸 **Kleidung erkennen** | Ein Foto genügt. Die KI schlägt Art, Farben, Muster, Material und Marke vor, du bestätigst |
 | 🧍 **Outfit-Scan** | Aus einem Foto eines ganzen Outfits werden einzelne Teile für den Closet |
 | ☀️ **Outfits für heute und morgen** | Bis zu vier Looks aus Teilen, die du hast und die gerade frei sind, passend zu Wetter und Anlass |
+| 🗓️ **Wochenplaner** | Ein Look für jeden der nächsten sieben Tage, nach Anlass und Wetter des Tages. Kein Look und kein Oberteil kommt doppelt. Tage tauschen, behalten, was gefällt |
 | 🔥 **Outfit-Bewertung** | Ersteindruck, Noten und die wirksamsten Änderungen, abgestimmt auf Anlass und Stil |
 | 💬 **Noise AI** | Ein Gespräch über Looks, das deinen Closet kennt. Teile, die du nicht hast, werden gestrichen |
 | 🧬 **Style DNA** | Ein persönliches Stilprofil und ein Gedächtnis. Du kannst alles sehen, ändern und löschen |
@@ -71,9 +72,9 @@ Alle Bilder zeigen die echte App mit einem gezeichneten Demo-Kleiderschrank. Die
 | --- | --- |
 | ![Gefundene Teile auf einem Outfit-Foto](docs/assets/screenshots/de/scan-desktop.webp) | ![Persönliches Stilprofil](docs/assets/screenshots/de/style-dna-desktop.webp) |
 
-| Heute | Closet | Persönlicher Start | Auswahl des Designs |
-| --- | --- | --- | --- |
-| ![Heute auf dem Telefon mit der Navigation am unteren Rand](docs/assets/screenshots/de/today-mobile.webp) | ![Closet auf dem Telefon](docs/assets/screenshots/de/closet-mobile.webp) | ![Erste Einrichtung auf dem Telefon](docs/assets/screenshots/de/setup-mobile.webp) | ![Auswahl des Designs auf dem Telefon](docs/assets/screenshots/de/appearance-mobile.webp) |
+| Heute | Woche | Closet | Persönlicher Start | Auswahl des Designs |
+| --- | --- | --- | --- | --- |
+| ![Heute auf dem Telefon mit der Navigation am unteren Rand](docs/assets/screenshots/de/today-mobile.webp) | ![Die geplante Woche auf dem Telefon](docs/assets/screenshots/de/week-mobile.webp) | ![Closet auf dem Telefon](docs/assets/screenshots/de/closet-mobile.webp) | ![Erste Einrichtung auf dem Telefon](docs/assets/screenshots/de/setup-mobile.webp) | ![Auswahl des Designs auf dem Telefon](docs/assets/screenshots/de/appearance-mobile.webp) |
 
 ## Die Designs
 

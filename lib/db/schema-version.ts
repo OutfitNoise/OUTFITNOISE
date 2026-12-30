@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0018_chatgpt";
+export const EXPECTED_SCHEMA_VERSION = "0019_week";

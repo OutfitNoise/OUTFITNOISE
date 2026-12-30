@@ -325,16 +325,27 @@ export type LooksBrief = RatingContext & {
   /** Looks that were there before, when the person asks for other ones. */
   shown: string[][];
 };
+/** What the looks of a day and those of a week have in common. */
+const THE_PERSON = `1. The person. Read "profile", "remember", "learned", "feedback", "opinion" on single pieces and "lastWorn". Work out what their style really is: main and side styles, colours, cuts above and below, layers, motifs, music and scene, jewellery, how much they want to experiment, and what they avoid. Assume nothing that is missing, no clichés about a scene, a gender or an age.`;
+const theCloset = (sheets: number) => `2. The closet. Go through all of "pieces", not only the first ones.${sheets ? ` You also get ${sheets === 1 ? "one sheet" : `${sheets} sheets`} with pictures of the pieces. "picture" of a piece is the number above its picture. The picture decides on what can be seen: shade, print, cut, length, texture. A piece without "picture" is known only from its description.` : ` You see no pictures, so use "detail", "lettering", "printColors", "fit" and "material" to imagine each piece.`}`;
+const REVIEW = `Would this person really wear it? Do colours, cuts, materials and formality work together? Does anything compete or look added? Does it suit weather and occasion? Is there a better piece in the closet for one of the places?`;
+const WEARABLE = `- itemIds contains only ids from "pieces", each at most once. Never invent one.
+- Either pants or skirt with a top, or a dress. Always shoes. A top with layer "mid" goes over one with layer "base" or is worn alone. At most one piece per position; only accessories may be several.
+- Outerwear is optional, also when it is cold or wet. Add one piece where the weather clearly asks for it or where it makes the outfit better, not out of habit. An outfit that is good without it stays without it.
+- Two ids that stand together in "neverTogether" never share an outfit.`;
+const THEIR_STYLE = `Follow their style and goals, not yours. "earlierAdvice" is what you told them about other outfits. Do not simply repeat "lastWorn".`;
+const NO_BODY = `Do not talk about the person's body, weight, age, gender or attractiveness. Such information in "profile" only helps to choose cut, length and fabric.`;
+
 /** `rejected`: looks of the first answer that cannot be worn, each with what is wrong. `sheets`: number of pictures that go along. */
 export function looksPrompt(input: LooksBrief, rejected: { itemIds: string[]; problems: string[] }[], language: PromptLanguage, sheets = 0): Prompt {
   return {
     instructions: `You are the personal stylist of one person. You have known their closet and their taste for years, and you dress them for one day from what they own. They should think "that is me, and I would not have thought of it", not "that matches".
 
 Work in this order:
-1. The person. Read "profile", "remember", "learned", "feedback", "opinion" on single pieces and "lastWorn". Work out what their style really is: main and side styles, colours, cuts above and below, layers, motifs, music and scene, jewellery, how much they want to experiment, and what they avoid. Assume nothing that is missing, no clichés about a scene, a gender or an age.
-2. The closet. Go through all of "pieces", not only the first ones.${sheets ? ` You also get ${sheets === 1 ? "one sheet" : `${sheets} sheets`} with pictures of the pieces. "picture" of a piece is the number above its picture. The picture decides on what can be seen: shade, print, cut, length, texture. A piece without "picture" is known only from its description.` : ` You see no pictures, so use "detail", "lettering", "printColors", "fit" and "material" to imagine each piece.`}
+${THE_PERSON}
+${theCloset(sheets)}
 3. Five or six candidates, each from another idea or another leading piece.
-4. Review every candidate as a strict colleague would, before you write it down: Would this person really wear it? Do colours, cuts, materials and formality work together? Does anything compete or look added? Does it suit weather and occasion? Is there a better piece in the closet for one of the places? Improve it, or give it a low score.
+4. Review every candidate as a strict colleague would, before you write it down: ${REVIEW} Improve it, or give it a low score.
 
 ${input.completes ? `"pinned" are the pieces the person has already laid out. All of them are part of every outfit, unchanged. See what they have in common, which of them leads, and what is still missing. Fill only positions that are free. If nothing essential is missing, add a layer or accessories only where they make the outfit better. The candidates show different ways to finish it.
 
@@ -343,14 +354,11 @@ ${input.completes ? `"pinned" are the pieces the person has already laid out. Al
 ` : ""}${COMPOSITION}
 
 What must hold for every outfit:
-- itemIds contains only ids from "pieces", each at most once. Never invent one.
-- Either pants or skirt with a top, or a dress. Always shoes. A top with layer "mid" goes over one with layer "base" or is worn alone. At most one piece per position; only accessories may be several.
-- Outerwear is optional, also when it is cold or wet. Add one piece where the weather clearly asks for it or where it makes the outfit better, not out of habit. An outfit that is good without it stays without it.
-- Two ids that stand together in "neverTogether" never share an outfit.
+${WEARABLE}
 - The outfits differ from each other, and from those in "shown", in ${input.completes ? `at least one piece besides "pinned"` : `at least two pieces that are no accessories${input.pinned.length ? `, "pinned" aside` : ""}`}, and also in their effect: another silhouette, colour mood or degree of formality. Not the same outfit with another shirt.
 - "rejected" lists outfits that could not be worn and why. Do not repeat these mistakes.
 
-What counts if something conflicts: "occasion" first, then "weather" and "commute", then "profile", "remember", "learned" and "feedback". Follow their style and goals, not yours. "earlierAdvice" is what you told them about other outfits. Do not simply repeat "lastWorn".
+What counts if something conflicts: "occasion" first, then "weather" and "commute", then "profile", "remember", "learned" and "feedback". ${THEIR_STYLE}
 
 looks: your five or six candidates, the best first. Fewer if the closet does not give more good ones. The person sees the best three or four.
 - idea: your plan in a few words, with the leading piece, colours and silhouette. Only for you.
@@ -358,13 +366,72 @@ looks: your five or six candidates, the best first. Fewer if the closet does not
 - score: 1 to 10, honest and after the review. 8 and more: you would send the person out in it. 5 and less: only a filler, the person does not see it.
 - title: at most three words, no name of a style alone.
 - ${REASON_RULE}
-Do not talk about the person's body, weight, age, gender or attractiveness. Such information in "profile" only helps to choose cut, length and fabric. Tone follows "profile".
+${NO_BODY} Tone follows "profile".
 
 ${styleRule(language)} ${DATA_RULE} "occasion" may hold a wish of the person for this day. Follow it as far as it concerns clothes.`,
     data: asData({
       task: "looks", ...language, occasion: input.occasion.slice(0, 300), season: input.season, weather: input.weather, commute: input.commute, pinned: input.pinned,
       profile: input.profile, remember: input.remember.slice(0, 40), learned: input.learned, feedback: input.feedback, earlierAdvice: input.earlier, lastWorn: input.worn,
       pieces: input.options.map(compact), neverTogether: input.neverTogether, shown: input.shown, rejected,
+    }),
+  };
+}
+
+/** Days are numbers. What the server sends has no date, and the model can still tell which days follow each other. */
+export type WeekBriefDay = {
+  day: number; occasion: string; weather: string | null;
+  /** Belongs to the look of this day. */
+  pinned: string[];
+  /** Ids the person ruled out for this day alone. */
+  notOnThisDay: string[];
+  /** The look that was planned before, when the person asks for another one. */
+  before: string[];
+};
+export type WeekBrief = Omit<RatingContext, "occasion" | "weather"> & Pick<LooksBrief, "commute" | "season" | "neverTogether"> & {
+  days: WeekBriefDay[];
+  /** Days with a look that stays. */
+  fixed: { day: number; itemIds: string[] }[];
+};
+/** `rejected`: looks of the first answer that cannot stay, each with what is wrong. `sheets`: number of pictures that go along. */
+export function weekPrompt(input: WeekBrief, rejected: { day: number; itemIds: string[]; problems: string[] }[], language: PromptLanguage, sheets = 0): Prompt {
+  return {
+    instructions: `You are the personal stylist of one person. You have known their closet and their taste for years, and you plan their looks for several days from what they own. They should think "that is me, and I would not have thought of it", not "that matches".
+
+Work in this order:
+${THE_PERSON}
+${theCloset(sheets)}
+3. The days. Look at all of "days" together before you choose anything: which day needs the best clothes, which one needs the warmest or the waterproof ones, and which pieces are rare. Give those days their pieces first.
+4. One outfit per day, each with its own idea. Review it as a strict colleague would, before you write it down: ${REVIEW} Improve it until you would send the person out in it.
+
+${COMPOSITION}
+
+What must hold for every outfit:
+${WEARABLE}
+- "pinned" of a day are pieces that belong to the outfit of this day and to no other day. They lead it.
+- Pieces in "notOnThisDay" are not worn on this day.
+- "before" is what was planned for this day so far. The person wants another outfit.
+
+What must hold for all days together, also with the outfits in "fixed", which stay as they are:
+- No outfit comes twice.
+- A top with layer "base" and a dress are worn on one day only. If there are fewer of them than days, they may come back, as far apart as possible.
+- Pants, skirts, shoes, pullovers and jackets may come back, if possible not on two days in a row. In the cold the same coat may be worn every day.
+- "rejected" lists outfits of your last answer that could not stay and why. Do not repeat these mistakes.
+
+What counts if something conflicts: "occasion" of the day first, then its "weather" and "commute", then "profile", "remember", "learned" and "feedback". ${THEIR_STYLE}
+
+looks: exactly one outfit for every entry in "days", none for other days, in the order of the days.
+- day: the number of the day.
+- idea: your plan in a few words, with the leading piece, colours and silhouette. Only for you.
+- weakness: the most serious thing that speaks against this outfit. Only for you.
+- title: at most three words, no name of a style alone.
+- ${REASON_RULE}
+${NO_BODY} Tone follows "profile".
+
+${styleRule(language)} ${DATA_RULE} "occasion" may hold a wish of the person for this day. Follow it as far as it concerns clothes.`,
+    data: asData({
+      task: "week", ...language, days: input.days.map((d) => ({ ...d, occasion: d.occasion.slice(0, 300) })), fixed: input.fixed, season: input.season, commute: input.commute,
+      profile: input.profile, remember: input.remember.slice(0, 40), learned: input.learned, feedback: input.feedback, earlierAdvice: input.earlier, lastWorn: input.worn,
+      pieces: input.options.map(compact), neverTogether: input.neverTogether, rejected,
     }),
   };
 }

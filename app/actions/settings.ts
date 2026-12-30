@@ -26,6 +26,7 @@ import { COUNTRY_CODES } from "@/lib/domain/product-search";
 import { env } from "@/lib/env";
 import { getProfile } from "@/lib/server/profile";
 import { timeZoneAt } from "@/lib/server/weather";
+import { followUsual } from "@/lib/server/week";
 import { isAppearanceMode, isThemeId } from "@/themes/registry";
 import { rememberAppearance } from "@/themes/server";
 
@@ -44,7 +45,7 @@ export type ProfileInput = z.input<typeof profileSchema>;
 export async function saveProfileAction(input: ProfileInput): Promise<{ ok: boolean; text: string }> {
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return { ok: false, text: (await getT())("errors.profileInvalid") };
-  const { place, ...rest } = parsed.data;
+  const { place, defaultOccasion, ...rest } = parsed.data;
   const before = await withUserTransaction((tx, userId) => getProfile(tx, userId));
   const moved = place && (place.latitude !== before.latitude || place.longitude !== before.longitude);
   // The weather service knows the time zone of a place. Without an answer the clock stays as it is.
@@ -54,6 +55,7 @@ export async function saveProfileAction(input: ProfileInput): Promise<{ ok: bool
       ...rest, updatedAt: new Date(), locationName: place?.name ?? null, latitude: place?.latitude ?? null,
       longitude: place?.longitude ?? null, ...(timezone ? { timezone } : {}),
     }).where(eq(profiles.userId, userId));
+    if (defaultOccasion !== before.defaultOccasion) await followUsual(tx, userId, { defaultOccasion });
   });
   return { ok: true, text: (await getT())("common.saved") };
 }

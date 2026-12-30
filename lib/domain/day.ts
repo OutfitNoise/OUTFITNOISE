@@ -16,6 +16,18 @@ export const OCCASION_IDS = Object.keys(OCCASIONS) as OccasionId[];
 export const occasionLabel = (t: T, id: OccasionId): string => t(`vocabulary.occasions.${id}`);
 export const isOccasion = (value: string): value is OccasionId => Object.hasOwn(OCCASIONS, value);
 
+/** A calendar day, "YYYY-MM-DD". */
+export type IsoDay = `${number}-${number}-${number}`;
+/** So many days can be planned, today included. */
+export const WEEK_DAYS = 7;
+/** Counts in calendar days, so a day of 23 or 25 hours is one day like every other. */
+export const addDays = (day: string, count: number): IsoDay =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10) as IsoDay;
+export const isIsoDay = (value: unknown): value is IsoDay =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && addDays(value, 0) === value;
+/** Monday is 0. */
+export const weekdayOf = (day: string): number => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
+
 export type Commute = "bike" | "walk" | "transit" | "car";
 
 /** Everything about the day that influences the choice. Built once, then passed around unchanged. */

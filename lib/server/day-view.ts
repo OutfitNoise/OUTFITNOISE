@@ -9,6 +9,7 @@ import { isShort, placeOf, type Place } from "@/lib/domain/flat-lay";
 import { differenceNote, explainLook, garmentLabel, slotLabel, type LookNotes } from "@/lib/domain/explain";
 import { blockOf, checkLook, lookDistance, MIN_DISTANCE, type Block, type Violation } from "@/lib/domain/rules";
 import { repair, suggest, type Conflict, type Role } from "@/lib/domain/search";
+import { misfitOf } from "@/lib/domain/week";
 import { lookKey, slotOf, type Crop, type ItemCategory, type Look, type Slot } from "@/lib/domain/types";
 import { weatherLine, type DayPart } from "@/lib/domain/weather";
 import type { DayContext, WeatherSource } from "@/lib/server/day-context";
@@ -27,7 +28,8 @@ export type SwapView =
   | { kind: "preview"; look: PieceView[]; changes: { slot: Slot; from: string; to: string | null }[] }
   | { kind: "none"; text: string };
 export type LookView = {
-  key: string; role: Role | "current" | "idea"; pieces: PieceView[]; notes: LookNotes;
+  /** current: the person chose it. planned: the app did, for this week. idea: from the AI. */
+  key: string; role: Role | "current" | "planned" | "idea"; pieces: PieceView[]; notes: LookNotes;
   /** What the AI calls its look and why it chose it. */
   title?: string; reason?: string;
   /** Ready-made answers for a tap on each piece, so that the tray opens without waiting. */
@@ -168,20 +170,38 @@ function conflictView(context: DayContext, conflict: Conflict): DayView["conflic
   };
 }
 
+/** The look that is set for a day: what the person chose, otherwise what the app planned. Without a piece that is gone or was pinned since, it is none. */
+export function setLook(context: DayContext): { look: Look; role: "current" | "planned" } | null {
+  const { currentLook, plannedLook, pinnedId } = context.plan;
+  for (const [role, ids] of [["current", currentLook], ["planned", plannedLook]] as const) {
+    const look = ids && toLook(context, ids);
+    if (look && (!pinnedId || ids.includes(pinnedId))) return { look, role };
+  }
+  return null;
+}
+
+/** What the person should know about a look that was chosen before the weather changed. */
+export function weatherHint(context: DayContext, look: Look): string | null {
+  const misfit = misfitOf(context.search, look);
+  return misfit && context.t(`day.misfit.${misfit}`);
+}
+
 /**
- * The current choice of the day, repaired when a garment has become unavailable in the meantime. With the AI in charge
+ * The look that is set for the day, repaired when a garment has become unavailable in the meantime. With the AI in charge
  * the rules replace nothing: the look is given up with a notice, and the AI is asked.
  */
-function currentLook(context: DayContext, byAi: boolean): { look: Look | null; notice: string | null } | null {
+function chosenLook(context: DayContext, byAi: boolean): { look: Look | null; role: "current" | "planned"; notice: string | null; hint?: string | null } | null {
   const { t } = context;
-  let look = context.plan.currentLook ? toLook(context, context.plan.currentLook) : null;
-  if (!look) return null;
+  const set = setLook(context);
+  if (!set) return null;
+  const { role } = set;
+  let look = set.look;
   const notices: string[] = [];
   for (const worn of [...look]) {
     const g = context.byId.get(worn.itemId)!;
     const block = blockOf(g, context.search.restrictions);
     if (!block || !look.some((w) => w.itemId === worn.itemId)) continue;
-    if (byAi) return { look: null, notice: `${blockText(t, g, block)}.` };
+    if (byAi) return { look: null, role, notice: `${blockText(t, g, block)}.` };
     const result = repair(context.search, look, worn.itemId);
     if (result.kind === "none") return null;
     look = result.look;
@@ -190,14 +210,15 @@ function currentLook(context: DayContext, byAi: boolean): { look: Look | null; n
   }
   const { pinnedId } = context.plan;
   if (pinnedId && !look.some((w) => w.itemId === pinnedId)) return null;
-  return objection(context, look) ? null : { look, notice: notices.join(" ") || null };
+  if (objection(context, look)) return null;
+  return { look, role, notice: notices.join(" ") || null, hint: weatherHint(context, look) };
 }
 
 export async function buildDayView(tx: Tx, context: DayContext, options: { byAi?: boolean } = {}): Promise<DayView> {
   const { plan, t } = context;
   const result = suggest(context.search);
   const byAi = options.byAi ?? false;
-  const kept = currentLook(context, byAi);
+  const kept = chosenLook(context, byAi);
   const chosen = kept?.look;
   const looks: { look: Look; role: LookView["role"]; idea?: { title: string; reason: string } }[] = byAi
     ? aiLooksOf(context).map(({ look, title, reason }) => ({ look, role: "idea", idea: { title, reason } }))
@@ -206,7 +227,7 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { byAi?
     // The person's own choice stays in front; alternatives must still be real alternatives to it.
     const others = looks.filter((l) => lookDistance(l.look, chosen) >= MIN_DISTANCE).slice(0, 3);
     const same = looks.find((l) => lookKey(l.look) === lookKey(chosen));
-    looks.splice(0, looks.length, { look: chosen, role: "current", idea: same?.idea }, ...others);
+    looks.splice(0, looks.length, { look: chosen, role: kept.role, idea: same?.idea }, ...others);
   }
   const limit =
     looks.length > 0 && looks.length < 3 && !chosen && !byAi
@@ -226,7 +247,7 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { byAi?
     occasion: plan.occasion, eveningOccasion: plan.eveningOccasion, note: plan.note,
     pinned: pinned ? pieceView(t, pinned) : null,
     looks: looks.map(({ look, role, idea }) => lookView(context, look, role, idea)),
-    limit, notice: kept?.notice ?? null,
+    limit, notice: (!worn && kept?.hint) || kept?.notice || null,
     conflict: looks.length === 0
       ? result.conflict ? conflictView(context, result.conflict) : byAi ? null : { text: t("day.searchTooLongOpen"), fix: null }
       : null,

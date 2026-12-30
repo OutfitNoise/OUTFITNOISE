@@ -11,12 +11,12 @@ import { prepareImage, probeImage } from "@/lib/ai/image";
 import { editPicture } from "@/lib/ai/image-edit";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, looksPrompt, textProbe, type LooksBrief, type ChatContext, type RatingContext,
+  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, looksPrompt, textProbe, weekPrompt, type LooksBrief, type ChatContext, type Prompt, type RatingContext, type WeekBrief,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MOST_LOOKS, proposedLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
-  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ScannedGarment,
+  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MOST_LOOKS, proposedLookSchema, weekAnswerSchema, weekLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
+  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ProposedWeekLook, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
@@ -142,6 +142,24 @@ const GOOD = 6;
 const LOOKS_MS = 105_000;
 const WORTH_MS = 25_000;
 
+/** Asks for looks, with the sheets if there are any. A provider that refuses pictures gets the descriptions alone, from then on. */
+function stylist(client: AiClient, sheets: Buffer[], until: number) {
+  return async function ask<T>(schema: z.ZodType<T>, promptWith: (sheets: number) => Prompt, each: NonNullable<Parameters<typeof generateStructured<T>>[0]["each"]>): Promise<T> {
+    try {
+      return await generateStructured({
+        client, kind: sheets.length ? "vision" : "text", prompt: promptWith(sheets.length), image: sheets.length ? sheets : undefined, schema, each,
+        // Several planned and reviewed looks, and models that think before they write need room for that too.
+        timeoutMs: Math.max(1_000, until - Date.now()), maxOutputTokens: 16_000,
+      });
+    } catch (error) {
+      if (!sheets.length || !(error instanceof AiError) || error.code !== "images_unsupported") throw error;
+      sheets = [];
+      return ask(schema, promptWith, each);
+    }
+  };
+}
+const inWords = (violations: Violation[]) => violations.map((v) => ("slot" in v ? `${v.kind}: ${v.slot}` : v.kind));
+
 type LooksInput = {
   brief: LooksBrief;
   /** Pictures of the pieces, numbered as in `brief`. */
@@ -159,28 +177,21 @@ type LooksInput = {
 export async function suggestLooks(userId: string, input: LooksInput): Promise<RankedLook[]> {
   const brief = { ...input.brief, options: input.brief.options.slice(0, MAX_WARDROBE) };
   const client = await getUserAiClient(userId);
-  let sheets = input.sheets ?? [];
+  const sheets = input.sheets ?? [];
   client.model(sheets.length ? "vision" : "text");
   await consumeAiLimit(userId, "looks");
   const language = await languageOf(userId);
   const until = Date.now() + LOOKS_MS;
   const choice = chooseLooks(brief, input);
-  const ask = (rejected: { itemIds: string[]; problems: string[] }[], shown: string[][]) => generateStructured({
-    client, kind: sheets.length ? "vision" : "text", prompt: looksPrompt({ ...brief, shown }, rejected, language, sheets.length), image: sheets.length ? sheets : undefined, schema: looksAnswerSchema,
-    each: { of: "looks", most: MOST_LOOKS, tell: (item) => { const look = proposedLookSchema.safeParse(item); if (look.success) choice.consider(look.data); } },
-    // Six planned and reviewed candidates, and models that think before they write need room for that too.
-    timeoutMs: Math.max(1_000, until - Date.now()), maxOutputTokens: 16_000,
-  });
+  const ask = stylist(client, sheets, until);
   const ids = new Map(brief.options.map((garment) => [garment.id, garment]));
   let rejected: { itemIds: string[]; problems: string[] }[] = [];
   for (let round = 0; round < 2; round++) {
     let answer: LooksAnswer;
     try {
       const shown = [...brief.shown, ...choice.kept().map(({ look }) => look.map((w) => w.itemId))];
-      answer = await ask(rejected, shown).catch((error) => {
-        if (!sheets.length || !(error instanceof AiError) || error.code !== "images_unsupported") throw error;
-        sheets = [];
-        return ask(rejected, shown);
+      answer = await ask(looksAnswerSchema, (count) => looksPrompt({ ...brief, shown }, rejected, language, count), {
+        of: "looks", most: MOST_LOOKS, tell: (item) => { const look = proposedLookSchema.safeParse(item); if (look.success) choice.consider(look.data); },
       });
     } catch (error) {
       // What was found before the provider gave up is still good.
@@ -192,7 +203,7 @@ export async function suggestLooks(userId: string, input: LooksInput): Promise<R
     const accepted = choice.kept();
     rejected = answer.looks.flatMap(({ itemIds }) => {
       const look = itemIds.flatMap((itemId) => (ids.has(itemId) ? [{ slot: slotOf(ids.get(itemId)!), itemId }] : []));
-      const problems = input.check(look).map((v) => ("slot" in v ? `${v.kind}: ${v.slot}` : v.kind));
+      const problems = inWords(input.check(look));
       if (look.length < itemIds.length) problems.unshift("unknown_item");
       return problems.length ? [{ itemIds, problems }] : accepted.length ? [] : [{ itemIds, problems: ["already_shown"] }];
     });
@@ -200,6 +211,61 @@ export async function suggestLooks(userId: string, input: LooksInput): Promise<R
     if (accepted.length && (enough || !rejected.length || until - Date.now() < WORTH_MS)) break;
   }
   return choice.result();
+}
+
+export type WeekLook = RankedLook & { day: number };
+type WeekInput = Pick<LooksInput, "sheets"> & {
+  brief: WeekBrief;
+  /** What speaks against this look on this day, next to the looks that are certain so far. */
+  check: (day: number, look: Look, certain: ReadonlyMap<number, Look>) => Violation[] | string;
+  /** Told at once about every look that stays. */
+  onLook?: (look: WeekLook) => void;
+};
+/**
+ * One look for each of several days, put together by the provider in one question, because only then it sees what it has already used.
+ * Days whose look cannot stay are asked for once more. Those that are still open after that are missing in the result.
+ */
+export async function suggestWeek(userId: string, input: WeekInput): Promise<WeekLook[]> {
+  const brief = { ...input.brief, options: input.brief.options.slice(0, MAX_WARDROBE) };
+  const client = await getUserAiClient(userId);
+  const sheets = input.sheets ?? [];
+  client.model(sheets.length ? "vision" : "text");
+  await consumeAiLimit(userId, "looks");
+  const language = await languageOf(userId);
+  const until = Date.now() + LOOKS_MS;
+  const ask = stylist(client, sheets, until);
+  const slots = new Map(brief.options.map((g) => [g.id, slotOf(g)]));
+  const certain = new Map<number, WeekLook>();
+  let rejected: { day: number; itemIds: string[]; problems: string[] }[] = [];
+  const consider = ({ day, itemIds, title, reason }: ProposedWeekLook) => {
+    if (certain.has(day) || !brief.days.some((d) => d.day === day)) return;
+    const look = itemIds.flatMap((itemId) => (slots.has(itemId) ? [{ slot: slots.get(itemId)!, itemId }] : []));
+    const against = look.length < itemIds.length ? "unknown_item" : input.check(day, look, new Map([...certain].map(([n, l]) => [n, l.look])));
+    if (against.length) return void rejected.push({ day, itemIds, problems: typeof against === "string" ? [against] : inWords(against) });
+    certain.set(day, { day, look, title, reason });
+    input.onLook?.(certain.get(day)!);
+  };
+  for (let round = 0; round < 2; round++) {
+    const days = brief.days.filter((d) => !certain.has(d.day));
+    if (!days.length || (round > 0 && until - Date.now() < WORTH_MS)) break;
+    const fixed = [...brief.fixed, ...[...certain.values()].map(({ day, look }) => ({ day, itemIds: look.map((w) => w.itemId) }))];
+    const before = rejected.filter((r) => !certain.has(r.day));
+    rejected = [];
+    try {
+      const { looks } = await ask(weekAnswerSchema, (count) => weekPrompt({ ...brief, days, fixed }, before, language, count), {
+        of: "looks", most: 2 * days.length, tell: (item) => { const look = weekLookSchema.safeParse(item); if (look.success) consider(look.data); },
+      });
+      // Whoever did not write piece by piece comes in here as a whole. What was judged on the way is only judged once more.
+      rejected = [];
+      looks.forEach(consider);
+    } catch (error) {
+      // What was found before the provider gave up is still good.
+      if (certain.size) break;
+      throw error;
+    }
+  }
+  if (!certain.size) throw new AiError("invalid_output");
+  return [...certain.values()].sort((a, b) => a.day - b.day);
 }
 
 /**

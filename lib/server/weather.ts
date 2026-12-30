@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { forecasts } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
+import { WEEK_DAYS } from "@/lib/domain/day";
 import type { Forecast } from "@/lib/domain/weather";
 import { env } from "@/lib/env";
 
@@ -22,11 +23,14 @@ async function getJson(url: URL, timeoutMs: number): Promise<unknown> {
   return answer.json();
 }
 
+/** One more than the week has, so that a forecast from yesterday still covers all of it. It is one request for the service either way. */
+const FORECAST_DAYS = String(WEEK_DAYS + 1);
+
 export async function fetchForecast(latitude: number, longitude: number, timeoutMs = 2_500): Promise<Forecast> {
   const url = new URL("/v1/forecast", env().weatherUrl);
   // Two decimals are about a kilometre: enough for weather, and the exact home stays here.
   url.search = new URLSearchParams({
-    latitude: latitude.toFixed(2), longitude: longitude.toFixed(2), timezone: "auto", forecast_days: "3",
+    latitude: latitude.toFixed(2), longitude: longitude.toFixed(2), timezone: "auto", forecast_days: FORECAST_DAYS,
     hourly: "temperature_2m,apparent_temperature,precipitation,precipitation_probability,wind_speed_10m",
   }).toString();
   const { timezone, hourly: h } = response.parse(await getJson(url, timeoutMs));

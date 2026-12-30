@@ -20,7 +20,7 @@ export async function startMockWeather(port: number) {
     }
     const start = new Date(Date.now() - 86_400_000);
     const time: string[] = [], temperature: number[] = [], rain: number[] = [];
-    for (let d = 0; d < 4; d++) {
+    for (let d = 0; d < 9; d++) {
       const day = new Date(start.getTime() + d * 86_400_000).toISOString().slice(0, 10);
       for (let h = 0; h < 24; h++) {
         time.push(`${day}T${String(h).padStart(2, "0")}:00`);

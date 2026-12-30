@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import { changePlanAction, loadDayAction, releaseItemAction, swapAction, undoSwapAction, undoWearAction, wearAction } from "@/app/actions/day";
 import { askForLooks } from "@/components/ask-for-looks";
 import { Collage, MiniCollage, pieceKey } from "@/components/today/collage";
+import { DayNav } from "@/components/today/day-nav";
 import { PiecePicker } from "@/components/today/piece-picker";
 import { PlanSheet, type PlanDraft } from "@/components/today/plan-sheet";
 import { SwapTray, type SwapIntent } from "@/components/today/swap-tray";
@@ -13,9 +14,9 @@ import { Button, buttonStyle, cn, Message } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import { listOf } from "@/i18n/format";
 import { occasionLabel } from "@/lib/domain/day";
+import type { DayChoice } from "@/lib/server/day-context";
 import type { DayView, LookView, PieceView } from "@/lib/server/day-view";
 
-type Day = "today" | "tomorrow";
 type Undo = { look: LookView; releaseId: string | null; text: string };
 type Notice = { text: string; undo?: Undo; retry?: () => void; replace?: boolean; error?: boolean };
 type Worn = { id: string; lookKey: string };
@@ -25,7 +26,10 @@ const inline = "relative link after:absolute after:-inset-x-2 after:-inset-y-2.5
 const focusOnArrival = (element: HTMLElement | null) => element?.focus({ preventScroll: true });
 const keyOf = (pieces: PieceView[]) => pieces.map((p) => p.id).sort().join("+");
 
-export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; name: string }) {
+/** The look that is stored for a later day. Today is different: there it counts what was worn. */
+const keptKey = (day: DayChoice, looks: LookView[]) => (day === "today" ? null : looks.find((l) => l.role === "current")?.key ?? null);
+
+export function DayScreen({ day, initial, name }: { day: DayChoice; initial: DayView; name: string }) {
   const t = useT();
   const format = useFormat();
   const [view, setView] = useState(initial);
@@ -43,7 +47,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
   const [arriving, setArriving] = useState(false);
   /** Why the AI has no look for this day. */
   const [problem, setProblem] = useState<string | null>(null);
-  const [settled, setSettled] = useState<string | null>(null);
+  const [kept, setKept] = useState(keptKey(day, initial.looks));
   const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
   // Every input gets a number. Only the answer to the newest one may touch the screen.
   const latest = useRef(0);
@@ -56,6 +60,10 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
   const piece = look?.pieces.find((p) => p.id === picked) ?? null;
   const offPart = look?.notes.outerOff[0];
   const isWorn = !!look && worn?.lookKey === look.key;
+  const isKept = !!look && kept === look.key;
+  /** Today and tomorrow have their own words, every other day goes by its name. */
+  const near = day === "today" || day === "tomorrow" ? day : null;
+  const weekday = format.weekday(view.day);
 
   function show(next: DayView) {
     latest.current++;
@@ -69,6 +77,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     setPicked(null);
     if (next.looks.length < 2) setComparing(false);
     setWorn(next.worn);
+    setKept(keptKey(day, next.looks));
     setNotice(next.notice ? { text: next.notice } : null);
     setProblem(null);
   }
@@ -81,15 +90,17 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     const at = index;
     setLooks((list) => place(list, at, target));
     setPicked(null);
-    setSettled(null);
+    setKept(null);
     setNotice(pending);
     const answer = await work().catch(() => null);
     if (answer?.ok) confirmed.current = place(confirmed.current, at, answer.look);
     if (ticket !== latest.current) return;
     if (answer?.ok) {
       setLooks((list) => place(list, at, answer.look));
+      setKept(keptKey(day, [answer.look]));
     } else if (answer) {
       setLooks(confirmed.current);
+      setKept(keptKey(day, confirmed.current));
       setNotice({ text: answer.text, error: true });
     } else {
       setNotice({ text: t("today.offline.swap"), error: true, retry: () => void commit(target, pending, work), undo: pending?.undo });
@@ -101,7 +112,7 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     const before = look;
     const draft: LookView = { ...look, key: keyOf(target), pieces: target, swaps: {}, role: "current", title: undefined, reason: undefined };
     const names = listOf(t, target.filter((p) => !before.pieces.some((b) => b.id === p.id)).map((p) => p.label));
-    const text = names ? t(`today.swapped.${notToday ? day : "now"}`, { names }) : t("today.swapped.without", { name: piece.label });
+    const text = names ? notToday && !near ? t("today.later.swapped", { day: weekday, names }) : t(`today.swapped.${(notToday && near) || "now"}`, { names }) : t("today.swapped.without", { name: piece.label });
     void commit(draft, { text, undo: { look: before, releaseId: notToday ? piece.id : null, text: t("today.swapped.again", { name: piece.label }) } }, () =>
       swapAction({ choice: day, itemIds: before.pieces.map((p) => p.id), outId: piece.id, preferredId: preferred?.id, notToday, acceptMore }));
   }
@@ -114,10 +125,10 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
     const { key } = look;
     const ids = look.pieces.map((p) => p.id);
     setSaving("wear");
-    if (day === "tomorrow") {
+    if (day !== "today") {
       const answer = await undoSwapAction({ choice: day, itemIds: ids, releaseId: null }).catch(() => null);
       setSaving(null);
-      if (answer?.ok) { setSettled(key); setNotice(null); } else setNotice({ text: answer ? answer.text : t("today.offline.look"), error: true, retry: answer ? undefined : () => void wear() });
+      if (answer?.ok) { setKept(key); setNotice(null); } else setNotice({ text: answer ? answer.text : t("today.offline.look"), error: true, retry: answer ? undefined : () => void wear() });
       return;
     }
     const answer = await wearAction(ids).catch(() => null);
@@ -219,20 +230,12 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
       <LayoutGrid aria-hidden className="size-4" />{short && `${index + 1}/${looks.length}`}<span className={cn(short && "sr-only")}>{t("today.compare.open")}</span>
     </Button>
   );
-  const other: Day = day === "today" ? "tomorrow" : "today";
-  const otherLink = (
-    <Link href={other === "today" ? "/" : "/?tag=morgen"} className="inline-flex min-h-11 items-center type-display text-title text-muted hover:text-ink">{t(`today.${other}`)}</Link>
-  );
 
   return (
     <div data-ready={ready || undefined} className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10 lg:px-10 lg:pt-10">
       <header className="lg:col-span-2">
         <p className="meta truncate text-muted">{format.shortDay(view.day)} · {t("today.hello", { name })}</p>
-        <div className="flex flex-wrap items-baseline gap-x-4">
-          {day === "tomorrow" && otherLink}
-          <h1>{t(`today.${day}`)}</h1>
-          {day === "today" && otherLink}
-        </div>
+        <DayNav current={near} later={weekday} />
         {view.weatherLine
           ? <p className="text-secondary">{view.weatherLine}</p>
           : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">{t("today.askWeather")}</button>}
@@ -358,22 +361,22 @@ export function DayScreen({ day, initial, name }: { day: Day; initial: DayView; 
 
             <div className="fixed inset-x-0 bottom-[calc(var(--dock)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-background px-4 py-2 flat:border-t-0 md:px-6 lg:border-t-0 flat:static flat:px-0 lg:static lg:mt-6 lg:px-0">
               <div className="mx-auto flex max-w-xl flex-wrap gap-2 min-[22rem]:gap-x-3">
-                {isWorn || settled === look.key ? (
+                {isWorn || isKept ? (
                   <>
-                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{t(isWorn ? "today.wornToday" : "today.keptTomorrow")}</p>
-                    {isWorn && <Button size="tall" busy={saving === "wear"} onClick={unwear}>{t("today.correct")}</Button>}
+                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{isWorn ? t("today.wornToday") : near ? t("today.keptTomorrow") : t("today.later.kept", { day: weekday })}</p>
+                    {isWorn ? <Button size="tall" busy={saving === "wear"} onClick={unwear}>{t("today.correct")}</Button> : <Button size="tall" onClick={() => setSheet("pieces")}>{t("today.swapPiece")}</Button>}
                   </>
                 ) : (
                   <>
                     <Button size="tall" onClick={() => setSheet("pieces")}>{t("today.swapPiece")}</Button>
-                    <Button size="tall" look="primary" className="grow" busy={saving === "wear"} onClick={wear}>{t(day === "today" ? "today.wear" : "today.keep")}</Button>
+                    <Button size="tall" look="primary" className="grow" busy={saving === "wear"} onClick={wear}>{day === "today" ? t("today.wear") : near ? t("today.keep") : t("today.later.keep", { day: weekday })}</Button>
                   </>
                 )}
               </div>
             </div>
           </div>
 
-          <SwapTray look={look} piece={piece} pinned={view.pinned?.id === picked} today={day} onClose={() => setPicked(null)} onSwap={swap}
+          <SwapTray look={look} piece={piece} pinned={view.pinned?.id === picked} refuse={near ? t(near === "today" ? "today.swap.notToday" : "today.swap.notTomorrow") : t("today.later.not", { day: weekday })} onClose={() => setPicked(null)} onSwap={swap}
             restoreFocus={() => document.querySelector<HTMLElement>(`[data-piece="${trigger.current}"] button`)?.focus({ preventScroll: true })} />
           <PiecePicker pieces={look.pieces} pinnedId={view.pinned?.id ?? null} open={sheet === "pieces"} onOpenChange={(o) => setSheet(o ? "pieces" : null)} onPick={(p) => { trigger.current = pieceKey(p, look.pieces); setSheet(null); setPicked(p.id); }} />
           {sheet === "why" && <WhySheet view={view} look={look} open onOpenChange={() => setSheet(null)} />}

@@ -10,8 +10,8 @@ import type { LookView, OptionView, PieceView } from "@/lib/server/day-view";
 export type SwapIntent = { preferred?: OptionView; notToday: boolean; acceptMore: boolean; target: PieceView[] };
 
 /** Opens below the collage and stays non-modal, so the current look remains visible and usable for comparison. */
-export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreFocus }: {
-  look: LookView; piece: PieceView | null; pinned: boolean; today: string; onClose: () => void; onSwap: (intent: SwapIntent) => void; restoreFocus: () => void;
+export function SwapTray({ look, piece, pinned, refuse, onClose, onSwap, restoreFocus }: {
+  look: LookView; piece: PieceView | null; pinned: boolean; /** "Not today", in the words of the day. */ refuse: string; onClose: () => void; onSwap: (intent: SwapIntent) => void; restoreFocus: () => void;
 }) {
   const t = useT();
   const swap = piece && look.swaps[piece.id];
@@ -44,7 +44,7 @@ export function SwapTray({ look, piece, pinned, today, onClose, onSwap, restoreF
               {swap?.kind === "replace" && (
                 <>
                   <Button look="quiet" size="tall" className="mt-2 w-full" onClick={() => onSwap({ notToday: true, acceptMore: false, target: swap.options[0] ? replaceWith(swap.options[0]) : look.pieces.filter((p) => p.id !== piece.id), preferred: swap.options[0] })}>
-                    {t(today === "today" ? "today.swap.notToday" : "today.swap.notTomorrow")}
+                    {refuse}
                   </Button>
                   {swap.options.length > 0 && (
                     <>

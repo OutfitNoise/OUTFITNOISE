@@ -1,23 +1,23 @@
 "use server";
 import { z } from "zod";
 import { withUserTransaction } from "@/lib/db/user-transaction";
-import { isOccasion, type OccasionId } from "@/lib/domain/day";
+import { isIsoDay, isOccasion, type IsoDay, type OccasionId } from "@/lib/domain/day";
 import { isFeedbackReason, type FeedbackReason } from "@/lib/domain/feedback";
 import {
   answerFit, changePlan, giveFeedback, planLook, rateItem, releaseItem, saveOutfit, swapPiece, undoSwap, undoWear, unsaveOutfit,
   wearLook,
 } from "@/lib/server/day-commands";
-import { loadDayContext } from "@/lib/server/day-context";
+import { loadDayContext, type DayChoice } from "@/lib/server/day-context";
 import { dayView } from "@/lib/server/day-page";
 import type { DayView } from "@/lib/server/day-view";
 import { refreshForecast } from "@/lib/server/weather";
 
-const choice = z.enum(["today", "tomorrow"]);
+const choice = z.union([z.enum(["today", "tomorrow"]), z.custom<IsoDay>(isIsoDay)]);
 const ids = z.array(z.uuid()).min(1).max(12);
 const occasion = z.string().refine(isOccasion).transform((v) => v as OccasionId);
 const degrees = z.number().min(-40).max(50);
 
-export async function loadDayAction(day: "today" | "tomorrow", withoutAi = false): Promise<DayView> {
+export async function loadDayAction(day: DayChoice, withoutAi = false): Promise<DayView> {
   const parsed = choice.parse(day);
   return withUserTransaction(async (tx, userId) => dayView(tx, userId, parsed, { withoutAi: withoutAi === true }));
 }
@@ -27,7 +27,7 @@ const planSchema = z.object({
   pinnedItemId: z.uuid().nullable().optional(),
   manualWeather: z.object({ morning: degrees, midday: degrees, evening: degrees, rain: z.boolean(), wind: z.boolean() }).nullable().optional(),
 });
-export async function changePlanAction(day: "today" | "tomorrow", change: z.input<typeof planSchema>): Promise<DayView> {
+export async function changePlanAction(day: DayChoice, change: z.input<typeof planSchema>): Promise<DayView> {
   const [parsedDay, parsed] = [choice.parse(day), planSchema.parse(change)];
   await withUserTransaction((tx, userId) => changePlan(tx, userId, parsedDay, parsed));
   return loadDayAction(parsedDay);
@@ -52,7 +52,7 @@ export async function planLookAction(itemIds: string[], leadId: string | null = 
   return withUserTransaction((tx, userId) => planLook(tx, userId, request));
 }
 
-/** Only today can be worn. Tomorrow's choice is kept through undoSwapAction without a release. */
+/** Only today can be worn. The choice for a later day is kept through undoSwapAction without a release. */
 export async function wearAction(itemIds: string[]) {
   const request = { choice: "today" as const, itemIds: ids.parse(itemIds) };
   return withUserTransaction((tx, userId) => wearLook(tx, userId, request));
@@ -86,7 +86,7 @@ export async function answerFitAction(innerId: string, outerId: string, fits: bo
   const request = { innerId: z.uuid().parse(innerId), outerId: z.uuid().parse(outerId), fits: z.boolean().parse(fits) };
   await withUserTransaction((tx, userId) => answerFit(tx, userId, request));
 }
-export async function releaseItemAction(day: "today" | "tomorrow", itemId: string) {
+export async function releaseItemAction(day: DayChoice, itemId: string) {
   const request = { choice: choice.parse(day), itemId: z.uuid().parse(itemId) };
   await withUserTransaction((tx, userId) => releaseItem(tx, userId, request));
 }

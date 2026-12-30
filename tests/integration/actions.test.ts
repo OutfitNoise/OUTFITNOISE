@@ -5,8 +5,9 @@ import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatMessages, learnedPreferences, memories, outfitRatings, productSearches, profiles, sightings } from "@/lib/db/schema";
 import { runAsUser } from "@/lib/db/user-transaction";
+import type { IsoDay } from "@/lib/domain/day";
 import { env } from "@/lib/env";
-import { getProfile } from "@/lib/server/profile";
+import { getProfile, localDay } from "@/lib/server/profile";
 import { startMockWeather } from "../support/mock-weather";
 import { asAdmin, createTestItem } from "../support/users";
 
@@ -27,6 +28,7 @@ const rating = await import("@/app/actions/rating");
 const settings = await import("@/app/actions/settings");
 const style = await import("@/app/actions/style");
 const wardrobe = await import("@/app/actions/wardrobe");
+const week = await import("@/app/actions/week");
 
 type Person = Awaited<ReturnType<typeof member>>;
 let a: Person, b: Person, operator: Person;
@@ -48,6 +50,8 @@ const edit = (more: object = {}) => ({
 });
 const profile = (more: object = {}) => ({ neverTerms: ["Neon"], commute: "bike" as const, defaultOccasion: "work", storeRatingPhotos: false, place: { name: "Berlin", latitude: 52.52, longitude: 13.41 }, ...more });
 const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: true, searchUsed: false, searchCountry: "DE" as const, apiKey: "words-instead-of-a-key", ...more });
+
+const inDays = (ahead: number) => localDay("Europe/Berlin", ahead);
 
 /** One valid call of every action that needs a session, aimed at the things of A. A new action without an entry fails the first test. */
 const CALLS: Record<string, () => Promise<unknown>> = {
@@ -105,6 +109,11 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   setCropAction: () => wardrobe.setCropAction(of.top, { x: 0, y: 0, width: 0.5, height: 0.5 }),
   removeCutoutAction: () => wardrobe.removeCutoutAction(of.photo),
   wearHistoryAction: () => wardrobe.wearHistoryAction(of.top),
+  planWeekAction: () => week.planWeekAction(true),
+  swapDaysAction: () => week.swapDaysAction(inDays(0), inDays(1)),
+  clearDayAction: () => week.clearDayAction(inDays(0)),
+  setOccasionAction: () => week.setOccasionAction(inDays(0), "client"),
+  saveUsualWeekAction: () => week.saveUsualWeekAction(Array(7).fill("client")),
 };
 /** These work before the sign-in, or end sessions through Better Auth. Tested one by one below. */
 const ACCOUNT = ["setLocaleAction", "setupAction", "joinAction", "signInAction", "requestResetAction", "resetAction", "changePasswordAction", "signOutAction", "signOutOthersAction"];
@@ -187,6 +196,15 @@ describe("every action", () => {
       ["no availability", () => wardrobe.setAvailabilityAction(of.top, "sold" as never)],
       ["crop outside", () => wardrobe.setCropAction(of.top, { x: 0.9, y: 0, width: 0.9, height: 0.5 })],
       ["no day", () => day.loadDayAction("yesterday" as never)],
+      ["a day that does not exist", () => day.loadDayAction("2026-02-30")],
+      ["a day after the week", () => day.changePlanAction(inDays(7) as IsoDay, { occasion: "work" })],
+      ["a day that is over", () => day.swapAction({ choice: inDays(-1) as IsoDay, itemIds: look(), outId: of.top, notToday: true, acceptMore: true })],
+      ["no plan", () => week.planWeekAction("yes" as never)],
+      ["no days to swap", () => week.swapDaysAction("today", "2026-13-01")],
+      ["no day to clear", () => week.clearDayAction("' OR 1=1")],
+      ["inherited occasion of a day", () => week.setOccasionAction(inDays(1), "constructor")],
+      ["six weekdays", () => week.saveUsualWeekAction(Array(6).fill("work"))],
+      ["an unknown weekday", () => week.saveUsualWeekAction([...Array(6).fill("work"), "constructor"])],
       ["no garments", () => day.wearAction([])],
       ["verdict 100", () => day.rateItemAction(of.top, 100 as never)],
       ["inherited reason", () => day.feedbackAction(look(), 1, ["constructor"])],

@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { requestLocale } from "@/i18n/request";
 import { profiles } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
+import { addDays } from "@/lib/domain/day";
 
 export type Profile = typeof profiles.$inferSelect;
 
@@ -18,8 +19,7 @@ export async function getProfile(tx: Tx, userId: string, locale?: Locale): Promi
 
 /** Today as the person sees it on their own clock, "YYYY-MM-DD". */
 export function localDay(timezone: string, offsetDays = 0, now = new Date()): string {
-  const date = new Date(now.getTime() + offsetDays * 86_400_000);
-  const format = (timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" }).format(date);
+  const format = (timeZone: string) => addDays(new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" }).format(now), offsetDays);
   try {
     return format(timezone);
   } catch {

@@ -100,6 +100,8 @@ sql(`UPDATE app.profiles SET display_name = 'Alex', style = ${quoted(JSON.string
   UPDATE auth."user" SET name = 'Alex' WHERE id = ${user};
   UPDATE app.items SET availability = 'laundry' WHERE user_id = ${user} AND name = 'Hellblaue Bluse';
   UPDATE app.outfits SET saved = true WHERE user_id = ${user};`);
+const NO_PLANS = `UPDATE app.profiles SET week_occasions = '{}' WHERE user_id = ${user}; DELETE FROM app.day_plans WHERE user_id = ${user}`;
+sql(NO_PLANS);
 const appearance = (theme: string, mode: string) => sql(`UPDATE app.profiles SET theme_id = '${theme}', appearance_mode = '${mode}', theme_updated_at = now() WHERE user_id = ${user}`);
 
 function speak(language: Language) {
@@ -194,6 +196,13 @@ for (const language of LANGUAGES) {
         await go(path);
         await screen(name);
       }
+      // The usual week and the planned looks are only for this picture, so that Today stays the same on every weekday.
+      sql(`UPDATE app.profiles SET week_occasions = '{work,work,work,work,work,casual,dinner}' WHERE user_id = ${user}`);
+      await go("/woche");
+      await page.getByRole("button", { name: t("week.plan"), exact: true }).click();
+      await page.getByText(t("week.state.planned"), { exact: true }).nth(6).waitFor();
+      await screen("week");
+      sql(NO_PLANS);
       const trousers = sql(`UPDATE app.items SET detail = '${words.detail}' WHERE user_id = ${user} AND name = ${quoted(language === "en" ? "Navy wool trousers" : "Dunkelblaue Wollhose")} RETURNING id`).split("\n")[0];
       await go(`/schrank?teil=${trousers}`);
       await screen("item");

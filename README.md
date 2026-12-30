@@ -41,6 +41,7 @@ A full closet, and still nothing to wear. OUTFITNOISE keeps your clothes as phot
 | 📸 **Clothing recognition** | A photo is enough. The AI suggests type, colours, pattern, material and brand, you confirm |
 | 🧍 **Outfit scan** | One photo of a complete outfit becomes separate pieces for the closet |
 | ☀️ **Outfits for today and tomorrow** | Up to four looks from pieces that you own and that are available, for the weather and the occasion |
+| 🗓️ **Week planner** | One look for each of the next seven days, by the occasion and the weather of the day. No look and no top comes twice. Swap days, keep what you like |
 | 🔥 **Outfit rating** | First impression, grades, and the changes with the most effect, matched to your occasion and your style |
 | 💬 **Noise AI** | A conversation about looks that knows your closet. Pieces that you do not own are removed |
 | 🧬 **Style DNA** | A personal style profile and a memory. You can see, change and delete all of it |
@@ -71,9 +72,9 @@ All pictures show the real app with a drawn demo wardrobe. The answers of the AI
 | --- | --- |
 | ![Pieces found in an outfit photo](docs/assets/screenshots/en/scan-desktop.webp) | ![Personal style profile](docs/assets/screenshots/en/style-dna-desktop.webp) |
 
-| Today | Closet | Personal start | Theme selection |
-| --- | --- | --- | --- |
-| ![Today on the phone with the navigation at the bottom](docs/assets/screenshots/en/today-mobile.webp) | ![Closet on the phone](docs/assets/screenshots/en/closet-mobile.webp) | ![First setup on the phone](docs/assets/screenshots/en/setup-mobile.webp) | ![Theme selection on the phone](docs/assets/screenshots/en/appearance-mobile.webp) |
+| Today | Week | Closet | Personal start | Theme selection |
+| --- | --- | --- | --- | --- |
+| ![Today on the phone with the navigation at the bottom](docs/assets/screenshots/en/today-mobile.webp) | ![The planned week on the phone](docs/assets/screenshots/en/week-mobile.webp) | ![Closet on the phone](docs/assets/screenshots/en/closet-mobile.webp) | ![First setup on the phone](docs/assets/screenshots/en/setup-mobile.webp) | ![Theme selection on the phone](docs/assets/screenshots/en/appearance-mobile.webp) |
 
 ## Theme showcase
 

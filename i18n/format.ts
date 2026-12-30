@@ -52,6 +52,7 @@ export function formatterFor({ locale, formats = {}, timezone, timeZone = timezo
     /** What the person typed, back to the Celsius that is stored. */
     toCelsius: (value: number) => (scale === "fahrenheit" ? ((value - 32) * 5) / 9 : value),
     dateTime: (date: Date | string) => `${day(date)}, ${time(date)}`,
+    weekday: (date: Date | string) => new Intl.DateTimeFormat(tag, { timeZone: zone(date), weekday: "long" }).format(at(date)),
     longDay: (date: Date | string) => new Intl.DateTimeFormat(tag, { timeZone: zone(date), weekday: "long", day: "numeric", month: "long" }).format(at(date)),
     shortDay: (date: Date | string) => new Intl.DateTimeFormat(tag, { timeZone: zone(date), weekday: "short", day: "numeric", month: "short" }).format(at(date)),
     shortMonthDay: (date: Date | string) => new Intl.DateTimeFormat(tag, { timeZone: zone(date), day: "numeric", month: "short" }).format(at(date)),

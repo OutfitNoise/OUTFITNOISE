@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { resolveLocale } from "@/i18n/config";
 import { translatorFor } from "@/i18n/translator";
 import {
-  dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, outfitFeedback, outfitItems, outfits, wearLog,
+  dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, outfitFeedback, outfitItems, outfits, profiles, wearLog,
 } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import type { OccasionId } from "@/lib/domain/day";
@@ -26,19 +26,25 @@ type PlanChange = Partial<{
   manualWeather: ManualWeather | null; currentLook: string[] | null;
 }>;
 
+/** One change of the plans at a time, so that a week planned in another tab never belongs to an occasion that is gone. */
+export const lockPlans = async (tx: Tx, userId: string): Promise<void> => {
+  await tx.select({ id: profiles.userId }).from(profiles).where(eq(profiles.userId, userId)).for("no key update");
+};
+
 /** A new occasion, pin or weather is a new question, so the previous choice and the looks of the AI no longer bind. */
 export async function changePlan(tx: Tx, userId: string, choice: DayChoice, change: PlanChange): Promise<void> {
+  await lockPlans(tx, userId);
   const { day, plan } = await loadDayContext(tx, userId, choice);
   const keepsLook = "currentLook" in change;
-  const set = { ...change, ...(keepsLook ? {} : { currentLook: null, aiLooks: null }), updatedAt: new Date() };
-  await tx.insert(dayPlans).values({ userId, day, occasion: plan.occasion, ...set })
+  const set = { ...change, ...(keepsLook ? {} : { currentLook: null, plannedLook: null, aiLooks: null }), updatedAt: new Date() };
+  await tx.insert(dayPlans).values({ userId, day, occasion: plan.ownOccasion, ...set })
     .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
 }
 
+/** The look and the occasion it was chosen for belong together from now on, also when the usual week changes. */
 async function rememberLook(tx: Tx, userId: string, context: DayContext, look: Look): Promise<void> {
-  const currentLook = look.map((w) => w.itemId);
-  await tx.insert(dayPlans).values({ userId, day: context.day, occasion: context.plan.occasion, currentLook })
-    .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set: { currentLook, updatedAt: new Date() } });
+  const set = { occasion: context.plan.occasion, currentLook: look.map((w) => w.itemId), updatedAt: new Date() };
+  await tx.insert(dayPlans).values({ userId, day: context.day, ...set }).onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
 }
 
 export type SwapRequest = {
