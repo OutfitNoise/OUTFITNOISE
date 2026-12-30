@@ -137,7 +137,7 @@ export function WardrobeScreen({ owner, items, receiver, canSearch, canEdit }: {
       <div inert={!!open && !wide} className="page max-w-[100rem]">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div><h1 className="ornament">{t("navigation.closet")}</h1><p className="meta mt-1 text-muted">{t("wardrobe.pieces", { count: items.length })}</p></div>
-          <Button onClick={openAddSheet}><Plus aria-hidden className="size-5" />{t("wardrobe.add")}</Button>
+          <Button className="hyphens-auto wrap-anywhere" onClick={openAddSheet}><Plus aria-hidden className="size-5" />{t("wardrobe.add")}</Button>
         </div>
         {receiver && isPending(outfit) && (
           <Button className="mt-2 w-full" busy={outfit.busy !== null} onClick={() => filter({ neu: "outfit" })}>

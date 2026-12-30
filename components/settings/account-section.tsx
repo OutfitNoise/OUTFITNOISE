@@ -26,8 +26,8 @@ function Invitations({ invitations }: { invitations: InvitationView[] }) {
       <h2>{t("settings.invitations.title")}</h2>
       <p className="text-small text-muted">{t("settings.invitations.text")}</p>
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void createInvitationAction(note, language).then((r) => { setUrl(r.url); setNote(""); setState(""); router.refresh(); }, () => setState("failed")); }}>
-        <div className="min-w-40 flex-1"><Field label={t("settings.invitations.who")}><Input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} /></Field></div>
-        <div className="min-w-40"><Field label={t("settings.invitations.language")}><Select value={language} onChange={(e) => setLanguage(e.target.value as Locale)}>{LOCALE_LIST.map((l) => <option key={l} value={l} lang={l}>{LOCALES[l].nativeName}</option>)}</Select></Field></div>
+        <div className="min-w-[min(10rem,100%)] flex-1"><Field label={t("settings.invitations.who")}><Input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} /></Field></div>
+        <div className="min-w-[min(10rem,100%)]"><Field label={t("settings.invitations.language")}><Select value={language} onChange={(e) => setLanguage(e.target.value as Locale)}>{LOCALE_LIST.map((l) => <option key={l} value={l} lang={l}>{LOCALES[l].nativeName}</option>)}</Select></Field></div>
         <Button type="submit">{t("settings.invitations.create")}</Button>
       </form>
       {url && (
@@ -39,8 +39,8 @@ function Invitations({ invitations }: { invitations: InvitationView[] }) {
       <div aria-live="polite">{state === "copied" ? <Message tone="ok">{t("common.copied")}</Message> : state === "failed" ? <Message tone="error">{t("common.failed")}</Message> : null}</div>
       <ul className="divide-y divide-line">
         {invitations.map((i) => (
-          <li key={i.id} className="flex min-h-11 items-center justify-between gap-3 py-1">
-            <span>{i.note ?? t("settings.invitations.unnamed")}<span className="block text-small text-muted">{t(`settings.invitations.state.${i.state}`, { date: format.day(new Date(i.expiresAt)) })}</span></span>
+          <li key={i.id} className="flex min-h-11 flex-wrap items-center gap-3 py-1">
+            <span className="flex-1 wrap-anywhere">{i.note ?? t("settings.invitations.unnamed")}<span className="block text-small text-muted">{t(`settings.invitations.state.${i.state}`, { date: format.day(new Date(i.expiresAt)) })}</span></span>
             {i.state === "open" && <Button size="small" onClick={() => void revokeInvitationAction(i.id).then(() => router.refresh(), () => setState("failed"))}>{t("settings.invitations.revoke")}</Button>}
           </li>
         ))}
@@ -75,7 +75,7 @@ export function AccountSection({ email, invitations }: { email: string; invitati
           <Button onClick={() => void signOutOthersAction().then(() => setNote({ tone: "ok", text: t("settings.account.othersSignedOut") }), () => setNote({ tone: "error", text: t("common.failed") }))}>{t("settings.account.signOutOthers")}</Button>
         </div>
         <div>
-          <a href="/api/export" download className={buttonStyle({ look: "quiet" })}>{t("settings.account.export")}</a>
+          <a href="/api/export" download className={buttonStyle({ look: "quiet", className: "hyphens-auto wrap-anywhere" })}>{t("settings.account.export")}</a>
           <p className="mt-2 text-small text-muted">{t("settings.account.exportText")}</p>
         </div>
         {deleting ? (

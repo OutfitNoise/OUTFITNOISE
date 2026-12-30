@@ -89,7 +89,7 @@ export function Choice<T extends string>({ legend, hideLegend, hint, options, va
       {hint && <p className="mb-2 text-small text-muted">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o.value} className="group relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 type-label text-action hover:bg-hover has-checked:border-selected has-checked:bg-selected has-checked:text-on-selected has-focus-visible:focus-ring">
+          <label key={o.value} className="group relative inline-flex min-h-11 items-center gap-2 rounded-button border border-control px-3 type-label text-action hyphens-auto wrap-anywhere hover:bg-hover has-checked:border-selected has-checked:bg-selected has-checked:text-on-selected has-focus-visible:focus-ring">
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
             <PickSign />
             {o.label}
@@ -107,7 +107,7 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
       <span aria-hidden className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-[min(var(--radius-badge),0.375rem)] ring-1 ring-inset ring-control peer-focus-visible:focus-ring", checked && "bg-primary text-on-primary ring-primary")}>
         {checked && <Check className="size-4" />}
       </span>
-      <span>{label}{hint && <span className="block text-small text-muted">{hint}</span>}</span>
+      <span className="wrap-anywhere"><span className="hyphens-auto">{label}</span>{hint && <span className="block text-small text-muted">{hint}</span>}</span>
     </label>
   );
 }
@@ -136,7 +136,7 @@ const keepInList = (e: Event) => {
 export function Select({ className, ...rest }: ComponentProps<"select">) {
   // The same function counts once, however many lists there are.
   useEffect(() => { for (const kind of ["keydown", "wheel", "touchmove"]) window.addEventListener(kind, keepInList, { capture: true, passive: true }); }, []);
-  return <select className={cn(control, "flex items-center justify-between gap-2", className)} {...rest} />;
+  return <select className={cn(control, "flex items-center justify-between gap-2 wrap-anywhere", className)} {...rest} />;
 }
 
 /** Our own sentences name one address outside the app: where a ChatGPT plan shows its limit. There the person can do something about it. */

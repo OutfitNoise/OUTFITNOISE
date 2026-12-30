@@ -117,7 +117,7 @@ export function Questions({ initial, startAt, only }: { initial: Answers; startA
               ? t.rich("styleProfile.wizard.failed", { again: (text) => <button type="button" className="link min-h-6" onClick={() => void save()}>{text}</button> })
               : t(`styleProfile.wizard.${state}`)}
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {!only && index > 0 && <Button size="tall" aria-label={t("common.back")} onClick={() => void go(index - 1)}><ArrowLeft aria-hidden className="size-5" /></Button>}
             {only || last
               ? <Button look="primary" size="tall" className="flex-1" busy={leaving} disabled={leaving} onClick={() => void leave(only ? "edited" : "done")}>{t("common.done")}</Button>
