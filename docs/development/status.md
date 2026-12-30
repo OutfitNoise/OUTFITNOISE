@@ -195,10 +195,11 @@ Migration `0018_chatgpt`. One sign-in with a real ChatGPT account was tested wit
 
 | Target | Status |
 | --- | --- |
-| Sign-in with the copied address, on a computer | reached with a real account. On a phone **not yet tested** |
+| Sign-in with the copied address, on a computer | reached with a real account, since 2026-12-30 also in the app itself. On a phone **not yet tested** |
+| Connection test in the app with a real account: text and picture | reached on 2026-12-30 with 0.12.1. In 0.12.0 it failed: OpenAI sends its stream without a content type, and the replica had sent one. The replica now answers like the real one |
 | Requests over the plan: text, picture, recognition of a piece, looks from 100 pieces with five contact sheets | reached with a real account: 2.7 s, 2.0 s, 8.5 s and 26.3 s, one request each. Five of five looks used only existing pieces |
 | Outfit scan, rating, conversation, Wardrobe Check | reached against the replica. With a real account **not yet tested** |
-| The built image and the real OpenAI | reached: an invented code is refused, and the app explains it. The complete sign-in with a real account was tested only in the separate program |
+| The built image and the real OpenAI | reached: an invented code is refused, and the app explains it |
 | Renewal and end of the access | reached with a real account and against the replica, also with two requests at the same time. Two first sign-ins side by side: the older access is ended at OpenAI, only against the replica |
 | Limit of the plan reached | reached against the replica, before and in the middle of an answer. With a real account **not yet tested** |
 | Never from the plan to the API key without the decision of the person | reached, with a test in the browser |

@@ -14,7 +14,7 @@ const RESOURCE = "https://api.openai.com/v1";
 /** What the plan does not accept, from the documentation of OpenAI. */
 const REFUSED_FIELDS = ["background", "conversation", "max_output_tokens", "max_tool_calls", "metadata", "moderation", "previous_response_id", "prompt", "safety_identifier", "temperature", "top_p", "truncation", "user"];
 
-export type Answering = "ok" | "limit" | "limit_midway" | "breaks_off" | "incomplete" | "not_eligible" | "unavailable" | "whole" | "invalid_json";
+export type Answering = "ok" | "limit" | "limit_midway" | "breaks_off" | "incomplete" | "not_eligible" | "unavailable" | "whole" | "invalid_json" | "typed";
 type Grant = { clientId: string; challenge: string; nonce: string; scope: string; subject: string };
 
 export async function startMockChatGpt({ port = 0, host = "127.0.0.1", publicHost = host }: { port?: number; host?: string; publicHost?: string } = {}) {
@@ -79,7 +79,8 @@ export async function startMockChatGpt({ port = 0, host = "127.0.0.1", publicHos
     const [tool, ...more] = body.tools ?? [];
     if (tool && (tool.type !== "web_search" || more.length || (state.searchTool === "bare" && (Object.keys(tool).length > 1 || "tool_choice" in body || "include" in body)))) return json(response, 400, { detail: "Unsupported parameter: tools" });
     if (state.answering === "whole") return json(response, 200, { status: "completed" });
-    response.writeHead(200, { "content-type": "text/event-stream; charset=utf-8" });
+    // The real one does not say that it is a stream (seen on 2026-12-30). "typed" is in case that it does one day.
+    response.writeHead(200, state.answering === "typed" ? { "content-type": "text/event-stream; charset=utf-8" } : {});
     const event = (type: string, more: object = {}) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`);
     event("response.created", { response: { status: "in_progress", instructions: body.instructions } });
     if (tool) {

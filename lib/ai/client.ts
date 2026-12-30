@@ -90,7 +90,7 @@ export function createPlanClient(access: { baseUrl: string; visionModel: string;
   const { baseUrl, token } = access;
   const send = createSafeFetch(policy, { events: true, maxBytes: PLAN_BYTES });
   const ask = async (path: string, init: { method?: string; body?: string; signal?: AbortSignal | null } = {}) => {
-    const withToken = (value: string) => send(`${baseUrl}${path}`, { ...init, headers: { accept: "application/json, text/event-stream", "content-type": "application/json", authorization: `Bearer ${value}` } });
+    const withToken = (value: string) => send(`${baseUrl}${path}`, { ...init, headers: { "content-type": "application/json", authorization: `Bearer ${value}` } });
     const first = await token();
     const response = await withToken(first);
     // Refused before any answer: the token may have ended early, so a new one gets one more chance.

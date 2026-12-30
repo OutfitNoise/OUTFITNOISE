@@ -199,6 +199,7 @@ See [Data protection](../security/data-protection.md). In short: photos and word
 | The address is refused | It is private. The operator has to allow it, see above |
 | All looks appear at the same time | The provider or a proxy hands over the answer in one piece. Nothing is wrong, it only takes longer until the first look, see [Reverse proxy](../deployment/reverse-proxy.md) |
 | A search or a picture stops after some time | The proxy waits too short, see [Reverse proxy](../deployment/reverse-proxy.md) |
+| The provider ended the request with an error | Try again after some minutes. If it stays, the server log names the status: look for `ai provider did not answer`, or for `chatgpt plan did not answer` with a ChatGPT plan |
 | The limit is reached | Wait until the next full hour or the next day |
 | ChatGPT plan: "This is not the right address" | Copy the whole address of the error page, from `http://` to the end, see [Copy the address](#copy-the-address) |
 | ChatGPT plan: the sign-in is too old or belongs to another try | More than ten minutes have passed, or the sign-in began in another browser. Start again with step 1 |
