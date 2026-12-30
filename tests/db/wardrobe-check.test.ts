@@ -62,7 +62,8 @@ describe("rating", () => {
     expect(context.options.map((g) => g.id)).toEqual([mine]);
     expect(context.remember).toEqual(["Keine Shorts"]);
     expect(JSON.stringify(context.profile)).toContain("Punk");
-    expect(JSON.stringify(context)).not.toContain("181");
+    // A random id can hold the same digits.
+    expect(JSON.stringify(context).replaceAll(mine, "")).not.toContain("181");
   });
   it("creates no garment, and asks the provider once for one request key", async () => {
     const key = randomUUID();
