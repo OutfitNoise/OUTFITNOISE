@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 This version contains the migration `0019_week`. A way back to 0.12.1 needs the backup.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:6732156c1e43fc149e5b44e8c95abf4d9de6c02336a972e4ba03497ef29090c0`
+
 ### Added
 
 - **Week planner:** **Today** has a third page, **Week**. **Plan the week** chooses one look for each of the next seven days, by the occasion and the weather of the day. No look comes twice and no top comes twice, as long as the closet is large enough. If it is not, the app says which day repeats
