@@ -47,8 +47,8 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 | Outfits for today and tomorrow | Vision model if it may see your pieces, otherwise text model | Puts together three to four looks from your available pieces, by your style profile, memory, feedback, weather, season and occasion |
 | Complete an outfit | The same as for today and tomorrow | Fills the free places around the pieces that you laid out |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
-| Search for products online | Text model with tools, OpenAI or OpenRouter | Finds the product page of a piece that you own |
-| Remove background | Image model, OpenAI or OpenRouter | Only if the server cannot do it without AI |
+| Search for products online | Text model with tools, at OpenAI, OpenRouter or with a ChatGPT plan | Finds the product page of a piece that you own |
+| Remove background | Image model, API key of OpenAI or OpenRouter | Only if the server cannot do it without AI |
 
 - **Outfits for today and tomorrow** need one request per day, and one more after a change of occasion, weather, note or fixed piece, or with **New suggestions**. The app keeps the looks for the day. If the provider does not answer, you see the reason, and you can ask for a look without AI. You switch this on or off under Settings → AI provider. Without it, the rules of the app choose the looks.
 - **Let the AI see your pieces** is a switch of its own. It sends up to 100 small numbered pictures of your available pieces on contact sheets, so that the model knows prints, shades and cuts and not only their description. Groq takes at most three pictures per question, so it gets the best 60 pieces. It is off until you switch it on. If the model does not accept pictures, the text model answers with the descriptions.

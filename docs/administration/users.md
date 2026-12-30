@@ -49,5 +49,5 @@ docker exec -it <web container> node /app/scripts/reset-password.mjs person@exam
 
 ## Export and delete
 
-- **Download my data** (Settings → Account) gives a JSON file, without photos and without the API key.
-- **Delete account** removes the account with all pieces, photos, conversations and settings at once. This cannot be undone. Backups still contain the data until you delete them.
+- **Download my data** (Settings → Account) gives a JSON file, without photos, without the API key and without the ChatGPT sign-in.
+- **Delete account** removes the account with all pieces, photos, conversations and settings at once. It also ends the access to a connected ChatGPT plan at OpenAI. This cannot be undone. Backups still contain the data until you delete them.

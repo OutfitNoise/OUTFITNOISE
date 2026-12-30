@@ -4,7 +4,7 @@ OUTFITNOISE encrypts two things before it stores them. Each has its own key.
 
 | Variable | Coolify | Protects | If it is lost |
 | --- | --- | --- | --- |
-| `ENCRYPTION_KEY` | `SERVICE_REALBASE64_32_AIKEY` | The API keys of the people | Everybody enters their API key again |
+| `ENCRYPTION_KEY` | `SERVICE_REALBASE64_32_AIKEY` | The API keys and ChatGPT sign-ins of the people | Everybody enters their API key or signs in with ChatGPT again |
 | `MEDIA_ENCRYPTION_KEY` | `SERVICE_REALBASE64_32_MEDIAKEY` | All photos | **All photos are lost.** Nobody can recover them, not even with a backup |
 
 The keys protect copied volumes and backups. They do not protect against somebody who controls the running server, because the keys are there.
@@ -35,7 +35,7 @@ The app checks the format at the start: Base64 of exactly 32 bytes. With a wrong
    ```
 
    In Coolify, change `SERVICE_REALBASE64_32_AIKEY` instead of `ENCRYPTION_KEY`.
-4. Start again. The app encrypts each API key again the next time it is used.
+4. Start again. The app encrypts each API key and each ChatGPT sign-in again the next time it is used.
 
 ## Change the key for photos
 
@@ -46,5 +46,5 @@ New photos use the new key. **Old photos are not encrypted again.** Keep the old
 ## A key became public
 
 1. **Photo or API key encryption key:** change it as above. This protects new data. Whoever has the old key and a copy of the volumes can still read that copy.
-2. **API keys of people:** if the encryption key and a copy of the database are in foreign hands, everybody should also create a new key at their AI provider.
+2. **API keys of people:** if the encryption key and a copy of the database are in foreign hands, everybody should also create a new key at their AI provider. Whoever uses a ChatGPT plan chooses **Disconnect** in the settings and signs in again.
 3. **`BETTER_AUTH_SECRET`:** enter a new value and start again. Everybody is signed out.

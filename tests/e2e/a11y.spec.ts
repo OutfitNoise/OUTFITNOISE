@@ -44,6 +44,9 @@ test("every screen of an account", async () => {
     await page.goto(route);
     await axe(route);
   }
+  await page.goto("/einstellungen#ki");
+  await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();
+  await axe("sign-in with a ChatGPT plan");
 });
 
 test("open dialogs and the garment detail", async () => {

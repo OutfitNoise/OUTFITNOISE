@@ -86,7 +86,7 @@ test("with an AI provider, one photo can also be read as a whole outfit or rated
   await page.goto("/einstellungen#ki");
   await settled(page);
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
-  await page.getByLabel(t("settings.ai.apiKey")).fill("test-key-share-WXYZ");
+  await page.getByRole("textbox", { name: t("settings.ai.apiKey") }).fill("test-key-share-WXYZ");
   await page.getByLabel(t("settings.ai.visionModel")).fill("mock-vision");
   await page.getByLabel(t("settings.ai.textModel")).fill("mock-text");
   await page.getByRole("button", { name: t("common.save"), exact: true }).click();

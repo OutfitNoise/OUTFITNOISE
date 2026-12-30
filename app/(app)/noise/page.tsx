@@ -5,6 +5,7 @@ import { Chat } from "@/components/noise/chat";
 import { buttonStyle } from "@/components/style";
 import { Localized, titled } from "@/i18n/localized";
 import { getT } from "@/i18n/server";
+import { CHATGPT_USAGE_URL } from "@/lib/ai/chatgpt-errors";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { requirePageUser } from "@/lib/auth/session";
 import { runAsUser } from "@/lib/db/user-transaction";
@@ -41,7 +42,7 @@ export default async function Noise({ searchParams }: { searchParams: Promise<{ 
   const host = ai && new URL(ai.baseUrl).host;
   const intro = (
     <>
-      <p className="meta text-muted">{ai?.visionModel || ai?.textModel ? t("noise.page.connected", { host: host! }) : t("noise.page.notSetUp")}</p>
+      <p className="meta text-muted">{!ai?.visionModel && !ai?.textModel ? t("noise.page.notSetUp") : ai.access === "chatgpt" ? <>{t("noise.page.plan")} · <a href={CHATGPT_USAGE_URL} target="_blank" rel="noopener noreferrer" className="link">{t("settings.ai.chatgpt.usage")}</a></> : t("noise.page.connected", { host: host! })}</p>
       <h1 className="ornament mt-1 text-hero">{t("navigation.noise")}</h1>
       <p className="mt-3 max-w-prose text-secondary">{t("noise.page.intro")}</p>
       {talk && <p className="mt-3 max-w-prose text-small text-muted">{t.rich("noise.page.privacy", { host: host!, strong: (text) => <strong className="font-medium text-ink">{text}</strong> })}</p>}

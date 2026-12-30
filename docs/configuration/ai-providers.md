@@ -2,11 +2,14 @@
 
 AI is optional. Without a provider, the rules of the app choose the outfits, and everything around the closet works. With a provider, the app can also recognise clothes, rate outfits, put the daily looks together and talk with you.
 
-OUTFITNOISE has no AI of its own and no account with a provider. You bring your own key, the provider sends the bill to you, and its rules for your data apply.
+OUTFITNOISE has no AI of its own and no account with a provider. There are two ways to connect one, and its rules for your data apply in both:
+
+- **API key:** you bring the key of a provider, and the provider sends the bill to you. At OpenRouter you can [sign in](#sign-in-with-openrouter) instead of copying a key.
+- **ChatGPT plan:** you use the limit of your own ChatGPT Plus or Pro, see [below](#use-your-chatgpt-plan).
 
 ## Which providers work
 
-Every service with an **OpenAI-compatible** interface (`/chat/completions`). The settings offer these addresses:
+With an API key, every service with an **OpenAI-compatible** interface (`/chat/completions`). The settings offer these addresses:
 
 | Provider | Address | Online product search, AI background removal |
 | --- | --- | --- |
@@ -31,9 +34,9 @@ Providers change their models and prices often. So this page names no model. Loo
 
 One model that understands pictures can do the first two. The quality with real models was not tested systematically, see [Status](../development/status.md).
 
-## Set it up
+## Set it up with an API key
 
-Each person does this for themselves: **Settings → AI provider**, or in the setup after the first sign-in.
+Each person does this for themselves: **Settings → AI provider → API key**, or in the setup after the first sign-in.
 
 1. Create an API key at your provider. If possible, limit it to this purpose and set a spending limit there.
 2. Choose the provider or enter the address, and enter the key.
@@ -42,6 +45,62 @@ Each person does this for themselves: **Settings → AI provider**, or in the se
 5. Switch on the functions that you want, for example the looks of the AI.
 
 The server stores the key encrypted. It belongs to you **and** to this address: with a new address, the app deletes it. The browser only ever sees the last four characters.
+
+### Sign in with OpenRouter
+
+OpenRouter can create the key for you. You do not see it, and you do not have to copy it.
+
+1. Choose **OpenRouter** as the provider, then **Sign in with OpenRouter**.
+2. Sign in at OpenRouter and allow the access. There you can also set a spending limit for this key.
+3. OpenRouter leads you back to OUTFITNOISE. If it shows a code instead, copy the code, go back and paste it under **Code from OpenRouter**. You have ten minutes for this.
+4. **Load models**, choose one for pictures and one for text, then save.
+
+The result is an ordinary key, paid with your credit at OpenRouter. It replaces a key that was stored before. **Remove** in the settings of OUTFITNOISE deletes only the copy on your server. To end the access completely, also delete the key at OpenRouter under **Keys**.
+
+OpenRouter leads back only to an address with `https` and without a port, with port 3000, or to `localhost` ([source](https://openrouter.ai/docs/guides/overview/auth/oauth)). For every other address it shows the code. OUTFITNOISE knows this and shows the field for it.
+
+## Use your ChatGPT plan
+
+With ChatGPT Plus or Pro, OUTFITNOISE can use the limit of your plan. You need no API key and no API credit. OpenAI calls this [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source). You do not sign in to OUTFITNOISE with it, only the AI uses it.
+
+1. Open **Settings → AI provider → ChatGPT plan**. This is easiest on a computer. One sign-in is enough for all your devices.
+2. Choose **Continue with ChatGPT**. A new tab opens. Sign in at OpenAI and allow the access.
+3. The browser then shows an **error page**. That is expected. Copy the whole address from the address bar, see [Copy the address](#copy-the-address). It begins with `http://127.0.0.1:14551/auth/callback`.
+4. Go back to OUTFITNOISE, paste the address and choose **Connect**. You have ten minutes for this.
+5. Choose **Test connection**. OUTFITNOISE takes the first model in the list of OpenAI. **Load models** shows the others.
+
+Why the error page: for apps that people host themselves, OpenAI sends the browser only to an address on the device of the person. Nothing answers there, but the address contains what OUTFITNOISE needs. It works once and only in the browser that began the sign-in. Still, send it to nobody.
+
+### Copy the address
+
+| Device | Copy on the error page | Paste in OUTFITNOISE |
+| --- | --- | --- |
+| Computer | Click into the address bar, which selects the whole address. Then `Ctrl` + `C`, on a Mac `⌘` + `C` | Go back to the tab, click into the field, then `Ctrl` + `V` or `⌘` + `V` |
+| Android | Touch and hold the address bar, then **Copy link**. If your browser does not have that, tap the address bar and then the copy icon | Go back to the tab, touch and hold the field, then **Paste** |
+| iPhone, iPad | In Safari, touch and hold the address bar, then **Copy Link**, in older versions **Copy** | Go back to the tab, touch and hold the field, then **Paste** |
+
+- **Do not type the address.** It is long, and the end that you do not see is the important part.
+- **Installed app:** for the sign-in, open OUTFITNOISE in the browser. In the installed app it can be hard to get at the address of the error page. The sign-in then counts in the app too.
+- **Phone too fiddly?** Do it once on a computer. The sign-in belongs to your account in OUTFITNOISE, not to the device.
+- **The tab was reloaded:** OUTFITNOISE shows the field again for ten minutes. You do not have to begin again.
+
+| | ChatGPT plan | API key |
+| --- | --- | --- |
+| Cost | Counts towards the limit of your plan | The provider charges you per request |
+| Who | Each person connects their own plan. A plan for everybody on the server is not possible | Your own key, or the offer of the operator |
+| Recognise, scan, rate, looks, Noise AI | yes | yes |
+| Online product search | yes, OpenAI decides how often it searches | OpenAI, OpenRouter, at most three searches per click |
+| Background removal with AI | no | OpenAI, OpenRouter |
+| Shop links, background removal without AI | yes | yes |
+
+- **Both can be stored, one is in use.** You change it under **Settings → AI provider**. OUTFITNOISE never changes from your plan to the API key by itself, because the key costs money. When the limit of your plan is reached, you see a message.
+- **The limit** is the one of your plan. Other apps that use the plan count too. [ChatGPT shows how much is left](https://chatgpt.com/settings/usage). The [limits of OUTFITNOISE](#limits-and-cost) also apply.
+- **The sign-in** renews itself. After 30 days without use you sign in again, and usually also after the restore of a backup.
+- **Disconnect** ends the access at OpenAI and deletes it on your server. If OpenAI does not confirm it, OUTFITNOISE says so. Then remove OUTFITNOISE in the settings of ChatGPT.
+- **Your data at OpenAI:** with Plus and Pro, "Improve the model for everyone" is on by default. OpenAI does not say clearly if this also counts for requests from other apps. You can switch it off under [Data controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt).
+- **Not everywhere:** OpenAI decides which accounts and countries can use it, see [Using your ChatGPT plan in other apps](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites).
+
+This way is meant for people who host OUTFITNOISE themselves. Whoever offers it as a hosted or paid service needs the approval of OpenAI first.
 
 ## AI in your own network
 
@@ -85,6 +144,7 @@ DEFAULT_AI_TEXT_MODEL=<model for text>
 - People can choose other models at the same address without a key of their own.
 - With another address, the key of the operator does not count. Then the person needs their own.
 - **You pay for all of it.** The limits below apply per person.
+- A ChatGPT plan cannot be offered to everybody. Each person connects their own.
 
 ## Limits and cost
 
@@ -102,7 +162,7 @@ The app counts per person, so that a mistake does not become expensive:
 | Online search | 20 | 60 |
 | Background removal with AI | 15 | 40 |
 
-The limits are fixed in `lib/ai/limits.ts`. **Settings → AI provider** shows your use of the last 30 days in tokens, as the provider reported it. The bill of the provider counts, not this number. An online search has an additional price at the provider: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search).
+The limits are fixed in `lib/ai/limits.ts`. **Settings → AI provider** shows your use of the last 30 days in tokens, as the provider reported it, for the API key and the ChatGPT plan together. The bill of the provider counts, not this number. With an API key, an online search has an additional price at the provider: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search).
 
 ## How long it takes
 
@@ -140,3 +200,11 @@ See [Data protection](../security/data-protection.md). In short: photos and word
 | All looks appear at the same time | The provider or a proxy hands over the answer in one piece. Nothing is wrong, it only takes longer until the first look, see [Reverse proxy](../deployment/reverse-proxy.md) |
 | A search or a picture stops after some time | The proxy waits too short, see [Reverse proxy](../deployment/reverse-proxy.md) |
 | The limit is reached | Wait until the next full hour or the next day |
+| ChatGPT plan: "This is not the right address" | Copy the whole address of the error page, from `http://` to the end, see [Copy the address](#copy-the-address) |
+| ChatGPT plan: the sign-in is too old or belongs to another try | More than ten minutes have passed, or the sign-in began in another browser. Start again with step 1 |
+| ChatGPT plan: another account than before | Choose **Sign in with another ChatGPT account** |
+| ChatGPT plan: the limit is reached | [ChatGPT shows](https://chatgpt.com/settings/usage) when it goes on. Until then you can use an API key |
+| ChatGPT plan: OpenAI does not allow the request | The account has no Plus or Pro, or OpenAI does not offer this in your country |
+| ChatGPT plan: the sign-in is no longer valid | It ended after 30 days without use, after a restore, or you removed it in ChatGPT. Sign in again |
+| OpenRouter: the sign-in is too old or belongs to another try | More than ten minutes have passed, or the sign-in began in another browser. Start again |
+| OpenRouter does not accept the code | A code works once. Choose **Sign in with OpenRouter** again and take the new one |

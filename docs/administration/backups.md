@@ -90,7 +90,7 @@ The target must be a running installation of the **same version** as the one tha
 
 | Lost | What happens |
 | --- | --- |
-| `ENCRYPTION_KEY` | Photos and data are fine. Everybody enters their API key again |
+| `ENCRYPTION_KEY` | Photos and data are fine. Everybody enters their API key or signs in with ChatGPT again |
 | `MEDIA_ENCRYPTION_KEY` | The photos are lost. Pieces and all details stay, people can take new photos |
 | `BETTER_AUTH_SECRET` | Everybody signs in again |
 | Database passwords | Enter new values. The migration job sets those of the app roles |

@@ -5,6 +5,7 @@ import { Dialog } from "radix-ui";
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { buttonStyle, cn } from "@/components/style";
 import { useT } from "@/i18n/client";
+import { CHATGPT_USAGE_URL } from "@/lib/ai/chatgpt-errors";
 
 export { buttonStyle, cn };
 
@@ -125,13 +126,21 @@ export const Input = ({ className, ...rest }: ComponentProps<"input">) => <input
 export const Area = ({ className, ...rest }: ComponentProps<"textarea">) => <textarea className={cn(control, "min-h-24", className)} {...rest} />;
 export const Select = ({ className, ...rest }: ComponentProps<"select">) => <select className={cn(control, className)} {...rest} />;
 
+/** Our own sentences name one address outside the app: where a ChatGPT plan shows its limit. There the person can do something about it. */
+export function withUsageLink(text: string): ReactNode {
+  const name = CHATGPT_USAGE_URL.replace("https://", "");
+  const [before, after] = text.split(name);
+  if (after === undefined) return text;
+  return <>{before}<a href={CHATGPT_USAGE_URL} target="_blank" rel="noopener noreferrer" className="link break-words">{name}</a>{after}</>;
+}
+
 export function Message({ tone = "info", children, className }: { tone?: "info" | "error" | "ok" | "warn"; children: ReactNode; className?: string }) {
   const color = { info: "text-ink", error: "text-error", ok: "text-ok", warn: "text-warn" }[tone];
   return (
     <p role={tone === "error" ? "alert" : "status"} className={cn("text-small", color, className)}>
       {/* Error and signal red are close, so the sign tells them apart. */}
       {tone === "error" && <TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />}
-      {children}
+      {typeof children === "string" ? withUsageLink(children) : children}
     </p>
   );
 }

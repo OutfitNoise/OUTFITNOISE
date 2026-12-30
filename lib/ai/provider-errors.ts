@@ -29,6 +29,8 @@ export function codeForResponse(status: number, body: string, sentImage: boolean
 export function toAiError(error: unknown, sentImage = false): AiError {
   if (error instanceof AiError) return error;
   if (APICallError.isInstance(error)) {
+    // The SDK wraps what happens in the middle of a stream. The reason is known there already.
+    if (error.cause instanceof AiError) return error.cause;
     if (error.statusCode === undefined) return new AiError("unreachable");
     return new AiError(codeForResponse(error.statusCode, error.responseBody ?? "", sentImage));
   }

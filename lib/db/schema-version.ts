@@ -1,1 +1,1 @@
-export const EXPECTED_SCHEMA_VERSION = "0017_looks_with_photos";
+export const EXPECTED_SCHEMA_VERSION = "0018_chatgpt";

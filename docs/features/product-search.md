@@ -10,12 +10,14 @@ The shop price is shown with its date. Only what you enter yourself counts as th
 
 ## Online search
 
-It needs OpenAI or OpenRouter, see [AI providers](../configuration/ai-providers.md). It finds the product page of a piece that you already own.
+It needs OpenAI, OpenRouter or a ChatGPT plan, see [AI providers](../configuration/ai-providers.md). It finds the product page of a piece that you already own.
 
 - You start each search yourself. Only the words in the search field are sent, no photo.
 - Your server opens each page itself, and results that do not exist are removed. If a shop blocks the request, the result stays only if the search tool named the page.
 - If there is a photo, your vision model then compares up to five shop pictures with it. This is a second request. Nothing is selected automatically.
-- Cost: up to three web searches per click, in addition to the tokens. Prices: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search). The same search shows the stored result for one week. The limit is 20 searches per hour and 60 per day.
+- Cost with an API key: up to three web searches per click, in addition to the tokens. Prices: [OpenAI](https://developers.openai.com/api/docs/pricing), [OpenRouter](https://openrouter.ai/docs/guides/features/server-tools/web-search).
+- With a ChatGPT plan, a search counts towards the limit of the plan. OpenAI decides how often it searches the web for one click. OUTFITNOISE cannot limit that there.
+- The same search shows the stored result for one week. The limit is 20 searches per hour and 60 per day.
 - A search can take more than one minute. A proxy in front of the server should wait at least 180 seconds.
 - For an outfit photo, one action searches for all new pieces, at most two at the same time. The app shows the number of pieces and the maximum number of searches first. You can stop it.
 

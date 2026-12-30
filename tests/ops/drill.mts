@@ -77,7 +77,7 @@ try {
     await page.getByText("Für einen vollständigen Look fehlt heute").waitFor();
     await page.goto(`${one.url}/einstellungen#ki`);
     await page.getByLabel("Base-URL").fill("http://host.docker.internal:4010/v1");
-    await page.getByLabel(/^API-Key/).fill(key);
+    await page.getByRole("textbox", { name: "API-Key" }).fill(key);
     await page.getByLabel("Modell für Bilder").fill("mock-vision");
     await page.getByLabel(/^Modell für Text/).fill("mock-text");
     await page.getByRole("button", { name: "Verbindung testen" }).click();

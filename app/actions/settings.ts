@@ -5,9 +5,14 @@ import { z } from "zod";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/config";
 import { REGIONS } from "@/i18n/format";
 import { getLocale, getT } from "@/i18n/server";
-import { deleteAiSettings, saveAiSettings } from "@/lib/ai/credentials";
+import { finishSignIn, signOut } from "@/lib/ai/chatgpt";
+import { CHATGPT_COOKIE, SignInError } from "@/lib/ai/chatgpt-errors";
+import { chooseAiAccess, deleteAiSettings, readAiSetup, saveAiSettings, saveChatGptSettings, type AiAccess, type PublicAiSettings } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
-import { listModels, testConnection, type ConnectionTest } from "@/lib/ai/tasks";
+import { consumeAiLimit } from "@/lib/ai/limits";
+import { finishOpenRouter } from "@/lib/ai/openrouter";
+import { OPENROUTER_COOKIE } from "@/lib/ai/openrouter-result";
+import { listModels, testConnection, type ConnectionTest, type ModelEntry } from "@/lib/ai/tasks";
 import { auth } from "@/lib/auth/auth";
 import { deleteAccount } from "@/lib/auth/delete-account";
 import { hashToken, newToken } from "@/lib/auth/register";
@@ -99,14 +104,17 @@ async function answer<T>(work: () => Promise<T>): Promise<Answer<T>> {
     return { ok: true, value: await work() };
   } catch (error) {
     if (error instanceof AiError) return { ok: false, text: (await getT())(`aiErrors.${error.code}`) };
+    if (error instanceof SignInError) return { ok: false, text: (await getT())(`settings.ai.chatgpt.errors.${error.problem}`) };
     throw error;
   }
 }
 
-const aiSchema = z.object({
-  baseUrl: z.string().trim().min(1).max(500), visionModel: z.string().max(200), textModel: z.string().max(200), imageModel: z.string().max(200),
-  rerankEnabled: z.boolean(), looksPhotos: z.boolean(), productSearch: z.boolean(), searchUsed: z.boolean(), searchCountry: z.enum(COUNTRY_CODES), apiKey: z.string().max(4096).nullable().optional(),
+/** The same questions for both ways to an AI. */
+const usesSchema = z.object({
+  visionModel: z.string().max(200), textModel: z.string().max(200),
+  rerankEnabled: z.boolean(), looksPhotos: z.boolean(), productSearch: z.boolean(), searchUsed: z.boolean(), searchCountry: z.enum(COUNTRY_CODES),
 });
+const aiSchema = usesSchema.extend({ baseUrl: z.string().trim().min(1).max(500), imageModel: z.string().max(200), apiKey: z.string().max(4096).nullable().optional() });
 export async function saveAiAction(input: z.input<typeof aiSchema>) {
   const parsed = aiSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, text: (await getT())("errors.aiAddressMissing") };
@@ -115,13 +123,57 @@ export async function saveAiAction(input: z.input<typeof aiSchema>) {
 export async function deleteAiAction() {
   await withUserTransaction((tx, userId) => deleteAiSettings(tx, userId));
 }
-export async function listModelsAction(): Promise<Answer<string[]>> {
+const accessSchema = z.enum(["key", "chatgpt"]);
+export async function listModelsAction(way: AiAccess): Promise<Answer<ModelEntry[]>> {
   const userId = await requireUserId();
-  return answer(() => listModels(userId));
+  return answer(() => listModels(userId, accessSchema.parse(way)));
 }
-export async function testAiAction(): Promise<Answer<ConnectionTest>> {
+export async function testAiAction(way: AiAccess): Promise<Answer<ConnectionTest>> {
   const userId = await requireUserId();
-  return answer(() => testConnection(userId));
+  return answer(() => testConnection(userId, accessSchema.parse(way)));
+}
+export async function chooseAiAccessAction(way: AiAccess): Promise<Answer> {
+  return answer(async () => { await withUserTransaction((tx, userId) => chooseAiAccess(tx, userId, accessSchema.parse(way))); return null; });
+}
+
+/** The code OpenRouter showed because it cannot lead back here. Otherwise app/api/openrouter/callback does this. */
+export async function connectOpenRouterAction(code: string): Promise<Answer<PublicAiSettings>> {
+  const userId = await requireUserId();
+  const jar = await cookies();
+  const done = await answer(async () => {
+    await consumeAiLimit(userId, "settings");
+    return finishOpenRouter(userId, { code: z.string().trim().max(2_000).catch("").parse(code), stored: jar.get(OPENROUTER_COOKIE)?.value });
+  });
+  if (!done.ok) return done;
+  if (done.value.result !== "connected") return { ok: false, text: (await getT())(`settings.ai.openrouter.results.${done.value.result}`) };
+  jar.delete(OPENROUTER_COOKIE);
+  return { ok: true, value: done.value.settings };
+}
+
+/** The address the browser ended on after the sign-in at OpenAI. The start is app/api/chatgpt/start. */
+export async function connectChatGptAction(pasted: string): Promise<Answer> {
+  const userId = await requireUserId();
+  const jar = await cookies();
+  return answer(async () => {
+    await consumeAiLimit(userId, "settings");
+    await finishSignIn(userId, { pasted: z.string().max(8_000).catch("").parse(pasted), stored: jar.get(CHATGPT_COOKIE)?.value });
+    jar.delete(CHATGPT_COOKIE);
+    // The person is signed in either way. Without this list they choose the models by hand.
+    const [model] = await listModels(userId, "chatgpt").catch(() => []);
+    if (model) await withUserTransaction(async (tx) => {
+      const { chatgpt, allowed } = await readAiSetup(tx, userId);
+      await saveChatGptSettings(tx, userId, { ...allowed, visionModel: chatgpt?.visionModel || model.id, textModel: chatgpt?.textModel || model.id });
+    });
+    return null;
+  });
+}
+export async function saveChatGptAction(input: z.input<typeof usesSchema>): Promise<Answer> {
+  const parsed = usesSchema.parse(input);
+  return answer(async () => { await withUserTransaction((tx, userId) => saveChatGptSettings(tx, userId, parsed)); return null; });
+}
+/** `confirmed` is false when OpenAI did not say that the access has ended. Here it has ended in any case. */
+export async function disconnectChatGptAction(): Promise<{ confirmed: boolean }> {
+  return { confirmed: await signOut(await requireUserId()) };
 }
 
 async function requireOperator() {
@@ -153,6 +205,8 @@ export async function deleteAccountAction(password: string): Promise<{ ok: boole
   if (!(await throttle("delete-account", 5, 300))) return { ok: false, text: (await getT())("errors.tooManyAttemptsLong") };
   const valid = await auth().api.verifyPassword({ body: { password: z.string().max(128).parse(password) }, headers: await headers() }).then((r) => r.status, () => false);
   if (!valid) return { ok: false, text: (await getT())("errors.deletePasswordWrong") };
+  // The access at OpenAI would outlive the account. Without an answer from there the account goes all the same.
+  await signOut(user.id).catch(() => false);
   await deleteAccount(user.id);
   return { ok: true };
 }

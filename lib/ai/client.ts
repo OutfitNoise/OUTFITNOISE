@@ -2,16 +2,21 @@ import "server-only";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
 import { productionPolicy, type AddressPolicy } from "@/lib/ai/address-policy";
-import { loadProviderAccess, type ProviderAccess } from "@/lib/ai/credentials";
+import { planToken } from "@/lib/ai/chatgpt";
+import { fromPlanAnswer, toPlanRequest } from "@/lib/ai/chatgpt-wire";
+import { loadProviderAccess, readAiSetup, type AiAccess, type ProviderAccess } from "@/lib/ai/credentials";
 import { AiError } from "@/lib/ai/errors";
 import { recordTokens } from "@/lib/ai/limits";
 import { assertProviderUrl, createSafeFetch, isEvents } from "@/lib/ai/safe-fetch";
+import { searchDialect, type SearchDialect } from "@/lib/ai/search-dialect";
 import { runAsUser } from "@/lib/db/user-transaction";
 import { env } from "@/lib/env";
 
 export type ModelKind = "vision" | "text";
 export type AiClient = {
   baseUrl: string;
+  /** How this provider searches the web and, except for a ChatGPT plan, edits pictures. Null: it does neither. */
+  dialect: SearchDialect | null;
   /** Throws not_configured when the user left this model empty. */
   model(kind: ModelKind): LanguageModel;
   /** The same model for an answer that is read while it is being written. */
@@ -64,6 +69,7 @@ export function createAiClient(access: ProviderAccess, policy: AddressPolicy = p
     ask(`${access.baseUrl}${path}`, { method: "POST", signal, body: JSON.stringify(body), headers: { accept: "application/json", "content-type": "application/json", ...authorization } });
   return {
     baseUrl: access.baseUrl,
+    dialect: searchDialect(access.baseUrl),
     modelName,
     model: (kind) => provider(modelName(kind)),
     streaming: (kind) => streamingProvider(modelName(kind)),
@@ -74,6 +80,38 @@ export function createAiClient(access: ProviderAccess, policy: AddressPolicy = p
         headers: { accept: "application/json", ...authorization },
       }),
   };
+}
+
+/** Events repeat the question and wrap every few letters, so an answer is many times larger than its text. */
+const PLAN_BYTES = 16 * 1024 * 1024;
+
+/** The person's own ChatGPT plan. `token` gives a valid one and, told which one was rejected, a new one. */
+export function createPlanClient(access: { baseUrl: string; visionModel: string; textModel: string; token: (rejected?: string) => Promise<string> }, policy: AddressPolicy = productionPolicy()): AiClient {
+  const { baseUrl, token } = access;
+  const send = createSafeFetch(policy, { events: true, maxBytes: PLAN_BYTES });
+  const ask = async (path: string, init: { method?: string; body?: string; signal?: AbortSignal | null } = {}) => {
+    const withToken = (value: string) => send(`${baseUrl}${path}`, { ...init, headers: { accept: "application/json, text/event-stream", "content-type": "application/json", authorization: `Bearer ${value}` } });
+    const first = await token();
+    const response = await withToken(first);
+    // Refused before any answer: the token may have ended early, so a new one gets one more chance.
+    return response.status === 401 ? withToken(await token(first)) : response;
+  };
+  const provider = createOpenAICompatible({
+    name: "provider", baseURL: baseUrl, supportsStructuredOutputs: true, includeUsage: true,
+    fetch: async (_, init) => {
+      const question = JSON.parse(init!.body as string);
+      const response = await ask("/responses", { method: "POST", body: JSON.stringify(toPlanRequest(question)), signal: init!.signal });
+      return fromPlanAnswer(response, { stream: question.stream, sentImage: (init!.body as string).includes('"image_url"') });
+    },
+  });
+  const modelName = (kind: ModelKind | "image") => {
+    const name = { vision: access.visionModel, text: access.textModel, image: "" }[kind];
+    if (!name) throw new AiError("not_configured");
+    return name;
+  };
+  const post = (path: string, body: unknown, signal: AbortSignal) => ask(path, { method: "POST", body: JSON.stringify(body), signal });
+  const model = (kind: ModelKind) => provider(modelName(kind));
+  return { baseUrl, dialect: "chatgpt", modelName, model, streaming: model, post, postForPicture: post, get: (path) => ask(path) };
 }
 
 export type ProviderOffer = { baseUrl: string; visionModel: string; textModel: string };
@@ -94,12 +132,22 @@ export function defaultProviderOffer(): ProviderOffer | null {
   }
 }
 
-/** `userId` must come from the verified session or an authorised job. The transaction ends before any network call. */
-export async function getUserAiClient(userId: string): Promise<AiClient> {
-  const access = await runAsUser(userId, (tx) => loadProviderAccess(tx, userId));
+/**
+ * `userId` must come from the verified session or an authorised job. The transaction ends before any network call.
+ * `way` is only for the settings, which also test the way that is not in use.
+ */
+export async function getUserAiClient(userId: string, way?: AiAccess): Promise<AiClient> {
+  const onUsage: AiClient["onUsage"] = (input, output, searches) => recordTokens(userId, input, output, searches);
+  const { chatgpt, access } = await runAsUser(userId, async (tx) => {
+    const setup = await readAiSetup(tx, userId);
+    return (way ?? setup.access) === "chatgpt" ? { chatgpt: setup.chatgpt } : { access: await loadProviderAccess(tx, userId) };
+  });
+  if (chatgpt && chatgpt.state !== "disconnected") {
+    return { ...createPlanClient({ ...chatgpt, baseUrl: env().chatgpt.apiUrl, token: (rejected) => planToken(userId, rejected) }), onUsage };
+  }
   if (!access) throw new AiError("not_configured");
   if (!access.apiKey && defaultProviderOffer()?.baseUrl === access.baseUrl) {
     access.apiKey = env().defaultAi!.apiKey || null;
   }
-  return { ...createAiClient(access), onUsage: (input, output, searches) => recordTokens(userId, input, output, searches) };
+  return { ...createAiClient(access), onUsage };
 }

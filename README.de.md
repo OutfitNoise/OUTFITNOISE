@@ -29,7 +29,7 @@ Der Schrank ist voll, und trotzdem ist nichts zum Anziehen da. OUTFITNOISE bewah
 
 - **Für wen:** für Menschen, die Kleidung mögen, mehr von dem tragen wollen, was sie schon haben, und die Fotos ihres Kleiderschranks keinem Shop und keiner Plattform geben möchten. Für dich allein, deinen Haushalt oder ein paar Freunde.
 - **Was die KI macht:** Sie erkennt Teile auf Fotos, stellt Looks zusammen, bewertet ein Outfit und spricht mit dir über Stil. Sie arbeitet mit deinen eigenen Teilen und sagt, was du ändern kannst.
-- **KI ist deine Entscheidung:** Du wählst den Anbieter und trägst deinen eigenen Key ein, oder du nutzt ein Modell im eigenen Netz. Closet, Planung, Statistik und einfache Vorschläge gehen auch ohne KI.
+- **KI ist deine Entscheidung:** Du wählst den Anbieter und trägst deinen eigenen Key ein, meldest dich mit OpenRouter oder deinem ChatGPT Plus oder Pro an oder nutzt ein Modell im eigenen Netz. Closet, Planung, Statistik und einfache Vorschläge gehen auch ohne KI.
 - **Warum ein eigener Server:** Fotos, Stilprofil und Feedback liegen in deiner Datenbank. Es gibt keine Werbung und kein Tracking.
 - **Was mit deinen Daten passiert:** Deine Vorlieben und Teile prägen nur deine eigenen Vorschläge. Ein KI-Anbieter bekommt nur, was eine Funktion braucht, und erst, wenn du einen einrichtest. Dein Name, deine E-Mail-Adresse und dein Ort gehen nie an ihn. Unter [Datenschutz](docs/security/data-protection.md) steht jeder Empfänger.
 
@@ -50,7 +50,7 @@ Der Schrank ist voll, und trotzdem ist nichts zum Anziehen da. OUTFITNOISE bewah
 | 🌍 **Englisch und Deutsch** | Jede Person wählt ihre eigene Sprache |
 | 📱 **Fürs Telefon gemacht** | Als App installierbar und auf dem Desktop vollständig |
 | ✉️ **Nur auf Einladung** | Keine offene Registrierung. Die Daten jeder Person sind in der Datenbank getrennt |
-| 🔑 **Dein KI-Anbieter** | OpenAI, OpenRouter, Mistral, Groq, Ollama, LM Studio oder eine andere OpenAI-kompatible Adresse |
+| 🔑 **Dein KI-Anbieter** | OpenAI, OpenRouter, Mistral, Groq, Ollama, LM Studio oder eine andere OpenAI-kompatible Adresse. Oder per Anmeldung: mit deinem eigenen ChatGPT Plus oder Pro ohne API-Key, oder bei OpenRouter, ohne einen zu kopieren |
 | 🏠 **Selbst gehostet** | Ein Container-Image und PostgreSQL, mit Docker Compose oder Coolify |
 
 Was gemessen und was noch nicht geprüft ist, steht im [Status](docs/development/status.md) (Englisch). Wie gut die Antworten sind, hängt vom Modell ab, das du wählst.

@@ -6,6 +6,19 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-30
+
+This version contains the migration `0018_chatgpt`. A way back to 0.11.1 needs the backup.
+
+### Added
+
+- **Use your ChatGPT plan instead of an API key:** Settings → AI provider has a second way, for ChatGPT Plus and Pro. Requests count towards the limit of the plan and need no API credit. Each person connects their own plan. The online product search works with it too, only the background removal with AI still needs an API key. The app shows how to copy the address on a computer, on Android and on an iPhone. OUTFITNOISE never changes from the plan to the key by itself. [How it works](docs/configuration/ai-providers.md#use-your-chatgpt-plan)
+- **Sign in with OpenRouter** instead of copying a key. OpenRouter creates the key, and you pay with your credit there. [How it works](docs/configuration/ai-providers.md#sign-in-with-openrouter)
+
+### Fixed
+
+- When a provider stops in the middle of an answer, the message now names the real reason, for example a reached limit
+
 ## [0.11.1] - 2026-12-29
 
 No migration. The database of 0.8.0 stays as it is.
@@ -252,7 +265,9 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.11.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.12.0...main
+[0.12.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.0
+[0.11.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.1
 [0.11.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.11.0
 [0.10.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.10.0
 [0.9.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.9.0

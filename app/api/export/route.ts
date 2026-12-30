@@ -6,7 +6,7 @@ import {
 import { runAsUser } from "@/lib/db/user-transaction";
 import { problem } from "@/lib/server/guard";
 
-/** The API key is left out on purpose: it lives in its own table, and a download folder is no place for it. */
+/** The API key and the access to ChatGPT are left out on purpose: they live in their own tables, and a download folder is no place for them. */
 const TABLES = {
   profil: profiles, erinnerungen: memories, gelernt: learnedPreferences, gesehen: sightings, gespraech: chatMessages, teile: items, passtUeber: itemPairs, outfits, outfitTeile: outfitItems, rueckmeldungen: outfitFeedback,
   getragen: wearLog, einzelnGetragen: itemWears, tage: dayPlans, heuteNicht: dailyExclusions, beurteilungen: outfitRatings, fotos: media, produktsuchen: productSearches, kiAnbieter: aiSettings,

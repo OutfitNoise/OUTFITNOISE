@@ -2,6 +2,7 @@
 // describe an occasion in their own words and answer the style questions.
 import { copyFileSync, readFileSync, rmSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { startMockChatGpt } from "../support/mock-chatgpt";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
 import { settled } from "../support/settled";
 import { addPhoto, choose, file, noOverflow, personWithLook, sql, t } from "./support";
@@ -80,7 +81,7 @@ test("models are chosen from a plain list, and another one can still be typed", 
   await page.goto("/einstellungen#ki");
   await settled(page);
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
-  await page.getByLabel(t("settings.ai.apiKey")).fill("words-instead-of-a-key");
+  await page.getByRole("textbox", { name: t("settings.ai.apiKey") }).fill("words-instead-of-a-key");
   await page.getByRole("button", { name: t("settings.ai.models") }).click();
   const vision = page.getByRole("combobox", { name: t("settings.ai.visionModel") });
   await vision.selectOption("mock-vision");
@@ -312,4 +313,110 @@ test("an outfit begins with a piece from the closet, the AI completes it, and it
   await today.click();
   await expect(page.getByRole("list", { name: t("today.look.label") })).toBeVisible();
   expect(sql(`SELECT pinned_item_id = '${top}' AND current_look::text LIKE '%${top}%' FROM app.day_plans WHERE ${user} ORDER BY day DESC LIMIT 1`)).toBe("t");
+});
+
+test("a ChatGPT plan is connected with the copied address, makes the looks, and never hands over to the key by itself", async () => {
+  test.setTimeout(120_000);
+  const plan = await startMockChatGpt({ port: 4012, host: "0.0.0.0", publicHost: "host.docker.internal" });
+  const user = `user_id = (SELECT id FROM auth.\\"user\\" WHERE email = '${email}')`;
+  const access = () => sql(`SELECT access FROM app.ai_settings WHERE ${user}`);
+  const ai = page.locator("#ki");
+  const way = (name: "key" | "chatgpt") => ai.locator("label").filter({ hasText: new RegExp(`^${t(`settings.ai.access.${name}`)}$`) });
+  try {
+    await page.goto("/einstellungen#ki");
+    await settled(page);
+    expect(access()).toBe("key");
+    await way("chatgpt").click();
+    const address = ai.getByLabel(t("settings.ai.chatgpt.address"));
+    const connect = ai.getByRole("button", { name: t("settings.ai.chatgpt.connect"), exact: true });
+    // The page of OpenAI opens in a new tab and ends on an error page. Its address is all the app needs.
+    const allow = async () => {
+      const start = await ai.getByRole("link", { name: t("settings.ai.chatgpt.continue") }).getAttribute("href");
+      return plan.allow((await page.request.get(start!, { maxRedirects: 0 })).headers().location);
+    };
+    const copied = await allow();
+    await address.fill("https://chatgpt.com/");
+    await connect.click();
+    await expect(ai.getByText(t("settings.ai.chatgpt.errors.address"))).toBeVisible();
+    expect(access()).toBe("key");
+    await address.fill(copied);
+    await noOverflow(page, "the copied address");
+    await connect.click();
+    await expect(ai.getByText(t("settings.ai.chatgpt.connected"))).toBeVisible({ timeout: 20_000 });
+    expect(access()).toBe("chatgpt");
+
+    await ai.getByRole("button", { name: t("settings.ai.models") }).click();
+    const vision = ai.getByRole("combobox", { name: t("settings.ai.visionModel") });
+    await vision.selectOption("plan-old");
+    await expect(vision.getByRole("option", { name: "plan-hidden" })).toHaveCount(0);
+    await ai.getByRole("button", { name: t("settings.ai.test") }).click();
+    for (const part of ["testText", "testVision"] as const) await expect(ai.getByText(t("settings.ai.works", { part: t(`settings.ai.${part}`) }))).toBeVisible();
+    // The plan searches the web too, unless the person does not want that.
+    await page.goto("/schrank?neu=suche");
+    const search = page.getByRole("dialog", { name: t("wardrobe.list.search") });
+    await search.getByLabel(t("products.search.what")).fill("Hoodie");
+    await search.getByRole("button", { name: t("products.search.start") }).click();
+    await expect(search.getByRole("link", { name: t("products.search.view", { name: "Hoodie", host: "shop.example" }) })).toBeVisible({ timeout: 30_000 });
+    expect(plan.calls.at(-1)!.body!.tools).toMatchObject([{ type: "web_search" }]);
+
+    const forget = () => sql(`UPDATE app.day_plans SET current_look = NULL, ai_looks = NULL, pinned_item_id = NULL WHERE ${user}`);
+    const withKey = mock.requests.length;
+    forget();
+    await page.goto("/");
+    await expect(page.getByText(/Idee 1\./)).toBeVisible({ timeout: 30_000 });
+    // This person lets the AI see the pieces, so the model for pictures answers.
+    const looks = plan.calls.filter((c) => c.path === "/v1/responses").at(-1)!;
+    expect(looks.body!.model).toBe("plan-old");
+    expect(JSON.stringify(looks.body)).toContain("input_image");
+    // The plan is used up: the app says so. The key would cost money, so it stays unused until the person chooses it.
+    plan.state.answering = "limit";
+    forget();
+    await page.goto("/");
+    await expect(page.getByText(t("aiErrors.plan_limit"))).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "chatgpt.com/settings/usage" })).toHaveAttribute("href", "https://chatgpt.com/settings/usage");
+    expect(mock.requests.length).toBe(withKey);
+
+    // OpenAI ended the sign-in. The next check notices it and offers the way back in.
+    plan.state.answering = "ok";
+    plan.endAccess({ forGood: true });
+    await page.goto("/einstellungen#ki");
+    await settled(page);
+    await ai.getByRole("button", { name: t("settings.ai.test") }).click();
+    await expect(ai.getByText(t("settings.ai.chatgpt.ended"))).toBeVisible();
+    await address.fill(await allow());
+    await connect.click();
+    await expect(ai.getByText(t("settings.ai.chatgpt.connected"))).toBeVisible({ timeout: 20_000 });
+
+    await way("key").click();
+    await ai.getByRole("button", { name: t("settings.ai.access.useKey") }).click();
+    await expect.poll(access).toBe("key");
+    await way("chatgpt").click();
+    await ai.getByRole("button", { name: t("settings.ai.chatgpt.disconnect") }).click();
+    await expect(ai.getByText(t("settings.ai.chatgpt.disconnected"))).toBeVisible();
+    expect(sql(`SELECT state || '|' || coalesce(ciphertext::text, '') FROM app.chatgpt_accounts WHERE ${user}`)).toBe("disconnected|");
+    expect(access()).toBe("key");
+  } finally {
+    await plan.close();
+  }
+});
+
+test("signing in at OpenRouter brings a key that nobody has to copy", async () => {
+  const ai = page.locator("#ki");
+  await page.goto("/einstellungen#ki");
+  await settled(page);
+  await ai.locator("label").filter({ hasText: new RegExp(`^${t("settings.ai.access.key")}$`) }).click();
+  await ai.getByRole("combobox", { name: t("settings.ai.provider") }).selectOption({ label: "OpenRouter" });
+  const start = await ai.getByRole("link", { name: t("settings.ai.openrouter.signIn") }).getAttribute("href");
+  await noOverflow(page, "the sign-in at OpenRouter");
+  // The page of OpenRouter leads the browser back to the app.
+  const asked = (await page.request.get(start!, { maxRedirects: 0 })).headers().location;
+  await page.goto(mock.allowOpenRouter(asked));
+  await expect(ai.getByText(t("settings.ai.openrouter.results.connected"))).toBeVisible();
+  await expect(ai.getByLabel(t("settings.ai.baseUrl"))).toHaveValue(/:4010\/api\/v1$/);
+  await ai.getByRole("button", { name: t("settings.ai.models") }).click();
+  await ai.getByRole("combobox", { name: t("settings.ai.visionModel") }).selectOption("mock-vision");
+  await ai.getByRole("combobox", { name: t("settings.ai.textModel") }).selectOption("mock-text");
+  await ai.getByRole("button", { name: t("settings.ai.test") }).click();
+  for (const part of ["testText", "testVision"] as const) await expect(ai.getByText(t("settings.ai.works", { part: t(`settings.ai.${part}`) }))).toBeVisible();
+  expect(mock.requests.at(-1)!.headers.authorization).toMatch(/^Bearer sk-or-mock-/);
 });

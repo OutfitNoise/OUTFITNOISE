@@ -21,11 +21,11 @@ Compose stops with the name of the variable if one of them is missing.
 
 | Name | Purpose | Format, example | Secret | Coolify fills it from |
 | --- | --- | --- | --- | --- |
-| `GARDEROBE_IMAGE` | Image of the app and of the migration job | `ghcr.io/outfitnoise/outfitnoise:0.11.1` or `…@sha256:<digest>` | no | – (you enter it) |
+| `GARDEROBE_IMAGE` | Image of the app and of the migration job | `ghcr.io/outfitnoise/outfitnoise:0.12.0` or `…@sha256:<digest>` | no | – (you enter it) |
 | `BETTER_AUTH_URL` | Public address, exactly as in the browser. Decides about links, the origin check and secure cookies | URL without a path, `https://clothes.example.org` | no | `SERVICE_URL_GARDEROBE_3000` (your domain) |
 | `BETTER_AUTH_SECRET` | Signs the sessions | At least 32 random characters | **yes** | `SERVICE_PASSWORD_64_AUTHSECRET` |
 | `SETUP_TOKEN` | One-time code for the first account | Long random text | **yes** | `SERVICE_PASSWORD_64_SETUP` |
-| `ENCRYPTION_KEY` | Encrypts the stored API keys | Base64 of exactly 32 bytes | **yes** | `SERVICE_REALBASE64_32_AIKEY` |
+| `ENCRYPTION_KEY` | Encrypts the stored API keys and ChatGPT sign-ins | Base64 of exactly 32 bytes | **yes** | `SERVICE_REALBASE64_32_AIKEY` |
 | `MEDIA_ENCRYPTION_KEY` | Encrypts the photos. Must not be the same as `ENCRYPTION_KEY` | Base64 of exactly 32 bytes | **yes** | `SERVICE_REALBASE64_32_MEDIAKEY` |
 | `DB_PASSWORD` | Password of the role `garderobe_app` | Long random text | **yes** | `SERVICE_PASSWORD_64_APPDB` |
 | `AUTH_DB_PASSWORD` | Password of the role `garderobe_auth` (accounts and sessions) | Long random text | **yes** | `SERVICE_PASSWORD_64_AUTHDB` |
@@ -39,7 +39,7 @@ Compose stops with the name of the variable if one of them is missing.
 | `BETTER_AUTH_URL` | Old invitation links point to the old address. People have to sign in again under the new one |
 | `BETTER_AUTH_SECRET` | Everybody is signed out. No data is lost |
 | `SETUP_TOKEN` | None, once the first account exists |
-| `ENCRYPTION_KEY` | **Stored API keys become unreadable.** Everybody has to enter their key again. A planned change: [Encryption keys](encryption.md) |
+| `ENCRYPTION_KEY` | **Stored API keys and ChatGPT sign-ins become unreadable.** Everybody has to enter their key or sign in with ChatGPT again. A planned change: [Encryption keys](encryption.md) |
 | `MEDIA_ENCRYPTION_KEY` | **All photos become unreadable** until the old value is back |
 | `DB_PASSWORD`, `AUTH_DB_PASSWORD` | The migration job sets the new passwords at the next start |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | PostgreSQL uses them only when it creates an empty volume. A later change here locks out the migration job. Change it in the database first |
@@ -111,6 +111,9 @@ If you enter them in `.env` or in Coolify, **nothing happens**, because `docker-
 | --- | --- | --- |
 | `WEATHER_URL` | Weather service with the interface of Open-Meteo | `https://api.open-meteo.com` |
 | `GEOCODING_URL` | Place search with the interface of [Photon](https://github.com/komoot/photon) | `https://photon.komoot.io` |
+| `CHATGPT_AUTH_URL` | Sign-in with a ChatGPT plan. Only for tests | `https://auth.openai.com` |
+| `CHATGPT_API_URL` | Requests with a ChatGPT plan. Only for tests | `https://api.openai.com/v1` |
+| `OPENROUTER_URL` | Sign-in at OpenRouter. Only for tests | `https://openrouter.ai` |
 | `DB_POOL_MAX` | Maximum number of connections to the database per role | `10` |
 | `BG_REMOVAL_URL` | Reserved for a later service, has no effect | empty |
 | `MIGRATIONS_DIR` | Folder of the migrations for `scripts/migrate.mjs` | `db/migrations` |

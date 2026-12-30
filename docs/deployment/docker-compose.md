@@ -5,7 +5,7 @@ For your own server without Coolify. The basis is `docker-compose.yml`. For Cool
 ## What you need
 
 - Docker with Compose v2 (`docker compose version`).
-- An image of OUTFITNOISE with a fixed version or digest, for example `ghcr.io/outfitnoise/outfitnoise:0.11.1`. The newest version is on the [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases).
+- An image of OUTFITNOISE with a fixed version or digest, for example `ghcr.io/outfitnoise/outfitnoise:0.12.0`. The newest version is on the [release page](https://github.com/OutfitNoise/OUTFITNOISE/releases).
 - The files of this repository. You need `docker-compose.yml`, `scripts/` and `ops/`:
 
   ```sh
@@ -19,14 +19,14 @@ For your own server without Coolify. The basis is `docker-compose.yml`. For Cool
 In the folder with `docker-compose.yml`. Replace the address with yours. To try it on this computer, leave `--url` out and open `http://localhost:3000`:
 
 ```sh
-sh scripts/setup.sh --image ghcr.io/outfitnoise/outfitnoise:0.11.1 --url https://clothes.example.org
+sh scripts/setup.sh --image ghcr.io/outfitnoise/outfitnoise:0.12.0 --url https://clothes.example.org
 docker compose up -d --wait
 ```
 
 On Windows (PowerShell 5.1 or 7):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/outfitnoise/outfitnoise:0.11.1 -Url https://clothes.example.org
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Image ghcr.io/outfitnoise/outfitnoise:0.12.0 -Url https://clothes.example.org
 docker compose up -d --wait
 ```
 
