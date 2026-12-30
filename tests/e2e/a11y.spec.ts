@@ -50,9 +50,11 @@ test("every screen of an account", async () => {
   await expect(page.getByText(t("week.state.planned"), { exact: true })).toHaveCount(7);
   await axe("a planned week");
   await page.getByRole("button", { name: t("week.swap") }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await axe("swapping days");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: t("week.usual.set") }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await axe("the usual week");
   await page.goto("/einstellungen#ki");
   await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();

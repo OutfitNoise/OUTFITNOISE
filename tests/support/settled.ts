@@ -9,8 +9,6 @@ export async function settled(page: Page) {
     await page.waitForFunction(() => document.readyState === "complete" && [...document.images].every((image) => image.complete || image.loading === "lazy")
       && performance.now() - Math.max(0, ...performance.getEntriesByType("resource").map((entry) => (entry as PerformanceResourceTiming).responseEnd)) > 500, undefined, { timeout: 10_000 });
   });
-  await page.waitForFunction(async () => {
-    await document.fonts.ready;
-    return document.getAnimations().every((a) => a.playState !== "running");
-  }, undefined, { polling: "raf" });
+  // Not an async function: Playwright does not wait for its answer and takes the promise itself for a yes.
+  await page.waitForFunction(() => document.fonts.status === "loaded" && document.getAnimations().every((a) => a.playState !== "running"), undefined, { polling: "raf" });
 }
