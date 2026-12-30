@@ -123,21 +123,27 @@ export async function finishSignIn(userId: string, { pasted, stored }: { pasted:
   const { code, clientId } = readCallback(pasted, attempt);
   const granted = await askForTokens({ grant_type: "authorization_code", client_id: clientId, code, code_verifier: attempt.verifier, redirect_uri: CHATGPT_CALLBACK }, policy);
   if ("refused" in granted) throw new SignInError("refused");
+  let replaced: { clientId: string; refresh: string } | null;
   try {
     const subject = await readIdentity(granted.idToken, clientId, attempt.nonce, policy);
     if (!granted.scope.split(" ").includes(PLAN_SCOPE)) throw new SignInError("permission");
-    await runAsUser(userId, async (tx) => {
+    replaced = await runAsUser(userId, async (tx) => {
       const [before] = await tx.select().from(chatgptAccounts).where(eq(chatgptAccounts.userId, userId)).for("update");
       if (before && attempt.clientId && before.subject !== subject) throw new SignInError("account");
       const row = { state: "connected" as const, clientId, subject, ...sealTokens(userId, clientId, granted), ...(before && before.subject !== subject && { visionModel: "", textModel: "" }) };
       await tx.insert(chatgptAccounts).values({ userId, ...row }).onConflictDoUpdate({ target: chatgptAccounts.userId, set: row });
       // Signing in is the wish to use the plan. A provider with a key stays stored and can be chosen again.
       await tx.insert(aiSettings).values({ userId, baseUrl: "", rerankEnabled: true, access: "chatgpt" }).onConflictDoUpdate({ target: aiSettings.userId, set: { access: "chatgpt" } });
+      // The same registration stays in use, and ending its old token could end the new one with it.
+      const old = before && before.clientId !== clientId ? readTokens(before) : null;
+      return old && { clientId: before.clientId, refresh: old.refresh };
     });
   } catch (error) {
     await revoke(clientId, granted.refresh, policy);
     throw error;
   }
+  // Two first sign-ins side by side, or another account: nobody could end the older access here any more.
+  if (replaced && !(await revoke(replaced.clientId, replaced.refresh, policy))) console.warn("chatgpt did not confirm the end of a replaced access");
 }
 
 /** Forgets the tokens first, so that no question goes out any more. False: OpenAI did not confirm the end of the access. */

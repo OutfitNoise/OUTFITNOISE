@@ -122,6 +122,32 @@ describe("signing in", () => {
     await connect(user, { allow: { subject: "account-2" }, fresh: true });
     expect(await account(user)).toMatchObject({ state: "connected", subject: "account-2", text_model: "" });
   });
+
+  it("ends the older access at OpenAI when two tabs sign in side by side, and keeps the newer one", async () => {
+    const user = await createTestUser();
+    const before = openai.open();
+    const tabs = [await startSignIn(user), await startSignIn(user)];
+    for (const { url, attempt } of tabs) await finishSignIn(user, { pasted: openai.allow(url), stored: attempt });
+    const ended = openai.calls.filter((c) => c.path.endsWith("/revoke"));
+    expect(ended).toHaveLength(1);
+    expect(ended[0].form!.client_id).not.toBe((await account(user)).client_id);
+    expect(openai.open()).toBe(before + 1);
+    expect(await planToken(user)).toMatch(/^access-/);
+    // The next sign-in uses the same registration, so there is nothing to end.
+    await connect(user);
+    expect(openai.calls.filter((c) => c.path.endsWith("/revoke"))).toHaveLength(1);
+  });
+
+  it("stays signed in when OpenAI does not confirm the end of the older access", async () => {
+    const user = await createTestUser();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await connect(user);
+    openai.state.revokeStatus = 400;
+    await connect(user, { allow: { subject: "account-2" }, fresh: true });
+    expect(await account(user)).toMatchObject({ state: "connected", subject: "account-2" });
+    expect(await planToken(user)).toMatch(/^access-/);
+    expect(warn.mock.calls).toEqual([["chatgpt did not confirm the end of a replaced access"]]);
+  });
 });
 
 describe("renewing", () => {
