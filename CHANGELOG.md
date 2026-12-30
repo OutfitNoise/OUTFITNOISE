@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 This version has no migration.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:1bd81608eb16aaf9d28444e923aeeccdad702ec3a192a1d2eeeb2068c6efa795`
+
 ### Added
 
 - **Own words for a day of the week:** On **Week**, tap the occasion of a day. There you choose the occasion and can write a note, for example *a wedding, outdoors*. The AI follows it when it plans the week. The rules of the app cannot read it, so a note alone changes no look
