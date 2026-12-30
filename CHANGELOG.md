@@ -6,6 +6,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-30
+
 This version contains the migration `0019_week`. A way back to 0.12.1 needs the backup.
 
 ### Added
