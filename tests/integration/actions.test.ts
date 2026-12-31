@@ -346,6 +346,11 @@ describe("own things", () => {
     expect(await trips.keepBagAction(id)).toMatchObject({ ok: true });
     expect(await trips.removeEntryAction(id, socks.id)).toMatchObject({ ok: true });
     expect(await trips.updateTripAction(id, trip({ firstDay: inDays(20), lastDay: inDays(20), bag: "suitcase" }))).toEqual({ ok: true, id });
+    // Thirty times in five minutes is enough: saving and packing count together, and the days stay as they are.
+    await asAdmin((client) => client.query(`UPDATE auth."rateLimit" SET count = 30 WHERE key LIKE $1`, [`app:trip:${c.id}:%`]));
+    expect(await trips.planTripAction(id, true)).toMatchObject({ ok: false, text: expect.stringContaining("Zu viele Versuche"), view: { trip: { id }, days: [{ state: "planned" }] } });
+    expect(await trips.updateTripAction(id, trip({ firstDay: inDays(22), lastDay: inDays(22) }))).toMatchObject({ ok: false, text: expect.stringContaining("Zu viele Versuche") });
+    await asAdmin((client) => client.query(`DELETE FROM auth."rateLimit" WHERE key LIKE $1`, [`app:trip:${c.id}:%`]));
     await trips.deleteTripAction(id);
     expect(await entries()).toEqual([]);
     expect(await trips.planTripAction(id, false)).toBeNull();

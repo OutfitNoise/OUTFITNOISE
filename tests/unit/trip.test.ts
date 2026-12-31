@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addDays, planDay } from "@/lib/domain/day";
 import { clashInBag, litresIn, litresOf, pack, type Packing } from "@/lib/domain/pack";
 import { checkLook, PairBook } from "@/lib/domain/rules";
@@ -121,6 +121,21 @@ describe("a bag", () => {
     const kept: Look = [{ slot: "top", itemId: "shirt0" }, { slot: "bottom", itemId: "pants0" }, { slot: "shoes", itemId: "shoes0" }];
     const packed = pack({ days: days(9), before: [{ ...yesterday, day: addDays(FIRST, -1), kept }], litres: 40 });
     expect(packed.pieces).not.toContain("shirt0");
+  });
+
+  it("has a look for every day and knows its pieces wherever the time runs out", () => {
+    const litres = [0, 3, 6, 9, 15, 30, 60, 1_000].map((patience) => {
+      let now = 0;
+      const clock = vi.spyOn(performance, "now").mockImplementation(() => now++);
+      const packed = pack({ days: days(6), litres: 10, patience });
+      clock.mockRestore();
+      const worn = [...packed.looks.values()].flatMap((look) => look!.map((w) => w.itemId));
+      expect(packed.looks.size).toBe(6);
+      expect([...packed.pieces].sort(), `after ${patience}`).toEqual([...new Set(worn)].sort());
+      return packed.litres;
+    });
+    expect(litres[0]).toBeGreaterThan(10);
+    expect(litres.at(-1)).toBeLessThanOrEqual(10);
   });
 
   it("comes to an end in good time with a large wardrobe and a long journey", () => {

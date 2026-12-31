@@ -10,7 +10,7 @@ import type { PieceView } from "@/lib/server/day-view";
 import {
   addOwnEntry, addPieces, changeEntry, closetFor, createTrip, deleteTrip, keepBag, onTrip, planTrip, removeEntry, updateTrip, type Saved, type TripInput,
 } from "@/lib/server/trips";
-import type { WeekAnswer } from "@/lib/server/week";
+import { answer, type WeekAnswer } from "@/lib/server/week";
 
 const id = z.uuid();
 const day = z.custom<IsoDay>(isIsoDay);
@@ -19,10 +19,12 @@ const tripSchema = z.object({
   firstDay: day, lastDay: day, bag: z.enum(BAG_IDS as [TripInput["bag"], ...TripInput["bag"][]]), washes: z.boolean(), occasion: z.enum(OCCASION_IDS),
 });
 
-/** Every save asks the weather service and packs, so nobody does it a hundred times a minute. */
+/** Packing takes computing time and a save asks the weather service too, so nobody does it a hundred times a minute. */
+const mayPack = (userId: string) => throttle(`trip:${userId}`, 30, 300);
+const tooOften = async () => (await getT())("errors.tooManyAttemptsLong");
 async function save(work: (userId: string) => Promise<Saved>): Promise<Saved> {
   const userId = await requireUserId();
-  if (!(await throttle(`trip:${userId}`, 20, 600))) return { ok: false, text: (await getT())("errors.tooManyAttemptsLong") };
+  if (!(await mayPack(userId))) return { ok: false, text: await tooOften() };
   return work(userId);
 }
 export async function createTripAction(input: TripInput): Promise<Saved> {
@@ -41,7 +43,8 @@ export async function deleteTripAction(trip: string): Promise<void> {
 /** Null: the journey was deleted in the meantime. */
 export async function planTripAction(trip: string, again: boolean): Promise<WeekAnswer | null> {
   const [tripId, other] = [id.parse(trip), z.boolean().parse(again)];
-  return withUserTransaction((tx, userId) => onTrip(tx, userId, tripId, (found) => planTrip(tx, userId, found, other)));
+  const refused = (await mayPack(await requireUserId())) ? null : await tooOften();
+  return withUserTransaction((tx, userId) => onTrip(tx, userId, tripId, (found) => (refused ? answer(tx, userId, found, false, refused) : planTrip(tx, userId, found, other))));
 }
 export async function keepBagAction(trip: string): Promise<WeekAnswer | null> {
   const tripId = id.parse(trip);

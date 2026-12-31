@@ -71,6 +71,8 @@ const [SAME_LOOK, SAME_TOP, NEXT_DAY, WRONG_WEATHER] = [3, 1.5, 0.4, 4];
  */
 export function pack({ days, before = [], litres, taken = [], patience = 1_500 }: PackInput): Packing {
   const until = performance.now() + patience;
+  /** Asked before every single plan, because one round has as many plans as the bag has pieces. */
+  const isLate = () => performance.now() >= until;
   const first = days[0].day;
   const garments = new Map(days[0].search.garments.map((g) => [g.id, g]));
   const byDay = new Map(days.map((d) => [d.day, d]));
@@ -126,11 +128,11 @@ export function pack({ days, before = [], litres, taken = [], patience = 1_500 }
   /** What it costs to leave a piece out hardly falls while the bag empties, so the last known price says whom to ask first. */
   const prices = new Map<string, number>();
   const priceOf = (id: string) => prices.get(id) ?? -Infinity;
-  while (room > litres && performance.now() < until) {
+  while (room > litres && !isLate()) {
     const value = worth(looks);
     let best: { looks: Map<string, Look | null>; price: number } | null = null;
     for (const id of [...pieces].filter((id) => !must.has(id)).sort((a, b) => priceOf(a) - priceOf(b))) {
-      if (best && best.price <= priceOf(id)) break;
+      if (isLate() || (best && best.price <= priceOf(id))) break;
       const next = plan(looks, new Set([...pieces].filter((other) => other !== id)), (day) => idsOf(looks.get(day)).includes(id));
       const saved = room - roomFor(next, piecesOf(next));
       const price = loses(next) || saved < 0.01 ? Infinity : (value - worth(next)) / saved;
@@ -145,13 +147,13 @@ export function pack({ days, before = [], litres, taken = [], patience = 1_500 }
 
   refresh();
   /** The last piece that left may have been large. What fits into its place helps the days that repeat something. */
-  while (room < litres && performance.now() < until) {
+  while (room < litres && !isLate()) {
     const all = [...before.map((d) => ({ day: d.day, look: d.kept })), ...days.map((d) => ({ day: d.day, look: looks.get(d.day) ?? null }))];
     const weak = days.filter((d) => !d.kept && (!looks.get(d.day) || again(all, d.day) || misfitOf(d.search, looks.get(d.day)!)));
     const value = worth(looks);
     let best: { looks: Map<string, Look | null>; gain: number } | null = null;
     for (const id of wished) for (const { day } of weak) {
-      if (pieces.has(id) || room + litresOf(garments.get(id)!) > litres) continue;
+      if (pieces.has(id) || room + litresOf(garments.get(id)!) > litres || isLate()) continue;
       const next = plan(looks, new Set([...pieces, id]), (open) => open === day);
       const gain = (worth(next) - value) / litresOf(garments.get(id)!);
       if (gain > Math.max(0.05, best?.gain ?? 0) && roomFor(next, piecesOf(next)) <= litres) best = { looks: next, gain };
