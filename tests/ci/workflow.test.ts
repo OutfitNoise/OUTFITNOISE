@@ -129,7 +129,7 @@ describe("rights and supply chain in every workflow", () => {
     for (const file of files) {
       for (const [id, job] of Object.entries(read(file).jobs as Record<string, Job>)) {
         const rights = JSON.stringify(job.permissions ?? {});
-        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(publish\.yml:(publish|release_page)|weekly\.yml:report)$/);
+        if (/write/.test(rights)) expect(`${file}:${id}`).toMatch(/^(publish\.yml:(publish|release_page)|weekly\.yml:report|pr-summary\.yml:summary)$/);
       }
     }
     expect(JSON.stringify(ci)).not.toMatch(/secrets\.|packages: write|id-token/);
@@ -166,6 +166,29 @@ describe("rights and supply chain in every workflow", () => {
     // No workflow reaches a server. The operator updates by hand.
     expect(Object.keys(publish.jobs)).toEqual(["resolve", "publish", "release_page", "discord"]);
     for (const file of files.filter((f) => f !== "publish.yml")) expect(readFileSync(`.github/workflows/${file}`, "utf8"), file).not.toMatch(/docker push|crane push|ci\/publish\.mjs|packages: write/);
+  });
+});
+
+describe("AI summary of pull requests", () => {
+  const summary = read("pr-summary.yml");
+  const job = summary.jobs.summary;
+
+  it("runs only after CI of a pull request from this repository and stays out of the merge gate", () => {
+    expect(summary.on).toEqual({ workflow_run: { workflows: ["CI"], types: ["completed"] } });
+    expect(job.if).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
+    expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(Object.keys(summary.jobs)).toEqual(["summary"]);
+    expect(REQUIRED).not.toContain("summary");
+  });
+
+  it("can only read code and comment, and only this workflow sees the Claude token", () => {
+    expect(job.permissions).toEqual({ contents: "read", checks: "read", "pull-requests": "write" });
+    const claude = (job.steps as Step[]).find((s) => s.uses?.startsWith("anthropics/claude-code-action"))!;
+    expect(claude.with?.allow_fork_prs).toBeUndefined();
+    // Code of the pull request never lands in the job that holds the token.
+    expect((job.steps as Step[]).find((s) => s.uses?.startsWith("actions/checkout"))?.with?.ref).toBeUndefined();
+    expect(claude.with?.claude_args).toContain('--allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)"');
+    for (const file of readdirSync(".github/workflows")) expect(readFileSync(`.github/workflows/${file}`, "utf8").includes("CLAUDE_CODE_OAUTH_TOKEN"), file).toBe(file === "pr-summary.yml");
   });
 });
 
