@@ -186,11 +186,20 @@ describe("AI summary of pull requests", () => {
   it("can only read code and comment, and only this workflow sees the Claude token", () => {
     expect(job.permissions).toEqual({ contents: "read", checks: "read", "pull-requests": "write" });
     const claude = (job.steps as Step[]).find((s) => s.run?.includes("claude -p"))!;
-    expect(claude.run).toMatch(/npm install --global --no-fund --no-audit @anthropic-ai\/claude-code@\d+\.\d+\.\d+\n/);
+    // The CLI comes with a fixed version, from a step without the token, so install scripts never see it.
+    const install = (job.steps as Step[]).find((s) => s.run?.startsWith("npm install"))!;
+    expect(install.run).toMatch(/^npm install --global --no-fund --no-audit @anthropic-ai\/claude-code@\d+\.\d+\.\d+$/);
+    expect(install.env).toBeUndefined();
+    expect(claude.run).not.toContain("npm");
+    // Text of a pull request can carry instructions: Claude has no shell, no GitHub token and no settings of the repository.
+    expect(job.env.GH_TOKEN).toBeUndefined();
     expect(claude.env).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" });
+    expect(claude.run).toContain('--tools "Read,Grep,Glob" --setting-sources "" --strict-mcp-config');
+    expect(claude.run).not.toMatch(/allowedTools|Bash|dangerously|permission-mode/);
     // Code of the pull request never lands in the job that holds the token.
     expect((job.steps as Step[]).find((s) => s.uses?.startsWith("actions/checkout"))?.with?.ref).toBeUndefined();
-    expect(claude.run).toContain('--allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)"');
+    const post = (job.steps as Step[]).find((s) => s.run?.includes("gh pr comment"))!;
+    expect(post.run).toContain('grep -qF -- "$secret"');
     for (const file of readdirSync(".github/workflows")) expect(readFileSync(`.github/workflows/${file}`, "utf8").includes("CLAUDE_CODE_OAUTH_TOKEN"), file).toBe(file === "pr-summary.yml");
   });
 });

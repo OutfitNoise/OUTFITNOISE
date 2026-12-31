@@ -134,9 +134,9 @@ A new package must be 7 days old before it can be installed (`minimumReleaseAge`
 
 - It is optional and not a part of the merge gate. Without the secret `CLAUDE_CODE_OAUTH_TOKEN` the job only writes a notice.
 - It runs only for branches of this repository and for Dependabot. Pull requests from forks get no summary, so their code never runs next to the token.
-- The job checks out the default branch, not the pull request. Claude sees the changes only as text through `gh pr diff`.
-- The job installs the Claude Code CLI with a fixed version (`@anthropic-ai/claude-code`) and calls `claude -p`. The Actions policy of the repository allows no third-party action, so `anthropics/claude-code-action` is not used.
-- Claude can only read files and run `gh pr view`, `gh pr diff` and `gh pr checks`. A shell step of the workflow writes the comment.
+- The job checks out the default branch, not the pull request. A step first saves the description, the diff and the checks of the pull request as files in `.pr-summary/`. Claude sees the changes only as this text.
+- The job installs the Claude Code CLI with a fixed version (`@anthropic-ai/claude-code`) in a step without the token, then calls `claude -p`. The Actions policy of the repository allows no third-party action, so `anthropics/claude-code-action` is not used.
+- The text of a pull request is untrusted, for example the release notes of other projects in Dependabot pull requests. So Claude has only `Read`, `Grep` and `Glob`, reads only inside the checkout, gets no GitHub token and loads no settings or MCP servers of the repository. A separate step writes the comment and refuses a text that holds the Claude token.
 - The recommendation can be wrong. The merge gate and your review decide.
 
 ## Publishing
