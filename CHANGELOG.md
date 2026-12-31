@@ -6,6 +6,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-31
+
 This version contains the migration `0020_trips`. A way back to 0.14.0 needs the backup.
 
 ### Added
@@ -339,7 +341,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.14.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.15.0...main
+[0.15.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.15.0
 [0.14.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.14.0
 [0.13.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.13.0
 [0.12.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.1
