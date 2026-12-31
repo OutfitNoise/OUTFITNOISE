@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 This version contains the migration `0020_trips`. A way back to 0.14.0 needs the backup.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:06398bc066be11128bd17008c2a2800d9f702494a60e3396415e7301bed02444`
+
 ### Added
 
 - **Pack for a trip:** On **Week**, choose **Plan a trip**. Enter the destination, the days (up to 14), the size of the bag and if you can do laundry there. The app chooses few pieces for many looks, with one look for each day by the weather at the destination
