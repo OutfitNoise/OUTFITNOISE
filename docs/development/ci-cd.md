@@ -127,6 +127,16 @@ There is no exception at the moment.
 
 A new package must be 7 days old before it can be installed (`minimumReleaseAge` in `pnpm-workspace.yaml`). The list `minimumReleaseAgeExclude` there names the exact versions that were in the lockfile before this rule. From 2026-12-27 on they are all old enough, and the list can be deleted. If it stays, it does no harm, because it allows no other version.
 
+## AI summary of a pull request
+
+`.github/workflows/pr-summary.yml` starts when CI of a pull request ends with success or failure. Claude reads the pull request, its diff and its checks, and writes one comment with three parts: what changes, the risks and a merge recommendation. A new commit updates the same comment. A repeated run of the same commit does not start Claude again.
+
+- It is optional and not a part of the merge gate. Without the secret `CLAUDE_CODE_OAUTH_TOKEN` the job only writes a notice.
+- It runs only for branches of this repository and for Dependabot. Pull requests from forks get no summary, so their code never runs next to the token.
+- The job checks out the default branch, not the pull request. Claude sees the changes only as text through `gh pr diff`.
+- Claude can only read files and run `gh pr view`, `gh pr diff` and `gh pr checks`. A shell step of the workflow writes the comment.
+- The recommendation can be wrong. The merge gate and your review decide.
+
 ## Publishing
 
 A push publishes nothing. How a version is made, published and rolled back: [release-process.md](release-process.md).
@@ -139,8 +149,9 @@ The setup changed none of this itself.
 | --- | --- |
 | Ruleset for `main` | Template `.github/rulesets/main.json`: no deletion, no force push, linear history, only through a pull request, conversations resolved, required check "OUTFITNOISE Merge Gate". For private repositories of a personal account this needs GitHub Pro (or Team/Enterprise) |
 | Repository secret `DISCORD_RELEASE_WEBHOOK` | Optional: address of a Discord webhook. "Publish release" posts each new stable version there. Whoever knows the address can write into the channel |
+| Repository secret `CLAUDE_CODE_OAUTH_TOKEN` | Optional: token for the [AI summary of a pull request](#ai-summary-of-a-pull-request). Make it with `claude setup-token` (Claude Pro or Max), then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Each summary uses the limits of that subscription. For Dependabot pull requests, also set it as a Dependabot secret if the summary is missing there |
 | Repository variable | `OUTFITNOISE_ATTEST=true` only with a plan that allows attestations for private repositories (Enterprise Cloud) |
-| Actions | Workflow permissions "read" as the default. Only `publish.yml` and the weekly report need more |
+| Actions | Workflow permissions "read" as the default. Only `publish.yml`, the weekly report and the AI summary need more |
 | Dependabot | Switch on version updates. Updates come as a pull request with 7 days waiting time |
 | Coolify | Switch off automatic deployments on Git pushes for this service |
 
