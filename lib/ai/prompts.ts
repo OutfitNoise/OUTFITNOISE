@@ -391,6 +391,10 @@ export type WeekBrief = Omit<RatingContext, "occasion" | "weather"> & Pick<Looks
   days: WeekBriefDay[];
   /** Days with a look that stays. */
   fixed: { day: number; itemIds: string[] }[];
+  /** On a journey: a top is clean again after so many days. */
+  washedAfter?: number;
+  /** Before a journey: the room for clothes, what comes along in any case, and what each piece needs. */
+  bag?: { litres: number; packed: string[]; sizes: ReadonlyMap<string, number> };
 };
 /** `rejected`: looks of the first answer that cannot stay, each with what is wrong. `sheets`: number of pictures that go along. */
 export function weekPrompt(input: WeekBrief, rejected: { day: number; itemIds: string[]; problems: string[] }[], language: PromptLanguage, sheets = 0): Prompt {
@@ -413,8 +417,10 @@ ${WEARABLE}
 
 What must hold for all days together, also with the outfits in "fixed", which stay as they are:
 - No outfit comes twice.
-- A top with layer "base" and a dress are worn on one day only. If there are fewer of them than days, they may come back, as far apart as possible.
-- Pants, skirts, shoes, pullovers and jackets may come back, if possible not on two days in a row. In the cold the same coat may be worn every day.
+- A top with layer "base" and a dress are worn on one day only. If there are fewer of them than days${input.bag ? `, or if the bag has no room for another one` : ""}, they may come back, as far apart as possible.${input.washedAfter ? ` The person does laundry on the way, so they may also come back after ${input.washedAfter} days.` : ""}
+- Pants, skirts, shoes, pullovers and jackets may come back, if possible not on two days in a row. In the cold the same coat may be worn every day.${input.bag ? `
+- The person travels, and everything has to go into one bag. "litres" of a piece is the room it needs, "litres" of "bag" is the room there is. Each piece counts once, however often it is worn. The outfit of day 1 is worn on the way there and counts nothing. The pieces in "packed" of "bag" come along in any case and count. The sum stays within the room of the bag.
+- So choose few pieces that all go together, before you write the first outfit: one jacket, one or two pairs of shoes, two or three bottoms, and tops with the room that is left. Then make as many different outfits of them as there are days. Nothing comes along for one day only if a piece that is there anyway does the same.` : ""}
 - "rejected" lists outfits of your last answer that could not stay and why. Do not repeat these mistakes.
 
 What counts if something conflicts: "occasion" of the day first, then its "weather" and "commute", then "profile", "remember", "learned" and "feedback". ${THEIR_STYLE}
@@ -431,7 +437,8 @@ ${styleRule(language)} ${DATA_RULE} "occasion" may hold a wish of the person for
     data: asData({
       task: "week", ...language, days: input.days.map((d) => ({ ...d, occasion: d.occasion.slice(0, 300) })), fixed: input.fixed, season: input.season, commute: input.commute,
       profile: input.profile, remember: input.remember.slice(0, 40), learned: input.learned, feedback: input.feedback, earlierAdvice: input.earlier, lastWorn: input.worn,
-      pieces: input.options.map(compact), neverTogether: input.neverTogether, rejected,
+      bag: input.bag && { litres: input.bag.litres, packed: input.bag.packed },
+      pieces: input.options.map((g) => ({ ...compact(g), litres: input.bag?.sizes.get(g.id) })), neverTogether: input.neverTogether, rejected,
     }),
   };
 }

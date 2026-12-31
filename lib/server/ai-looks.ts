@@ -59,7 +59,7 @@ async function prepare(tx: Tx, userId: string, context: DayContext, options: War
   return {
     pieces, sheetsAllowed: await sheetsAllowed(tx, userId),
     brief: {
-      ...(await ratingContext(tx, context, occasionInWords(context), pieces)), pinned, season: seasonOf(context.day, context.profile.latitude),
+      ...(await ratingContext(tx, context, occasionInWords(context), pieces)), pinned, season: seasonOf(context.day, context.latitude),
       weather: weatherInWords(context), commute: context.needs.commute, neverTogether: neverTogether(context),
     },
   };

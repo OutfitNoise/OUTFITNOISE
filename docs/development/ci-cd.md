@@ -85,6 +85,7 @@ All targets are reached. In addition, the measured lower limit from `ci/coverage
 | English interface and language switch | `tests/e2e/language.spec.ts` | implemented |
 | Closet, details before saving, model list, own occasion, style questions | `tests/e2e/everyday.spec.ts` | implemented in German in Chromium and WebKit on a phone |
 | Week planner: planning, swapping, usual week, week by the AI | `tests/e2e/week.spec.ts` | implemented in German in Chromium on a phone, in English in WebKit on a desktop |
+| Trips: packing, packing list, days away, packing by the AI, deleting | `tests/e2e/trips.spec.ts` | implemented in German in Chromium on a phone, in English in WebKit on a desktop |
 | Screenshots | `tests/e2e/visual.spec.ts` | implemented in both languages, references in `tests/e2e/__screenshots__` |
 | Themes: contract, contrast, fonts, texts | `ci/check-themes.mjs`, `tests/unit/themes.test.ts` | implemented, part of `quality`, blocks the merge gate |
 | Themes: choosing, saving, separation of accounts | `tests/e2e/themes.spec.ts` | implemented |

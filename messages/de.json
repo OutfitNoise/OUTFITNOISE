@@ -188,6 +188,7 @@
       "never_term": "{name} {many, select, true {stehen} other {steht}} auf „Trage ich nie“",
       "lent": "{name} {many, select, true {sind} other {ist}} verliehen",
       "laundry": "{name} {many, select, true {sind} other {ist}} in der Wäsche",
+      "not_packed": "{name} {many, select, true {stehen} other {steht}} nicht auf der Packliste",
       "not_today": "{name} hast du für diesen Tag abgelehnt"
     },
     "nothingFree": {
@@ -208,6 +209,7 @@
       "shoes": "Kein freies Paar Schuhe passt zu den übrigen Teilen.",
       "accessory": "Kein freies Accessoire passt zu den übrigen Teilen."
     },
+    "nothingPacked": "Auf der Packliste steht kein anderes Teil dafür.",
     "pinnedPiece": "{name} ist dein festes Teil. Löse es oben, wenn du es tauschen willst.",
     "searchTooLong": "Die Suche hat zu lange gedauert. Versuch es noch einmal.",
     "searchTooLongOpen": "Die Suche hat zu lange gedauert. Das heißt nicht, dass nichts passt.",
@@ -223,7 +225,8 @@
       "add": "Teil hinzufügen",
       "unpin": "Festes Teil lösen",
       "allowToday": "Doch erlauben",
-      "back": "Ist wieder da"
+      "back": "Ist wieder da",
+      "takeAlong": "Doch mitnehmen"
     },
     "notice": {
       "replaced": "Jetzt: {names}.",
@@ -454,7 +457,8 @@
     "noise": "Noise AI",
     "appearance": "Erscheinungsbild",
     "start": "Einrichtung",
-    "week": "Woche"
+    "week": "Woche",
+    "trips": "Reisen"
   },
   "navigation": {
     "label": "Hauptbereiche",
@@ -488,7 +492,9 @@
       "rateText": "Noise AI schaut auf dein Foto",
       "tomorrow": "Look für morgen",
       "tomorrowText": "Heute Abend schon festlegen"
-    }
+    },
+    "week": "Woche",
+    "trips": "Reisen"
   },
   "noise": {
     "aborted": "Abgebrochen. Was dein Anbieter schon gerechnet hat, kann er trotzdem zählen.",
@@ -893,8 +899,6 @@
     "profile": {
       "title": "Dein Alltag",
       "place": "Ort für das Wetter",
-      "placeSearch": "Ort suchen",
-      "placeExample": "Postleitzahl, Stadt oder Adresse",
       "placePrivacy": "Was du hier tippst, geht ohne Namen von deinem Server an die Ortssuche Photon (Daten: <link>© OpenStreetMap-Mitwirkende</link>). Das Wetter kommt von Open-Meteo und braucht nur die ungefähre Lage. Eine Adresse wird nicht gespeichert.",
       "commute": "So bist du meistens unterwegs",
       "commutes": {
@@ -913,11 +917,7 @@
       "keepPhotos": "Bewertungsfotos aufbewahren",
       "keepPhotosHint": "Ausgeschaltet bleibt nur die Beurteilung, das Foto wird nie gespeichert.",
       "commuteHint": "Entscheidet, wie gut dein Look Regen und Wind aushalten muss. Eine Antwort.",
-      "occasionHint": "Damit beginnen deine Looks. Hast du eine übliche Woche festgelegt, geht sie vor.",
-      "placeHint": "Ab drei Zeichen erscheinen Vorschläge.",
-      "placeSearching": "Orte werden gesucht …",
-      "placeCount": "{count, plural, =0 {Kein Ort gefunden.} one {# Ort gefunden.} other {# Orte gefunden.}}",
-      "placeResults": "Gefundene Orte"
+      "occasionHint": "Damit beginnen deine Looks. Hast du eine übliche Woche festgelegt, geht sie vor."
     },
     "ai": {
       "title": "KI-Anbieter",
@@ -2064,7 +2064,8 @@
       "save": "Für später merken",
       "name": "Name, wenn du magst",
       "remember": "Merken",
-      "talk": "Mit Noise AI darüber sprechen"
+      "talk": "Mit Noise AI darüber sprechen",
+      "lastYear": "Für diesen Tag gibt es noch keine Vorhersage. Das ist das Wetter in {place} am selben Tag vor einem Jahr."
     },
     "recent": {
       "added": "Zuletzt dazugekommen",
@@ -2091,7 +2092,8 @@
       "keep": "Für {day} merken",
       "not": "{day} nicht"
     },
-    "week": "Woche"
+    "week": "Woche",
+    "trip": "Reise: {place}"
   },
   "vocabulary": {
     "colors": {
@@ -2493,7 +2495,8 @@
       "open": "Offen",
       "planned": "Geplant",
       "fixed": "Deine Wahl",
-      "worn": "Getragen"
+      "worn": "Getragen",
+      "past": "Vorbei"
     },
     "mayChange": "kann sich noch ändern",
     "noPlace": "Ohne Ort plant die App nur nach dem Anlass.",
@@ -2539,9 +2542,10 @@
       "noUsual": "Es gilt wieder dein üblicher Anlass aus dem Profil."
     },
     "error": {
-      "past": "Dieser Tag lässt sich nicht mehr planen. Die Woche ist jetzt aktuell.",
+      "past": "Dieser Tag lässt sich nicht mehr planen. Die Ansicht ist jetzt aktuell.",
       "worn": "Der Look von heute ist schon als getragen eingetragen und bleibt.",
-      "blocked": "{reason} Deshalb passt der Look nicht auf {day}."
+      "blocked": "{reason} Deshalb passt der Look nicht auf {day}.",
+      "gone": "Diese Reise gibt es nicht mehr. Lade die Seite neu."
     },
     "ai": {
       "plan": "Woche mit KI planen",
@@ -2551,6 +2555,116 @@
       "done": "{count, plural, one {Die KI hat einen Tag geplant.} other {Die KI hat # Tage geplant.}}",
       "filled": "{count, plural, one {Einen weiteren hat die App ausgesucht.} other {# weitere hat die App ausgesucht.}}",
       "impossible": "Für die offenen Tage ist kein vollständiger Look möglich. Öffne einen Tag, dann siehst du, was fehlt."
+    },
+    "trips": "Reise planen"
+  },
+  "places": {
+    "search": "Ort suchen",
+    "example": "Postleitzahl, Stadt oder Adresse",
+    "hint": "Ab drei Zeichen erscheinen Vorschläge.",
+    "searching": "Orte werden gesucht …",
+    "count": "{count, plural, =0 {Kein Ort gefunden.} one {# Ort gefunden.} other {# Orte gefunden.}}",
+    "results": "Gefundene Orte"
+  },
+  "trips": {
+    "intro": "Sag, wohin es geht und was deine Tasche fasst. Die App packt wenige Teile, aus denen viele Looks werden, und macht dir eine Packliste.",
+    "new": "Neue Reise",
+    "past": "Vorbei",
+    "dates": "{first} – {last}",
+    "length": "{count, plural, one {# Tag} other {# Tage}}",
+    "when": {
+      "ahead": "{days, plural, =0 {Beginnt heute} =1 {Beginnt morgen} other {Beginnt in # Tagen}}",
+      "now": "Du bist unterwegs",
+      "past": "Vorbei"
+    },
+    "ticked": "{done} von {total} eingepackt",
+    "form": {
+      "title": "Reise planen",
+      "edit": "Reise ändern",
+      "place": "Wohin geht es?",
+      "privacy": "Was du hier tippst, geht ohne Namen von deinem Server an die Ortssuche Photon (Daten: <link>© OpenStreetMap-Mitwirkende</link>). Das Wetter kommt von Open-Meteo und braucht nur die ungefähre Lage und die Reisetage.",
+      "firstDay": "Erster Tag",
+      "lastDay": "Letzter Tag",
+      "days": "Eine Reise hat höchstens {days} Tage.",
+      "occasion": "Was hast du meistens vor?",
+      "occasionHint": "Einzelne Tage änderst du später.",
+      "bag": "Wie viel fasst deine Tasche?",
+      "bagHint": "Die Liter sind nur für Kleidung und eine grobe Schätzung.",
+      "washes": "Ich kann dort waschen",
+      "washesHint": "Dann kommen Oberteile nach vier Tagen wieder dran.",
+      "needsPlace": "Wähle zuerst ein Ziel aus den Vorschlägen.",
+      "submit": "Tasche packen",
+      "packing": "Die App holt das Wetter und packt. Das dauert ein paar Sekunden.",
+      "delete": "Reise löschen",
+      "deleteText": "Die Packliste und die geplanten Looks dieser Reise werden gelöscht. Dein Tagebuch bleibt.",
+      "deleteFinal": "Endgültig löschen"
+    },
+    "bags": {
+      "backpack": "Rucksack, {litres} l",
+      "cabin": "Handgepäck, {litres} l",
+      "suitcase": "Koffer, {litres} l"
+    },
+    "usual": {
+      "underwear": "Unterwäsche",
+      "socks": "Socken",
+      "sleepwear": "Schlafsachen",
+      "washBag": "Kulturbeutel",
+      "charger": "Ladegerät"
+    },
+    "view": {
+      "label": "Ansicht",
+      "looks": "Looks",
+      "list": "Packliste"
+    },
+    "looksText": "Den Look vom ersten Tag trägst du auf der Hinreise. Er braucht keinen Platz in der Tasche.",
+    "again": "Andere Looks",
+    "fill": "Offene Tage planen",
+    "planning": "Die Tasche wird gepackt …",
+    "weather": {
+      "none": "Für das Ziel ist gerade kein Wetter bekannt. Die App plant nur nach dem Anlass und fragt später noch einmal.",
+      "lastYear": "Für die ganze Reise gibt es noch keine Vorhersage. Die App plant mit dem Wetter derselben Tage im letzten Jahr.",
+      "partly": "Ab {day} gibt es noch keine Vorhersage. Dort plant die App mit dem Wetter derselben Tage im letzten Jahr."
+    },
+    "news": {
+      "text": "Für alle Reisetage ist jetzt eine Vorhersage da. Soll die App neu packen? Was du selbst gewählt oder schon eingepackt hast, bleibt.",
+      "pack": "Neu packen",
+      "keep": "So lassen"
+    },
+    "list": {
+      "room": "Etwa {litres} von {room} Litern",
+      "tooFull": "Das ist mehr, als in die Tasche passt.",
+      "worn": "Auf der Hinreise an",
+      "bag": "In der Tasche",
+      "own": "Außerdem",
+      "empty": "Noch keine Kleidung. Plane die Looks oder nimm Teile aus deinem Closet mit.",
+      "addPiece": "Teil mitnehmen",
+      "addOwn": "Eigener Eintrag",
+      "ownExample": "Zum Beispiel: Sonnencreme",
+      "add": "Hinzufügen",
+      "count": "Anzahl von {name}",
+      "remove": "{name} von der Liste nehmen"
+    },
+    "pick": {
+      "title": "Was soll noch mit?",
+      "search": "Im Closet suchen",
+      "empty": "Kein Teil gefunden.",
+      "submit": "{count, plural, =0 {Mitnehmen} one {# Teil mitnehmen} other {# Teile mitnehmen}}"
+    },
+    "ai": {
+      "plan": "Mit KI packen",
+      "text": "Die KI stellt die Looks für alle Tage zusammen, die du nicht selbst entschieden hast. Sie bekommt Wetter, Anlass und die Größe der Tasche, aber weder das Ziel noch das Datum.",
+      "planning": "Die KI packt deine Tasche. Das kann bis zu zwei Minuten dauern."
+    },
+    "error": {
+      "over": "Diese Reise ist vorbei und lässt sich nicht mehr ändern.",
+      "begun": "Die Reise hat schon begonnen. Der erste Tag bleibt.",
+      "past": "Der erste Tag liegt in der Vergangenheit.",
+      "order": "Der letzte Tag darf nicht vor dem ersten liegen und nicht vorbei sein.",
+      "tooLong": "Eine Reise kann höchstens {days} Tage lang sein. Lege für längere Reisen zwei an.",
+      "tooFar": "So weit voraus lässt sich noch nichts planen. Möglich sind etwa elf Monate.",
+      "overlap": "Vom {first} bis {last} bist du schon unterwegs: {place}.",
+      "tooMany": "Du hast schon sehr viele Reisen. Lösche zuerst eine alte.",
+      "tooManyEntries": "Auf einer Packliste haben höchstens {count} Einträge Platz."
     }
   }
 }

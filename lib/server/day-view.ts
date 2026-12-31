@@ -41,6 +41,8 @@ export type Fix =
   | { kind: "add"; button: string };
 export type DayView = {
   day: string; weatherLine: string | null; weatherSource: WeatherSource;
+  /** The journey the day belongs to. Its looks come from the packing list. */
+  trip: { id: string; place: string } | null;
   hours: { part: DayPart; temperature: number; rain: boolean; windy: boolean }[];
   occasion: OccasionId; eveningOccasion: OccasionId | null; note: string;
   pinned: PieceView | null;
@@ -82,6 +84,7 @@ function swapView(context: DayContext, look: Look, itemId: string): SwapView {
     const text =
       result.reason === "pinned" ? t("day.pinnedPiece", { name: garmentLabel(t, current) })
       : !result.proven ? t("day.searchTooLong")
+      : result.reason === "nothing_free" && context.search.restrictions.packed ? t("day.nothingPacked")
       : t(`day.${result.reason === "nothing_free" ? "nothingFree" : "nothingFits"}.${result.slot}`);
     return { kind: "none", text };
   }
@@ -166,7 +169,7 @@ function conflictView(context: DayContext, conflict: Conflict): DayView["conflic
   const g = context.byId.get(fix.itemId)!;
   return {
     text: `${text} ${fix.itemId === pinnedId ? "" : `${blockText(t, g, fix.block)}.`}`.trim(),
-    fix: { kind: "release", itemId: fix.itemId, label: garmentLabel(t, g), button: fix.block === "not_today" ? t("day.conflict.allowToday") : t("day.conflict.back") },
+    fix: { kind: "release", itemId: fix.itemId, label: garmentLabel(t, g), button: t(`day.conflict.${({ not_today: "allowToday", not_packed: "takeAlong", laundry: "back", lent: "back" } as const)[fix.block]}`) },
   };
 }
 
@@ -243,6 +246,7 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { byAi?
     day: context.day,
     weatherLine: context.weather ? weatherLine(t, context.weather, context.degrees) : null,
     weatherSource: context.weatherSource,
+    trip: context.trip && { id: context.trip.id, place: context.trip.place },
     hours: (context.weather ?? []).map((p) => ({ part: p.part, temperature: p.temperature, rain: p.rain, windy: p.windy })),
     occasion: plan.occasion, eveningOccasion: plan.eveningOccasion, note: plan.note,
     pinned: pinned ? pieceView(t, pinned) : null,

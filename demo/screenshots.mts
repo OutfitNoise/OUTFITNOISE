@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { createTranslator } from "use-intl/core";
+import { addDays } from "../lib/domain/day";
 import { stack } from "../ops/stack.mjs";
 import { startWithDevData } from "../tests/support/copy-dev-data.mts";
 import { startMockProvider } from "../tests/support/mock-provider";
@@ -100,7 +101,7 @@ sql(`UPDATE app.profiles SET display_name = 'Alex', style = ${quoted(JSON.string
   UPDATE auth."user" SET name = 'Alex' WHERE id = ${user};
   UPDATE app.items SET availability = 'laundry' WHERE user_id = ${user} AND name = 'Hellblaue Bluse';
   UPDATE app.outfits SET saved = true WHERE user_id = ${user};`);
-const NO_PLANS = `UPDATE app.profiles SET week_occasions = '{}' WHERE user_id = ${user}; DELETE FROM app.day_plans WHERE user_id = ${user}`;
+const NO_PLANS = `UPDATE app.profiles SET week_occasions = '{}' WHERE user_id = ${user}; DELETE FROM app.day_plans WHERE user_id = ${user}; DELETE FROM app.trips WHERE user_id = ${user}`;
 sql(NO_PLANS);
 const appearance = (theme: string, mode: string) => sql(`UPDATE app.profiles SET theme_id = '${theme}', appearance_mode = '${mode}', theme_updated_at = now() WHERE user_id = ${user}`);
 
@@ -140,6 +141,7 @@ function speak(language: Language) {
 }
 
 async function shot(page: Page, file: string) {
+  await page.mouse.move(0, 0); // no button looks different because the last click was there
   await settled(page);
   // Pictures below the screen load later, so only the visible ones count.
   await page.waitForFunction(() => [...document.images].every((i) => {
@@ -160,7 +162,7 @@ async function shot(page: Page, file: string) {
 
 const browser = await chromium.launch();
 for (const language of LANGUAGES) {
-  const t = createTranslator({ locale: language, messages: JSON.parse(readFileSync(`messages/${language}.json`, "utf8")) }) as (key: string) => string;
+  const t = createTranslator({ locale: language, messages: JSON.parse(readFileSync(`messages/${language}.json`, "utf8")) }) as (key: string, values?: Record<string, number>) => string;
   const words = speak(language);
   for (const size of Object.keys(SIZES) as Size[]) {
     const mobile = size === "mobile";
@@ -202,6 +204,23 @@ for (const language of LANGUAGES) {
       await page.getByRole("button", { name: t("week.plan"), exact: true }).click();
       await page.getByText(t("week.state.planned"), { exact: true }).nth(6).waitFor();
       await screen("week");
+      sql(NO_PLANS);
+      await go("/reisen");
+      const from = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+      await page.getByRole("combobox", { name: t("places.search") }).fill("Berlin");
+      await page.getByRole("listbox").getByRole("option").first().click();
+      await page.getByLabel(t("trips.form.firstDay")).fill(addDays(from, 5));
+      await page.getByLabel(t("trips.form.lastDay")).fill(addDays(from, 9));
+      await page.getByText(t("trips.bags.cabin", { litres: 20 }), { exact: true }).last().click();
+      await page.getByRole("button", { name: t("trips.form.submit"), exact: true }).click();
+      await page.waitForURL(/\/reisen\/[0-9a-f-]{36}$/);
+      await screen("trip");
+      if (mobile) {
+        await page.getByRole("button", { name: t("trips.view.list"), exact: true }).click();
+        for (const row of [0, 1, 3]) await page.locator("main li label").filter({ visible: true }).nth(row).click();
+        await page.getByRole("group", { name: t("trips.view.label") }).evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 76 }));
+        await screen("packing-list");
+      }
       sql(NO_PLANS);
       const trousers = sql(`UPDATE app.items SET detail = '${words.detail}' WHERE user_id = ${user} AND name = ${quoted(language === "en" ? "Navy wool trousers" : "Dunkelblaue Wollhose")} RETURNING id`).split("\n")[0];
       await go(`/schrank?teil=${trousers}`);

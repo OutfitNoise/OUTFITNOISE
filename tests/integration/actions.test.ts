@@ -27,6 +27,7 @@ const products = await import("@/app/actions/products");
 const rating = await import("@/app/actions/rating");
 const settings = await import("@/app/actions/settings");
 const style = await import("@/app/actions/style");
+const trips = await import("@/app/actions/trips");
 const wardrobe = await import("@/app/actions/wardrobe");
 const week = await import("@/app/actions/week");
 
@@ -42,7 +43,7 @@ function form(fields: Record<string, string>) {
 const redirected = (to: string) => ({ digest: expect.stringContaining(`;${to};`) });
 
 /** Things of person A that person B tries to reach. */
-const of = { top: "", pants: "", shoes: "", photo: "", wear: "", outfit: "", memory: "", message: "", sighting: "", search: "", rating: "", invitation: "" };
+const of = { top: "", pants: "", shoes: "", photo: "", wear: "", outfit: "", memory: "", message: "", sighting: "", search: "", rating: "", invitation: "", trip: "", entry: "" };
 const look = () => [of.top, of.pants, of.shoes];
 const edit = (more: object = {}) => ({
   name: "Neu", category: "top" as const, layer: "base" as const, subcategory: null, colorName: null, colorHex: null, pattern: null, material: null, warmth: null, formality: null, waterproof: null, length: null,
@@ -52,6 +53,7 @@ const profile = (more: object = {}) => ({ neverTerms: ["Neon"], commute: "bike" 
 const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionModel: "v", textModel: "t", imageModel: "", rerankEnabled: true, looksPhotos: false, productSearch: true, searchUsed: false, searchCountry: "DE" as const, apiKey: "words-instead-of-a-key", ...more });
 
 const inDays = (ahead: number) => localDay("Europe/Berlin", ahead);
+const trip = (more: object = {}) => ({ place: { name: "Lissabon", latitude: 38.72, longitude: -9.13 }, firstDay: inDays(40), lastDay: inDays(42), bag: "cabin" as const, washes: false, occasion: "casual" as const, ...more });
 
 /** One valid call of every action that needs a session, aimed at the things of A. A new action without an entry fails the first test. */
 const CALLS: Record<string, () => Promise<unknown>> = {
@@ -114,6 +116,16 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   clearDayAction: () => week.clearDayAction(inDays(0)),
   setPurposeAction: () => week.setPurposeAction(inDays(0), { occasion: "client", note: "" }),
   saveUsualWeekAction: () => week.saveUsualWeekAction(Array(7).fill("client")),
+  createTripAction: () => trips.createTripAction(trip({ place: { name: "Fremd", latitude: 1, longitude: 1 } })),
+  updateTripAction: () => trips.updateTripAction(of.trip, trip({ bag: "backpack" })),
+  deleteTripAction: () => trips.deleteTripAction(of.trip),
+  planTripAction: () => trips.planTripAction(of.trip, true),
+  keepBagAction: () => trips.keepBagAction(of.trip),
+  changeEntryAction: () => trips.changeEntryAction(of.trip, of.entry, { packed: true, count: 9 }),
+  addOwnEntryAction: () => trips.addOwnEntryAction(of.trip, { label: "Fremd", count: 1 }),
+  addPiecesAction: () => trips.addPiecesAction(of.trip, [of.top]),
+  removeEntryAction: () => trips.removeEntryAction(of.trip, of.entry),
+  closetForTripAction: () => trips.closetForTripAction(of.trip),
 };
 /** These work before the sign-in, or end sessions through Better Auth. Tested one by one below. */
 const ACCOUNT = ["setLocaleAction", "setupAction", "joinAction", "signInAction", "requestResetAction", "resetAction", "changePasswordAction", "signOutAction", "signOutOthersAction"];
@@ -129,7 +141,7 @@ const one = (text: string, values: unknown[] = []) => asAdmin(async (c) => (awai
 
 const NOBODY = "http://127.0.0.1:1";
 beforeAll(async () => {
-  env().weatherUrl = env().geocodingUrl = NOBODY; // until a test starts a weather service
+  env().weatherUrl = env().weatherArchiveUrl = env().geocodingUrl = NOBODY; // until a test starts a weather service
   mail.send.mockResolvedValue({});
   [a, b, operator] = [await member("a"), await member("b"), await member("operator")];
   await asAdmin((c) => c.query(`UPDATE auth."user" SET role = 'operator' WHERE id = $1`, [operator.id]));
@@ -150,6 +162,8 @@ beforeAll(async () => {
   visit(a);
   of.wear = ((await day.wearAction(look())) as { wearId: string }).wearId;
   of.outfit = ((await day.saveOutfitAction(look(), "Look von A", "manual")) as { outfitId: string }).outfitId;
+  of.trip = ((await trips.createTripAction(trip())) as { id: string }).id;
+  of.entry = (await one("SELECT id FROM app.trip_items WHERE trip_id = $1 AND label = 'Socken'", [of.trip])).id;
   await settings.saveAiAction(ai());
   await invitation();
   of.invitation = (await one("SELECT id FROM auth.invitation WHERE used_at IS NULL ORDER BY created_at DESC LIMIT 1")).id;
@@ -206,6 +220,14 @@ describe("every action", () => {
       ["a note that is too long", () => week.setPurposeAction(inDays(1), { occasion: "work", note: "x".repeat(201) })],
       ["six weekdays", () => week.saveUsualWeekAction(Array(6).fill("work"))],
       ["an unknown weekday", () => week.saveUsualWeekAction([...Array(6).fill("work"), "constructor"])],
+      ["no journey", () => trips.deleteTripAction("' OR 1=1")],
+      ["a bag that does not exist", () => trips.createTripAction(trip({ bag: "constructor" }))],
+      ["a place outside the world", () => trips.createTripAction(trip({ place: { name: "x", latitude: 91, longitude: 0 } }))],
+      ["a journey on a day that does not exist", () => trips.updateTripAction(of.trip, trip({ lastDay: "2027-02-30" }))],
+      ["no entry", () => trips.changeEntryAction(of.trip, "x", { packed: true })],
+      ["zero socks", () => trips.changeEntryAction(of.trip, of.entry, { count: 0 })],
+      ["empty words", () => trips.addOwnEntryAction(of.trip, { label: " ", count: 1 })],
+      ["no pieces", () => trips.addPiecesAction(of.trip, [])],
       ["no garments", () => day.wearAction([])],
       ["verdict 100", () => day.rateItemAction(of.top, 100 as never)],
       ["inherited reason", () => day.feedbackAction(look(), 1, ["constructor"])],
@@ -301,6 +323,39 @@ describe("own things", () => {
     expect((await mine()).onboarding).toBe("done");
     await style.clearStyleAction();
     expect((await mine()).style).toEqual({});
+  });
+
+  it("a journey is packed, changed and deleted", async () => {
+    const mineToo = [await createTestItem(c.id, { name: "Hemd 1" }), await createTestItem(c.id, { name: "Hemd 2" }), await createTestItem(c.id, { category: "pants", layer: null }), await createTestItem(c.id, { category: "shoes", layer: null })];
+    expect(await trips.createTripAction(trip({ firstDay: inDays(-2) }))).toEqual({ ok: false, text: "Der erste Tag liegt in der Vergangenheit." });
+    const saved = await trips.createTripAction(trip({ firstDay: inDays(20), lastDay: inDays(21) }));
+    const id = saved.ok ? saved.id : "";
+    expect(await trips.createTripAction(trip({ firstDay: inDays(21), lastDay: inDays(25) }))).toMatchObject({ ok: false, text: expect.stringContaining("Lissabon") });
+    const entries = async () => (await asAdmin((client) => client.query("SELECT * FROM app.trip_items WHERE trip_id = $1", [id]))).rows;
+    const socks = (await entries()).find((e) => e.label === "Socken")!;
+    await trips.changeEntryAction(id, socks.id, { packed: true, count: 3 });
+    expect((await entries()).find((e) => e.id === socks.id)).toMatchObject({ packed: true, count: 3 });
+    expect(await trips.addOwnEntryAction(id, { label: " Sonnencreme ", count: 1 })).toMatchObject({ ok: true, view: { trip: { entries: expect.arrayContaining([expect.objectContaining({ label: "Sonnencreme" })]) } } });
+    expect(await trips.addPiecesAction(id, mineToo)).toMatchObject({ ok: true });
+    expect((await trips.closetForTripAction(id)).map((p) => p.id)).not.toEqual(expect.arrayContaining([mineToo[0]]));
+    expect(await trips.planTripAction(id, true)).toMatchObject({ ok: true, view: { days: [{ state: "planned" }, { state: "planned" }] } });
+    // The buttons of a day work with the days of a journey too, also far ahead.
+    expect(await week.swapDaysAction(inDays(20), inDays(21), id)).toMatchObject({ ok: true, view: { trip: { id } } });
+    expect(await week.setPurposeAction(inDays(21), { occasion: "culture", note: "Konzert" }, id)).toMatchObject({ ok: true, view: { days: [{}, { occasion: "culture", note: "Konzert" }] } });
+    expect(await week.clearDayAction(inDays(20), id)).toMatchObject({ ok: true, view: { days: [{ state: "open" }, {}] } });
+    expect(await trips.keepBagAction(id)).toMatchObject({ ok: true });
+    expect(await trips.removeEntryAction(id, socks.id)).toMatchObject({ ok: true });
+    expect(await trips.updateTripAction(id, trip({ firstDay: inDays(20), lastDay: inDays(20), bag: "suitcase" }))).toEqual({ ok: true, id });
+    // Thirty times in five minutes is enough: saving and packing count together, and the days stay as they are.
+    await asAdmin((client) => client.query(`UPDATE auth."rateLimit" SET count = 30 WHERE key LIKE $1`, [`app:trip:${c.id}:%`]));
+    expect(await trips.planTripAction(id, true)).toMatchObject({ ok: false, text: expect.stringContaining("Zu viele Versuche"), view: { trip: { id }, days: [{ state: "planned" }] } });
+    expect(await trips.updateTripAction(id, trip({ firstDay: inDays(22), lastDay: inDays(22) }))).toMatchObject({ ok: false, text: expect.stringContaining("Zu viele Versuche") });
+    await asAdmin((client) => client.query(`DELETE FROM auth."rateLimit" WHERE key LIKE $1`, [`app:trip:${c.id}:%`]));
+    await trips.deleteTripAction(id);
+    expect(await entries()).toEqual([]);
+    expect(await trips.planTripAction(id, false)).toBeNull();
+    expect(await week.clearDayAction(inDays(20), id)).toBeNull();
+    for (const item of mineToo) await wardrobe.deleteItemAction(item);
   });
 
   it("the weather comes for the saved place, and its absence is no error", async () => {

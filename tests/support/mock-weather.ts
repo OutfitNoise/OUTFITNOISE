@@ -1,9 +1,9 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/** Open-Meteo and Photon lookalike for the 07:12 morning: 6° and rain, 19° at noon, dry exhibition evening. `state.down` breaks it. */
+/** Open-Meteo and Photon lookalike for the 07:12 morning: 6° and rain, 19° at noon, dry exhibition evening. Last year was dry with 24° all day. `state.down` breaks it. */
 export async function startMockWeather(port: number) {
-  const state = { down: false, calls: 0, searches: [] as Record<string, string>[] };
+  const state = { down: false, calls: 0, searches: [] as Record<string, string>[], /** Questions about the weather, in their order. */ asked: [] as Record<string, string>[] };
   const server = createServer((request, response) => {
     state.calls++;
     if (state.down) { response.writeHead(503); response.end(); return; }
@@ -18,18 +18,24 @@ export async function startMockWeather(port: number) {
       response.end(JSON.stringify({ features }));
       return;
     }
-    const start = new Date(Date.now() - 86_400_000);
+    const { pathname, searchParams } = new URL(request.url!, "http://localhost");
+    state.asked.push({ path: pathname, ...Object.fromEntries(searchParams) });
+    const isArchive = pathname === "/v1/archive";
+    const DAY = 86_400_000;
+    // Like the real service: the archive knows no future, and no forecast is longer than sixteen days.
+    const [from, to] = isArchive ? [Date.parse(searchParams.get("start_date")!), Date.parse(searchParams.get("end_date")!)] : [Date.now() - DAY, Date.now() + (Number(searchParams.get("forecast_days") ?? 7) - 1) * DAY];
+    if (isArchive ? to > Date.now() || to < from : Number(searchParams.get("forecast_days")) > 16) { response.writeHead(400); response.end(JSON.stringify({ error: true, reason: "Out of range" })); return; }
     const time: string[] = [], temperature: number[] = [], rain: number[] = [];
-    for (let d = 0; d < 9; d++) {
-      const day = new Date(start.getTime() + d * 86_400_000).toISOString().slice(0, 10);
+    for (let at = from; at <= to; at += DAY) {
+      const day = new Date(at).toISOString().slice(0, 10);
       for (let h = 0; h < 24; h++) {
         time.push(`${day}T${String(h).padStart(2, "0")}:00`);
-        temperature.push(h < 11 ? 6 : h < 17 ? 19 : 15);
-        rain.push(h < 11 ? 0.8 : 0);
+        temperature.push(isArchive ? 24 : h < 11 ? 6 : h < 17 ? 19 : 15);
+        rain.push(!isArchive && h < 11 ? 0.8 : 0);
       }
     }
     const zero = time.map(() => 5);
-    response.end(JSON.stringify({ timezone: "Europe/Berlin", hourly: { time, temperature_2m: temperature, apparent_temperature: temperature, precipitation: rain, precipitation_probability: rain.map((r) => (r ? 90 : 0)), wind_speed_10m: zero } }));
+    response.end(JSON.stringify({ timezone: "Europe/Berlin", hourly: { time, temperature_2m: temperature, apparent_temperature: temperature, precipitation: rain, wind_speed_10m: zero, ...(!isArchive && { precipitation_probability: rain.map((r) => (r ? 90 : 0)) }) } }));
   });
   await new Promise<void>((done) => server.listen(port, "0.0.0.0", done));
   return { state, port: (server.address() as AddressInfo).port, close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }) };

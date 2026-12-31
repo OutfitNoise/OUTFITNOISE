@@ -241,9 +241,11 @@ function isPossible(input: SearchInput): boolean {
 }
 
 type TemporaryBlock = Exclude<Block, "never_wear" | "never_term">;
-const RELEASE_ORDER: Record<TemporaryBlock, number> = { not_today: 0, laundry: 1, lent: 2 };
+const RELEASE_ORDER: Record<TemporaryBlock, number> = { not_today: 0, laundry: 1, lent: 2, not_packed: 3 };
 const isTemporary = (block: Block | null): block is TemporaryBlock => block !== null && block in RELEASE_ORDER;
 
+/** On a journey the whole closet at home is out of reach. So many pieces are enough to find one that helps. */
+const RELEASES_TRIED = 40;
 /** Tries single changes from the cheapest to the most intrusive one. */
 function findRelaxation(input: SearchInput, problem: Problem, missing: Slot[]): Relaxation | null {
   const releasable = input.garments
@@ -252,12 +254,14 @@ function findRelaxation(input: SearchInput, problem: Problem, missing: Slot[]): 
       return isTemporary(block) ? [{ g, block }] : [];
     })
     .filter(({ g }) => missing.length === 0 || missing.includes(slotOf(g)) || g.id === input.pinnedId)
-    .sort((a, b) => RELEASE_ORDER[a.block] - RELEASE_ORDER[b.block]);
+    .sort((a, b) => RELEASE_ORDER[a.block] - RELEASE_ORDER[b.block])
+    .slice(0, RELEASES_TRIED);
   for (const { g, block } of releasable) {
     const excludedToday = new Set(input.restrictions.excludedToday);
     excludedToday.delete(g.id);
+    const packed = input.restrictions.packed && new Set([...input.restrictions.packed, g.id]);
     const garments = input.garments.map((x) => (x.id === g.id ? { ...x, availability: "available" as const } : x));
-    if (isPossible({ ...input, garments, restrictions: { ...input.restrictions, excludedToday } })) {
+    if (isPossible({ ...input, garments, restrictions: { ...input.restrictions, excludedToday, packed } })) {
       return { kind: "release", itemId: g.id, block };
     }
   }
@@ -380,14 +384,19 @@ export function joinable<G extends Garment>(garments: G[], laid: Garment[], pair
 
 /**
  * Looks that keep every piece the person laid out and fill the free positions. They may differ in a single piece, because
- * little is left to choose. The laid out pieces count as available: somebody may plan with a shirt that is in the laundry.
+ * little is left to choose. The laid out pieces count as available: somebody may plan with a shirt that is in the laundry
+ * or was left at home.
  */
 export function complete(input: SearchInput, laidOut: ReadonlySet<string>): Look[] {
   const laid = input.garments.filter((g) => laidOut.has(g.id)).map((g) => ({ ...g, availability: "available" as const, neverWear: false }));
   const lead = laid.find((g) => slotOf(g) !== "accessory") ?? laid[0];
   if (!lead) return [];
   const garments = [...laid, ...joinable(input.garments, laid, new PairBook(input.restrictions.pairs))];
-  const restrictions = { ...input.restrictions, excludedToday: new Set([...input.restrictions.excludedToday].filter((id) => !laidOut.has(id))) };
+  const restrictions = {
+    ...input.restrictions,
+    excludedToday: new Set([...input.restrictions.excludedToday].filter((id) => !laidOut.has(id))),
+    packed: input.restrictions.packed && new Set([...input.restrictions.packed, ...laidOut]),
+  };
   return suggest({ ...input, garments, restrictions, pinnedId: lead.id, minDistance: 1 }).suggestions
     .map(({ look }) => [...look, ...laid.filter((g) => itemIsMissing(look, g.id)).map((g) => ({ slot: slotOf(g), itemId: g.id }))])
     .filter((look) => look.length > laid.length && checkLook(look, { garments: new Map(garments.map((g) => [g.id, g])), restrictions }).length === 0);

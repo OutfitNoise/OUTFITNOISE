@@ -3,17 +3,19 @@ import { spellings } from "@/lib/domain/vocabulary";
 import { slotOf, type Garment, type Look, type PairFact, type PairRelation, type Slot } from "@/lib/domain/types";
 
 /** Why a garment cannot be used today. Order = which reason is shown first. */
-export type Block = "never_wear" | "never_term" | "lent" | "laundry" | "not_today";
+export type Block = "never_wear" | "never_term" | "not_packed" | "lent" | "laundry" | "not_today";
 
 export type Restrictions = {
   neverTerms: string[];
   excludedToday: ReadonlySet<string>;
   pairs: PairFact[];
+  /** On a journey only these are there. Undefined at home. */
+  packed?: ReadonlySet<string>;
 };
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase("de");
 
-export function blockOf(garment: Garment, restrictions: Pick<Restrictions, "neverTerms" | "excludedToday">): Block | null {
+export function blockOf(garment: Garment, restrictions: Pick<Restrictions, "neverTerms" | "excludedToday" | "packed">): Block | null {
   if (garment.neverWear) return "never_wear";
   const terms = restrictions.neverTerms.length === 0 ? [] : [
     ...[garment.subcategory, ...garment.styleTags].flatMap((word) => (word ? [normalize(word)] : [])),
@@ -21,6 +23,7 @@ export function blockOf(garment: Garment, restrictions: Pick<Restrictions, "neve
     ...([["colors", garment.colorName], ["patterns", garment.pattern], ["materials", garment.material]] as const).flatMap(([kind, word]) => (word ? spellings(kind, word) : [])),
   ];
   if (restrictions.neverTerms.some((never) => terms.includes(normalize(never)))) return "never_term";
+  if (restrictions.packed && !restrictions.packed.has(garment.id)) return "not_packed";
   if (garment.availability === "lent") return "lent";
   if (garment.availability === "laundry") return "laundry";
   if (restrictions.excludedToday.has(garment.id)) return "not_today";

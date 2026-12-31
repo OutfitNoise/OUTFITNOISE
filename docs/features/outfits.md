@@ -2,7 +2,7 @@
 
 ## Today and tomorrow
 
-**Today** shows one look large, laid out like clothes on a table: head and neck above, then the upper body, trousers or skirt below, shoes at the bottom, small things where they are worn. The other looks are below it, and **Compare all** puts all of them next to each other with their explanations. They fit the weather, the occasion and what is clean and at home. A jacket is never a must: it comes along when the weather or the look asks for one. Swap one piece, and everything else stays. **Worn today** enters the look into your history. **Tomorrow** plans the next day.
+**Today** shows one look large, laid out like clothes on a table: head and neck above, then the upper body, trousers or skirt below, shoes at the bottom, small things where they are worn. The other looks are below it, and **Compare all** puts all of them next to each other with their explanations. They fit the weather, the occasion and what is clean and at home. A jacket is never a must: it comes along when the weather or the look asks for one. Above 20 °C at midday, the rules of the app prefer looks without a layer that nobody needs. Swap one piece, and everything else stays. **Worn today** enters the look into your history. **Tomorrow** plans the next day.
 
 ![Today with a look](../assets/screenshots/en/today-desktop.webp)
 
@@ -34,6 +34,38 @@ There are two ways to choose the looks:
 - The weather comes from the same forecast as for today. From the sixth day on, the page says that it can still change. A planned look never changes by itself. If the weather or a piece in the laundry no longer fits, the day shows a hint.
 
 **Plan week with AI** appears if the AI chooses your looks. It is one request for all days that you did not decide yourself, rarely two, and it never starts by itself. The server checks every look by the same rules as the own plan. A day for which the AI finds nothing gets a look from the app. On a planned day, **Today** and **Tomorrow** do not ask the AI again. **New suggestions** still does.
+
+## Pack for a trip
+
+**Week → Plan a trip** plans the looks of a trip and the bag for it. This costs nothing and sends nothing to an AI provider.
+
+![A planned trip with its packing list](../assets/screenshots/en/trip-desktop.webp)
+
+You enter:
+
+| Entry | Meaning |
+| --- | --- |
+| Destination | The place search is the same as in the settings. The app stores the name and rounded coordinates |
+| First and last day | Up to 14 days. Two trips cannot share a day |
+| Bag | Backpack, cabin bag or suitcase. The app estimates the space of each piece in litres. It does not know the weight or the rules of an airline |
+| What most days are for | The occasion of all days. You can change a single day |
+| I can do laundry there | Tops come back after four days, so the bag stays smaller |
+
+The app chooses few pieces for many looks. Every day gets one look for the weather at the destination.
+
+- **The first day:** You wear this look on the way, so it does not count for the bag. The day says so.
+- **Repeats:** If the bag has no room for more tops, a top comes twice. The day says so.
+- **Change a day:** Swap days, choose another occasion or write a note, as in the week. A look that you decided yourself stays, and its pieces come along.
+- **Weather:** The forecast covers 16 days, today included. For later days the app shows the weather of the same days last year and says so. When the forecast has arrived, the trip asks if it should pack again. It changes nothing by itself.
+- **Pieces that are not at home:** The app does not choose a piece that is in the laundry or lent. If a piece on the list gets there later, the list shows a hint.
+
+**Packing list:** The pieces of all looks are on it, with underwear and socks by the number of days. Tick off what is in the bag. **Take a piece along** adds one from the closet, and **Own entry** takes everything else, for example *sunscreen*. What you added, changed or ticked stays when the app plans again.
+
+**On the trip**, **Today** and **Week** use the weather of the destination and only the pieces from the bag. Before and after it, everything is as always.
+
+**Pack with AI** appears if the AI chooses your looks. It is one request for the whole trip, rarely two, and it never starts by itself. The server checks the looks by the same rules and the size of the bag.
+
+**Delete the trip** removes the list and the planned looks from today on. What you wore stays in your diary.
 
 ## Build an outfit yourself
 
@@ -68,6 +100,7 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 | Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
 | Outfits for today and tomorrow | Vision model if it may see your pieces, otherwise text model | Puts together three to four looks from your available pieces, by your style profile, memory, feedback, weather, season and occasion |
 | Plan the week | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request |
+| Plan a trip | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request, from few pieces that fit into the bag |
 | Complete an outfit | The same as for today and tomorrow | Fills the free places around the pieces that you laid out |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
 | Search for products online | Text model with tools, at OpenAI, OpenRouter or with a ChatGPT plan | Finds the product page of a piece that you own |

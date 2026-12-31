@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { complete, repair, suggest } from "@/lib/domain/search";
+import { planDay } from "@/lib/domain/day";
+import { bestLook, complete, repair, suggest } from "@/lib/domain/search";
 import { itemIn, type Garment, type Look } from "@/lib/domain/types";
 import { allRows, maxDiverse } from "../support/oracle";
-import { garment, input } from "../support/wardrobe";
+import { garment, input, RAINY_MORNING } from "../support/wardrobe";
 
 // The table from section 5 of the spec: trousers H, tops A B C, jackets J K, shoes X Y.
 const wardrobe = (state: Record<string, Garment["availability"]> = {}) => [
@@ -48,6 +49,26 @@ describe("a jacket on a cold and rainy day", () => {
     const none = suggest(input(wardrobe().filter((g) => g.category !== "outerwear")));
     expect(none.suggestions.length).toBeGreaterThan(0);
     expect(none.conflict).toBeNull();
+  });
+});
+
+describe("a layer more on a warm day", () => {
+  // The person likes both layers and wears them often, so only the weather speaks against them.
+  const loved = { styleTags: ["classic"], colorName: "navy", wearCount: 30 };
+  const taste = { contrast: 0, favoriteColors: ["navy"], styleTags: ["classic"], learned: new Map<string, number>() };
+  const closet = [
+    garment("shirt", "top", { warmth: 1 }), garment("knit", "top", { warmth: 3, layer: "mid", ...loved }), garment("trousers", "pants", { warmth: 2 }),
+    garment("sneakers", "shoes", { warmth: 1 }), garment("jacket", "outerwear", { warmth: 2, waterproof: true, ...loved }),
+  ];
+  const wornAt = (morning: number, midday: number, rain = false) => {
+    const weather = RAINY_MORNING.map((part, i) => ({ ...part, feels: i === 1 ? midday : morning, temperature: i === 1 ? midday : morning, rain }));
+    const look = bestLook(input(closet, { taste, needs: planDay({ occasion: "casual", commute: "walk", weather }) }))!;
+    return look.map((w) => w.itemId).filter((id) => id === "knit" || id === "jacket").sort();
+  };
+  it("stays at home when not even the morning needs it, but a jacket comes along against the rain", () => {
+    expect(wornAt(22, 28)).toEqual([]);
+    expect(wornAt(22, 28, true)).toEqual(["jacket"]);
+    expect(wornAt(4, 9)).toEqual(["jacket", "knit"]);
   });
 });
 

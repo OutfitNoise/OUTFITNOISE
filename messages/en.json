@@ -188,6 +188,7 @@
       "never_term": "{name} {many, select, true {are} other {is}} on your “Never wear” list",
       "lent": "{name} {many, select, true {are} other {is}} lent out",
       "laundry": "{name} {many, select, true {are} other {is}} in the laundry",
+      "not_packed": "{name} {many, select, true {are} other {is}} not on the packing list",
       "not_today": "You ruled out {name} for this day"
     },
     "nothingFree": {
@@ -208,6 +209,7 @@
       "shoes": "No free pair of shoes goes with the other pieces.",
       "accessory": "No free accessory goes with the other pieces."
     },
+    "nothingPacked": "The packing list has no other piece for this.",
     "pinnedPiece": "{name} is your fixed piece. Release it above if you want to swap it.",
     "searchTooLong": "The search took too long. Try again.",
     "searchTooLongOpen": "The search took too long. That does not mean nothing fits.",
@@ -223,7 +225,8 @@
       "add": "Add a piece",
       "unpin": "Release the fixed piece",
       "allowToday": "Allow it after all",
-      "back": "It is back"
+      "back": "It is back",
+      "takeAlong": "Take it along"
     },
     "notice": {
       "replaced": "Now: {names}.",
@@ -454,7 +457,8 @@
     "noise": "Noise AI",
     "appearance": "Appearance",
     "start": "Setup",
-    "week": "Week"
+    "week": "Week",
+    "trips": "Trips"
   },
   "navigation": {
     "label": "Main areas",
@@ -488,7 +492,9 @@
       "rateText": "Noise AI looks at your photo",
       "tomorrow": "Look for tomorrow",
       "tomorrowText": "Decide this evening"
-    }
+    },
+    "week": "Week",
+    "trips": "Trips"
   },
   "noise": {
     "aborted": "Cancelled. Your provider can still count what it has already computed.",
@@ -893,8 +899,6 @@
     "profile": {
       "title": "Your everyday life",
       "place": "Place for the weather",
-      "placeSearch": "Search for a place",
-      "placeExample": "Postcode, town or address",
       "placePrivacy": "What you type here goes from your server, without your name, to the place search Photon (data: <link>© OpenStreetMap contributors</link>). The weather comes from Open-Meteo and needs only the approximate position. An address is not stored.",
       "commute": "How you usually get around",
       "commutes": {
@@ -913,11 +917,7 @@
       "keepPhotos": "Keep rating photos",
       "keepPhotosHint": "When off, only the rating stays and the photo is never stored.",
       "commuteHint": "Decides how much your look has to handle rain and wind. One answer.",
-      "occasionHint": "Your looks start with this. If you have set up a usual week, that goes first.",
-      "placeHint": "Suggestions appear from three characters.",
-      "placeSearching": "Looking for places …",
-      "placeCount": "{count, plural, =0 {No place found.} one {# place found.} other {# places found.}}",
-      "placeResults": "Places found"
+      "occasionHint": "Your looks start with this. If you have set up a usual week, that goes first."
     },
     "ai": {
       "title": "AI provider",
@@ -2064,7 +2064,8 @@
       "save": "Save for later",
       "name": "Name, if you like",
       "remember": "Save",
-      "talk": "Talk about it with Noise AI"
+      "talk": "Talk about it with Noise AI",
+      "lastYear": "There is no forecast for this day yet. This is the weather in {place} on the same day a year ago."
     },
     "recent": {
       "added": "Recently added",
@@ -2091,7 +2092,8 @@
       "keep": "Save for {day}",
       "not": "Not on {day}"
     },
-    "week": "Week"
+    "week": "Week",
+    "trip": "Trip: {place}"
   },
   "vocabulary": {
     "colors": {
@@ -2493,7 +2495,8 @@
       "open": "Open",
       "planned": "Planned",
       "fixed": "Your choice",
-      "worn": "Worn"
+      "worn": "Worn",
+      "past": "Over"
     },
     "mayChange": "may still change",
     "noPlace": "Without a place, the app only plans by occasion.",
@@ -2539,9 +2542,10 @@
       "noUsual": "Your usual occasion from the profile applies again."
     },
     "error": {
-      "past": "This day can no longer be planned. The week is up to date now.",
+      "past": "This day can no longer be planned. The page is now up to date.",
       "worn": "The look of today is already logged as worn and stays.",
-      "blocked": "{reason} That is why the look does not go to {day}."
+      "blocked": "{reason} That is why the look does not go to {day}.",
+      "gone": "This trip no longer exists. Reload the page."
     },
     "ai": {
       "plan": "Plan week with AI",
@@ -2551,6 +2555,116 @@
       "done": "{count, plural, one {The AI planned one day.} other {The AI planned # days.}}",
       "filled": "{count, plural, one {The app chose one more.} other {The app chose # more.}}",
       "impossible": "No complete look is possible for the open days. Open a day to see what is missing."
+    },
+    "trips": "Plan a trip"
+  },
+  "places": {
+    "search": "Search for a place",
+    "example": "Postcode, town or address",
+    "hint": "Suggestions appear from three characters.",
+    "searching": "Looking for places …",
+    "count": "{count, plural, =0 {No place found.} one {# place found.} other {# places found.}}",
+    "results": "Places found"
+  },
+  "trips": {
+    "intro": "Say where you are going and how much your bag holds. The app packs few pieces that make many looks, and writes you a packing list.",
+    "new": "New trip",
+    "past": "Over",
+    "dates": "{first} – {last}",
+    "length": "{count, plural, one {# day} other {# days}}",
+    "when": {
+      "ahead": "{days, plural, =0 {Starts today} =1 {Starts tomorrow} other {Starts in # days}}",
+      "now": "You are away now",
+      "past": "Over"
+    },
+    "ticked": "{done} of {total} packed",
+    "form": {
+      "title": "Plan a trip",
+      "edit": "Change the trip",
+      "place": "Where are you going?",
+      "privacy": "What you type here goes from your server to the place search Photon, without your name (data: <link>© OpenStreetMap contributors</link>). The weather comes from Open-Meteo and only needs the approximate position and the days of the trip.",
+      "firstDay": "First day",
+      "lastDay": "Last day",
+      "days": "A trip has {days} days at most.",
+      "occasion": "What are most days for?",
+      "occasionHint": "You can change single days later.",
+      "bag": "How much does your bag hold?",
+      "bagHint": "The litres are for clothes only and a rough estimate.",
+      "washes": "I can do laundry there",
+      "washesHint": "Tops then come back after four days.",
+      "needsPlace": "First choose a destination from the suggestions.",
+      "submit": "Pack the bag",
+      "packing": "The app gets the weather and packs. This takes a few seconds.",
+      "delete": "Delete the trip",
+      "deleteText": "The packing list and the planned looks of this trip will be deleted. Your diary stays.",
+      "deleteFinal": "Delete for good"
+    },
+    "bags": {
+      "backpack": "Backpack, {litres} l",
+      "cabin": "Cabin bag, {litres} l",
+      "suitcase": "Suitcase, {litres} l"
+    },
+    "usual": {
+      "underwear": "Underwear",
+      "socks": "Socks",
+      "sleepwear": "Sleepwear",
+      "washBag": "Wash bag",
+      "charger": "Charger"
+    },
+    "view": {
+      "label": "View",
+      "looks": "Looks",
+      "list": "Packing list"
+    },
+    "looksText": "You wear the look of the first day on the way there. It needs no room in the bag.",
+    "again": "Other looks",
+    "fill": "Plan open days",
+    "planning": "Packing the bag …",
+    "weather": {
+      "none": "No weather is known for the destination right now. The app plans by occasion only and asks again later.",
+      "lastYear": "There is no forecast for this trip yet. The app plans with the weather of the same days last year.",
+      "partly": "From {day} on there is no forecast yet. For these days the app plans with the weather of the same days last year."
+    },
+    "news": {
+      "text": "There is now a forecast for every day of the trip. Should the app pack again? What you chose yourself or have already packed stays.",
+      "pack": "Pack again",
+      "keep": "Leave it"
+    },
+    "list": {
+      "room": "About {litres} of {room} litres",
+      "tooFull": "This is more than the bag holds.",
+      "worn": "Worn on the way there",
+      "bag": "In the bag",
+      "own": "Also",
+      "empty": "No clothes yet. Plan the looks, or take pieces from your closet along.",
+      "addPiece": "Take a piece along",
+      "addOwn": "Own entry",
+      "ownExample": "For example: sunscreen",
+      "add": "Add",
+      "count": "Number of {name}",
+      "remove": "Take {name} off the list"
+    },
+    "pick": {
+      "title": "What else comes along?",
+      "search": "Search your closet",
+      "empty": "No piece found.",
+      "submit": "{count, plural, =0 {Take along} one {Take # piece along} other {Take # pieces along}}"
+    },
+    "ai": {
+      "plan": "Pack with AI",
+      "text": "The AI puts together the looks for all days you have not decided yourself. It gets the weather, the occasion and the size of the bag, but neither the destination nor the date.",
+      "planning": "The AI is packing your bag. This can take up to two minutes."
+    },
+    "error": {
+      "over": "This trip is over and can no longer be changed.",
+      "begun": "The trip has already begun. The first day stays.",
+      "past": "The first day is in the past.",
+      "order": "The last day must not be before the first one, and it must not be over.",
+      "tooLong": "A trip can have {days} days at most. Create two for a longer one.",
+      "tooFar": "It is too early to plan this. About eleven months ahead are possible.",
+      "overlap": "You are already away from {first} to {last}: {place}.",
+      "tooMany": "You already have a lot of trips. Delete an old one first.",
+      "tooManyEntries": "A packing list holds {count} entries at most."
     }
   }
 }

@@ -8,6 +8,7 @@ import {
 import type { ProductFacts } from "@/lib/domain/product";
 import type { Candidate } from "@/lib/domain/product-search";
 import type { ItemCategory, Availability, Crop, Provenance, SecondaryColor, Slot } from "@/lib/domain/types";
+import type { BagId, TripWeather } from "@/lib/domain/trip";
 import type { Forecast, ManualWeather } from "@/lib/domain/weather";
 import type { ChatData } from "@/lib/domain/chat";
 import type { AnswerFeedback } from "@/lib/domain/feedback";
@@ -286,6 +287,39 @@ export const forecasts = app.table("forecasts", {
   longitude: doublePrecision().notNull(),
   fetchedAt: ts("fetched_at").notNull(),
   data: jsonb().$type<Forecast>().notNull(),
+});
+export const trips = app.table("trips", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  place: text().notNull(),
+  latitude: doublePrecision().notNull(),
+  longitude: doublePrecision().notNull(),
+  firstDay: date("first_day").notNull(),
+  lastDay: date("last_day").notNull(),
+  bag: text().$type<BagId>().notNull(),
+  washes: boolean().notNull().default(false),
+  /** What most days are for. The usual week at home does not count on a journey. */
+  occasion: text().notNull(),
+  weather: jsonb().$type<TripWeather>(),
+  /** The last attempt, also when no service answered. */
+  weatherAt: ts("weather_at"),
+  /** The bag was packed for the forecast of every day, or the person decided that it stays as it is. */
+  settled: boolean().notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+/** A garment of the closet or own words, never both. */
+export const tripItems = app.table("trip_items", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  tripId: uuid("trip_id").notNull(),
+  itemId: uuid("item_id"),
+  label: text(),
+  count: smallint().notNull().default(1),
+  packed: boolean().notNull().default(false),
+  /** The person put it on the list. The app never takes it off again. */
+  byHand: boolean("by_hand").notNull().default(false),
+  createdAt: ts("created_at").notNull().default(sql`clock_timestamp()`),
 });
 export const aiSettings = app.table("ai_settings", {
   userId: text("user_id").primaryKey(),

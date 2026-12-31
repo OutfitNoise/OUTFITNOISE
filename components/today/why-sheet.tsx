@@ -48,7 +48,7 @@ export function WhySheet({ view, look, open, onOpenChange }: { view: DayView; lo
                   <div key={h.part} className="flex justify-between"><dt>{t(`today.parts.${h.part}`)}</dt><dd>{t("today.reasons.hour", { temperature: format.degrees(h.temperature), rain: String(h.rain), wind: String(h.windy) })}</dd></div>
                 ))}
               </dl>
-              <p className="mt-1 text-small text-muted">{source.kind === "manual" ? t("today.reasons.manual") : source.kind !== "forecast" ? ""
+              <p className="mt-1 text-small text-muted">{source.kind === "manual" ? t("today.reasons.manual") : source.kind === "last_year" ? t("today.reasons.lastYear", { place: source.place }) : source.kind !== "forecast" ? ""
                 : source.place ? t("today.reasons.forecastFor", { place: source.place, time: format.weekTime(source.fetchedAt) }) : t("today.reasons.forecast", { time: format.weekTime(source.fetchedAt) })}</p>
             </>
           ) : <p className="mt-1 text-small text-muted">{t("today.reasons.noWeather")}</p>}

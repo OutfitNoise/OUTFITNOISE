@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return problem(400, "errors.failed");
   try {
     const { data } = parsed;
-    const steps = "itemIds" in data ? completeLook(user.id, data) : "week" in data ? composeWeek(user.id) : composeLooks(user.id, data);
+    const steps = "itemIds" in data ? completeLook(user.id, data) : "week" in data ? composeWeek(user.id, data.trip) : composeLooks(user.id, data);
     // The status can only tell what went wrong as long as nothing has been sent.
     return new Response(lines(await steps.next(), steps), { headers: HEADERS });
   } catch (error) {

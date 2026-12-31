@@ -6,6 +6,26 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-31
+
+This version contains the migration `0020_trips`. A way back to 0.14.0 needs the backup.
+
+### Added
+
+- **Pack for a trip:** On **Week**, choose **Plan a trip**. Enter the destination, the days (up to 14), the size of the bag and if you can do laundry there. The app chooses few pieces for many looks, with one look for each day by the weather at the destination
+- **Packing list:** Every piece of the looks is on a list to tick off, with underwear, socks and other things to think of. Add your own entries and pieces, or remove them
+- **On the trip:** **Today** and **Week** show the weather of the destination and suggest only the pieces in your bag
+- **Pack with AI**, if the AI chooses your looks. It is one request for the whole trip. The AI does not get the name of the destination
+- For trip days that no forecast covers yet, the app asks the weather archive of Open-Meteo (`archive-api.open-meteo.com`) for the same days of last year. This is a new recipient of the rounded coordinates of a destination. See [Data protection](docs/security/data-protection.md)
+
+### Changed
+
+- **Lighter looks on warm days:** Above 20 °C at midday, a layer that the weather does not need counts against a look. The app now suggests a pullover or a jacket on such a day only if the closet has nothing better
+
+### Fixed
+
+- With very large text on a small phone, the hint about the themes on **Today** broke after each letter
+
 ## [0.14.0] - 2026-12-30
 
 This version has no migration.
@@ -321,7 +341,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.14.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.15.0...main
+[0.15.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.15.0
 [0.14.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.14.0
 [0.13.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.13.0
 [0.12.1]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.12.1

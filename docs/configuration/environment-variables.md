@@ -21,7 +21,7 @@ Compose stops with the name of the variable if one of them is missing.
 
 | Name | Purpose | Format, example | Secret | Coolify fills it from |
 | --- | --- | --- | --- | --- |
-| `GARDEROBE_IMAGE` | Image of the app and of the migration job | `ghcr.io/outfitnoise/outfitnoise:0.14.0` or `…@sha256:<digest>` | no | – (you enter it) |
+| `GARDEROBE_IMAGE` | Image of the app and of the migration job | `ghcr.io/outfitnoise/outfitnoise:0.15.0` or `…@sha256:<digest>` | no | – (you enter it) |
 | `BETTER_AUTH_URL` | Public address, exactly as in the browser. Decides about links, the origin check and secure cookies | URL without a path, `https://clothes.example.org` | no | `SERVICE_URL_GARDEROBE_3000` (your domain) |
 | `BETTER_AUTH_SECRET` | Signs the sessions | At least 32 random characters | **yes** | `SERVICE_PASSWORD_64_AUTHSECRET` |
 | `SETUP_TOKEN` | One-time code for the first account | Long random text | **yes** | `SERVICE_PASSWORD_64_SETUP` |
@@ -110,6 +110,7 @@ If you enter them in `.env` or in Coolify, **nothing happens**, because `docker-
 | Name | Purpose | Default |
 | --- | --- | --- |
 | `WEATHER_URL` | Weather service with the interface of Open-Meteo | `https://api.open-meteo.com` |
+| `WEATHER_ARCHIVE_URL` | Weather of past days with the interface of the archive of Open-Meteo, for trips that no forecast covers yet | `https://archive-api.open-meteo.com` |
 | `GEOCODING_URL` | Place search with the interface of [Photon](https://github.com/komoot/photon) | `https://photon.komoot.io` |
 | `CHATGPT_AUTH_URL` | Sign-in with a ChatGPT plan. Only for tests | `https://auth.openai.com` |
 | `CHATGPT_API_URL` | Requests with a ChatGPT plan. Only for tests | `https://api.openai.com/v1` |

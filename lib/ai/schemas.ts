@@ -1,7 +1,7 @@
 import { CRITERIA, type CriterionId } from "@/lib/domain/rating";
 import { z } from "zod";
 import { MATCHES } from "@/lib/domain/product-search";
-import { WEEK_DAYS } from "@/lib/domain/day";
+import { MAX_TRIP_DAYS } from "@/lib/domain/trip";
 import { canonical } from "@/lib/domain/vocabulary";
 import type { VocabularyKind } from "@/lib/domain/words";
 import { ITEM_CATEGORIES, knownFit, MAX_COLORS, MIN_CROP, SEASONS, type Crop } from "@/lib/domain/types";
@@ -171,7 +171,7 @@ export const looksAnswerSchema = z.object({ looks: z.array(proposedLookSchema).t
 /** One look per day. The days are numbers, so that no date leaves the server. */
 export const weekLookSchema = proposedLookSchema.omit({ score: true }).extend({ day: z.number() });
 export type ProposedWeekLook = z.output<typeof weekLookSchema>;
-export const weekAnswerSchema = z.object({ looks: z.array(weekLookSchema).transform((list) => list.slice(0, 2 * WEEK_DAYS)) });
+export const weekAnswerSchema = z.object({ looks: z.array(weekLookSchema).transform((list) => list.slice(0, 2 * MAX_TRIP_DAYS)) });
 
 const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
 export const chatAnswerSchema = z.object({
