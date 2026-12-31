@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { resolveLocale } from "@/i18n/config";
 import { translatorFor } from "@/i18n/translator";
 import {
-  dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, outfitFeedback, outfitItems, outfits, profiles, wearLog,
+  dailyExclusions, dayPlans, itemPairs, items, learnedPreferences, outfitFeedback, outfitItems, outfits, profiles, tripItems, wearLog,
 } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import type { OccasionId } from "@/lib/domain/day";
@@ -152,7 +152,7 @@ export async function undoWear(tx: Tx, wearId: string): Promise<void> {
   await tx.delete(wearLog).where(eq(wearLog.id, wearId));
 }
 
-/** Saving needs a complete own combination; garments in the laundry are fine. */
+/** Saving needs a complete own combination; garments in the laundry or at home are fine. */
 export async function saveOutfit(
   tx: Tx, userId: string, request: { itemIds: string[]; title: string; source: "suggestion" | "manual" },
 ): Promise<{ ok: true; outfitId: string } | Failure> {
@@ -160,7 +160,7 @@ export async function saveOutfit(
   const look = toLook(context, request.itemIds);
   if (!look) return no(context.t("day.error.gone"));
   const everythingFree = { ...context, byId: new Map([...context.byId].map(([id, g]) => [id, { ...g, availability: "available" as const, neverWear: false }])) };
-  everythingFree.search = { ...context.search, restrictions: { ...context.search.restrictions, excludedToday: new Set(), neverTerms: [] } };
+  everythingFree.search = { ...context.search, restrictions: { ...context.search.restrictions, excludedToday: new Set(), neverTerms: [], packed: undefined } };
   const reason = objection(everythingFree, look);
   if (reason) return no(reason);
   return { ok: true, outfitId: await ensureOutfit(tx, userId, look, { source: request.source, title: request.title.trim() || undefined, saved: true }) };
@@ -224,7 +224,7 @@ export async function answerFit(tx: Tx, userId: string, request: { innerId: stri
     .onConflictDoUpdate({ target: [itemPairs.userId, itemPairs.itemA, itemPairs.itemB], set: { relation, updatedAt: new Date() } });
 }
 
-/** "It is back" / "Allow it today after all" from the conflict screen. */
+/** "It is back" / "Allow it today after all" / "Take it along" from the conflict screen. */
 export async function releaseItem(tx: Tx, userId: string, request: { choice: DayChoice; itemId: string }): Promise<void> {
   const context = await loadDayContext(tx, userId, request.choice);
   const g = context.byId.get(request.itemId);
@@ -232,6 +232,9 @@ export async function releaseItem(tx: Tx, userId: string, request: { choice: Day
   await tx.delete(dailyExclusions)
     .where(and(eq(dailyExclusions.userId, userId), eq(dailyExclusions.day, context.day), eq(dailyExclusions.itemId, g.id)));
   const block = blockOf(g, context.search.restrictions);
+  if (block === "not_packed") {
+    await tx.insert(tripItems).values({ userId, tripId: context.trip!.id, itemId: g.id, byHand: true }).onConflictDoNothing();
+  }
   if (block === "lent" || block === "laundry") {
     await tx.execute(sql`UPDATE app.items SET availability = 'available', updated_at = now() WHERE id = ${g.id}`);
   }

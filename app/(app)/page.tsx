@@ -10,21 +10,20 @@ import { Localized } from "@/i18n/localized";
 import { getT } from "@/i18n/server";
 import { requirePageUser } from "@/lib/auth/session";
 import { runAsUser } from "@/lib/db/user-transaction";
-import { isIsoDay, WEEK_DAYS } from "@/lib/domain/day";
-import { daysBetween } from "@/lib/domain/score";
+import { daysBetween, isIsoDay } from "@/lib/domain/day";
 import { stepText } from "@/lib/domain/style-profile";
 import { STEPS } from "@/lib/domain/style-questions";
-import type { DayChoice } from "@/lib/server/day-context";
+import { DayOutside, type DayChoice } from "@/lib/server/day-context";
 import { loadDayPage } from "@/lib/server/day-page";
 import { getProfile, localDay } from "@/lib/server/profile";
 
-/** `?tag=morgen` or the date of a day of this week. Every other word means today. */
+/** `?tag=morgen` or the date of a day of this week or of a journey. Every other word means today. */
 function choiceOf(tag: unknown, timezone: string): DayChoice {
   if (tag === "morgen") return "tomorrow";
   if (!isIsoDay(tag)) return "today";
   const ahead = daysBetween(localDay(timezone), tag);
   if (ahead === 1) redirect("/?tag=morgen");
-  return ahead > 1 && ahead < WEEK_DAYS ? tag : redirect("/");
+  return ahead > 1 ? tag : redirect("/");
 }
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
@@ -34,7 +33,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   if (profile.onboarding === "open") redirect(!profile.themeUpdatedAt ? "/start" : profile.onboardingStep ? "/stil/fragen" : "/start/ki");
   const day = choiceOf((await searchParams).tag, profile.timezone);
   const t = await getT();
-  const view = await loadDayPage(user.id, day);
+  const view = await loadDayPage(user.id, day).catch((error) => { if (error instanceof DayOutside) redirect("/"); throw error; });
   if (view.itemCount === 0) return <FirstItem />;
   return (
     <Localized use={["today"]}>

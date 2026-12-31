@@ -23,6 +23,8 @@ export const WEEK_DAYS = 7;
 /** Counts in calendar days, so a day of 23 or 25 hours is one day like every other. */
 export const addDays = (day: string, count: number): IsoDay =>
   new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10) as IsoDay;
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 export const isIsoDay = (value: unknown): value is IsoDay =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && addDays(value, 0) === value;
 /** Monday is 0. */
@@ -50,6 +52,8 @@ export function seasonOf(day: string, latitude: number | null): Season {
   return (["winter", "spring", "summer", "autumn"] as const)[(quarter + (latitude !== null && latitude < 0 ? 2 : 0)) % 4];
 }
 
+/** Degrees indoors. */
+export const ROOM = 20;
 /** Rough clothing demand: 24° wants a T-shirt and trousers (≈3), 0° wants about 11 points. */
 export const warmthFor = (feels: number) => Math.min(12, Math.max(2, 3 + (24 - feels) / 3));
 
@@ -75,7 +79,7 @@ export function planDay(input: {
     weather,
     wet,
     warmthOutside: coldest === null ? null : warmthFor(coldest) + offset,
-    // Indoors counts as about 20°, or the midday temperature when it is warmer than that.
-    warmthInside: weather ? warmthFor(Math.max(20, weather[1].feels)) + offset : null,
+    // Indoors counts as a heated room, or as the midday temperature when it is warmer than that.
+    warmthInside: weather ? warmthFor(Math.max(ROOM, weather[1].feels)) + offset : null,
   };
 }

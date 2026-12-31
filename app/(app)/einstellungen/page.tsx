@@ -36,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   }));
   const [t, locale, appearance] = await Promise.all([getT(), getLocale(), getAppearance()]);
   return (
-    <Localized use={["settings", "auth", "aiErrors"]}>
+    <Localized use={["settings", "places", "auth", "aiErrors"]}>
     <div className="page max-w-2xl space-y-6">
       <header><h1 className="ornament">{t("settings.title")}</h1><p className="mt-2 max-w-prose text-secondary">{t("settings.intro")}</p></header>
       <SettingsTabs panels={{

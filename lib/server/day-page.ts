@@ -2,9 +2,11 @@ import "server-only";
 import { after } from "next/server";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
+import { needsWeather } from "@/lib/domain/trip";
 import { loadDayContext, type DayChoice, type DayContext } from "@/lib/server/day-context";
 import { buildDayView, type DayView } from "@/lib/server/day-view";
-import { refreshForecast } from "@/lib/server/weather";
+import { localDay } from "@/lib/server/profile";
+import { refreshForecast, refreshTripWeather } from "@/lib/server/weather";
 
 const STALE_MS = 60 * 60_000;
 const PATIENCE_MS = 2_500;
@@ -17,31 +19,40 @@ export async function dayView(tx: Tx, userId: string, day: DayChoice, options: {
   return buildDayView(tx, await loadDayContext(tx, userId, day), { byAi: !options.withoutAi && await isByAi(tx, userId) });
 }
 
-type At = { latitude: number; longitude: number };
-/** Where the weather of these days comes from. Nothing to fetch without a place, or when the person entered it all. */
-export function weatherNeed(contexts: DayContext[]): { at: At | null; fetchedAt: string | null } {
-  const { latitude, longitude } = contexts[0].profile;
-  const sources = contexts.map((c) => c.weatherSource).filter((s) => s.kind !== "manual");
-  const at = latitude === null || longitude === null || sources.length === 0 ? null : { latitude, longitude };
-  return { at, fetchedAt: sources.every((s) => s.kind === "forecast") ? sources[0]?.fetchedAt ?? null : null };
+/** Weather worth a question to the service. `urgent`: there is none yet. */
+export type WeatherNeed = { urgent: boolean; refresh: () => Promise<unknown> };
+
+/** For the days at home and for each journey. Nothing to fetch without a place, or when the person entered it all. */
+export function weatherNeeds(userId: string, contexts: DayContext[]): WeatherNeed[] {
+  const needs: WeatherNeed[] = [];
+  const { latitude, longitude, timezone } = contexts[0].profile;
+  const atHome = contexts.filter((c) => !c.trip).map((c) => c.weatherSource).filter((s) => s.kind !== "manual");
+  if (latitude !== null && longitude !== null && atHome.length > 0) {
+    const urgent = atHome.some((s) => s.kind !== "forecast");
+    const isOld = atHome.some((s) => s.kind === "forecast" && Date.now() - Date.parse(s.fetchedAt) > STALE_MS);
+    if (urgent || isOld) needs.push({ urgent, refresh: () => refreshForecast(userId, { latitude, longitude }) });
+  }
+  const today = localDay(timezone);
+  for (const trip of new Map(contexts.flatMap((c) => (c.trip ? [[c.trip.id, c.trip] as const] : []))).values()) {
+    if (needsWeather(trip, trip, today)) needs.push({ urgent: !trip.weather, refresh: () => refreshTripWeather(userId, trip, today) });
+  }
+  return needs;
 }
 
 /** A page with weather. It is refreshed behind the scenes, so that a look on screen never changes by itself. */
-export async function withWeather<View>(userId: string, load: () => Promise<{ view: View; at: At | null; fetchedAt: string | null }>): Promise<View> {
-  const { at, fetchedAt, view } = await load();
-  if (!at) return view;
-  const refresh = () => refreshForecast(userId, at).catch(() => null);
-  if (!fetchedAt) {
-    // Without a forecast it is worth a short wait. Afterwards the look stands on its own.
-    const fresh = await Promise.race([refresh(), new Promise<null>((done) => setTimeout(done, PATIENCE_MS, null))]);
-    return fresh ? (await load()).view : view;
-  }
-  if (Date.now() - Date.parse(fetchedAt) > STALE_MS) after(refresh);
-  return view;
+export async function withWeather<View>(load: () => Promise<{ view: View; needs: WeatherNeed[] }>): Promise<View> {
+  const { needs, view } = await load();
+  const refresh = (list: WeatherNeed[]) => Promise.all(list.map((need) => need.refresh().catch(() => null)));
+  const old = needs.filter((need) => !need.urgent);
+  if (old.length > 0) after(() => refresh(old));
+  if (old.length === needs.length) return view;
+  // Without a forecast it is worth a short wait. Afterwards the look stands on its own.
+  const answers = await Promise.race([refresh(needs.filter((need) => need.urgent)), new Promise<null[]>((done) => setTimeout(done, PATIENCE_MS, []))]);
+  return answers.some(Boolean) ? (await load()).view : view;
 }
 
 /** The day as it is now. */
-export const loadDayPage = (userId: string, day: DayChoice): Promise<DayView> => withWeather(userId, () => runAsUser(userId, async (tx) => {
+export const loadDayPage = (userId: string, day: DayChoice): Promise<DayView> => withWeather(() => runAsUser(userId, async (tx) => {
   const context = await loadDayContext(tx, userId, day);
-  return { ...weatherNeed([context]), view: await buildDayView(tx, context, { byAi: await isByAi(tx, userId) }) };
+  return { needs: weatherNeeds(userId, [context]), view: await buildDayView(tx, context, { byAi: await isByAi(tx, userId) }) };
 }));

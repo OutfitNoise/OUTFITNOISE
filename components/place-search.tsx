@@ -57,14 +57,14 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
   return (
     <div className="mt-1">
       <Input
-        role="combobox" aria-label={t("settings.profile.placeSearch")} aria-expanded={places.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list" aria-describedby={`${id}-state`}
+        role="combobox" aria-label={t("places.search")} aria-expanded={places.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list" aria-describedby={`${id}-state`}
         aria-activedescendant={places.length ? `${id}-${active}` : undefined} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" maxLength={100}
-        value={query} placeholder={t("settings.profile.placeExample")} onKeyDown={onKey} onChange={(e) => { setQuery(e.target.value); setError(""); }}
+        value={query} placeholder={t("places.example")} onKeyDown={onKey} onChange={(e) => { setQuery(e.target.value); setError(""); }}
       />
       <p id={`${id}-state`} role="status" className="mt-1 text-small text-muted">
-        {searching ? t("settings.profile.placeSearching") : ready && found ? t("settings.profile.placeCount", { count: places.length }) : t("settings.profile.placeHint")}
+        {searching ? t("places.searching") : ready && found ? t("places.count", { count: places.length }) : t("places.hint")}
       </p>
-      <ul ref={list} id={`${id}-list`} role="listbox" aria-label={t("settings.profile.placeResults")} className={cn("mt-1 divide-y divide-line", searching && "opacity-60", !places.length && "hidden")}>
+      <ul ref={list} id={`${id}-list`} role="listbox" aria-label={t("places.results")} className={cn("mt-1 divide-y divide-line", searching && "opacity-60", !places.length && "hidden")}>
         {places.map((place, i) => (
           <li
             key={`${place.title}|${place.detail}`} id={`${id}-${i}`} role="option" aria-selected={i === active}

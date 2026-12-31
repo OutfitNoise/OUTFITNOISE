@@ -7,7 +7,7 @@ import { Button, Choice, Field, Input, Message, Select, Toggle } from "@/compone
 import { useT } from "@/i18n/client";
 import { OCCASION_IDS, occasionLabel } from "@/lib/domain/day";
 import type { Profile } from "@/lib/server/profile";
-import { PlaceSearch } from "./place-search";
+import { PlaceSearch } from "@/components/place-search";
 
 const list = (text: string) => text.split(",").map((t) => t.trim()).filter(Boolean);
 const COMMUTE = ["bike", "walk", "transit", "car"] as const;

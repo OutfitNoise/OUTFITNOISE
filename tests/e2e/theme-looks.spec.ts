@@ -5,7 +5,7 @@ import { settled } from "../support/settled";
 import { THEME_IDS } from "@/themes/registry";
 import { noOverflow, personWithLook, t, wear, type Person } from "./support";
 
-const ROUTES = ["/", "/woche", "/schrank", "/schrank/statistik", "/outfits", "/outfits/kritik", "/noise", "/stil", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/stil/fragen"];
+const ROUTES = ["/", "/woche", "/reisen", "/schrank", "/schrank/statistik", "/outfits", "/outfits/kritik", "/noise", "/stil", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/stil/fragen"];
 const PICTURES = [["/", "heute"], ["/schrank", "closet"], ["/einstellungen/erscheinungsbild", "erscheinungsbild"]] as const;
 let context: BrowserContext;
 let page: Page;

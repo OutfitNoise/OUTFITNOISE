@@ -2,7 +2,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { settled } from "../support/settled";
-import { personWithLook, signIn, t, type Person } from "./support";
+import { personWithLook, signIn, sql, t, type Person } from "./support";
 
 test.describe.configure({ mode: "serial" });
 let context: BrowserContext;
@@ -40,7 +40,7 @@ test("pages without an account, with an error", async () => {
 
 test("every screen of an account", async () => {
   await signIn(page, who);
-  for (const route of ["/", "/woche", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
+  for (const route of ["/", "/woche", "/reisen", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
     await page.goto(route);
     await axe(route);
   }
@@ -63,6 +63,24 @@ test("every screen of an account", async () => {
   await page.getByRole("dialog").getByRole("combobox").first().click();
   await expect(page.locator("select:open")).toHaveCount(1);
   await axe("an open list");
+  // A journey with one top for three days: its looks, the packing list and every dialog.
+  const [trip] = sql(`INSERT INTO app.trips (user_id, place, latitude, longitude, first_day, last_day, bag, occasion, weather_at) SELECT id, 'Lissabon', 38.72, -9.14, current_date + 8, current_date + 10, 'cabin', 'casual', now() FROM auth.\\"user\\" WHERE email = '${who.email}' RETURNING id`).split("\n");
+  await page.goto("/reisen");
+  await axe("a list of trips");
+  await page.goto(`/reisen/${trip}`);
+  await page.getByRole("button", { name: t("trips.fill"), exact: true }).click();
+  await expect(page.getByText(t("week.state.planned"), { exact: true })).toHaveCount(3);
+  await axe("a planned trip");
+  const list = page.getByRole("button", { name: t("trips.view.list"), exact: true });
+  if (await list.isVisible()) await list.click();
+  await axe("a packing list");
+  for (const [button, where] of [["trips.list.addPiece", "choosing pieces"], ["common.change", "changing a trip"], ["common.delete", "deleting a trip"]] as const) {
+    await page.getByRole("button", { name: t(button), exact: true }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await axe(where);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
   await page.goto("/einstellungen#ki");
   await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();
   await axe("sign-in with a ChatGPT plan");

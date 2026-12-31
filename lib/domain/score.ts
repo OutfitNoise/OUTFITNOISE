@@ -1,5 +1,5 @@
 import { contrastOf, harmonyOf, hexToLch, isNeutral, type Lch } from "@/lib/domain/color";
-import type { DayNeeds } from "@/lib/domain/day";
+import { daysBetween, ROOM, type DayNeeds } from "@/lib/domain/day";
 import type { Terms } from "@/lib/domain/style-profile";
 import type { PairBook } from "@/lib/domain/rules";
 import { canonical } from "@/lib/domain/vocabulary";
@@ -51,8 +51,6 @@ function colorOf(scorer: Scorer, garment: Garment): Lch | null {
 
 /** Unknown warmth counts as a middle value for the sum; reasons never mention it. */
 export const garmentWarmth = (g: Garment) => g.warmth ?? 2.5;
-export const daysBetween = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 const low = (value: string) => value.toLocaleLowerCase("de");
 
@@ -151,7 +149,9 @@ export function scoreWarmth(needs: DayNeeds, look: Look, garments: ReadonlyMap<s
   const { inside, outside } = lookWarmth(look, garments);
   const cold = Math.max(0, needs.warmthOutside - (inside + outside));
   const hot = Math.max(0, inside - needs.warmthInside - 1.5);
-  return -(cold * 0.22 + hot * 0.3);
+  // On a warm day a layer that not even the coldest hour needs is only something to carry. A jacket against the rain is none.
+  const spare = needs.weather && needs.weather[1].feels > ROOM ? Math.max(0, inside + (needs.wet ? 0 : outside) - needs.warmthOutside) : 0;
+  return -(cold * 0.22 + hot * 0.3 + spare);
 }
 
 export function scoreLook(scorer: Scorer, look: Look, garments: ReadonlyMap<string, Garment>): number {

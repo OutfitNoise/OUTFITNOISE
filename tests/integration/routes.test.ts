@@ -4,7 +4,8 @@ import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IsoDay } from "@/lib/domain/day";
+import { addDays, type IsoDay } from "@/lib/domain/day";
+import type { BagId } from "@/lib/domain/trip";
 import type { WeekPart } from "@/lib/server/ai-week";
 import type { WeekAnswer, WeekView } from "@/lib/server/week";
 import { startMockProvider, type MockProvider } from "../support/mock-provider";
@@ -38,10 +39,11 @@ const { env } = await import("@/lib/env");
 const { ChatProblem, converse } = await import("@/lib/server/chat");
 const { previewCutout } = await import("@/lib/server/cutout");
 const { searchProducts } = await import("@/lib/server/product-search");
-const { getProfile } = await import("@/lib/server/profile");
+const { getProfile, localDay } = await import("@/lib/server/profile");
 const { changePlan, swapPiece } = await import("@/lib/server/day-commands");
 const { dayView, loadDayPage } = await import("@/lib/server/day-page");
 const { setAvailability } = await import("@/lib/server/items");
+const { createTrip, deleteTrip, loadTripPage, updateTrip } = await import("@/lib/server/trips");
 const { loadWeekPage } = await import("@/lib/server/week");
 const { startMockWeather } = await import("../support/mock-weather");
 const { lookUpShop, readShop, ShopError } = await import("@/lib/shop/look-up");
@@ -383,6 +385,106 @@ describe("a week by the AI", () => {
     expect(await plan()).toMatchObject({ status: 200, body: { ok: false, text: expect.stringContaining("kein vollständiger Look möglich") } });
     await settings(false);
     expect(await plan()).toMatchObject({ status: 502, body: { code: "not_configured" } });
+    expect(asks()).toHaveLength(0);
+  });
+});
+
+describe("a journey packed by the AI", () => {
+  let e: Person;
+  const own: string[] = [];
+  const day = (ahead: number) => addDays(localDay("Europe/Berlin"), ahead) as IsoDay;
+  const values = (first: number, last: number, bag: BagId) => ({ place: { name: "Lissabon, Portugal", latitude: 38.72, longitude: -9.13 }, firstDay: day(first), lastDay: day(last), bag, washes: false, occasion: "culture" as const });
+  const start = async (first: number, last: number, bag: BagId) => { const saved = await createTrip(e.id, values(first, last, bag)); if (!saved.ok) throw new Error(saved.text); return saved.id; };
+  const remove = (id: string) => runAsUser(e.id, (tx) => deleteTrip(tx, e.id, id));
+  const page = async (id: string) => (await loadTripPage(e.id, id))!;
+  const asks = () => mock.requests.filter((r) => /task\W+week/.test(JSON.stringify(r.body)));
+  const sent = (at = 0) => JSON.parse(asks()[at].body.messages[1].content);
+  const plan = async (trip: string, who = e): Promise<{ status: number; body: WeekAnswer }> => {
+    const response = await sendJson("looks/route.ts", "looks", { week: true, trip }, who);
+    if (response.status !== 200) return answer(response);
+    return { status: 200, body: JSON.parse((await response.text()).trimEnd().split("\n").at(-1)!).done };
+  };
+  const listed = (view: WeekView) => view.trip!.entries.flatMap((entry) => (entry.piece ? [entry.piece.id] : [])).sort();
+  const worn = (view: WeekView) => [...new Set(view.days.flatMap((d) => d.pieces.map((p) => p.id)))].sort();
+  beforeAll(async () => {
+    env().weatherUrl = env().weatherArchiveUrl = "http://127.0.0.1:1";
+    e = await member("e");
+    await runAsUser(e.id, (tx) => getProfile(tx, e.id, "de"));
+    for (let i = 0; i < 9; i++) own.push(await createTestItem(e.id, { category: "top", layer: "base", name: `Hemd ${i}` }));
+    for (const category of ["pants", "shoes"] as const) for (let i = 0; i < 3; i++) own.push(await createTestItem(e.id, { category, layer: null, name: `${category} ${i}` }));
+    await runAsUser(e.id, (tx) => saveAiSettings(tx, e.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", rerankEnabled: true, looksPhotos: false, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  });
+
+  it("asks once for all days, tells the size of the bag but neither destination nor date, and writes the list for these looks", async () => {
+    const id = await start(3, 6, "suitcase");
+    const { status, body } = await plan(id);
+    expect([status, body.text]).toEqual([200, "Die KI hat 4 Tage geplant."]);
+    expect(asks()).toHaveLength(1);
+    expect(sent()).toMatchObject({ bag: { litres: 40, packed: [] }, days: [1, 2, 3, 4].map((n) => ({ day: n, occasion: expect.any(String) })) });
+    expect(sent().pieces.every((piece: { litres: number }) => piece.litres > 0)).toBe(true);
+    const all = JSON.stringify(asks()[0].body);
+    for (const secret of ["Lissabon", "38.7", "-9.1", ...body.view.days.map((d) => d.day)]) expect(all).not.toContain(secret);
+    expect(body.view.days.map((d) => d.title)).toEqual(["Tag 1", "Tag 2", "Tag 3", "Tag 4"]);
+    expect(listed(body.view)).toEqual(worn(body.view));
+    expect(body.view.trip!.litres).toBeLessThanOrEqual(40);
+    // Open "Today" of such a day: the look is there, and nothing is asked again.
+    expect(await loadDayPage(e.id, day(4))).toMatchObject({ ask: false, looks: [{ role: "planned", title: "Tag 2" }] });
+    expect(asks()).toHaveLength(1);
+    await remove(id);
+  });
+
+  it("does not let the bag overflow: what does not fit is asked for once more and then chosen by the app", async () => {
+    const id = await start(3, 9, "backpack");
+    // Every day wants other shoes and other trousers.
+    mock.setAnswer((data) => ({ looks: data.days.map((d: { day: number }) => ({ day: d.day, idea: "", weakness: "", itemIds: [own[d.day], own[9 + (d.day % 3)], own[12 + (d.day % 3)]], title: `Voll ${d.day}`, reason: "Darum." })) }));
+    const { body } = await plan(id);
+    mock.setAnswer(null);
+    expect(asks()).toHaveLength(2);
+    expect(sent(1).rejected.flatMap((r: { problems: string[] }) => r.problems)).toContain("bag_too_full");
+    expect(body.view.days.every((d) => d.state === "planned" && d.pieces.length > 0)).toBe(true);
+    expect(body.view.days.filter((d) => d.title?.startsWith("Voll")).length).toBeGreaterThan(0);
+    expect(body.view.trip!.litres).toBeLessThanOrEqual(10);
+    expect(listed(body.view)).toEqual(worn(body.view));
+    await remove(id);
+  });
+
+  it("only gets what is in the bag once the journey has begun", async () => {
+    const id = await start(0, 3, "cabin");
+    const bag = listed(await page(id));
+    const { body } = await plan(id);
+    expect(sent()).not.toHaveProperty("bag");
+    expect(sent().pieces.map((piece: { id: string }) => piece.id).sort()).toEqual(bag);
+    for (const piece of worn(body.view)) expect(bag).toContain(piece);
+    expect(listed(body.view)).toEqual(bag);
+    await remove(id);
+  });
+
+  it("does not bring back a journey that is deleted, or a larger bag, while the AI is thinking", async () => {
+    const thinking = async (id: string, meanwhile: () => Promise<unknown>) => {
+      const gate = Promise.withResolvers<void>();
+      mock.setAnswer(async () => { await gate.promise; return null; });
+      const planning = plan(id);
+      await vi.waitFor(() => expect(asks()).toHaveLength(1));
+      await meanwhile();
+      gate.resolve();
+      const { body } = await planning;
+      mock.setAnswer(null);
+      return body;
+    };
+    const id = await start(3, 8, "suitcase");
+    const smaller = await thinking(id, () => updateTrip(e.id, id, values(3, 8, "backpack")));
+    expect(smaller.view.trip!.litres).toBeLessThanOrEqual(10);
+    expect(smaller.view.days.every((d) => d.pieces.length > 0)).toBe(true);
+    mock.setMode("ok");
+    expect(await thinking(id, () => remove(id))).toMatchObject({ ok: false, text: expect.stringContaining("gibt es nicht mehr") });
+    expect(await loadTripPage(e.id, id)).toBeNull();
+    expect((await loadWeekPage(e.id)).days.every((d) => d.trip === null)).toBe(true);
+  });
+
+  it("is not planned for somebody else, or without an id", async () => {
+    const id = await start(3, 4, "cabin");
+    expect((await plan(id, b)).status).toBe(400);
+    expect((await plan("x")).status).toBe(400);
     expect(asks()).toHaveLength(0);
   });
 });

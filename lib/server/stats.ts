@@ -1,5 +1,5 @@
 import { hexToLch, isNeutral } from "@/lib/domain/color";
-import { daysBetween } from "@/lib/domain/score";
+import { daysBetween } from "@/lib/domain/day";
 import type { WardrobeItem } from "@/lib/server/wardrobe";
 
 const DORMANT_DAYS = 90;

@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Check, ChevronDown, LayoutGrid, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, LayoutGrid, Luggage, RefreshCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { changePlanAction, loadDayAction, releaseItemAction, swapAction, undoSwapAction, undoWearAction, wearAction } from "@/app/actions/day";
@@ -235,7 +235,8 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
     <div data-ready={ready || undefined} className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10 lg:px-10 lg:pt-10">
       <header className="lg:col-span-2">
         <p className="meta truncate text-muted">{format.shortDay(view.day)} · {t("today.hello", { name })}</p>
-        <DayNav current={near} later={weekday} />
+        <DayNav current={near} later={weekday} trip={view.trip} />
+        {near && view.trip && <p><Link href={`/reisen/${view.trip.id}`} className="link inline-flex min-h-11 items-center gap-2"><Luggage aria-hidden className="size-4 shrink-0" />{t("today.trip", { place: view.trip.place })}</Link></p>}
         {view.weatherLine
           ? <p className="text-secondary">{view.weatherLine}</p>
           : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">{t("today.askWeather")}</button>}
