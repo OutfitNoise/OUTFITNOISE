@@ -135,6 +135,7 @@ A new package must be 7 days old before it can be installed (`minimumReleaseAge`
 - It is optional and not a part of the merge gate. Without the secret `CLAUDE_CODE_OAUTH_TOKEN` the job only writes a notice.
 - It runs only for branches of this repository and for Dependabot. Pull requests from forks get no summary, so their code never runs next to the token.
 - The job checks out the default branch, not the pull request. Claude sees the changes only as text through `gh pr diff`.
+- The job installs the Claude Code CLI with a fixed version (`@anthropic-ai/claude-code`) and calls `claude -p`. The Actions policy of the repository allows no third-party action, so `anthropics/claude-code-action` is not used.
 - Claude can only read files and run `gh pr view`, `gh pr diff` and `gh pr checks`. A shell step of the workflow writes the comment.
 - The recommendation can be wrong. The merge gate and your review decide.
 
@@ -152,7 +153,7 @@ The setup changed none of this itself.
 | Repository secret `DISCORD_RELEASE_WEBHOOK` | Optional: address of a Discord webhook. "Publish release" posts each new stable version there. Whoever knows the address can write into the channel |
 | Repository secret `CLAUDE_CODE_OAUTH_TOKEN` | Optional: token for the [AI summary of a pull request](#ai-summary-of-a-pull-request). Make it with `claude setup-token` (Claude Pro or Max), then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Each summary uses the limits of that subscription. For Dependabot pull requests, also set it as a Dependabot secret if the summary is missing there |
 | Repository variable | `OUTFITNOISE_ATTEST=true` only with a plan that allows attestations for private repositories (Enterprise Cloud) |
-| Actions | Workflow permissions "read" as the default. Only `publish.yml`, the weekly report and the AI summary need more |
+| Actions | Workflow permissions "read" as the default. Only `publish.yml`, the weekly report and the AI summary need more. Allowed actions: from GitHub, from OutfitNoise and `docker/login-action`, `docker/setup-buildx-action`, `pnpm/action-setup`, each pinned to a full commit SHA. `tests/ci/workflow.test.ts` checks this |
 | Dependabot | Switch on version updates. Updates come as a pull request with 7 days waiting time |
 | Coolify | Switch off automatic deployments on Git pushes for this service |
 

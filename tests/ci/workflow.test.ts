@@ -116,6 +116,8 @@ describe("rights and supply chain in every workflow", () => {
       expect(job["continue-on-error"], id).toBeUndefined();
       for (const step of job.steps ?? []) {
         if (step.uses) expect(step.uses, `${file} ${id}`).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
+        // The Actions policy of the repository: only GitHub, the own organisation and three named actions.
+        if (step.uses) expect(step.uses, `${file} ${id}`).toMatch(/^((actions|github|OutfitNoise)\/[\w.-]+|docker\/login-action|docker\/setup-buildx-action|pnpm\/action-setup)@/);
         if (step.uses?.startsWith("actions/checkout")) expect(step.with?.["persist-credentials"], `${file} ${id}`).toBe(false);
         // Untrusted text such as a pull request title only reaches scripts through the environment.
         if (step.run) expect(step.run, `${file} ${id}`).not.toMatch(/\$\{\{\s*github\.(event\.(pull_request|issue|comment|head_commit)|head_ref)/);
@@ -183,11 +185,12 @@ describe("AI summary of pull requests", () => {
 
   it("can only read code and comment, and only this workflow sees the Claude token", () => {
     expect(job.permissions).toEqual({ contents: "read", checks: "read", "pull-requests": "write" });
-    const claude = (job.steps as Step[]).find((s) => s.uses?.startsWith("anthropics/claude-code-action"))!;
-    expect(claude.with?.allow_fork_prs).toBeUndefined();
+    const claude = (job.steps as Step[]).find((s) => s.run?.includes("claude -p"))!;
+    expect(claude.run).toMatch(/npm install --global --no-fund --no-audit @anthropic-ai\/claude-code@\d+\.\d+\.\d+\n/);
+    expect(claude.env).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" });
     // Code of the pull request never lands in the job that holds the token.
     expect((job.steps as Step[]).find((s) => s.uses?.startsWith("actions/checkout"))?.with?.ref).toBeUndefined();
-    expect(claude.with?.claude_args).toContain('--allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)"');
+    expect(claude.run).toContain('--allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)"');
     for (const file of readdirSync(".github/workflows")) expect(readFileSync(`.github/workflows/${file}`, "utf8").includes("CLAUDE_CODE_OAUTH_TOKEN"), file).toBe(file === "pr-summary.yml");
   });
 });

@@ -46,41 +46,46 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: steps.existing.outputs.current == 'false' && env.HAS_TOKEN == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # The Claude Code CLI itself, with a fixed version: the Actions policy of the repository allows no third-party action.
       - id: claude
         if: steps.existing.outputs.current == 'false' && env.HAS_TOKEN == 'true'
-        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
-          allowed_bots: dependabot[bot]
-          prompt: |
-            Write the summary comment for pull request #${{ env.PR }} in ${{ github.repository }}.
-            The CI run of its head commit ${{ env.SHA }} ended with "${{ env.CONCLUSION }}".
-            The working directory holds the default branch, not the pull request. AGENTS.md there holds the project rules.
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.358
+          cat > "$RUNNER_TEMP/prompt.md" <<PROMPT
+          Write the summary comment for pull request #$PR in $GH_REPO.
+          The CI run of its head commit $SHA ended with "$CONCLUSION".
+          The working directory holds the default branch, not the pull request. AGENTS.md there holds the project rules.
 
-            Find the changes with `gh pr view ${{ env.PR }}`, `gh pr diff ${{ env.PR }}` and `gh pr checks ${{ env.PR }}`.
-            Read files of the default branch, such as callers of changed code, where the diff alone does not show the effect.
+          Find the changes with "gh pr view $PR", "gh pr diff $PR" and "gh pr checks $PR".
+          Read files of the default branch, such as callers of changed code, where the diff alone does not show the effect.
 
-            Return the comment in the field `body` as GitHub Markdown, in English, at most 400 words, with these sections:
-            ### What changes
-            A short list by area. Effects that users or operators notice come first.
-            ### Risks
-            Bugs, security, data and migrations, breaking changes, and missing tests, documentation or translations that AGENTS.md asks for. Write "None found." if there are none.
-            ### Merge
-            Start with exactly one of "✅ Ready to merge", "⚠️ Merge after a look at the risks" or "❌ Do not merge", then give the reasons.
-            A CI result other than "success" is always "❌ Do not merge".
+          Return the comment in the field "body" as GitHub Markdown, in English, at most 400 words, with these sections:
+          ### What changes
+          A short list by area. Effects that users or operators notice come first.
+          ### Risks
+          Bugs, security, data and migrations, breaking changes, and missing tests, documentation or translations that AGENTS.md asks for. Write "None found." if there are none.
+          ### Merge
+          Start with exactly one of "✅ Ready to merge", "⚠️ Merge after a look at the risks" or "❌ Do not merge", then give the reasons.
+          A CI result other than "success" is always "❌ Do not merge".
 
-            State only what you found in the pull request. Do not post comments yourself.
-          claude_args: >-
-            --max-turns 30
-            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)"
-            --json-schema '{"type":"object","properties":{"body":{"type":"string"}},"required":["body"],"additionalProperties":false}'
+          State only what you found in the pull request. Do not post comments yourself.
+          PROMPT
+          claude -p "$(cat "$RUNNER_TEMP/prompt.md")" --output-format json --max-turns 30 \
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)" \
+            --json-schema '{"type":"object","properties":{"body":{"type":"string"}},"required":["body"],"additionalProperties":false}' \
+            > "$RUNNER_TEMP/claude.json"
+          jq -e -r '.structured_output.body | select(type == "string" and length > 0)' "$RUNNER_TEMP/claude.json" > "$RUNNER_TEMP/body.md"
       - if: steps.claude.outcome == 'success'
         env:
           ID: ${{ steps.existing.outputs.id }}
-          BODY: ${{ fromJSON(steps.claude.outputs.structured_output).body }}
           RUN: ${{ github.event.workflow_run.html_url }}
         run: |
-          printf '<!-- pr-summary sha=%s -->\n%s\n\n<sub>Written by Claude after [CI](%s) for %s. It can be wrong. The merge gate decides.</sub>\n' "$SHA" "$BODY" "$RUN" "${SHA:0:7}" > summary.md
+          printf '<!-- pr-summary sha=%s -->\n%s\n\n<sub>Written by Claude after [CI](%s) for %s. It can be wrong. The merge gate decides.</sub>\n' "$SHA" "$(cat "$RUNNER_TEMP/body.md")" "$RUN" "${SHA:0:7}" > summary.md
           if [ -n "$ID" ]; then gh api -X PATCH "repos/$GH_REPO/issues/comments/$ID" -F body=@summary.md > /dev/null
           else gh pr comment "$PR" --body-file summary.md; fi
