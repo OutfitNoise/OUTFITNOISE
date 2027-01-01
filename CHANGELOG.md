@@ -6,18 +6,27 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-01
+
 This version contains the migration `0021_events`. A way back to 0.15.0 needs the backup.
 
 ### Added
 
-- **A look for a date:** On **Week**, choose **Events**. Enter for example a wedding, up to about eleven months ahead, and reserve a look for it. Under **Outfits** and in the outfit builder, **For an event** reserves a look that you already have
+- **Later:** Beside **Today**, **Tomorrow** and **Week**, a new page shows your trips and events in one list, the next one first
+- **A look for a date:** On **Later**, choose **New event**. Enter for example a wedding, up to about eleven months ahead, and reserve a look for it. Under **Outfits** and in the outfit builder, **For an event** reserves a look that you already have
 - **Reminder:** If a piece of the look is lent out or in the laundry, **Today** and **Week** say so in time. **It is back** is right beside it
 - A reserved look is never replaced. In the seven days before the event, other looks with the same pieces say what the pieces are reserved for. The closet says it too
 - If the AI chooses your looks, it gets the name and the note of an event, but not the date
 
 ### Changed
 
-- On **Week**, the button **Plan a trip** is now called **Trips**, because it also leads to the trips that you already have
+- Trips moved from **Week** to **Later**. The old address `/reisen` leads there
+- **Add** also begins an event or a trip, from every page
+- On a phone, the titles **Today**, **Tomorrow**, **Week** and **Later** are a little smaller, so that they stay in one line
+
+### Fixed
+
+- With very large text on a small phone, the details of a piece in the closet wrap and no longer run past the edge
 
 ## [0.15.0] - 2026-12-31
 
@@ -356,7 +365,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.15.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.16.0...main
+[0.16.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.16.0
 [0.15.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.15.0
 [0.14.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.14.0
 [0.13.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.13.0
