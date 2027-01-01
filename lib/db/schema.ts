@@ -219,6 +219,8 @@ export const dayPlans = app.table("day_plans", {
   occasion: text(),
   eveningOccasion: text("evening_occasion"),
   note: text().notNull().default(""),
+  /** What the day is about, such as "Wedding". It makes the day an event: it can lie far ahead, and the app leaves its look alone. */
+  event: text(),
   pinnedItemId: uuid("pinned_item_id"),
   manualWeather: jsonb("manual_weather").$type<ManualWeather>(),
   /** What the person chose. It always goes before the plan of the app. */

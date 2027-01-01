@@ -40,7 +40,7 @@ test("pages without an account, with an error", async () => {
 
 test("every screen of an account", async () => {
   await signIn(page, who);
-  for (const route of ["/", "/woche", "/reisen", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
+  for (const route of ["/", "/woche", "/spaeter", "/spaeter?neu=termin", "/spaeter?neu=reise", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
     await page.goto(route);
     await axe(route);
   }
@@ -63,10 +63,15 @@ test("every screen of an account", async () => {
   await page.getByRole("dialog").getByRole("combobox").first().click();
   await expect(page.locator("select:open")).toHaveCount(1);
   await axe("an open list");
-  // A journey with one top for three days: its looks, the packing list and every dialog.
+  await page.goto("/einstellungen#ki");
+  await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();
+  await axe("sign-in with a ChatGPT plan");
+});
+
+test("a trip with its looks, the packing list and every dialog", async () => {
   const [trip] = sql(`INSERT INTO app.trips (user_id, place, latitude, longitude, first_day, last_day, bag, occasion, weather_at) SELECT id, 'Lissabon', 38.72, -9.14, current_date + 8, current_date + 10, 'cabin', 'casual', now() FROM auth.\\"user\\" WHERE email = '${who.email}' RETURNING id`).split("\n");
-  await page.goto("/reisen");
-  await axe("a list of trips");
+  await page.goto("/spaeter");
+  await axe("a list with a trip");
   await page.goto(`/reisen/${trip}`);
   await page.getByRole("button", { name: t("trips.fill"), exact: true }).click();
   await expect(page.getByText(t("week.state.planned"), { exact: true })).toHaveCount(3);
@@ -81,9 +86,28 @@ test("every screen of an account", async () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
   }
-  await page.goto("/einstellungen#ki");
-  await page.locator("#ki").getByText(t("settings.ai.access.chatgpt"), { exact: true }).click();
-  await axe("sign-in with a ChatGPT plan");
+});
+
+test("an event soon with a piece in the laundry: the reminder, the list, its dialogs and the page of the day", async () => {
+  sql(`INSERT INTO app.day_plans (user_id, day, occasion, event, current_look) SELECT u.id, current_date + 4, 'celebration', 'Hochzeit', (SELECT array_agg(id) FROM app.items WHERE user_id = u.id) FROM auth.\\"user\\" u WHERE email = '${who.email}' ON CONFLICT (user_id, day) DO UPDATE SET occasion = excluded.occasion, event = excluded.event, current_look = excluded.current_look`);
+  sql(`UPDATE app.items SET availability = 'laundry' WHERE id = (SELECT i.id FROM app.items i JOIN auth.\\"user\\" u ON u.id = i.user_id WHERE u.email = '${who.email}' AND category = 'top' LIMIT 1)`);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: t("today.event.open") })).toBeVisible();
+  await axe("a reminder of an event");
+  await page.goto("/spaeter");
+  await axe("a list with a trip and an event");
+  for (const [button, where] of [["common.change", "changing an event"], ["common.delete", "deleting an event"]] as const) {
+    await page.getByRole("button", { name: `${t(button)} Hochzeit`, exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await axe(where);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+  await page.getByRole("link", { name: "Hochzeit", exact: true }).click();
+  await expect(page.getByRole("button", { name: t("day.conflict.back") })).toBeVisible();
+  await axe("the day of an event");
+  await page.goto(`/termine?teile=${sql(`SELECT i.id FROM app.items i JOIN auth.\\"user\\" u ON u.id = i.user_id WHERE u.email = '${who.email}' LIMIT 1`)}`);
+  await axe("choosing an event for a look");
 });
 
 test("open dialogs and the garment detail", async () => {

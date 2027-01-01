@@ -2,7 +2,8 @@ import "server-only";
 import { after } from "next/server";
 import { readAiSettings } from "@/lib/ai/credentials";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
-import { needsWeather } from "@/lib/domain/trip";
+import { daysBetween } from "@/lib/domain/day";
+import { FORECAST_REACH, needsWeather } from "@/lib/domain/trip";
 import { loadDayContext, type DayChoice, type DayContext } from "@/lib/server/day-context";
 import { buildDayView, type DayView } from "@/lib/server/day-view";
 import { localDay } from "@/lib/server/profile";
@@ -26,13 +27,14 @@ export type WeatherNeed = { urgent: boolean; refresh: () => Promise<unknown> };
 export function weatherNeeds(userId: string, contexts: DayContext[]): WeatherNeed[] {
   const needs: WeatherNeed[] = [];
   const { latitude, longitude, timezone } = contexts[0].profile;
-  const atHome = contexts.filter((c) => !c.trip).map((c) => c.weatherSource).filter((s) => s.kind !== "manual");
+  const today = localDay(timezone);
+  // One day less than the forecast has, so that one from yesterday still covers all of them. For an event behind that, no question helps.
+  const atHome = contexts.filter((c) => !c.trip && daysBetween(today, c.day) < FORECAST_REACH - 1).map((c) => c.weatherSource).filter((s) => s.kind !== "manual");
   if (latitude !== null && longitude !== null && atHome.length > 0) {
     const urgent = atHome.some((s) => s.kind !== "forecast");
     const isOld = atHome.some((s) => s.kind === "forecast" && Date.now() - Date.parse(s.fetchedAt) > STALE_MS);
     if (urgent || isOld) needs.push({ urgent, refresh: () => refreshForecast(userId, { latitude, longitude }) });
   }
-  const today = localDay(timezone);
   for (const trip of new Map(contexts.flatMap((c) => (c.trip ? [[c.trip.id, c.trip] as const] : []))).values()) {
     if (needsWeather(trip, trip, today)) needs.push({ urgent: !trip.weather, refresh: () => refreshTripWeather(userId, trip, today) });
   }

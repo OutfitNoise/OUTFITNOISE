@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { forecasts, trips } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
-import { daysBetween, WEEK_DAYS } from "@/lib/domain/day";
+import { daysBetween } from "@/lib/domain/day";
 import { aYearBefore, daysBeyond, FORECAST_REACH, tripWeather, type Stay, type TripWeather } from "@/lib/domain/trip";
 import type { Forecast } from "@/lib/domain/weather";
 import { env } from "@/lib/env";
@@ -43,9 +43,9 @@ async function fetchHours(url: URL, at: Coordinates, question: Record<string, st
   return { timezone, hours };
 }
 
-/** One more than the week has, so that a forecast from yesterday still covers all of it. It is one request for the service either way. */
-export const fetchForecast = (at: Coordinates, days = WEEK_DAYS + 1, timeoutMs = 2_500): Promise<Forecast> =>
-  fetchHours(new URL("/v1/forecast", env().weatherUrl), at, { forecast_days: String(days), hourly: `${VALUES},precipitation_probability` }, timeoutMs);
+/** As far as the service can see: a journey or an event may lie behind the week. It is one request either way. */
+const fetchForecast = (at: Coordinates): Promise<Forecast> =>
+  fetchHours(new URL("/v1/forecast", env().weatherUrl), at, { forecast_days: String(FORECAST_REACH), hourly: `${VALUES},precipitation_probability` }, 2_500);
 const fetchArchive = (at: Coordinates, from: string, to: string): Promise<Forecast> =>
   fetchHours(new URL("/v1/archive", env().weatherArchiveUrl), at, { start_date: from, end_date: to, hourly: VALUES }, 4_000);
 
@@ -57,7 +57,7 @@ const orNull = (work: Promise<Forecast>) => work.catch((error: Error) => { conso
 export async function fetchTripWeather(trip: Stay & Coordinates, today: string, before: TripWeather | null): Promise<TripWeather | null> {
   const first = trip.firstDay > today ? trip.firstDay : today;
   const inReach = daysBetween(today, first) < FORECAST_REACH;
-  const forecast = inReach ? await orNull(fetchForecast(trip, FORECAST_REACH)) : null;
+  const forecast = inReach ? await orNull(fetchForecast(trip)) : null;
   if (inReach && !forecast) return before;
   const later = daysBeyond(forecast, trip, today);
   const archive = later.length > 0 ? await orNull(fetchArchive(trip, aYearBefore(later[0]), aYearBefore(later[later.length - 1]))) : null;

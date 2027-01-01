@@ -1,5 +1,5 @@
 "use client";
-import { AudioLines, CalendarPlus, Layers, Link2, ScanLine, Search } from "lucide-react";
+import { AudioLines, CalendarHeart, CalendarPlus, Layers, Link2, Luggage, ScanLine, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, type MouseEvent } from "react";
 import { ActionRow } from "@/components/action-row";
@@ -51,6 +51,8 @@ export function AddSheet({ canRead, canSearch }: { /** An AI provider that under
         <ActionRow replace href="/outfits/neu" Icon={Layers} title={t("navigation.addSheet.build")} text={t("navigation.addSheet.buildText")} />
         <ActionRow replace href="/outfits/kritik" Icon={AudioLines} title={t("navigation.addSheet.rate")} text={t("navigation.addSheet.rateText")} />
         <ActionRow replace href="/?tag=morgen" Icon={CalendarPlus} title={t("navigation.addSheet.tomorrow")} text={t("navigation.addSheet.tomorrowText")} />
+        <ActionRow replace href="/spaeter?neu=termin" Icon={CalendarHeart} title={t("navigation.addSheet.event")} text={t("navigation.addSheet.eventText")} />
+        <ActionRow replace href="/spaeter?neu=reise" Icon={Luggage} title={t("navigation.addSheet.trip")} text={t("navigation.addSheet.tripText")} />
       </div>
     </Sheet>
   );

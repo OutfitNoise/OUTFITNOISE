@@ -10,7 +10,7 @@ test.beforeAll(async ({ browser }) => {
 });
 test.afterAll(async () => { await page?.close(); });
 
-const ROUTES = ["/", "/woche", "/reisen", "/schrank", "/outfits", "/outfits/kritik", "/noise", "/stil", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/stil/fragen", "/schrank/statistik"];
+const ROUTES = ["/", "/woche", "/spaeter", "/schrank", "/outfits", "/outfits/kritik", "/noise", "/stil", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/stil/fragen", "/schrank/statistik"];
 
 for (const route of ROUTES) {
   test(`${route} fits`, async () => {

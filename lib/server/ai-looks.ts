@@ -38,9 +38,9 @@ const en = translatorFor("en");
 const [PER_SLOT, MAX_ACCESSORIES] = [40, 30];
 /** What the model gets to choose from on a day. */
 export const optionsOf = (context: DayContext) => swapOptions(context, PER_SLOT, MAX_ACCESSORIES);
-/** Occasion and note of a day, as the model reads them. */
-export const occasionInWords = ({ plan: { occasion, eveningOccasion, note } }: DayContext) =>
-  [occasionLabel(en, occasion), eveningOccasion && `${occasionLabel(en, eveningOccasion)} in the evening`, note].filter(Boolean).join(", ");
+/** What a day is about, as the model reads it: the name of the event, the occasion and the note. */
+export const occasionInWords = ({ plan: { event, occasion, eveningOccasion, note } }: DayContext) =>
+  [event, occasionLabel(en, occasion), eveningOccasion && `${occasionLabel(en, eveningOccasion)} in the evening`, note].filter(Boolean).join(", ");
 export const weatherInWords = ({ weather }: DayContext) => (weather ? `${weatherLine(en, weather)} (Celsius)` : null);
 export const neverTogether = ({ search }: DayContext) => search.restrictions.pairs.filter((p) => p.relation !== "fits_over").map((p) => [p.itemA, p.itemB]);
 /** So many pictures may go along. None before the person allowed it. */
@@ -50,7 +50,7 @@ export async function sheetsAllowed(tx: Tx, userId: string): Promise<number> {
 }
 
 /** The question behind the looks. If it changes while the provider thinks, the answer belongs to nobody any more. */
-export const questionOf = ({ day, plan, weather }: DayContext) => JSON.stringify([day, plan.occasion, plan.eveningOccasion, plan.note, plan.pinnedId, plan.manual && weather]);
+export const questionOf = ({ day, plan, weather }: DayContext) => JSON.stringify([day, plan.event, plan.occasion, plan.eveningOccasion, plan.note, plan.pinnedId, plan.manual && weather]);
 
 /** What the model gets to know. `pinned` comes first, so that its pictures always go along. */
 async function prepare(tx: Tx, userId: string, context: DayContext, options: WardrobeItem[], pinned: string[]) {
@@ -153,8 +153,8 @@ export async function* composeLooks(userId: string, request: LooksRequest): Asyn
       const aiLooks = looks.map(ideaOf);
       after.plan.aiLooks = aiLooks;
       if (aiLooksOf(after).length === 0) throw new AiError("invalid_output");
-      // Fresh looks replace the earlier choice, but not one the person made while the others were still on their way.
-      if (JSON.stringify(after.plan.currentLook) === JSON.stringify(context.plan.currentLook)) after.plan.currentLook = null;
+      // Fresh looks replace the earlier choice, but not one for an event, and not one the person made while the others were still on their way.
+      if (!after.plan.event && JSON.stringify(after.plan.currentLook) === JSON.stringify(context.plan.currentLook)) after.plan.currentLook = null;
       after.plan.plannedLook = null;
       const set = { aiLooks, currentLook: after.plan.currentLook, plannedLook: null, updatedAt: new Date() };
       await tx.insert(dayPlans).values({ userId, day: after.day, occasion: after.plan.ownOccasion, ...set })

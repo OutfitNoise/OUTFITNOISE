@@ -43,6 +43,7 @@ const { getProfile, localDay } = await import("@/lib/server/profile");
 const { changePlan, swapPiece } = await import("@/lib/server/day-commands");
 const { dayView, loadDayPage } = await import("@/lib/server/day-page");
 const { setAvailability } = await import("@/lib/server/items");
+const { deleteEvent, reserveLook, saveEvent } = await import("@/lib/server/events");
 const { createTrip, deleteTrip, loadTripPage, updateTrip } = await import("@/lib/server/trips");
 const { loadWeekPage } = await import("@/lib/server/week");
 const { startMockWeather } = await import("../support/mock-weather");
@@ -243,6 +244,24 @@ describe("looks of the day by the AI", () => {
     expect(ids(later)).toEqual(ids(first.body));
     expect(later.looks[0]).toMatchObject({ role: "idea", title: "Ruhig und klar" });
     expect(asks()).toHaveLength(1);
+  });
+  it("get the name and the note of an event, but not when it is", async () => {
+    const day = addDays(localDay("Europe/Berlin"), 45) as IsoDay;
+    expect(await saveEvent(c.id, { event: "Hochzeit", day, occasion: "celebration", eveningOccasion: null, note: "im Garten" })).toMatchObject({ ok: true });
+    expect(await loadDayPage(c.id, day)).toMatchObject({ event: "Hochzeit", ask: true, looks: [] });
+    const { status, body } = await looks({ day });
+    expect([status, ids(body).length]).toEqual([200, 3]);
+    expect(asks()).toHaveLength(1);
+    const sent = JSON.stringify(asks()[0].body);
+    expect(sent).toContain("Hochzeit, Celebration, im Garten");
+    expect(sent).not.toContain(day);
+    // The look the person chooses stays, also when other ones are asked for.
+    const chosen = body.looks[1].pieces.map((p: { id: string }) => p.id);
+    expect(await reserveLook(c.id, day, chosen)).toMatchObject({ ok: true });
+    await looks({ day, again: true });
+    expect((await loadDayPage(c.id, day)).looks[0]).toMatchObject({ role: "current" });
+    expect(ids(await loadDayPage(c.id, day))[0]).toBe([...chosen].sort().join("+"));
+    await runAsUser(c.id, (tx) => deleteEvent(tx, c.id, day));
   });
   it("give other ones on request and keep the old ones when that fails", async () => {
     const before = ids(await view());

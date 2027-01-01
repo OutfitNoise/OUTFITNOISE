@@ -77,6 +77,9 @@
   /* The share of the width holds a long word together on a small phone with large text. With normal text it never counts. */
   --text-title: calc(min(18vw, clamp(2.25rem, 1.65rem + 2.6vw, 4rem)) * var(--display-scale));
   --text-title--line-height: calc(var(--heading-line-height) - 0.02);
+  /* Four titles side by side: one line on a phone with normal text. Larger text grows and wraps. */
+  --text-days: min(calc(clamp(2.25rem, 1.65rem + 2.6vw, 4rem) * var(--display-scale)), max(6.2vw, calc(7.3vw * var(--display-scale)), 1.25rem));
+  --text-days--line-height: calc(var(--heading-line-height) - 0.02);
   --text-heading: calc(clamp(1.625rem, 1.4rem + 0.95vw, 2.25rem) * var(--heading-scale));
   --text-heading--line-height: var(--heading-line-height);
   --text-sub: calc(clamp(1.25rem, 1.15rem + 0.45vw, 1.625rem) * var(--heading-scale));

@@ -1,16 +1,16 @@
 import "server-only";
-import { and, asc, eq, gt, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { resolveLocale } from "@/i18n/config";
 import { formatterFor } from "@/i18n/format";
 import { translatorFor } from "@/i18n/translator";
-import { dailyExclusions, dayPlans, items, tripItems, trips, wearLog } from "@/lib/db/schema";
+import { dayPlans, items, tripItems, trips, wearLog } from "@/lib/db/schema";
 import { runAsUser, type Tx } from "@/lib/db/user-transaction";
 import { addDays, daysBetween, WEEK_DAYS, type OccasionId } from "@/lib/domain/day";
 import { pack, WASHED_AFTER } from "@/lib/domain/pack";
 import { BAGS, daysOf, hasForecast, MAX_DAYS_AHEAD, MAX_TRIP_DAYS, phaseOf, type BagId, type Stay, type TripPhase, type TripWeather } from "@/lib/domain/trip";
 import type { Look } from "@/lib/domain/types";
 import type { PlanDay } from "@/lib/domain/week";
-import { lockPlans, type Failure } from "@/lib/server/day-commands";
+import { forgetDays, lockPlans, type Failure } from "@/lib/server/day-commands";
 import { loadDays, type DayContext, type Trip } from "@/lib/server/day-context";
 import { withWeather } from "@/lib/server/day-page";
 import { pieceView, setLook, type PieceView } from "@/lib/server/day-view";
@@ -83,7 +83,7 @@ async function refusal(tx: Tx, userId: string, input: TripInput, before: Trip | 
 const enterDays = (tx: Tx, userId: string, days: string[]) => tx.update(dayPlans).set({ manualWeather: null, updatedAt: new Date() })
   .where(and(eq(dayPlans.userId, userId), inArray(dayPlans.day, days), isNotNull(dayPlans.manualWeather)));
 
-/** Days that no longer belong to a journey have no look from its bag any more. What is in the diary stays. */
+/** Days that no longer belong to a journey have no look from its bag any more. What is in the diary stays, and so does the look chosen for an event. */
 async function leaveDays(tx: Tx, userId: string, days: string[], today: string): Promise<void> {
   const ahead = days.filter((day) => day >= today);
   if (ahead.length === 0) return;
@@ -91,11 +91,12 @@ async function leaveDays(tx: Tx, userId: string, days: string[], today: string):
   const open = ahead.filter((day) => !worn.includes(day));
   if (open.length === 0) return;
   const mine = and(eq(dayPlans.userId, userId), inArray(dayPlans.day, open));
-  // Past the week nobody can reach such a day without a journey.
-  const pastTheWeek = addDays(today, WEEK_DAYS - 1);
-  await tx.delete(dayPlans).where(and(mine, gt(dayPlans.day, pastTheWeek)));
-  await tx.delete(dailyExclusions).where(and(eq(dailyExclusions.userId, userId), inArray(dailyExclusions.day, open), gt(dailyExclusions.day, pastTheWeek)));
-  await tx.update(dayPlans).set({ currentLook: null, plannedLook: null, aiLooks: null, manualWeather: null, updatedAt: new Date() }).where(mine);
+  const events = (await tx.select({ day: dayPlans.day }).from(dayPlans).where(and(mine, isNotNull(dayPlans.event)))).map((e) => e.day);
+  // Past the week nobody can reach such a day without a journey or an event.
+  const lost = open.filter((day) => daysBetween(today, day) >= WEEK_DAYS && !events.includes(day));
+  await forgetDays(tx, userId, lost);
+  await tx.update(dayPlans).set({ plannedLook: null, aiLooks: null, manualWeather: null, updatedAt: new Date() }).where(mine);
+  await tx.update(dayPlans).set({ currentLook: null }).where(and(mine, isNull(dayPlans.event)));
 }
 
 /** Looks from somebody else, here the AI, that go into the bag as they are. */

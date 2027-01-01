@@ -249,7 +249,8 @@
       "rain": "Rain is expected, and this look has no waterproof jacket.",
       "cold": "This look is probably too cold for the weather on that day.",
       "warm": "This look is probably too warm for the weather on that day."
-    }
+    },
+    "reserved": "Reserved for “{event}” on {date}: {names}."
   },
   "errors": {
     "shop": {
@@ -458,7 +459,9 @@
     "appearance": "Appearance",
     "start": "Setup",
     "week": "Week",
-    "trips": "Trips"
+    "trips": "Trips",
+    "events": "Events",
+    "later": "Later"
   },
   "navigation": {
     "label": "Main areas",
@@ -491,10 +494,13 @@
       "rate": "Rate an outfit",
       "rateText": "Noise AI looks at your photo",
       "tomorrow": "Look for tomorrow",
-      "tomorrowText": "Decide this evening"
+      "tomorrowText": "Decide this evening",
+      "event": "Add an event",
+      "eventText": "Reserve a look, for example for a wedding",
+      "trip": "Plan a trip",
+      "tripText": "Pack a bag, with a look for every day"
     },
-    "week": "Week",
-    "trips": "Trips"
+    "later": "Later"
   },
   "noise": {
     "aborted": "Cancelled. Your provider can still count what it has already computed.",
@@ -594,7 +600,8 @@
       "wornTimes": "Worn {count} times",
       "today": "For today",
       "unsave": "Remove from saved",
-      "notSaved": "Not saved."
+      "notSaved": "Not saved.",
+      "event": "For an event"
     },
     "builder": {
       "first": "Choose your first piece.",
@@ -618,7 +625,8 @@
       "idea": "Idea {number}",
       "onlyMine": "Only my pieces",
       "noIdea": "No other piece in your closet goes with this right now.",
-      "without": "Complete without AI"
+      "without": "Complete without AI",
+      "event": "For an event"
     },
     "critique": {
       "kind": {
@@ -2093,7 +2101,13 @@
       "not": "Not on {day}"
     },
     "week": "Week",
-    "trip": "Trip: {place}"
+    "ahead": "Later",
+    "trip": "Trip: {place}",
+    "event": {
+      "keep": "Reserve this look",
+      "kept": "Look reserved",
+      "open": "View the event"
+    }
   },
   "vocabulary": {
     "colors": {
@@ -2313,7 +2327,8 @@
       "remove": "Delete piece",
       "removeText": "Delete {name} and its photo? Looks with it disappear too. This cannot be undone.",
       "removeFinal": "Delete for good",
-      "placeText": "Only pieces that are ready to wear are suggested."
+      "placeText": "Only pieces that are ready to wear are suggested.",
+      "reserved": "Reserved for “{event}” on {date}."
     },
     "form": {
       "certainty": {
@@ -2555,8 +2570,7 @@
       "done": "{count, plural, one {The AI planned one day.} other {The AI planned # days.}}",
       "filled": "{count, plural, one {The app chose one more.} other {The app chose # more.}}",
       "impossible": "No complete look is possible for the open days. Open a day to see what is missing."
-    },
-    "trips": "Plan a trip"
+    }
   },
   "places": {
     "search": "Search for a place",
@@ -2569,7 +2583,6 @@
   "trips": {
     "intro": "Say where you are going and how much your bag holds. The app packs few pieces that make many looks, and writes you a packing list.",
     "new": "New trip",
-    "past": "Over",
     "dates": "{first} – {last}",
     "length": "{count, plural, one {# day} other {# days}}",
     "when": {
@@ -2666,5 +2679,51 @@
       "tooMany": "You already have a lot of trips. Delete an old one first.",
       "tooManyEntries": "A packing list holds {count} entries at most."
     }
+  },
+  "events": {
+    "intro": "Enter what is coming up, for example a wedding. Then you reserve a look for it, and the app reminds you when a piece is in the laundry or lent out.",
+    "new": "New event",
+    "when": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
+    "then": "then {occasion}",
+    "state": {
+      "chosen": "Look reserved",
+      "open": "No look yet"
+    },
+    "form": {
+      "title": "Add an event",
+      "edit": "Change the event",
+      "name": "What is coming up?",
+      "nameExample": "For example: wedding",
+      "nameHint": "When the AI puts your looks together, it gets the name and the note.",
+      "day": "Date",
+      "note": "Note",
+      "noteExample": "For example: outdoors, formal",
+      "submit": "Go on to the look",
+      "reserve": "Add and reserve the look",
+      "delete": "Delete the event",
+      "deleteText": "The event “{event}” will be deleted. If it is more than a week away and not on a trip, its look will be deleted too. Your outfits and your diary stay.",
+      "deleteFinal": "Delete for good"
+    },
+    "choose": {
+      "title": "Which event is this look for?",
+      "existing": "Your events",
+      "new": "Or a new event",
+      "reserve": "Reserve for it",
+      "replaces": "Replaces the look it has now"
+    },
+    "reminder": "{event} {days, plural, =0 {today} =1 {tomorrow} other {in # days}}: {missing}",
+    "error": {
+      "past": "This day is already over.",
+      "tooFar": "Nothing can be planned that far ahead yet. About eleven months are possible.",
+      "gone": "This event does not exist any more. Reload the page.",
+      "taken": "“{event}” is already on {date}. Choose another day or change that event.",
+      "hasLook": "You have already chosen a look of your own for {date}. Clear the day first.",
+      "tooMany": "You already have very many events. Delete one first."
+    }
+  },
+  "later": {
+    "about": "Trips and events",
+    "empty": "Your trips and events will be here. Nothing is planned at the moment.",
+    "past": "Over"
   }
 }

@@ -1,5 +1,5 @@
 "use client";
-import { Sparkles } from "lucide-react";
+import { CalendarHeart, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { planLookAction, saveOutfitAction } from "@/app/actions/day";
@@ -133,6 +133,7 @@ export function Builder({ garments, start, lead, byAi }: { garments: PieceView[]
           <div className="min-w-0 flex-1"><Field label={t("outfits.builder.name")}><Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Field></div>
           <Button disabled={busy || (asking && !idea)} onClick={() => act(() => saveOutfitAction(chosen, title, "manual"), "/outfits")}>{t("outfits.builder.save")}</Button>
         </div>}
+        {whole && <Button look="plain" size="small" className="mt-2 -ml-3" disabled={busy || (asking && !idea)} onClick={() => router.push(`/termine?teile=${chosen.join()}`)}><CalendarHeart aria-hidden className="size-4" />{t("outfits.builder.event")}</Button>}
       </div>
       <div className="mt-6 lg:mt-0">
         <div role="group" aria-label={t("outfits.builder.what")} className="no-bar -mx-4 flex overflow-x-auto border-b border-line px-4 py-1 lg:mx-0 lg:flex-wrap lg:px-0">
