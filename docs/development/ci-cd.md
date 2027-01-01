@@ -127,7 +127,7 @@ A finding that may stay is in `ci/exceptions.json`, with tool, rule, exactly one
 
 There is no exception at the moment.
 
-A new package must be 7 days old before it can be installed (`minimumReleaseAge` in `pnpm-workspace.yaml`). The list `minimumReleaseAgeExclude` there names the exact versions that were in the lockfile before this rule. From 2026-12-27 on they are all old enough, and the list can be deleted. If it stays, it does no harm, because it allows no other version.
+A new package must be 7 days old before it can be installed (`minimumReleaseAge` in `pnpm-workspace.yaml`). There is no exception at the moment.
 
 ## AI summary of a pull request
 
