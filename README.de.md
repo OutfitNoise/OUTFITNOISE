@@ -43,6 +43,7 @@ Der Schrank ist voll, und trotzdem ist nichts zum Anziehen da. OUTFITNOISE bewah
 | ☀️ **Outfits für heute und morgen** | Bis zu vier Looks aus Teilen, die du hast und die gerade frei sind, passend zu Wetter und Anlass |
 | 🗓️ **Wochenplaner** | Ein Look für jeden der nächsten sieben Tage, nach Anlass und Wetter des Tages. Kein Look und kein Oberteil kommt doppelt. Tage tauschen, behalten, was gefällt |
 | 🧳 **Koffer packen** | Wenige Teile, aus denen viele Looks werden, für das Wetter am Ziel und die Größe deiner Tasche, mit einer Packliste zum Abhaken |
+| 💌 **Look für ein Datum** | Reserviere Monate vorher einen Look, zum Beispiel für eine Hochzeit oder ein Konzert. Die App erinnert dich rechtzeitig, wenn ein Teil in der Wäsche oder verliehen ist |
 | 🔥 **Outfit-Bewertung** | Ersteindruck, Noten und die wirksamsten Änderungen, abgestimmt auf Anlass und Stil |
 | 💬 **Noise AI** | Ein Gespräch über Looks, das deinen Closet kennt. Teile, die du nicht hast, werden gestrichen |
 | 🧬 **Style DNA** | Ein persönliches Stilprofil und ein Gedächtnis. Du kannst alles sehen, ändern und löschen |

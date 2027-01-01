@@ -56,6 +56,7 @@ const WORDS = {
     summary: "A clear, calm look. The light sweater and the dark trousers give it structure.", note: "Works well together.",
     strengths: ["Clear contrast between top and trousers", "Shoes and trousers belong together"],
     detail: "Pleats · belt loops", first: "Roll up the sleeves once. The look becomes lighter.", second: "Add a coat with a clean line for the way there.", shoes: "leather shoes", top: "sweater", pants: "wool trousers",
+    events: ["Team dinner", "Anna and Ben's wedding", "Concert"], outdoors: "Ceremony in the garden",
   },
   de: {
     ask: "Was ziehe ich heute Abend zur Ausstellung an?",
@@ -64,6 +65,7 @@ const WORDS = {
     summary: "Ein klarer, ruhiger Look. Der helle Pullover und die dunkle Hose geben ihm Struktur.", note: "Passt gut zusammen.",
     strengths: ["Klarer Kontrast zwischen Oberteil und Hose", "Schuhe und Hose gehören zusammen"],
     detail: "Bundfalte · Gürtelschlaufen", first: "Krempel die Ärmel einmal um. Das macht den Look leichter.", second: "Nimm für den Weg einen Mantel mit klarer Linie dazu.", shoes: "Lederschuhe", top: "Pullover", pants: "Wollhose",
+    events: ["Essen mit dem Team", "Hochzeit von Anna und Ben", "Konzert"], outdoors: "Trauung im Garten",
   },
 };
 type Language = keyof typeof WORDS;
@@ -222,6 +224,16 @@ for (const language of LANGUAGES) {
         await screen("packing-list");
       }
       sql(NO_PLANS);
+      const look = (...german: string[]) => `(SELECT array_agg(id) FROM app.items WHERE user_id = ${user} AND name IN (${german.map((n) => quoted(language === "en" ? ENGLISH[n] : n)).join()}))`;
+      const [dinner, wedding, concert] = words.events.map(quoted);
+      sql(`INSERT INTO app.day_plans (user_id, day, occasion, evening_occasion, event, note, current_look) VALUES
+        (${user}, '${addDays(from, 9)}', 'dinner', NULL, ${dinner}, '', ${look("Schwarzer Feinstrickpullover", "Graue Weite Hose", "Bordeaux Oxford-Schuhe")}),
+        (${user}, '${addDays(from, 45)}', 'celebration', 'dinner', ${wedding}, ${quoted(words.outdoors)}, ${look("Marineblauer Blazer", "Weißes Hemd", "Dunkelblaue Wollhose", "Braune Derby-Schuhe")}),
+        (${user}, '${addDays(from, 80)}', 'culture', NULL, ${concert}, '', NULL);
+        UPDATE app.items SET availability = 'lent' WHERE user_id = ${user} AND name IN ('Marineblauer Blazer', 'Navy blazer')`);
+      await go("/termine");
+      await screen("events");
+      sql(`UPDATE app.items SET availability = 'available' WHERE user_id = ${user} AND name IN ('Marineblauer Blazer', 'Navy blazer'); ${NO_PLANS}`);
       const trousers = sql(`UPDATE app.items SET detail = '${words.detail}' WHERE user_id = ${user} AND name = ${quoted(language === "en" ? "Navy wool trousers" : "Dunkelblaue Wollhose")} RETURNING id`).split("\n")[0];
       await go(`/schrank?teil=${trousers}`);
       await screen("item");

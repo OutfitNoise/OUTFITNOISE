@@ -1,7 +1,7 @@
 "use client";
-import { ArrowLeft, Check, ChevronDown, LayoutGrid, Luggage, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CalendarHeart, Check, ChevronDown, LayoutGrid, Luggage, RefreshCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { changePlanAction, loadDayAction, releaseItemAction, swapAction, undoSwapAction, undoWearAction, wearAction } from "@/app/actions/day";
 import { askForLooks } from "@/components/ask-for-looks";
 import { Collage, MiniCollage, pieceKey } from "@/components/today/collage";
@@ -29,7 +29,8 @@ const keyOf = (pieces: PieceView[]) => pieces.map((p) => p.id).sort().join("+");
 /** The look that is stored for a later day. Today is different: there it counts what was worn. */
 const keptKey = (day: DayChoice, looks: LookView[]) => (day === "today" ? null : looks.find((l) => l.role === "current")?.key ?? null);
 
-export function DayScreen({ day, initial, name }: { day: DayChoice; initial: DayView; name: string }) {
+/** `children`: what the person should know before they choose, below the title. */
+export function DayScreen({ day, initial, name, children }: { day: DayChoice; initial: DayView; name: string; children?: ReactNode }) {
   const t = useT();
   const format = useFormat();
   const [view, setView] = useState(initial);
@@ -64,6 +65,9 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
   /** Today and tomorrow have their own words, every other day goes by its name. */
   const near = day === "today" || day === "tomorrow" ? day : null;
   const weekday = format.weekday(view.day);
+  /** An event can lie months ahead, and then a weekday says nothing. */
+  const dayName = view.event ? format.shortMonthDay(view.day) : weekday;
+  const back = view.event ? { href: "/termine", name: t("navigation.events") } : view.trip ? { href: `/reisen/${view.trip.id}`, name: view.trip.place } : { href: "/woche", name: t("today.week") };
 
   function show(next: DayView) {
     latest.current++;
@@ -110,9 +114,9 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
   function swap({ preferred, notToday, acceptMore, target }: SwapIntent) {
     if (!look || !piece) return;
     const before = look;
-    const draft: LookView = { ...look, key: keyOf(target), pieces: target, swaps: {}, role: "current", title: undefined, reason: undefined };
+    const draft: LookView = { ...look, key: keyOf(target), pieces: target, swaps: {}, role: "current", title: undefined, reason: undefined, missing: undefined };
     const names = listOf(t, target.filter((p) => !before.pieces.some((b) => b.id === p.id)).map((p) => p.label));
-    const text = names ? notToday && !near ? t("today.later.swapped", { day: weekday, names }) : t(`today.swapped.${(notToday && near) || "now"}`, { names }) : t("today.swapped.without", { name: piece.label });
+    const text = names ? notToday && !near ? t("today.later.swapped", { day: dayName, names }) : t(`today.swapped.${(notToday && near) || "now"}`, { names }) : t("today.swapped.without", { name: piece.label });
     void commit(draft, { text, undo: { look: before, releaseId: notToday ? piece.id : null, text: t("today.swapped.again", { name: piece.label }) } }, () =>
       swapAction({ choice: day, itemIds: before.pieces.map((p) => p.id), outId: piece.id, preferredId: preferred?.id, notToday, acceptMore }));
   }
@@ -136,7 +140,7 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
     if (answer?.ok) {
       setWorn({ id: answer.wearId, lookKey: answer.lookKey });
       setNotice(null);
-    } else if (answer) setNotice({ text: answer.text, error: true, replace: true });
+    } else if (answer) setNotice({ text: answer.text, error: true, replace: !view.event });
     else setNotice({ text: t("today.offline.look"), error: true, retry: () => void wear() });
   }
   async function unwear() {
@@ -153,6 +157,7 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
     setSaving(null);
     if (next) show(next); else setNotice({ text: t("today.offline.unchanged"), error: true });
   }
+  const release = (itemId: string) => void reload(async () => { await releaseItemAction(day, itemId); return loadDayAction(day); });
   const go = (step: number) => {
     if (looks.length < 2) return;
     setIndex((i) => (i + step + looks.length) % looks.length);
@@ -235,11 +240,13 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
     <div data-ready={ready || undefined} className="mx-auto w-full max-w-7xl px-4 pt-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-10 lg:px-10 lg:pt-10">
       <header className="lg:col-span-2">
         <p className="meta truncate text-muted">{format.shortDay(view.day)} · {t("today.hello", { name })}</p>
-        <DayNav current={near} later={weekday} trip={view.trip} />
-        {near && view.trip && <p><Link href={`/reisen/${view.trip.id}`} className="link inline-flex min-h-11 items-center gap-2"><Luggage aria-hidden className="size-4 shrink-0" />{t("today.trip", { place: view.trip.place })}</Link></p>}
+        <DayNav current={near} later={{ title: view.event ?? weekday, back }} />
+        {near && view.event && <p><Link href="/termine" className="link inline-flex min-h-11 items-center gap-2"><CalendarHeart aria-hidden className="size-4 shrink-0" />{view.event}</Link></p>}
+        {(near || view.event) && view.trip && <p><Link href={`/reisen/${view.trip.id}`} className="link inline-flex min-h-11 items-center gap-2"><Luggage aria-hidden className="size-4 shrink-0" />{t("today.trip", { place: view.trip.place })}</Link></p>}
         {view.weatherLine
           ? <p className="text-secondary">{view.weatherLine}</p>
           : <button type="button" onClick={() => setSheet("plan")} className="-my-2.5 min-h-11 text-left link">{t("today.askWeather")}</button>}
+        {children}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <button type="button" onClick={() => setSheet("plan")} aria-label={view.eveningOccasion ? t("today.occasionEvening", { occasion: occasionLabel(t, view.occasion), evening: occasionLabel(t, view.eveningOccasion) }) : t("today.occasion", { occasion: occasionLabel(t, view.occasion) })} className="-ml-1 min-h-11 px-1 text-left leading-5 active:opacity-60">
             <span className="flex items-center gap-1 type-label text-action">{occasionLabel(t, view.occasion)}<ChevronDown aria-hidden className="size-4 shrink-0" /></span>
@@ -286,11 +293,7 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
             : (
               <Button look="primary" size="tall" className="mt-6" busy={saving === "plan"} onClick={() => {
                 const fix = view.conflict!.fix!;
-                void reload(async () => {
-                  if (fix.kind === "release") await releaseItemAction(day, fix.itemId);
-                  if (fix.kind === "unpin") return changePlanAction(day, { pinnedItemId: null });
-                  return loadDayAction(day);
-                });
+                if (fix.kind === "release") release(fix.itemId); else void reload(() => changePlanAction(day, { pinnedItemId: null }));
               }}>{view.conflict.fix.button}</Button>
             ))}
           {notice && <Message tone="error" className="mt-4">{notice.text}</Message>}
@@ -324,6 +327,11 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
           />
           <div className="lg:mt-4 lg:flex lg:flex-col">
             <div className="mt-3 min-h-12">
+              {look.missing && (
+                <ul className="mb-2 space-y-1">
+                  {look.missing.map((m) => <li key={m.itemId} className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="min-w-0 text-warn"><TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />{m.text}</span>{m.button && <Button size="small" disabled={saving !== null} onClick={() => release(m.itemId)}>{m.button}</Button>}</li>)}
+                </ul>
+              )}
               {compare(true)}
               <p className="contents">
                 {!notice && (outerOff && offPart ? <>{t("today.jacketOff")} </> : look.reason ? (
@@ -332,7 +340,7 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
                     <span className="line-clamp-3 lg:line-clamp-none">{look.reason}</span>
                     {look.notes.hint && <span className="mt-1 block text-small text-muted">{look.notes.hint}</span>}
                   </>
-                ) : <>{look.notes.hint ?? t("today.allFree")} </>)}
+                ) : <>{look.notes.hint ?? (!look.missing && t("today.allFree"))} </>)}
                 <span role="status" aria-live="polite" className={cn(notice?.error && "text-error")}>
                   {notice && <>{notice.error && <TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />}{notice.text} </>}
                 </span>
@@ -364,20 +372,20 @@ export function DayScreen({ day, initial, name }: { day: DayChoice; initial: Day
               <div className="mx-auto flex max-w-xl flex-wrap gap-2 min-[22rem]:gap-x-3">
                 {isWorn || isKept ? (
                   <>
-                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{isWorn ? t("today.wornToday") : near ? t("today.keptTomorrow") : t("today.later.kept", { day: weekday })}</p>
+                    <p role="status" className="flex min-h-13 min-w-32 flex-1 items-center gap-2 leading-5 font-medium text-ok"><Check aria-hidden className="size-5 shrink-0" />{isWorn ? t("today.wornToday") : view.event ? t("today.event.kept") : near ? t("today.keptTomorrow") : t("today.later.kept", { day: weekday })}</p>
                     {isWorn ? <Button size="tall" busy={saving === "wear"} onClick={unwear}>{t("today.correct")}</Button> : <Button size="tall" onClick={() => setSheet("pieces")}>{t("today.swapPiece")}</Button>}
                   </>
                 ) : (
                   <>
                     <Button size="tall" onClick={() => setSheet("pieces")}>{t("today.swapPiece")}</Button>
-                    <Button size="tall" look="primary" className="grow" busy={saving === "wear"} onClick={wear}>{day === "today" ? t("today.wear") : near ? t("today.keep") : t("today.later.keep", { day: weekday })}</Button>
+                    <Button size="tall" look="primary" className="grow" busy={saving === "wear"} onClick={wear}>{day === "today" ? t("today.wear") : view.event ? t("today.event.keep") : near ? t("today.keep") : t("today.later.keep", { day: weekday })}</Button>
                   </>
                 )}
               </div>
             </div>
           </div>
 
-          <SwapTray look={look} piece={piece} pinned={view.pinned?.id === picked} refuse={near ? t(near === "today" ? "today.swap.notToday" : "today.swap.notTomorrow") : t("today.later.not", { day: weekday })} onClose={() => setPicked(null)} onSwap={swap}
+          <SwapTray look={look} piece={piece} pinned={view.pinned?.id === picked} refuse={near ? t(near === "today" ? "today.swap.notToday" : "today.swap.notTomorrow") : t("today.later.not", { day: dayName })} onClose={() => setPicked(null)} onSwap={swap}
             restoreFocus={() => document.querySelector<HTMLElement>(`[data-piece="${trigger.current}"] button`)?.focus({ preventScroll: true })} />
           <PiecePicker pieces={look.pieces} pinnedId={view.pinned?.id ?? null} open={sheet === "pieces"} onOpenChange={(o) => setSheet(o ? "pieces" : null)} onPick={(p) => { trigger.current = pieceKey(p, look.pieces); setSheet(null); setPicked(p.id); }} />
           {sheet === "why" && <WhySheet view={view} look={look} open onOpenChange={() => setSheet(null)} />}

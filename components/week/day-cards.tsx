@@ -1,17 +1,15 @@
 "use client";
-import { ArrowLeftRight, CalendarCheck, CalendarDays, CalendarX, Check, ChevronDown, CircleDashed, Luggage, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarCheck, CalendarDays, CalendarHeart, CalendarX, Check, ChevronDown, CircleDashed, Luggage, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { MiniCollage } from "@/components/today/collage";
 import { Button, Choice, cn, Field, Input, Sheet } from "@/components/ui";
+import { LookPicture } from "@/components/week/look-picture";
 import type { Plan } from "@/components/week/use-plan";
 import { useFormat, useT } from "@/i18n/client";
-import { OCCASION_IDS, occasionLabel } from "@/lib/domain/day";
+import { addressOf, OCCASION_IDS, occasionLabel } from "@/lib/domain/day";
 import type { DayState, WeekDay } from "@/lib/server/week";
 
 const SIGNS: Record<DayState, LucideIcon> = { open: CircleDashed, planned: CalendarDays, fixed: Check, worn: CalendarCheck, past: CalendarX };
-/** The same addresses as everywhere: today and tomorrow have their own. A day that is over has none. */
-const hrefOf = ({ day, ahead }: WeekDay) => (ahead < 0 ? null : ahead === 0 ? "/" : ahead === 1 ? "/?tag=morgen" : `/?tag=${day}`);
 
 /** All days with their looks. `children` stands behind the last one. */
 export function DayCards({ plan, className, children }: { plan: Plan; className?: string; children?: ReactNode }) {
@@ -41,7 +39,7 @@ export function DaySheets({ plan }: { plan: Plan }) {
             {days.filter((d) => d !== from && d.state !== "worn" && d.state !== "past").map((d) => (
               <li key={d.day}>
                 <button type="button" onClick={() => plan.swap(from.day, d.day)} className="flex w-full items-center gap-4 border-b border-line py-3 text-left hover:bg-hover active:bg-active">
-                  <Picture day={d} className="h-20 w-16 shrink-0" />
+                  <LookPicture pieces={d.pieces} className="h-20 w-16 shrink-0" />
                   <span className="min-w-0"><span className="block type-name text-sub">{format.weekday(d.day)}</span><span className="block text-small text-muted">{format.shortMonthDay(d.day)} · {occasionLabel(t, d.occasion)}{d.pieces.length === 0 && <> · {t("week.empty")}</>}</span></span>
                 </button>
               </li>
@@ -54,10 +52,6 @@ export function DaySheets({ plan }: { plan: Plan }) {
   );
 }
 
-const Picture = ({ day, className }: { day: WeekDay; className?: string }) => (day.pieces.length > 0
-  ? <span className={cn("block rounded-image bg-tile p-1.5 shadow-image", className)}><MiniCollage pieces={day.pieces} className="h-full w-full" /></span>
-  : <span aria-hidden className={cn("grid place-items-center rounded-image border border-control text-muted", className)}><CircleDashed className="size-6" /></span>);
-
 function DayCard({ day, busy, working, onTrip, onPurpose, onSwap, onClear }: {
   day: WeekDay; busy: boolean; working: boolean; /** The page is about the journey, so the card need not name it. */ onTrip: boolean; onPurpose: () => void; onSwap: () => void; onClear: () => void;
 }) {
@@ -65,10 +59,10 @@ function DayCard({ day, busy, working, onTrip, onPurpose, onSwap, onClear }: {
   const format = useFormat();
   const weekday = format.weekday(day.day);
   const Sign = SIGNS[day.state];
-  const href = hrefOf(day);
+  const href = addressOf(day.day, day.ahead);
   const isOver = day.state === "past";
   const changeable = day.pieces.length > 0 && day.state !== "worn" && !isOver;
-  const picture = <Picture day={day} className="aspect-4/5 w-full lg:p-4" />;
+  const picture = <LookPicture pieces={day.pieces} className="aspect-4/5 w-full lg:p-4" />;
   const frame = "block w-[min(7rem,32vw)] self-start lg:w-full";
   return (
     <li aria-busy={working || undefined} className="flex flex-wrap gap-x-4 gap-y-2 border-t border-line py-4 lg:block lg:border-t-0 lg:py-0">
@@ -80,6 +74,7 @@ function DayCard({ day, busy, working, onTrip, onPurpose, onSwap, onClear }: {
           <span className="text-small text-muted">{format.shortMonthDay(day.day)}</span>
         </div>
         {day.weatherLine && <p className="text-small text-secondary">{day.weatherLine}{day.mayChange && <span className="text-muted"> · {t("week.mayChange")}</span>}</p>}
+        {day.event && <p className="text-small"><Link href="/termine" className="link inline-flex max-w-full items-center gap-1.5 py-1"><CalendarHeart aria-hidden className="size-4 shrink-0" /><span className="min-w-0 break-words hyphens-auto">{day.event}</span></Link></p>}
         {day.trip && !onTrip && <p className="text-small"><Link href={`/reisen/${day.trip.id}`} className="link inline-flex items-center gap-1.5 py-1"><Luggage aria-hidden className="size-4 shrink-0" />{day.trip.place}</Link></p>}
         {/* Not "disabled": the focus comes back here when the sheet closes, and the change is still on its way then. */}
         {isOver ? <p className="text-small">{occasionLabel(t, day.occasion)}</p> : <button type="button" aria-haspopup="dialog" aria-label={t("week.occasion", { day: weekday, occasion: occasionLabel(t, day.occasion) })} aria-disabled={busy || undefined} onClick={() => { if (!busy) onPurpose(); }} className={cn("-ml-1 flex min-h-11 items-center gap-1 px-1 text-left type-label text-action active:opacity-60", busy && "opacity-60")}>

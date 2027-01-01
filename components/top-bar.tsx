@@ -17,6 +17,7 @@ const PARENT: Record<string, Parent> = {
   "/stil/inspiration": ["/stil", "styleDna"],
   "/stil": ["/einstellungen", "settings"],
   "/reisen": ["/woche", "week"],
+  "/termine": ["/woche", "week"],
 };
 const icon = "grid size-[48px] shrink-0 place-items-center rounded-button hover:bg-hover active:bg-active";
 
@@ -24,9 +25,12 @@ const icon = "grid size-[48px] shrink-0 place-items-center rounded-button hover:
 export function TopBar() {
   const t = useT();
   const path = usePathname();
+  const query = useQuery();
   // Who builds an outfit with a piece from the closet goes back to that piece.
-  const piece = useQuery().get("teil");
-  const parent: Parent | undefined = path === "/outfits/neu" && piece ? [`/schrank?teil=${encodeURIComponent(piece)}`, "closet"] : path.startsWith("/reisen/") ? ["/reisen", "trips"] : PARENT[path];
+  const piece = query.get("teil");
+  const parent: Parent | undefined = path === "/outfits/neu" && piece ? [`/schrank?teil=${encodeURIComponent(piece)}`, "closet"] : path.startsWith("/reisen/") ? ["/reisen", "trips"]
+    // Somebody brings a look and chooses the event for it.
+    : path === "/termine" && query.get("teile") ? ["/outfits", "outfits"] : PARENT[path];
   return (
     <header data-shell className="sticky top-0 z-30 border-b border-line bg-background pt-safe lg:hidden">
       <div className="flex h-14 items-center justify-between pl-[16px] pr-[4px] md:pl-6 md:pr-3">

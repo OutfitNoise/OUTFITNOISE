@@ -1,9 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { planLookAction, unsaveOutfitAction } from "@/app/actions/day";
 import { MiniCollage } from "@/components/today/collage";
-import { Button, Message } from "@/components/ui";
+import { Button, buttonStyle, Message } from "@/components/ui";
 import { useFormat, useT } from "@/i18n/client";
 import type { PieceView } from "@/lib/server/day-view";
 
@@ -31,8 +32,10 @@ export function OutfitList({ cards }: { cards: OutfitCard[] }) {
             <p className="sr-only">{card.pieces.map((p) => p.label).join(", ")}</p>
             <p className="text-small text-muted">{card.missing.length > 0 ? t("outfits.list.missing", { names: card.missing.join(", ") }) : card.title && card.wornDays.length > 0 ? t("outfits.list.lastOn", { date: monthDay(card.wornDays[0]) }) : card.wornDays.length > 1 ? t("outfits.list.wornTimes", { count: card.wornDays.length }) : ""}</p>
             {error?.id === card.id && <Message tone="error">{error.text}</Message>}
-            <div className="mt-2 flex flex-wrap gap-x-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <Button size="small" disabled={busy || card.missing.length > 0} onClick={() => wear(card)}>{t("outfits.list.today")}</Button>
+              {/* By then, a piece from the laundry is clean again. */}
+              <Link href={`/termine?teile=${card.pieces.map((p) => p.id).join()}`} className={buttonStyle({ size: "small" })}>{t("outfits.list.event")}</Link>
               {card.saved && <Button size="small" look="plain" disabled={busy} onClick={() => start(async () => { await unsaveOutfitAction(card.id).catch(() => setError({ id: card.id, text: t("outfits.list.notSaved") })); router.refresh(); })}>{t("outfits.list.unsave")}</Button>}
             </div>
           </li>

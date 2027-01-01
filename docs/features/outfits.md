@@ -37,7 +37,7 @@ There are two ways to choose the looks:
 
 ## Pack for a trip
 
-**Week → Plan a trip** plans the looks of a trip and the bag for it. This costs nothing and sends nothing to an AI provider.
+**Week → Trips** plans the looks of a trip and the bag for it. This costs nothing and sends nothing to an AI provider.
 
 ![A planned trip with its packing list](../assets/screenshots/en/trip-desktop.webp)
 
@@ -66,6 +66,31 @@ The app chooses few pieces for many looks. Every day gets one look for the weath
 **Pack with AI** appears if the AI chooses your looks. It is one request for the whole trip, rarely two, and it never starts by itself. The server checks the looks by the same rules and the size of the bag.
 
 **Delete the trip** removes the list and the planned looks from today on. What you wore stays in your diary.
+
+## A look for a date
+
+**Week → Events** plans a look for a day far ahead, for example for a wedding. This costs nothing. If the AI chooses your looks, it suggests the ones for the event too, with one request.
+
+![The list of events](../assets/screenshots/en/events-desktop.webp)
+
+You enter:
+
+| Entry | Meaning |
+| --- | --- |
+| What is coming up? | The name of the event, up to 60 characters |
+| Date | From today to about eleven months ahead. Each day can have one event, and up to 50 events can lie ahead |
+| Occasion, evening and note | The same as for every other day. A wedding with a party afterwards is one event |
+
+After that, the page of the day opens with suggestions. Choose one, swap pieces and select **Reserve this look**. You can also begin with a look: **For an event** is on each look under **Outfits** and in the outfit builder.
+
+- **The look stays:** The app and the AI never replace a reserved look, also not if you change the occasion or plan the week again. If a piece is missing, the page of the event says which one.
+- **Laundry and lent pieces:** Until two days before the event, you can choose a piece that is not there now, because it can still come back. From the day before on, the usual rules apply to a new choice.
+- **Reminder:** **Today** and **Week** tell you if a piece of the look is missing: from 14 days before the event for a lent piece, from 5 days before it for the laundry. It goes away as soon as the piece is back. The app sends no push message and no email.
+- **The week before:** If you wear a reserved piece in the seven days before the event, the look says so. Nothing is blocked. In the closet, each reserved piece names its event.
+- **Weather:** A forecast exists for the next 16 days. Before that, the app plans by the occasion only and does not guess. **What will the weather be like?** lets you enter the weather yourself.
+- **Move an event:** Name, occasion, note and look move to the other day. Weather that you entered yourself belongs to the day and does not move. The app refuses a day that already has an event or a look of your own.
+- **On a trip:** The event shows the weather of the destination, and its pieces go on the packing list. If you delete the trip, the event and its look stay.
+- **Delete an event:** A day of the next seven days or of a trip keeps its look. For a day further ahead, the look goes too. Your outfits and your diary stay.
 
 ## Build an outfit yourself
 
@@ -100,6 +125,7 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 | Talk to Noise AI | Text model | Suggest a look, swap pieces, talk about a rating |
 | Outfits for today and tomorrow | Vision model if it may see your pieces, otherwise text model | Puts together three to four looks from your available pieces, by your style profile, memory, feedback, weather, season and occasion |
 | Plan the week | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request |
+| A look for a date | The same as for today and tomorrow | Three to four looks for an event, by its name, occasion and note |
 | Plan a trip | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request, from few pieces that fit into the bag |
 | Complete an outfit | The same as for today and tomorrow | Fills the free places around the pieces that you laid out |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |

@@ -43,6 +43,7 @@ A full closet, and still nothing to wear. OUTFITNOISE keeps your clothes as phot
 | ☀️ **Outfits for today and tomorrow** | Up to four looks from pieces that you own and that are available, for the weather and the occasion |
 | 🗓️ **Week planner** | One look for each of the next seven days, by the occasion and the weather of the day. No look and no top comes twice. Swap days, keep what you like |
 | 🧳 **Pack for a trip** | Few pieces that make many looks, for the weather at the destination and the size of your bag, with a packing list to tick off |
+| 💌 **A look for a date** | Reserve a look for a wedding or a concert, months ahead. The app reminds you in time if a piece is in the laundry or lent out |
 | 🔥 **Outfit rating** | First impression, grades, and the changes with the most effect, matched to your occasion and your style |
 | 💬 **Noise AI** | A conversation about looks that knows your closet. Pieces that you do not own are removed |
 | 🧬 **Style DNA** | A personal style profile and a memory. You can see, change and delete all of it |

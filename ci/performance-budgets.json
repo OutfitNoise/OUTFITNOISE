@@ -8,6 +8,7 @@
     "/": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 210, "styleKb": 15 },
     "/woche": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 210, "styleKb": 15 },
     "/reisen": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 210, "styleKb": 15 },
+    "/termine": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 210, "styleKb": 15 },
     "/schrank": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 250, "styleKb": 15 },
     "/outfits/kritik": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 220, "styleKb": 15 },
     "/noise": { "public": false, "scores": { "performance": 90, "accessibility": 95, "best-practices": 95 }, "lcpMs": 2500, "cls": 0.1, "tbtMs": 200, "scriptKb": 210, "styleKb": 15 }

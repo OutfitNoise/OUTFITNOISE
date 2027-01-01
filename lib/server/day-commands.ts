@@ -31,14 +31,21 @@ export const lockPlans = async (tx: Tx, userId: string): Promise<void> => {
   await tx.select({ id: profiles.userId }).from(profiles).where(eq(profiles.userId, userId)).for("no key update");
 };
 
-/** A new occasion, pin or weather is a new question, so the previous choice and the looks of the AI no longer bind. */
+/** A new occasion, pin or weather is a new question, so the previous choice and the looks of the AI no longer bind. Only the look chosen for an event stays, until the person chooses another one. */
 export async function changePlan(tx: Tx, userId: string, choice: DayChoice, change: PlanChange): Promise<void> {
   await lockPlans(tx, userId);
   const { day, plan } = await loadDayContext(tx, userId, choice);
   const keepsLook = "currentLook" in change;
-  const set = { ...change, ...(keepsLook ? {} : { currentLook: null, plannedLook: null, aiLooks: null }), updatedAt: new Date() };
+  const set = { ...change, ...(keepsLook ? {} : { ...(!plan.event && { currentLook: null }), plannedLook: null, aiLooks: null }), updatedAt: new Date() };
   await tx.insert(dayPlans).values({ userId, day, occasion: plan.ownOccasion, ...set })
     .onConflictDoUpdate({ target: [dayPlans.userId, dayPlans.day], set });
+}
+
+/** Days nobody can reach any more, with everything that was planned for them. */
+export async function forgetDays(tx: Tx, userId: string, days: string[]): Promise<void> {
+  if (days.length === 0) return;
+  await tx.delete(dayPlans).where(and(eq(dayPlans.userId, userId), inArray(dayPlans.day, days)));
+  await tx.delete(dailyExclusions).where(and(eq(dailyExclusions.userId, userId), inArray(dailyExclusions.day, days)));
 }
 
 /** The look and the occasion it was chosen for belong together from now on, also when the usual week changes. */
@@ -231,7 +238,7 @@ export async function releaseItem(tx: Tx, userId: string, request: { choice: Day
   if (!g) return;
   await tx.delete(dailyExclusions)
     .where(and(eq(dailyExclusions.userId, userId), eq(dailyExclusions.day, context.day), eq(dailyExclusions.itemId, g.id)));
-  const block = blockOf(g, context.search.restrictions);
+  const block = blockOf(g, context.search.restrictions) ?? context.away.get(g.id);
   if (block === "not_packed") {
     await tx.insert(tripItems).values({ userId, tripId: context.trip!.id, itemId: g.id, byHand: true }).onConflictDoNothing();
   }

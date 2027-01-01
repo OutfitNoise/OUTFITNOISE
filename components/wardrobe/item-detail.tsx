@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Crop, Eraser, ExternalLink, ImageUp, Pencil, ScanSearch, Search, Store, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, CalendarHeart, Crop, Eraser, ExternalLink, ImageUp, Pencil, ScanSearch, Search, Store, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -25,7 +25,7 @@ import { ProductSearch } from "./product-search";
 const COLOR_PARTS = ["color", "secondaryColors", "printColors"] as const;
 const PLACES = ["available", "laundry", "lent"] as const satisfies Availability[];
 
-export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: { canSearch: boolean; /** A picture model may remove backgrounds. */ canEdit: boolean; item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
+export function ItemDetail({ item, items, reserved, hasAi, canSearch, canEdit, onClose }: { reserved?: string; canSearch: boolean; /** A picture model may remove backgrounds. */ canEdit: boolean; item: WardrobeItem; items: WardrobeItem[]; hasAi: boolean; onClose: () => void }) {
   const t = useT();
   const format = useFormat();
   const router = useRouter();
@@ -143,14 +143,15 @@ export function ItemDetail({ item, items, hasAi, canSearch, canEdit, onClose }: 
               {COLOR_PARTS.map((part) => {
                 const list = part === "color" ? (item.colorName ? [{ name: item.colorName, hex: item.colorHex ?? "" }] : []) : item[part];
                 return list.length > 0 && (
-                  <div key={part} className="flex justify-between gap-4 border-b border-line py-2.5">
+                  <div key={part} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-2.5">
                     <dt className="meta pt-0.5 text-muted">{t(`wardrobe.colors.${part}`)}</dt>
                     <dd className="text-right text-small">{list.map((c) => <span key={c.name} className="ml-2 inline-flex items-center gap-1.5"><span aria-hidden className="size-4 rounded-[min(var(--radius-badge),0.375rem)] bg-tile ring-1 ring-inset ring-control" style={c.hex ? { background: c.hex } : undefined} />{wordFor(t, "colors", c.name)}</span>)}</dd>
                   </div>
                 );
               })}
-              {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{t(`wardrobe.detail.facts.${name}`)}</dt><dd className="text-right text-small">{value}</dd></div>)}
+              {facts.map(([name, value]) => <div key={name} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{t(`wardrobe.detail.facts.${name}`)}</dt><dd className="text-right text-small">{value}</dd></div>)}
             </dl>
+            {reserved && <p><Link href="/termine" className="link inline-flex min-h-11 items-center gap-2"><CalendarHeart aria-hidden className="size-4 shrink-0" />{reserved}</Link></p>}
             <Choice<Availability> legend={t("wardrobe.detail.place")} options={PLACES.map((p) => ({ value: p, label: t(`wardrobe.places.${p}`) }))} value={availability} onChange={(v) => { setLocal(v); attempt(() => setAvailabilityAction(item.id, v)); }} hint={t("wardrobe.detail.placeText")} />
             <section>
               <h3>{t("wardrobe.detail.worn")}</h3>

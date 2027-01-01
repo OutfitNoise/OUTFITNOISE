@@ -27,6 +27,7 @@ const products = await import("@/app/actions/products");
 const rating = await import("@/app/actions/rating");
 const settings = await import("@/app/actions/settings");
 const style = await import("@/app/actions/style");
+const events = await import("@/app/actions/events");
 const trips = await import("@/app/actions/trips");
 const wardrobe = await import("@/app/actions/wardrobe");
 const week = await import("@/app/actions/week");
@@ -54,6 +55,8 @@ const ai = (more: object = {}) => ({ baseUrl: "https://ai.example/v1", visionMod
 
 const inDays = (ahead: number) => localDay("Europe/Berlin", ahead);
 const trip = (more: object = {}) => ({ place: { name: "Lissabon", latitude: 38.72, longitude: -9.13 }, firstDay: inDays(40), lastDay: inDays(42), bag: "cabin" as const, washes: false, occasion: "casual" as const, ...more });
+
+const event = (more: object = {}) => ({ event: "Fremd", day: inDays(60), occasion: "celebration" as const, eveningOccasion: null, note: "", ...more });
 
 /** One valid call of every action that needs a session, aimed at the things of A. A new action without an entry fails the first test. */
 const CALLS: Record<string, () => Promise<unknown>> = {
@@ -126,6 +129,10 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   addPiecesAction: () => trips.addPiecesAction(of.trip, [of.top]),
   removeEntryAction: () => trips.removeEntryAction(of.trip, of.entry),
   closetForTripAction: () => trips.closetForTripAction(of.trip),
+  createEventAction: () => events.createEventAction(event(), look()),
+  updateEventAction: () => events.updateEventAction(inDays(50), event({ day: inDays(51) })),
+  reserveLookAction: () => events.reserveLookAction(inDays(50), look()),
+  deleteEventAction: () => events.deleteEventAction(inDays(50)),
 };
 /** These work before the sign-in, or end sessions through Better Auth. Tested one by one below. */
 const ACCOUNT = ["setLocaleAction", "setupAction", "joinAction", "signInAction", "requestResetAction", "resetAction", "changePasswordAction", "signOutAction", "signOutOthersAction"];
@@ -164,6 +171,7 @@ beforeAll(async () => {
   of.outfit = ((await day.saveOutfitAction(look(), "Look von A", "manual")) as { outfitId: string }).outfitId;
   of.trip = ((await trips.createTripAction(trip())) as { id: string }).id;
   of.entry = (await one("SELECT id FROM app.trip_items WHERE trip_id = $1 AND label = 'Socken'", [of.trip])).id;
+  await events.createEventAction(event({ event: "Hochzeit von A", day: inDays(50) }), look());
   await settings.saveAiAction(ai());
   await invitation();
   of.invitation = (await one("SELECT id FROM auth.invitation WHERE used_at IS NULL ORDER BY created_at DESC LIMIT 1")).id;
@@ -193,7 +201,7 @@ describe("every action", () => {
     for (const [name, run] of Object.entries(CALLS)) {
       visit(b);
       const told = await run().then((value) => JSON.stringify(value) ?? "", (error: Error) => `threw ${error.name}`);
-      for (const secret of ["Hemd von A", "Antwort für A", "Look von A", "nie Neon.", a.email]) expect(told, name).not.toContain(secret);
+      for (const secret of ["Hemd von A", "Antwort für A", "Look von A", "nie Neon.", "Hochzeit von A", a.email]) expect(told, name).not.toContain(secret);
       expect(await everything(a.id), name).toEqual(before);
     }
     expect((await one("SELECT revoked_at FROM auth.invitation WHERE id = $1", [of.invitation])).revoked_at).toBeNull();
@@ -228,6 +236,12 @@ describe("every action", () => {
       ["zero socks", () => trips.changeEntryAction(of.trip, of.entry, { count: 0 })],
       ["empty words", () => trips.addOwnEntryAction(of.trip, { label: " ", count: 1 })],
       ["no pieces", () => trips.addPiecesAction(of.trip, [])],
+      ["an event without a name", () => events.createEventAction(event({ event: "  " }))],
+      ["an event with a very long name", () => events.createEventAction(event({ event: "x".repeat(61) }))],
+      ["an event on a day that does not exist", () => events.createEventAction(event({ day: "2027-02-30" }))],
+      ["an event with an inherited occasion", () => events.updateEventAction(inDays(50), event({ occasion: "constructor" }))],
+      ["a look of no pieces for an event", () => events.reserveLookAction(inDays(50), [])],
+      ["no event", () => events.deleteEventAction("' OR 1=1")],
       ["no garments", () => day.wearAction([])],
       ["verdict 100", () => day.rateItemAction(of.top, 100 as never)],
       ["inherited reason", () => day.feedbackAction(look(), 1, ["constructor"])],
@@ -323,6 +337,18 @@ describe("own things", () => {
     expect((await mine()).onboarding).toBe("done");
     await style.clearStyleAction();
     expect((await mine()).style).toEqual({});
+  });
+
+  it("an event gets a look, moves with it and is deleted", async () => {
+    const mineToo = [await createTestItem(c.id), await createTestItem(c.id, { category: "pants", layer: null }), await createTestItem(c.id, { category: "shoes", layer: null })];
+    const row = () => one("SELECT day::text, event, current_look FROM app.day_plans WHERE user_id = $1 AND event IS NOT NULL", [c.id]);
+    expect(await events.createEventAction(event({ day: inDays(-1) }))).toEqual({ ok: false, text: "Dieser Tag ist schon vorbei." });
+    expect(await events.createEventAction(event({ event: " Taufe " }))).toEqual({ ok: true, day: inDays(60) });
+    expect(await events.reserveLookAction(inDays(60), mineToo)).toEqual({ ok: true, day: inDays(60) });
+    expect(await events.updateEventAction(inDays(60), event({ event: "Taufe", day: inDays(61) }))).toEqual({ ok: true, day: inDays(61) });
+    expect(await row()).toEqual({ day: inDays(61), event: "Taufe", current_look: expect.arrayContaining(mineToo) });
+    await events.deleteEventAction(inDays(61));
+    expect(await row()).toBeUndefined();
   });
 
   it("a journey is packed, changed and deleted", async () => {

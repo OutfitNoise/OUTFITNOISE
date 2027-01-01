@@ -249,7 +249,8 @@
       "rain": "Es soll regnen, und zu diesem Look gehört keine wasserdichte Jacke.",
       "cold": "Für das Wetter an diesem Tag ist der Look wahrscheinlich zu kalt.",
       "warm": "Für das Wetter an diesem Tag ist der Look wahrscheinlich zu warm."
-    }
+    },
+    "reserved": "Reserviert für „{event}“ am {date}: {names}."
   },
   "errors": {
     "shop": {
@@ -458,7 +459,8 @@
     "appearance": "Erscheinungsbild",
     "start": "Einrichtung",
     "week": "Woche",
-    "trips": "Reisen"
+    "trips": "Reisen",
+    "events": "Termine"
   },
   "navigation": {
     "label": "Hauptbereiche",
@@ -494,7 +496,8 @@
       "tomorrowText": "Heute Abend schon festlegen"
     },
     "week": "Woche",
-    "trips": "Reisen"
+    "trips": "Reisen",
+    "events": "Termine"
   },
   "noise": {
     "aborted": "Abgebrochen. Was dein Anbieter schon gerechnet hat, kann er trotzdem zählen.",
@@ -594,7 +597,8 @@
       "wornTimes": "{count}-mal getragen",
       "today": "Für heute",
       "unsave": "Nicht mehr merken",
-      "notSaved": "Nicht gespeichert."
+      "notSaved": "Nicht gespeichert.",
+      "event": "Für einen Termin"
     },
     "builder": {
       "first": "Wähle dein erstes Teil.",
@@ -618,7 +622,8 @@
       "idea": "Idee {number}",
       "onlyMine": "Nur meine Teile",
       "noIdea": "Dazu passt gerade kein weiteres Teil aus deinem Closet.",
-      "without": "Ohne KI vervollständigen"
+      "without": "Ohne KI vervollständigen",
+      "event": "Für einen Termin"
     },
     "critique": {
       "kind": {
@@ -2093,7 +2098,12 @@
       "not": "{day} nicht"
     },
     "week": "Woche",
-    "trip": "Reise: {place}"
+    "trip": "Reise: {place}",
+    "event": {
+      "keep": "Look reservieren",
+      "kept": "Look reserviert",
+      "open": "Termin ansehen"
+    }
   },
   "vocabulary": {
     "colors": {
@@ -2313,7 +2323,8 @@
       "remove": "Teil löschen",
       "removeText": "{name} mit Foto löschen? Auch Looks damit verschwinden. Das lässt sich nicht zurücknehmen.",
       "removeFinal": "Endgültig löschen",
-      "placeText": "Vorgeschlagen wird nur, was gerade tragbar ist."
+      "placeText": "Vorgeschlagen wird nur, was gerade tragbar ist.",
+      "reserved": "Reserviert für „{event}“ am {date}."
     },
     "form": {
       "certainty": {
@@ -2555,8 +2566,7 @@
       "done": "{count, plural, one {Die KI hat einen Tag geplant.} other {Die KI hat # Tage geplant.}}",
       "filled": "{count, plural, one {Einen weiteren hat die App ausgesucht.} other {# weitere hat die App ausgesucht.}}",
       "impossible": "Für die offenen Tage ist kein vollständiger Look möglich. Öffne einen Tag, dann siehst du, was fehlt."
-    },
-    "trips": "Reise planen"
+    }
   },
   "places": {
     "search": "Ort suchen",
@@ -2665,6 +2675,48 @@
       "overlap": "Vom {first} bis {last} bist du schon unterwegs: {place}.",
       "tooMany": "Du hast schon sehr viele Reisen. Lösche zuerst eine alte.",
       "tooManyEntries": "Auf einer Packliste haben höchstens {count} Einträge Platz."
+    }
+  },
+  "events": {
+    "intro": "Trag ein, was ansteht, zum Beispiel eine Hochzeit. Dann reservierst du einen Look dafür, und die App erinnert dich, wenn ein Teil in der Wäsche oder verliehen ist.",
+    "new": "Neuer Termin",
+    "past": "Vorbei",
+    "when": "{days, plural, =0 {Heute} =1 {Morgen} other {In # Tagen}}",
+    "then": "abends {occasion}",
+    "state": {
+      "chosen": "Look reserviert",
+      "open": "Noch kein Look"
+    },
+    "form": {
+      "title": "Termin eintragen",
+      "edit": "Termin ändern",
+      "name": "Was steht an?",
+      "nameExample": "Zum Beispiel: Hochzeit",
+      "nameHint": "Stellt die KI deine Looks zusammen, bekommt sie Name und Notiz.",
+      "day": "Datum",
+      "note": "Notiz",
+      "noteExample": "Zum Beispiel: draußen, festlich",
+      "submit": "Weiter zum Look",
+      "reserve": "Eintragen und Look reservieren",
+      "delete": "Termin löschen",
+      "deleteText": "Der Termin „{event}“ wird gelöscht. Liegt er weiter als eine Woche entfernt und auf keiner Reise, wird auch sein Look gelöscht. Deine Outfits und dein Tagebuch bleiben.",
+      "deleteFinal": "Endgültig löschen"
+    },
+    "choose": {
+      "title": "Für welchen Termin ist dieser Look?",
+      "existing": "Deine Termine",
+      "new": "Oder ein neuer Termin",
+      "reserve": "Dafür reservieren",
+      "replaces": "Ersetzt den bisherigen Look"
+    },
+    "reminder": "{event} {days, plural, =0 {heute} =1 {morgen} other {in # Tagen}}: {missing}",
+    "error": {
+      "past": "Dieser Tag ist schon vorbei.",
+      "tooFar": "So weit voraus lässt sich noch nichts planen. Möglich sind etwa elf Monate.",
+      "gone": "Diesen Termin gibt es nicht mehr. Lade die Seite neu.",
+      "taken": "Am {date} steht schon „{event}“. Wähle einen anderen Tag oder ändere diesen Termin.",
+      "hasLook": "Für den {date} hast du schon einen eigenen Look gewählt. Leere den Tag zuerst.",
+      "tooMany": "Du hast schon sehr viele Termine. Lösche zuerst einen."
     }
   }
 }

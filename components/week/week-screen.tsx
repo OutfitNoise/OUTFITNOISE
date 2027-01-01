@@ -1,7 +1,7 @@
 "use client";
-import { Luggage, RefreshCw, Sparkles } from "lucide-react";
+import { CalendarHeart, Luggage, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { planWeekAction, saveUsualWeekAction } from "@/app/actions/week";
 import { DayNav } from "@/components/today/day-nav";
 import { Button, buttonStyle, Field, Message, Select, Sheet } from "@/components/ui";
@@ -11,7 +11,8 @@ import { useFormat, useT } from "@/i18n/client";
 import { OCCASION_IDS, occasionLabel, type OccasionId } from "@/lib/domain/day";
 import type { WeekView } from "@/lib/server/week";
 
-export function WeekScreen({ initial }: { initial: WeekView }) {
+/** `children`: what the person should know before they plan, below the title. */
+export function WeekScreen({ initial, children }: { initial: WeekView; children?: ReactNode }) {
   const t = useT();
   const format = useFormat();
   const plan = usePlan(initial);
@@ -28,11 +29,13 @@ export function WeekScreen({ initial }: { initial: WeekView }) {
         <DayNav current="week" />
         {open === days.length && <p className="max-w-prose text-secondary">{t("week.intro")}</p>}
         {!view.located && <p className="text-small text-muted">{t("week.noPlace")} <Link href="/einstellungen" className="link inline-flex py-1">{t("week.setPlace")}</Link></p>}
+        {children}
         <div className="mt-4 flex flex-wrap gap-3">
           {open > 0 && <Button look="primary" size="tall" busy={busy === "plan"} disabled={busy !== null} onClick={() => void change("plan", () => planWeekAction(false))}>{t(open === days.length ? "week.plan" : "week.fill")}</Button>}
           {planned && <Button size="tall" busy={busy === "again"} disabled={busy !== null} onClick={() => void change("again", () => planWeekAction(true))}>{busy !== "again" && <RefreshCw aria-hidden className="size-4" />}{t("week.again")}</Button>}
           {view.byAi && (open > 0 || planned) && <Button size="tall" busy={busy === "ai"} disabled={busy !== null} onClick={() => void plan.compose()}>{busy !== "ai" && <Sparkles aria-hidden className="size-4" />}{t("week.ai.plan")}</Button>}
-          <Link href="/reisen" className={buttonStyle({ size: "tall" })}><Luggage aria-hidden className="size-4" />{t("week.trips")}</Link>
+          <Link href="/reisen" className={buttonStyle({ size: "tall" })}><Luggage aria-hidden className="size-4" />{t("navigation.trips")}</Link>
+          <Link href="/termine" className={buttonStyle({ size: "tall" })}><CalendarHeart aria-hidden className="size-4" />{t("navigation.events")}</Link>
         </div>
         {view.byAi && (open > 0 || planned) && <p className="mt-2 max-w-prose text-small text-muted">{t("week.ai.text")}</p>}
         <div className="mt-3 min-h-6" aria-live="polite">{(busy === "plan" || busy === "again" || busy === "ai") && <p className="text-small text-muted">{t(busy === "ai" ? "week.ai.planning" : "week.planning")}</p>}{notice && <Message tone={notice.error ? "error" : "ok"}>{notice.text}</Message>}</div>

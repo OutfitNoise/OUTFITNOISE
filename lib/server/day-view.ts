@@ -1,10 +1,11 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
-import { listOf } from "@/i18n/format";
+import { formatterFor, listOf } from "@/i18n/format";
 import type { T } from "@/i18n/types";
 import { outfits, wearLog } from "@/lib/db/schema";
 import type { Tx } from "@/lib/db/user-transaction";
 import type { OccasionId } from "@/lib/domain/day";
+import { reservedFrom } from "@/lib/domain/events";
 import { isShort, placeOf, type Place } from "@/lib/domain/flat-lay";
 import { differenceNote, explainLook, garmentLabel, slotLabel, type LookNotes } from "@/lib/domain/explain";
 import { blockOf, checkLook, lookDistance, MIN_DISTANCE, type Block, type Violation } from "@/lib/domain/rules";
@@ -32,9 +33,13 @@ export type LookView = {
   key: string; role: Role | "current" | "planned" | "idea"; pieces: PieceView[]; notes: LookNotes;
   /** What the AI calls its look and why it chose it. */
   title?: string; reason?: string;
+  /** Pieces of a look for an event that are not there. */
+  missing?: MissingPiece[];
   /** Ready-made answers for a tap on each piece, so that the tray opens without waiting. */
   swaps: Record<string, SwapView>;
 };
+/** `button`: how the person says that it is there again. Null: they ruled it out themselves. */
+export type MissingPiece = { itemId: string; block: Block; text: string; button: string | null };
 export type Fix =
   | { kind: "release"; itemId: string; label: string; button: string }
   | { kind: "unpin"; button: string }
@@ -44,7 +49,7 @@ export type DayView = {
   /** The journey the day belongs to. Its looks come from the packing list. */
   trip: { id: string; place: string } | null;
   hours: { part: DayPart; temperature: number; rain: boolean; windy: boolean }[];
-  occasion: OccasionId; eveningOccasion: OccasionId | null; note: string;
+  occasion: OccasionId; eveningOccasion: OccasionId | null; note: string; /** The name of the event on this day. */ event: string | null;
   pinned: PieceView | null;
   looks: LookView[];
   /** Why there are fewer than three looks, or what changed since the last visit. */
@@ -70,6 +75,26 @@ export function pieceView(t: T, g: WardrobeItem, slot: Slot = slotOf(g)): PieceV
     id: g.id, slot, category: g.category, label: garmentLabel(t, g), brand: g.brand, detail: g.detail, mediaId: g.mediaId, cutout: g.hasCutout,
     aspect: g.aspect, crop: g.crop, colorHex: g.colorHex, long: g.length === "long", short: isShort(g), place: g.category === "accessory" ? placeOf(g) : null,
   };
+}
+
+const RELEASES = { not_today: "allowToday", not_packed: "takeAlong", laundry: "back", lent: "back" } as const;
+const releaseText = (t: T, block: Block): string | null => (block in RELEASES ? t(`day.conflict.${RELEASES[block as keyof typeof RELEASES]}`) : null);
+
+/** What a look for an event still lacks. Any other day gets other pieces instead, but this look may wait until then. */
+export function missingFrom(context: DayContext, look: Look): MissingPiece[] {
+  const { t, byId, away, plan, search } = context;
+  if (!plan.event) return [];
+  return look.flatMap(({ itemId }) => {
+    const g = byId.get(itemId)!;
+    const block = blockOf(g, search.restrictions) ?? away.get(itemId);
+    return block ? [{ itemId, block, text: `${blockText(t, g, block)}.`, button: releaseText(t, block) }] : [];
+  });
+}
+
+/** Says that an event in the next days needs pieces of this look. The person decides, so nothing is ruled out. */
+export function reservedText({ t, day, reserved, byId, profile }: DayContext, look: Look): string | null {
+  const next = reservedFrom(reserved, day, look.map((w) => w.itemId));
+  return next && t("day.reserved", { event: next.event, date: formatterFor(profile).shortMonthDay(next.day), names: listOf(t, next.itemIds.map((id) => garmentLabel(t, byId.get(id)!))) });
 }
 
 const MAX_OPTIONS = 8;
@@ -108,12 +133,15 @@ export function lookView(context: DayContext, look: Look, role: LookView["role"]
   return { ...view, ...idea, notes: { ...view.notes, reasons: [{ text: idea.reason, basis: context.t("look.basis.provider") }, ...view.notes.reasons] } };
 }
 function plainLookView(context: DayContext, look: Look, role: LookView["role"]): LookView {
+  const notes = explainLook(context.t, {
+    look, garments: context.byId, needs: context.needs, pairs: context.pairs,
+    wornCombos: context.search.history.wornCombos, favoriteColors: context.search.taste.favoriteColors, degrees: context.degrees,
+  });
+  const missing = missingFrom(context, look);
   return {
     key: look.map((w) => w.itemId).sort().join("+"), role, pieces: piecesOf(context, look),
-    notes: explainLook(context.t, {
-      look, garments: context.byId, needs: context.needs, pairs: context.pairs,
-      wornCombos: context.search.history.wornCombos, favoriteColors: context.search.taste.favoriteColors, degrees: context.degrees,
-    }),
+    notes: { ...notes, hint: [notes.hint, reservedText(context, look)].filter(Boolean).join(" ") || null },
+    ...(missing.length > 0 && { missing }),
     swaps: Object.fromEntries(look.map((w) => [w.itemId, swapView(context, look, w.itemId)])),
   };
 }
@@ -169,7 +197,7 @@ function conflictView(context: DayContext, conflict: Conflict): DayView["conflic
   const g = context.byId.get(fix.itemId)!;
   return {
     text: `${text} ${fix.itemId === pinnedId ? "" : `${blockText(t, g, fix.block)}.`}`.trim(),
-    fix: { kind: "release", itemId: fix.itemId, label: garmentLabel(t, g), button: t(`day.conflict.${({ not_today: "allowToday", not_packed: "takeAlong", laundry: "back", lent: "back" } as const)[fix.block]}`) },
+    fix: { kind: "release", itemId: fix.itemId, label: garmentLabel(t, g), button: releaseText(t, fix.block)! },
   };
 }
 
@@ -191,13 +219,18 @@ export function weatherHint(context: DayContext, look: Look): string | null {
 
 /**
  * The look that is set for the day, repaired when a garment has become unavailable in the meantime. With the AI in charge
- * the rules replace nothing: the look is given up with a notice, and the AI is asked.
+ * the rules replace nothing: the look is given up with a notice, and the AI is asked. A look the person chose for an event
+ * stays as it is, and the page says what is missing.
  */
 function chosenLook(context: DayContext, byAi: boolean): { look: Look | null; role: "current" | "planned"; notice: string | null; hint?: string | null } | null {
   const { t } = context;
   const set = setLook(context);
   if (!set) return null;
   const { role } = set;
+  if (context.plan.event && role === "current") {
+    const isMissing = missingFrom(context, set.look).length > 0;
+    return { ...set, notice: isMissing ? null : objection(context, set.look), hint: weatherHint(context, set.look) };
+  }
   let look = set.look;
   const notices: string[] = [];
   for (const worn of [...look]) {
@@ -248,7 +281,7 @@ export async function buildDayView(tx: Tx, context: DayContext, options: { byAi?
     weatherSource: context.weatherSource,
     trip: context.trip && { id: context.trip.id, place: context.trip.place },
     hours: (context.weather ?? []).map((p) => ({ part: p.part, temperature: p.temperature, rain: p.rain, windy: p.windy })),
-    occasion: plan.occasion, eveningOccasion: plan.eveningOccasion, note: plan.note,
+    occasion: plan.occasion, eveningOccasion: plan.eveningOccasion, note: plan.note, event: plan.event,
     pinned: pinned ? pieceView(t, pinned) : null,
     looks: looks.map(({ look, role, idea }) => lookView(context, look, role, idea)),
     limit, notice: (!worn && kept?.hint) || kept?.notice || null,

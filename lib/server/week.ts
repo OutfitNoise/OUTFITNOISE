@@ -12,7 +12,7 @@ import { weatherLine } from "@/lib/domain/weather";
 import { lockPlans } from "@/lib/server/day-commands";
 import { loadTripContexts, loadWeekContexts, usualOccasion, type DayContext, type Trip } from "@/lib/server/day-context";
 import { isByAi, weatherNeeds, withWeather } from "@/lib/server/day-page";
-import { aiLooksOf, objection, pieceView, setLook, weatherHint, type PieceView } from "@/lib/server/day-view";
+import { aiLooksOf, missingFrom, objection, pieceView, reservedText, setLook, weatherHint, type PieceView } from "@/lib/server/day-view";
 import { localDay } from "@/lib/server/profile";
 import { entriesOf, tripView, type Entry, type TripView } from "@/lib/server/trip-view";
 
@@ -22,10 +22,10 @@ import { entriesOf, tripView, type Entry, type TripView } from "@/lib/server/tri
  */
 export type DayState = "open" | "planned" | "fixed" | "worn" | "past";
 export type WeekDay = {
-  day: string; /** Days from today. Negative: it is over. */ ahead: number; state: DayState; occasion: OccasionId; eveningOccasion: OccasionId | null; /** Own words about the day. */ note: string;
+  day: string; /** Days from today. Negative: it is over. */ ahead: number; state: DayState; occasion: OccasionId; eveningOccasion: OccasionId | null; /** Own words about the day. */ note: string; /** The name of the event on this day. */ event: string | null;
   weatherLine: string | null; /** So far ahead a forecast is often wrong. */ mayChange: boolean;
   pieces: PieceView[]; /** What the AI calls the look. */ title: string | null;
-  /** Something the person should look at, and what an earlier day already has. */
+  /** Something the person should look at, and what another day already has or an event soon needs. */
   problem: string | null; repeats: string | null;
   /** The journey the day belongs to. */
   trip: { id: string; place: string } | null;
@@ -88,11 +88,11 @@ export function viewOf(loaded: Week): WeekView {
       const repeated = isDone ? null : repeatOf(looks, context.day, context.byId, washedAfterOf(context));
       const ahead = daysBetween(today, context.day);
       return {
-        day: context.day, ahead, state, occasion: context.plan.occasion, eveningOccasion: context.plan.eveningOccasion, note: context.plan.note, title,
+        day: context.day, ahead, state, occasion: context.plan.occasion, eveningOccasion: context.plan.eveningOccasion, note: context.plan.note, event: context.plan.event, title,
         weatherLine: context.weather && weatherLine(t, context.weather, context.degrees), mayChange: ahead >= UNSURE_FROM && context.weatherSource.kind === "forecast",
         pieces: (look ?? []).map((w) => pieceView(t, context.byId.get(w.itemId)!, w.slot)),
-        problem: look && !isDone ? objection(context, look) ?? weatherHint(context, look) : null,
-        repeats: repeated && t(`week.repeats.${repeated.what}`, { day: name(repeated.day) }),
+        problem: look && !isDone ? missingFrom(context, look).map((m) => m.text).join(" ") || (objection(context, look) ?? weatherHint(context, look)) : null,
+        repeats: repeated ? t(`week.repeats.${repeated.what}`, { day: name(repeated.day) }) : look && !isDone ? reservedText(context, look) : null,
         trip: context.trip && { id: context.trip.id, place: context.trip.place },
       };
     }),

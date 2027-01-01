@@ -16,7 +16,7 @@ const TABS = [
   { href: "/outfits", name: "outfits", Icon: Layers },
   { href: "/noise", name: "noise", Icon: AudioLines },
 ] as const;
-const tabOf = (path: string) => (path === "/outfits/kritik" ? "/noise" : path === "/" || path === "/woche" || path.startsWith("/reisen") ? "/" : (TABS.find((tab) => tab.href !== "/" && path.startsWith(tab.href))?.href ?? null));
+const tabOf = (path: string) => (path === "/outfits/kritik" ? "/noise" : path === "/" || path === "/woche" || path === "/termine" || path.startsWith("/reisen") ? "/" : (TABS.find((tab) => tab.href !== "/" && path.startsWith(tab.href))?.href ?? null));
 
 /** The marker answers the tap at once, also while the server still prepares the page. */
 function Marker({ on }: { on: boolean }) {

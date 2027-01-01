@@ -6,6 +6,19 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+This version contains the migration `0021_events`. A way back to 0.15.0 needs the backup.
+
+### Added
+
+- **A look for a date:** On **Week**, choose **Events**. Enter for example a wedding, up to about eleven months ahead, and reserve a look for it. Under **Outfits** and in the outfit builder, **For an event** reserves a look that you already have
+- **Reminder:** If a piece of the look is lent out or in the laundry, **Today** and **Week** say so in time. **It is back** is right beside it
+- A reserved look is never replaced. In the seven days before the event, other looks with the same pieces say what the pieces are reserved for. The closet says it too
+- If the AI chooses your looks, it gets the name and the note of an event, but not the date
+
+### Changed
+
+- On **Week**, the button **Plan a trip** is now called **Trips**, because it also leads to the trips that you already have
+
 ## [0.15.0] - 2026-12-31
 
 This version contains the migration `0020_trips`. A way back to 0.14.0 needs the backup.

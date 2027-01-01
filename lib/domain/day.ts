@@ -27,6 +27,8 @@ export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 export const isIsoDay = (value: unknown): value is IsoDay =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && addDays(value, 0) === value;
+/** Where the look of a day is. Today and tomorrow have their own address, a day that is over has none. */
+export const addressOf = (day: string, ahead: number): string | null => (ahead < 0 ? null : ahead === 0 ? "/" : ahead === 1 ? "/?tag=morgen" : `/?tag=${day}`);
 /** Monday is 0. */
 export const weekdayOf = (day: string): number => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
 
