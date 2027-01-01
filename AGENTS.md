@@ -86,6 +86,20 @@ workflows, Dockerfiles, Compose files, migrations, test configuration or ci/.
 - Do not publish images or releases, change environments or rulesets, or deploy
   without an explicit request.
 
+## Branches
+
+Every task goes into its own new branch. Work never lands directly on `main`.
+
+- Start each task from the current `origin/main` on a new branch. Never continue
+  on the branch of another task or on a branch that is already merged.
+- Name: `<type>/<short-description>` in lower case with hyphens. The type is the
+  Conventional Commit type of the pull request title: `feat`, `fix`, `docs`,
+  `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`.
+  Examples: `feat/week-planner-note`, `fix/photo-stays-after-delete`, `ci/pr-summary`.
+- One topic per branch and per pull request. Delete the branch after the merge.
+- If the current worktree holds another task, do not switch its branch. Start the
+  new branch in its own worktree or clone.
+
 ## Internationalization
 
 Read docs/development/internationalization.md before adding or changing any text.
