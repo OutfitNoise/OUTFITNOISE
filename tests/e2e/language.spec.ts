@@ -100,7 +100,7 @@ test("every screen speaks one language and shows no bare key", async ({ page }) 
       await page.locator("#sprache").getByRole("button", { name: "Deutsch" }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
     }
-    for (const route of ["/", "/schrank", "one garment", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/stil/fragen", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/einstellungen/erscheinungsbild", "/gibt-es-nicht"]) {
+    for (const route of ["/", "/schrank", "one garment", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/outfits/nachbauen", "/noise", "/stil", "/stil/inspiration", "/stil/fragen", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/memory", "/einstellungen/erscheinungsbild", "/gibt-es-nicht"]) {
       if (route === "one garment") await page.locator("[data-item]").first().click();
       else await page.goto(route);
       await settled(page);

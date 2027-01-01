@@ -293,9 +293,12 @@ describe("shop pages", () => {
     pages["/inside"] = { status: 302, to: "http://169.254.169.254/latest/meta-data" };
     pages["/closed"] = { status: 403, body: "no" };
     pages["/blank"] = { body: "<h1>Nur Text</h1>" };
+    pages["/pin"] = { body: '<meta property="og:type" content="website"><meta property="og:title" content="Herbstlook"><meta property="og:image" content="/look.jpg">' };
+    pages["/look.jpg"] = { type: "image/jpeg", body: await photo() };
+    pages["/broken.jpg"] = { type: "image/jpeg", body: "no picture" };
   });
   afterAll(() => new Promise((done) => server.close(done)));
-  const ask = async (path: string, policy = openPolicy) => lookUpShop(await createTestUser(), `http://127.0.0.1:${port}${path}`, null, policy);
+  const ask = async (path: string, policy = openPolicy, anyPage = false) => lookUpShop(await createTestUser(), `http://127.0.0.1:${port}${path}`, { anyPage }, policy);
 
   it("follows a moved page and reports each failure in its own words", async () => {
     expect(await ask("/old")).toMatchObject({ name: "Strickpullover", pictures: [] });
@@ -305,10 +308,18 @@ describe("shop pages", () => {
     await expect(ask("/loop")).rejects.toMatchObject({ code: "unreachable" });
   });
 
+  it("takes the picture of any page, or a picture itself, only when a look is wanted and not a product", async () => {
+    await expect(ask("/pin")).rejects.toMatchObject({ code: "empty" });
+    expect(await ask("/pin", openPolicy, true)).toMatchObject({ name: "Herbstlook", pictures: [] });
+    await expect(ask("/look.jpg")).rejects.toMatchObject({ code: "empty" });
+    expect(await ask("/look.jpg", openPolicy, true)).toMatchObject({ name: null, pictures: [expect.any(String)], variants: [] });
+    for (const nothing of ["/blank", "/broken.jpg"]) await expect(ask(nothing, openPolicy, true), nothing).rejects.toMatchObject({ code: "empty" });
+  });
+
   it("never reaches the inside of the network, not directly and not through a redirect", async () => {
     const { permits } = addressPolicy([]);
     const onlyThisServer = { ...openPolicy, permits: (address: string, released: boolean) => address === "127.0.0.1" || permits(address, released) };
-    await expect(ask("/inside", onlyThisServer)).rejects.toMatchObject({ code: "unreachable" });
+    for (const anyPage of [false, true]) await expect(ask("/inside", onlyThisServer, anyPage)).rejects.toMatchObject({ code: "unreachable" });
     const user = await createTestUser();
     for (const url of ["https://127.0.0.1/", "https://10.0.0.5/", "https://[::1]/", "https://169.254.169.254/", "http://example.com/"]) {
       await expect(lookUpShop(user, url), url).rejects.toMatchObject({ code: "unreachable" });

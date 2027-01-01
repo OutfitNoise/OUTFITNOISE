@@ -40,7 +40,7 @@ test("pages without an account, with an error", async () => {
 
 test("every screen of an account", async () => {
   await signIn(page, who);
-  for (const route of ["/", "/woche", "/spaeter", "/spaeter?neu=termin", "/spaeter?neu=reise", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
+  for (const route of ["/", "/woche", "/spaeter", "/spaeter?neu=termin", "/spaeter?neu=reise", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/outfits/nachbauen", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
     await page.goto(route);
     await axe(route);
   }

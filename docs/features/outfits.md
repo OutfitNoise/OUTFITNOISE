@@ -104,6 +104,43 @@ Open a piece in the closet and choose **Build an outfit with it**, or start with
 - **Use it today** makes the outfit the look of the day. If you started from a piece in the closet, this piece is fixed for the day, and new suggestions keep it.
 - You can plan with a piece that is in the laundry and save the outfit. The app adds only pieces that are available.
 
+## Recreate a look from a picture
+
+You saw a look that you like. **Outfits → Recreate a look** builds it from your own pieces and says what is missing. It needs an AI provider with a model for pictures.
+
+![A look from a picture, rebuilt from own pieces](../assets/screenshots/en/recreate-desktop.webp)
+
+There are three ways to give the app the picture:
+
+| Way | How |
+| --- | --- |
+| From the app | **Add → Recreate a look**, or the button under **Outfits**. Choose a photo or a screenshot |
+| From the share menu | On Android, share a picture with OUTFITNOISE and choose **Recreate a look**. Or share a link and choose **Recreate the look on this page** |
+| With a link | Paste the link to a page, for example a pin on Pinterest, or to the picture itself. Your server opens the page and takes only the picture that the page names as its preview |
+
+Not every page gives its picture to a server. Then save the picture or take a screenshot.
+
+Nothing goes to the provider until you choose **Send and recreate**. You get up to three looks. The first one is the closest, the others are freer. It appears as soon as it is ready. The app compares piece by piece:
+
+| Word | Meaning |
+| --- | --- |
+| Match | Your piece has the same kind and a close colour. The app checks this against the details of your piece. The word of the model alone is not enough |
+| Similar | Your piece can take this place, but it looks different |
+| Missing | Nothing in your closet comes close enough |
+| Added | Not visible in the picture, but the look needs it or gets better with it |
+
+The app says in words how close the whole look is: **Very close**, **Same direction** or **Only the idea**. Accessories do not count for that.
+
+- **After that:** Use the look today, save it, open it in the outfit builder or reserve it for an event.
+- **Pieces that are not at home:** The app also uses pieces that are in the laundry or lent, because the question is what you own. It says so, and then you cannot use the look today.
+- **Your rules count:** Pieces that you never want to wear, and pairs that you do not want together, stay out.
+- **An unfinished look:** If your closet has nothing for a main part, for example no shoes, you see the rest. You can open it in the builder, but not save it.
+- **A missing piece:** With a provider that can search online, **Search for it online** looks for products like it to buy.
+- **Several people in the picture:** The app uses the most prominent one. It says nothing about bodies or faces.
+- **Cost:** One request, and a second one only if no look is usable. It counts as one of your looks for the [limits](../configuration/ai-providers.md#limits-and-cost).
+- **Nothing is stored:** The picture and the answer are only in the memory of the open app. They are gone after you reload it.
+- If the AI may see your pieces, small pictures of up to 80 of them go along, at Groq up to 40. Otherwise only their description goes along.
+
 ## Rate an outfit
 
 You choose an occasion or describe your own, for example "Metalcore concert", and can add what else matters, for example people, place or dress code. An outfit photo goes to your provider with profile, memory, learned preferences, weather, occasion, last looks and a selection of available pieces. You get a first impression, grades, the changes with the most effect, and the pieces in the photo.
@@ -130,6 +167,7 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 | Outfits for today and tomorrow | Vision model if it may see your pieces, otherwise text model | Puts together three to four looks from your available pieces, by your style profile, memory, feedback, weather, season and occasion |
 | Plan the week | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request |
 | A look for a date | The same as for today and tomorrow | Three to four looks for an event, by its name, occasion and note |
+| Recreate a look | Vision model | Finds the clothes in a picture and builds up to three looks from your pieces that come close to it |
 | Plan a trip | The same as for today and tomorrow | One look for each day that you did not decide yourself, all in one request, from few pieces that fit into the bag |
 | Complete an outfit | The same as for today and tomorrow | Fills the free places around the pieces that you laid out |
 | Learn from pictures | Vision model | Suggests entries for Style DNA from up to six pictures |
@@ -143,7 +181,7 @@ All of this is optional and uses your own [AI provider](../configuration/ai-prov
 - A fixed piece is in every look, and the look is built around it.
 - With more than 40 available pieces of one kind, or 30 accessories, the app chooses which ones the model gets.
 - When you swap one piece, the app offers the replacements itself, without a request.
-- The server removes every suggested piece that is not yours, does not exist, or is not available at the moment.
+- The server removes every suggested piece that is not yours, does not exist, or is not available at the moment. **Recreate a look** also uses pieces that are in the laundry or lent, and says so.
 - **Keep** fixes a piece in the conversation. The server refuses every suggestion that leaves it out.
 - Memory suggestions and brands from a conversation count only after you agree.
 - An invalid answer is corrected once with a second request. The app keeps the last 200 messages. **Start over** deletes the conversation. The limit is 60 messages per hour and 250 per day.

@@ -82,7 +82,7 @@ test("several photos come as a list, and a second look finds nothing left over",
   await expect(sheet().getByTestId("photos")).toBeAttached();
 });
 
-test("with an AI provider, one photo can also be read as a whole outfit or rated", async () => {
+test("with an AI provider, one photo can also be read as a whole outfit, rated or recreated", async () => {
   await page.goto("/einstellungen#ki");
   await settled(page);
   await page.getByLabel(t("settings.ai.baseUrl")).fill("http://host.docker.internal:4010/v1");
@@ -100,4 +100,18 @@ test("with an AI provider, one photo can also be read as a whole outfit or rated
   await sheet().getByRole("button", { name: t("navigation.addSheet.rate") }).click();
   await expect(page).toHaveURL(/\/outfits\/kritik$/);
   await expect(page.getByAltText(t("products.scan.photo"))).toBeVisible();
+  await share({}, ["outfit"]);
+  await sheet().getByRole("button", { name: t("navigation.addSheet.recreate") }).click();
+  await expect(page).toHaveURL(/\/outfits\/nachbauen$/);
+  await expect(page.getByAltText(t("outfits.recreate.picture"))).toBeVisible();
+  // A pin is shared as a link. It is no product, so it leads to the look without being read as one.
+  const read: unknown[] = [];
+  page.on("request", (request) => { if (request.url().endsWith("/api/shop")) read.push(request.postDataJSON()); });
+  await share({ text: "https://pin.example/look" });
+  await noOverflow(page, "shared link with two ways");
+  expect(read).toEqual([]);
+  await page.getByRole("button", { name: t("products.link.recreate") }).click();
+  await expect(page).toHaveURL(/\/outfits\/nachbauen$/);
+  await expect(page.getByText(t("outfits.recreate.noPicture"))).toBeVisible({ timeout: 20_000 });
+  expect(read).toEqual([{ url: "https://pin.example/look", anyPage: true }]);
 });

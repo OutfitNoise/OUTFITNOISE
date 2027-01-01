@@ -130,9 +130,10 @@ function readProduct(node: Json, wanted: (variants: Json[]) => Json | undefined)
 
 /**
  * Structured data first, then the preview tags every messenger uses. Null when the page does not call itself a product:
- * a dead link often ends on a category page, whose preview picture is the logo of the shop.
+ * a dead link often ends on a category page, whose preview picture is the logo of the shop. With `anyPage` such a page gives
+ * its preview pictures all the same, but nothing else it shows: next to a pin there are many that nobody asked for.
  */
-export function readShopPage(html: string, pageUrl: string, color: string | null = null): ShopPage | null {
+export function readShopPage(html: string, pageUrl: string, color: string | null = null, anyPage = false): ShopPage | null {
   const scripts: string[] = [];
   const meta = new Map<string, string>();
   const previews: string[] = [];
@@ -170,7 +171,7 @@ export function readShopPage(html: string, pageUrl: string, color: string | null
     }
   }
   const isProduct = product || /^(og:)?product/.test(meta.get("og:type") ?? "") || meta.has("product:price:amount") || meta.has("og:price:amount");
-  if (!isProduct) return null;
+  if (!isProduct && !anyPage) return null;
   const currency = meta.get("product:price:currency") ?? meta.get("og:price:currency");
   const secure = (address: unknown) => {
     const url = typeof address === "string" && address.length <= MAX_ADDRESS ? URL.parse(address, pageUrl) : null;
@@ -189,7 +190,7 @@ export function readShopPage(html: string, pageUrl: string, color: string | null
   const own = (found?.images ?? []).slice(0, MAX_IMAGES).map(secure).filter((url) => url !== null);
   // Preview and gallery show whatever colour the page opens with, so they cannot stand for a chosen one.
   const open = color !== null && variants.length > 0;
-  const more = open ? [] : [...previews.map(secure).filter((url) => url !== null), ...galleryOf(shown, own, { name: found?.name ?? text(meta.get("og:title"), 80), sku: found?.sku ?? null }, secure)];
+  const more = open ? [] : [...previews.map(secure).filter((url) => url !== null), ...(isProduct ? galleryOf(shown, own, { name: found?.name ?? text(meta.get("og:title"), 80), sku: found?.sku ?? null }, secure) : [])];
   const files = new Set<string>();
   const imageUrls = [...own, ...more].filter((url) => !files.has(fileOf(url)) && !!files.add(fileOf(url))).slice(0, MAX_IMAGES);
   const price = currency === "EUR" ? toCents(meta.get("product:price:amount") ?? meta.get("og:price:amount")) : null;

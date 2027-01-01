@@ -1,5 +1,5 @@
 "use client";
-import { ImageUp } from "lucide-react";
+import { ImageUp, Images } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, buttonStyle, Choice, Field, Input, Message } from "@/components/ui";
@@ -21,7 +21,7 @@ import { shrinkPhoto } from "./upload";
  * One product page becomes a garment, or adds to `item`. Nothing is stored before the person saves. A shop that refuses
  * leaves the form open, so the garment can still be entered by hand with the link and an own picture.
  */
-export function LinkImport({ items, item, start, link: given, onDone, onOpen }: { items: WardrobeItem[]; item?: WardrobeItem; /** A page the person has just chosen: it is read at once. */ start?: string; /** A link from another app. Only filled in, because any website could send one. */ link?: string; onDone: () => void; onOpen?: (id: string) => void }) {
+export function LinkImport({ items, item, start, link: given, onDone, onOpen, onRecreate }: { items: WardrobeItem[]; item?: WardrobeItem; /** A page the person has just chosen: it is read at once. */ start?: string; /** A link from another app. Only filled in, because any website could send one. */ link?: string; onDone: () => void; onOpen?: (id: string) => void; /** The page shows a look that the person wants to recreate, not a product. */ onRecreate?: (url: string) => void }) {
   const t = useT();
   const router = useRouter();
   const [uploadKey] = useState(() => crypto.randomUUID());
@@ -113,6 +113,7 @@ export function LinkImport({ items, item, start, link: given, onDone, onOpen }: 
           <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} value={link} placeholder={t("products.link.example")} disabled={busy !== null} onChange={(e) => setLink(e.target.value)} />
         </Field>
         <Button type="submit" look={current ? "quiet" : "primary"} className="w-full" busy={busy === "ask"} disabled={!url || busy !== null}>{t(current ? "products.link.readAgain" : "products.link.read")}</Button>
+        {onRecreate && url && !(current && shop) && <Button className="w-full" disabled={busy !== null} onClick={() => onRecreate(url)}><Images aria-hidden className="size-5" />{t("products.link.recreate")}</Button>}
       </form>
       <div aria-live="polite" className="space-y-3">
         {error && <Message tone="error">{say(t, error)}</Message>}

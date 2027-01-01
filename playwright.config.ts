@@ -3,7 +3,7 @@ import { defineConfig, devices, type Project } from "@playwright/test";
 /**
  * Runs against the tested build in a fresh local copy of the Coolify stack. In the pipeline `node ci/browser.mjs <job>` starts it from the
  * build artefact; by hand: docker build -t garderobe:0.1.0 . and pnpm test:e2e. Projects by pipeline job:
- *   e2e      phone (the full story), critical-* (core ways in Chromium desktop, Firefox desktop, WebKit phone), language (switching), themes (choosing a look), week-* (week planner), trips-* (journeys and packing lists), events-* (looks for a date)
+ *   e2e      phone (the full story), critical-* (core ways in Chromium desktop, Firefox desktop, WebKit phone), language (switching), themes (choosing a look), week-* (week planner), trips-* (journeys and packing lists), events-* (looks for a date), recreate-* (looks from a picture)
  *   visual   visual-* and theme-visual-* (screenshots in the pinned browser container), layout-* (edge sizes)
  *   a11y     a11y-* (axe and keyboard), theme-a11y-* (axe in every theme)
  *   performance  Lighthouse against ci/performance-budgets.json
@@ -39,6 +39,8 @@ const projects: Project[] = [
   { name: "trips-webkit-desktop-en", testMatch: "trips.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Safari"], ...desktop, ...english(227), trace: { mode: "retain-on-failure", screenshots: false } } },
   { name: "events-chromium-phone", testMatch: "events.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...visitor(228) } },
   { name: "events-webkit-desktop-en", testMatch: "events.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Safari"], ...desktop, ...english(229), trace: { mode: "retain-on-failure", screenshots: false } } },
+  { name: "recreate-chromium-phone", testMatch: "recreate.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Chrome"], ...phone, ...visitor(230) } },
+  { name: "recreate-webkit-desktop-en", testMatch: "recreate.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Safari"], ...desktop, ...english(231), trace: { mode: "retain-on-failure", screenshots: false } } },
   { name: "everyday-webkit-phone", testMatch: "everyday.spec.ts", dependencies: ["phone"], use: { ...devices["Desktop Safari"], ...phone, ...visitor(222) } },
   // Six themes, light and dark: German on the phone, English on the desktop. The weekly run adds the other half and more sizes.
   { name: "theme-visual-phone", testMatch: "theme-looks.spec.ts", use: { ...devices["Desktop Chrome"], ...phone, ...container, ...visitor(208) } },

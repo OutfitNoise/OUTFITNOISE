@@ -6,6 +6,15 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-01
+
+No migration. The database of 0.16.0 stays as it is.
+
+### Added
+
+- **Recreate a look:** Give the app a picture of a look, from your photos, the share menu or a link, for example to a pin on Pinterest. The AI rebuilds it from your own pieces in up to three ways and says piece by piece what matches, what is similar and what is missing. Use the look today, save it, open it in the builder or reserve it for an event
+- With a provider that can search online, the app looks for a missing piece to buy
+
 ## [0.16.0] - 2027-01-01
 
 This version contains the migration `0021_events`. A way back to 0.15.0 needs the backup.
@@ -367,7 +376,8 @@ Image: `ghcr.io/panic-patrick/outfitnoise@sha256:dcacf504afe304ca22ce509b3798f93
 - Product search and background removal with an own AI provider
 - Installation with Docker Compose or Coolify
 
-[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.16.0...main
+[Unreleased]: https://github.com/OutfitNoise/OUTFITNOISE/compare/v0.17.0...main
+[0.17.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.17.0
 [0.16.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.16.0
 [0.15.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.15.0
 [0.14.0]: https://github.com/OutfitNoise/OUTFITNOISE/releases/tag/v0.14.0

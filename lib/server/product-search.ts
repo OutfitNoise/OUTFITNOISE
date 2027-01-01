@@ -43,7 +43,7 @@ async function view(candidate: Candidate, policy: AddressPolicy): Promise<Candid
  * Asks the provider and then reads every page itself. A product the model made up has no page and falls away here. A shop
  * that keeps our server out stays when the search tool itself has named the page.
  */
-async function search(userId: string, input: { query: string; country: string; used: boolean; without: string[] }, policy: AddressPolicy): Promise<Candidate[]> {
+async function search(userId: string, input: { query: string; country: string; used: boolean; wanted: boolean; without: string[] }, policy: AddressPolicy): Promise<Candidate[]> {
   const { products, sources, images } = await findProducts(userId, input);
   const page = (url: string) => { const link = shopUrl(url); return link && pageKey(link).page; };
   const known = new Map(sources.flatMap((s) => { const key = page(s.url); return key ? [[key, s.title] as const] : []; }));
@@ -72,15 +72,15 @@ async function search(userId: string, input: { query: string; country: string; u
   return found.filter((c) => c !== null);
 }
 
-/** Null when `itemId` is no garment of this person. The same question within a week is answered from what was found. */
-export async function searchProducts(userId: string, { query, itemId }: { query: string; itemId: string | null }, policy: AddressPolicy = publicOnly): Promise<SearchResult | null> {
+/** Null when `itemId` is no garment of this person. `wanted`: something to buy, not a piece they own. The same question within a week is answered from what was found. */
+export async function searchProducts(userId: string, { query, itemId, wanted = false }: { query: string; itemId: string | null; wanted?: boolean }, policy: AddressPolicy = publicOnly): Promise<SearchResult | null> {
   const words = query.trim().replace(/\s+/g, " ");
   const start = await runAsUser(userId, async (tx) => {
     await getProfile(tx, userId);
     const ai = await readAiSettings(tx, userId);
     if (!ai?.productSearch) throw new AiError("search_unsupported");
     if (itemId && !(await tx.$count(items, eq(items.id, itemId)))) return null;
-    const options = `${ai.searchCountry}${ai.searchUsed ? "+used" : ""}`;
+    const options = `${ai.searchCountry}${ai.searchUsed ? "+used" : ""}${wanted ? "+wanted" : ""}`;
     const earlier = await tx.select().from(productSearches).orderBy(desc(productSearches.createdAt)).limit(200);
     const about = earlier.filter((s) => (itemId ? s.itemId === itemId : s.itemId === null && s.query.toLowerCase() === words.toLowerCase()));
     const oldest = Date.now() - SEARCH_LIMITS.reuseDays * 86_400_000;
@@ -92,7 +92,7 @@ export async function searchProducts(userId: string, { query, itemId }: { query:
   // Also for a stored result: its pictures are fetched again.
   await consumeAiLimit(userId, "pictures");
   const { ai, options, again, without } = start;
-  const candidates = again?.candidates ?? (await search(userId, { query: words, country: ai.searchCountry, used: ai.searchUsed, without }, policy));
+  const candidates = again?.candidates ?? (await search(userId, { query: words, country: ai.searchCountry, used: ai.searchUsed, wanted, without }, policy));
   const id = again?.id ?? (await runAsUser(userId, async (tx) => {
     await tx.delete(productSearches).where(lt(productSearches.createdAt, sql`now() - make_interval(days => ${KEEP_DAYS})`));
     // The garment may have been deleted while the search ran.

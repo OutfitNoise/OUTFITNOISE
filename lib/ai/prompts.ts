@@ -268,13 +268,14 @@ Do not describe a person. ${DATA_RULE}`,
   };
 }
 
-export function productSearchPrompt(input: { query: string; country: string; used: boolean; without: string[] }, language: PromptLanguage): Prompt {
+/** `wanted`: the person looks for something like this to buy, instead of the page of a piece they own. */
+export function productSearchPrompt(input: { query: string; country: string; used: boolean; wanted?: boolean; without: string[] }, language: PromptLanguage): Prompt {
   return {
-    instructions: `You find the product page of a garment on the web that a person already owns. "search" describes it.
+    instructions: `${input.wanted ? `You find product pages on the web for a kind of garment that a person lacks. "search" describes it. Any product of this kind in this colour fits, from different shops and in different price ranges.` : `You find the product page of a garment on the web that a person already owns. "search" describes it.`}
 
 Search with the search tool, at most three times. Start with the most promising query. Search on only if nothing suitable is among the results, then with other words: ${language.responseLanguage === "English" ? "English or the language of the country" : `${language.responseLanguage} or English`}, with print, collection or article number.
 Prefer in this order: manufacturer, official brand or merch shop, authorised dealer, well-known fashion shop.${input.used ? " Second-hand offers come last." : " No second-hand offers."}
-The product may be old or sold out. Price and availability do not matter.
+${input.wanted ? "Only products that can be bought now." : "The product may be old or sold out. Price and availability do not matter."}
 
 Answer only with a JSON object: {"products":[{"url":"…","name":"…","brand":"…","color":"…"}]}
 - At most eight entries, the best match first.
@@ -329,10 +330,12 @@ export type LooksBrief = RatingContext & {
 const THE_PERSON = `1. The person. Read "profile", "remember", "learned", "feedback", "opinion" on single pieces and "lastWorn". Work out what their style really is: main and side styles, colours, cuts above and below, layers, motifs, music and scene, jewellery, how much they want to experiment, and what they avoid. Assume nothing that is missing, no clichés about a scene, a gender or an age.`;
 const theCloset = (sheets: number) => `2. The closet. Go through all of "pieces", not only the first ones.${sheets ? ` You also get ${sheets === 1 ? "one sheet" : `${sheets} sheets`} with pictures of the pieces. "picture" of a piece is the number above its picture. The picture decides on what can be seen: shade, print, cut, length, texture. A piece without "picture" is known only from its description.` : ` You see no pictures, so use "detail", "lettering", "printColors", "fit" and "material" to imagine each piece.`}`;
 const REVIEW = `Would this person really wear it? Do colours, cuts, materials and formality work together? Does anything compete or look added? Does it suit weather and occasion? Is there a better piece in the closet for one of the places?`;
+const POSITIONS = `- Either pants or skirt with a top, or a dress. Always shoes. A top with layer "mid" goes over one with layer "base" or is worn alone. At most one piece per position; only accessories may be several.`;
+const NOT_TOGETHER = `- Two ids that stand together in "neverTogether" never share an outfit.`;
 const WEARABLE = `- itemIds contains only ids from "pieces", each at most once. Never invent one.
-- Either pants or skirt with a top, or a dress. Always shoes. A top with layer "mid" goes over one with layer "base" or is worn alone. At most one piece per position; only accessories may be several.
+${POSITIONS}
 - Outerwear is optional, also when it is cold or wet. Add one piece where the weather clearly asks for it or where it makes the outfit better, not out of habit. An outfit that is good without it stays without it.
-- Two ids that stand together in "neverTogether" never share an outfit.`;
+${NOT_TOGETHER}`;
 const THEIR_STYLE = `Follow their style and goals, not yours. "earlierAdvice" is what you told them about other outfits. Do not simply repeat "lastWorn".`;
 const NO_BODY = `Do not talk about the person's body, weight, age, gender or attractiveness. Such information in "profile" only helps to choose cut, length and fabric.`;
 
@@ -373,6 +376,46 @@ ${styleRule(language)} ${DATA_RULE} "occasion" may hold a wish of the person for
       task: "looks", ...language, occasion: input.occasion.slice(0, 300), season: input.season, weather: input.weather, commute: input.commute, pinned: input.pinned,
       profile: input.profile, remember: input.remember.slice(0, 40), learned: input.learned, feedback: input.feedback, earlierAdvice: input.earlier, lastWorn: input.worn,
       pieces: input.options.map(compact), neverTogether: input.neverTogether, shown: input.shown, rejected,
+    }),
+  };
+}
+
+export type RecreationBrief = AiTaste & { learned: string[]; options: AiGarment[]; neverTogether: string[][] };
+/** The first picture is the look. `sheets`: number of pictures of own pieces behind it. `rejected`: looks of the first answer that cannot stay. */
+export function recreationPrompt(input: RecreationBrief, rejected: { itemIds: string[]; problems: string[] }[], language: PromptLanguage, sheets = 0): Prompt {
+  return {
+    instructions: `You are the personal stylist of one person. The first picture shows a look they like. You rebuild it with what they own, so that somebody who knows the picture recognises it in the result.
+
+Work in this order:
+1. The picture. garments: every garment and accessory that matters for the look, exactly once, from top to bottom, at most twelve, clothes and shoes before accessories. Only what you really see; do not infer hidden pieces. With several people, only the one who stands out. Single pieces laid out without a person are a look too. If the picture shows no clothes, garments and looks stay empty.
+   - name: what it is, with its colour, in ${language.responseLanguage}, at most five words, such as "grey wool blazer".
+   - category: top, pants, skirt, dress (also one-piece suits), outerwear (jacket, coat, blazer worn as a jacket), shoes, accessory. layer: only for top. "base" can be worn on the skin, "mid" is a sweater, cardigan or vest over it. Otherwise null.
+   - subcategory: the kind. If "pieces" has one of the same kind, exactly the word that stands there as its subcategory, also in another language. Otherwise the usual name in ${language.responseLanguage}. color: the largest colour, with hex value. name is one of: ${ids("colors")}; only if none fits, a short lower-case word in ${language.responseLanguage}. pattern: one of: ${ids("patterns")}. null where you cannot tell.
+${theCloset(sheets).replace("You also get", "Behind the first picture you get")}
+3. What makes the look: proportions and silhouette, which colour sits where, layers, textures, how dressed up it is. This counts more than any single piece.
+4. For each garment the own piece that takes over its part. First the same kind in the same colour, then the same kind in a near colour, then another kind with the same effect. If nothing comes near, leave the garment out. An honest gap is better than a piece that spoils the look.
+5. Review every look as a strict colleague would: would somebody see the picture in it? Would this person wear it? Is there a better piece in the closet for one of the places?
+
+What must hold for every look:
+- itemId is an id from "pieces", each at most once in a look. Never invent one.
+${POSITIONS}
+- If the picture does not show a position that an outfit needs, such as the shoes, or if the closet has nothing near it, add the own piece that suits the look best, with garment null. If "pieces" has nothing at all for a position, leave it open.
+- Nothing else is added.
+${NOT_TOGETHER}
+- "rejected" lists looks that could not stay and why. Do not repeat these mistakes.
+
+looks: up to three. The first comes as close to the picture as the closet allows. The others keep its idea and are freer: another colour mood, or pieces that are more this person, by "profile", "remember", "learned" and "opinion" on single pieces. They differ in at least two pieces that are no accessories. Fewer if the closet does not give more good ones.
+- idea: your plan in a few words. Only for you.
+- parts: one entry for each own piece. garment is the number of its counterpart in garments, starting at 1, or null. match is "close" only if kind and colour agree so well that nobody notices the swap at a glance, otherwise "similar". note: with "similar", what differs; with garment null, why it is there; at most ten words. With "close", empty.
+- weakness: the most serious thing that speaks against this look. Only for you.
+- title: at most three words, no name of a style alone.
+- reason: two short sentences, together at most 40 words. What it takes over from the picture, and what is different. No compliments, no advertising words.
+Say nothing about the person in the picture, neither body, face, age, gender nor origin, and name nobody. ${NO_BODY}
+
+${styleRule(language)} ${DATA_RULE}`,
+    data: asData({
+      task: "recreate", ...language, profile: input.profile, remember: input.remember.slice(0, 40), learned: input.learned,
+      pieces: input.options.map(compact), neverTogether: input.neverTogether, rejected,
     }),
   };
 }

@@ -11,14 +11,16 @@ import { prepareImage, probeImage } from "@/lib/ai/image";
 import { editPicture } from "@/lib/ai/image-edit";
 import { consumeAiLimit } from "@/lib/ai/limits";
 import {
-  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, looksPrompt, textProbe, weekPrompt, type LooksBrief, type ChatContext, type Prompt, type RatingContext, type WeekBrief,
+  analysisPrompt, chatPrompt, comparisonPrompt, CUTOUT_PROMPT, inspirationPrompt, imageProbe, outfitScanPrompt, productMatchPrompt, productSearchPrompt, ratingPrompt, recreationPrompt, looksPrompt, textProbe, weekPrompt, type LooksBrief, type RecreationBrief, type ChatContext, type Prompt, type RatingContext, type WeekBrief,
 } from "@/lib/ai/prompts";
 import { codeForResponse } from "@/lib/ai/provider-errors";
 import {
-  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MOST_LOOKS, proposedLookSchema, weekAnswerSchema, weekLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
-  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ProposedWeekLook, type ScannedGarment,
+  chatAnswerSchema, comparisonSchema, foundProductsSchema, productVerdictSchema, inspirationSchema, itemAnalysisSchema, outfitScanSchema, ratingAnswerSchema, looksAnswerSchema, MAX_PICTURED, MOST_LOOKS, MOST_RECREATED, picturedSchema, proposedLookSchema, recreatedLookSchema, recreationSchema, weekAnswerSchema, weekLookSchema, type ChatAnswer, type Comparison, type Inspiration, type ItemAnalysis,
+  type FoundProduct, type ProductVerdict, type RatingAnswer, type LooksAnswer, type ProposedLook, type ProposedRecreation, type ProposedWeekLook, type ScannedGarment,
 } from "@/lib/ai/schemas";
 import { searchWeb, type WebAnswer } from "@/lib/ai/web-search";
+import type { Facts } from "@/lib/domain/recognize";
+import { linesOf, type Line, type PicturedGarment } from "@/lib/domain/recreate";
 import { lookDistance, MIN_DISTANCE, type Violation } from "@/lib/domain/rules";
 import { comboKey, lookKey, slotOf, type Look } from "@/lib/domain/types";
 import { featureOptions } from "@/lib/domain/inspiration";
@@ -78,7 +80,7 @@ export async function compareGarments(userId: string, input: { sheet: Buffer; ca
 }
 
 /** Only the words the person has seen leave the server, no photo and nothing about the person. Unchecked: every address still has to be read. */
-export async function findProducts(userId: string, input: { query: string; country: string; used: boolean; without: string[] }): Promise<Pick<WebAnswer, "sources" | "images"> & { /** Null: the answer was unreadable. */ products: FoundProduct[] | null }> {
+export async function findProducts(userId: string, input: { query: string; country: string; used: boolean; wanted?: boolean; without: string[] }): Promise<Pick<WebAnswer, "sources" | "images"> & { /** Null: the answer was unreadable. */ products: FoundProduct[] | null }> {
   const client = await getUserAiClient(userId);
   client.modelName("text");
   const { dialect } = client;
@@ -142,12 +144,13 @@ const GOOD = 6;
 const LOOKS_MS = 105_000;
 const WORTH_MS = 25_000;
 
-/** Asks for looks, with the sheets if there are any. A provider that refuses pictures gets the descriptions alone, from then on. */
-function stylist(client: AiClient, sheets: Buffer[], until: number) {
+/** Asks for looks, with the sheets if there are any. A provider that refuses pictures gets the descriptions alone, from then on. `picture`: what the question is about. It stays. */
+function stylist(client: AiClient, sheets: Buffer[], until: number, { picture, signal }: { picture?: Buffer; signal?: AbortSignal } = {}) {
   return async function ask<T>(schema: z.ZodType<T>, promptWith: (sheets: number) => Prompt, each: NonNullable<Parameters<typeof generateStructured<T>>[0]["each"]>): Promise<T> {
+    const image = [...(picture ? [picture] : []), ...sheets];
     try {
       return await generateStructured({
-        client, kind: sheets.length ? "vision" : "text", prompt: promptWith(sheets.length), image: sheets.length ? sheets : undefined, schema, each,
+        client, kind: image.length ? "vision" : "text", prompt: promptWith(sheets.length), image: image.length ? image : undefined, schema, each, signal,
         // Several planned and reviewed looks, and models that think before they write need room for that too.
         timeoutMs: Math.max(1_000, until - Date.now()), maxOutputTokens: 16_000,
       });
@@ -211,6 +214,78 @@ export async function suggestLooks(userId: string, input: LooksInput): Promise<R
     if (accepted.length && (enough || !rejected.length || until - Date.now() < WORTH_MS)) break;
   }
   return choice.result();
+}
+
+export type RecreatedLook = RankedLook & { lines: Line[] };
+type RecreationInput = {
+  brief: RecreationBrief;
+  /** The look to rebuild. It stays in memory. */
+  photo: Buffer;
+  sheets: Buffer[];
+  /** What is stored about the pieces in `brief`. */
+  facts: ReadonlyMap<string, Facts>;
+  /** `strict`: an open position counts although the closet has something for it. */
+  check: (look: Look, strict: boolean) => Violation[];
+  signal?: AbortSignal;
+  onLook?: (look: RecreatedLook) => void;
+};
+const MAX_RECREATED = 3;
+/**
+ * The look of a picture, rebuilt from own pieces, the nearest first. Asks once more only when nothing of the first answer can be
+ * worn. `garments` is empty when the picture shows no clothes.
+ */
+export async function recreateLook(userId: string, input: RecreationInput): Promise<{ garments: PicturedGarment[]; looks: RecreatedLook[] }> {
+  const brief = { ...input.brief, options: input.brief.options.slice(0, MAX_WARDROBE) };
+  const client = await getUserAiClient(userId);
+  client.model("vision");
+  const picture = await prepareImage(input.photo, OUTFIT_EDGE);
+  await consumeAiLimit(userId, "looks");
+  const language = await languageOf(userId);
+  const until = Date.now() + LOOKS_MS;
+  const ask = stylist(client, input.sheets, until, { picture, signal: input.signal });
+  const slots = new Map(brief.options.map((g) => [g.id, slotOf(g)]));
+  let garments: PicturedGarment[] = [];
+  const kept: RecreatedLook[] = [];
+  /** Keeps a good look and tells it at once. Otherwise says what is wrong with it. */
+  const consider = ({ parts, title, reason }: ProposedRecreation, strict = true): string[] => {
+    const own = parts.filter((p) => slots.has(p.itemId));
+    const look = own.map(({ itemId }) => ({ slot: slots.get(itemId)!, itemId }));
+    // Whoever reads the answer while it is written sees every look a second time at the end.
+    if (kept.some((other) => lookKey(other.look) === lookKey(look))) return [];
+    const lines = linesOf(garments, own, input.facts);
+    const problems = inWords(input.check(look, strict));
+    if (own.length < parts.length) problems.push("unknown_item");
+    if (lines.every(({ verdict }) => verdict === "missing" || verdict === "added")) problems.push("nothing_from_the_picture");
+    if (kept.some((other) => lookDistance(other.look, look) === 0)) problems.push("too_similar");
+    if (problems.length || kept.length === MAX_RECREATED) return problems;
+    const next = { look, title, reason, lines };
+    kept.push(next);
+    input.onLook?.(next);
+    return [];
+  };
+  let proposed: ProposedRecreation[] = [];
+  let rejected: { itemIds: string[]; problems: string[] }[] = [];
+  for (let round = 0; round < 2; round++) {
+    const before = garments;
+    try {
+      const answer = await ask(recreationSchema, (count) => recreationPrompt(brief, rejected, language, count), [
+        { of: "garments", most: MAX_PICTURED, tell: (item, index) => { const found = picturedSchema.safeParse(item); garments = [...garments.slice(0, index), ...(found.success ? [found.data] : [])]; } },
+        { of: "looks", most: MOST_RECREATED, tell: (item) => { const look = recreatedLookSchema.safeParse(item); if (look.success) consider(look.data); } },
+      ]);
+      garments = answer.garments;
+      proposed = answer.looks;
+    } catch (error) {
+      // What was found before the provider gave up is still good, and the looks of the first answer count with its garments.
+      if (!kept.length) garments = before;
+      if (kept.length || proposed.length) break;
+      throw error;
+    }
+    rejected = proposed.flatMap((look) => { const problems = consider(look); return problems.length ? [{ itemIds: look.parts.map((p) => p.itemId), problems }] : []; });
+    if (kept.length || !rejected.length || until - Date.now() < WORTH_MS) break;
+  }
+  // An unfinished look is still an answer to the question what is missing.
+  if (!kept.length) for (const look of proposed) consider(look, false);
+  return { garments, looks: kept };
 }
 
 export type WeekLook = RankedLook & { day: number };
