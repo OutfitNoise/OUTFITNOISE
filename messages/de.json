@@ -460,7 +460,8 @@
     "start": "Einrichtung",
     "week": "Woche",
     "trips": "Reisen",
-    "events": "Termine"
+    "events": "Termine",
+    "later": "Später"
   },
   "navigation": {
     "label": "Hauptbereiche",
@@ -493,11 +494,13 @@
       "rate": "Outfit beurteilen",
       "rateText": "Noise AI schaut auf dein Foto",
       "tomorrow": "Look für morgen",
-      "tomorrowText": "Heute Abend schon festlegen"
+      "tomorrowText": "Heute Abend schon festlegen",
+      "event": "Termin eintragen",
+      "eventText": "Look reservieren, zum Beispiel für eine Hochzeit",
+      "trip": "Reise planen",
+      "tripText": "Koffer packen, mit einem Look für jeden Tag"
     },
-    "week": "Woche",
-    "trips": "Reisen",
-    "events": "Termine"
+    "later": "Später"
   },
   "noise": {
     "aborted": "Abgebrochen. Was dein Anbieter schon gerechnet hat, kann er trotzdem zählen.",
@@ -2098,6 +2101,7 @@
       "not": "{day} nicht"
     },
     "week": "Woche",
+    "ahead": "Später",
     "trip": "Reise: {place}",
     "event": {
       "keep": "Look reservieren",
@@ -2579,7 +2583,6 @@
   "trips": {
     "intro": "Sag, wohin es geht und was deine Tasche fasst. Die App packt wenige Teile, aus denen viele Looks werden, und macht dir eine Packliste.",
     "new": "Neue Reise",
-    "past": "Vorbei",
     "dates": "{first} – {last}",
     "length": "{count, plural, one {# Tag} other {# Tage}}",
     "when": {
@@ -2680,7 +2683,6 @@
   "events": {
     "intro": "Trag ein, was ansteht, zum Beispiel eine Hochzeit. Dann reservierst du einen Look dafür, und die App erinnert dich, wenn ein Teil in der Wäsche oder verliehen ist.",
     "new": "Neuer Termin",
-    "past": "Vorbei",
     "when": "{days, plural, =0 {Heute} =1 {Morgen} other {In # Tagen}}",
     "then": "abends {occasion}",
     "state": {
@@ -2718,5 +2720,10 @@
       "hasLook": "Für den {date} hast du schon einen eigenen Look gewählt. Leere den Tag zuerst.",
       "tooMany": "Du hast schon sehr viele Termine. Lösche zuerst einen."
     }
+  },
+  "later": {
+    "about": "Reisen und Termine",
+    "empty": "Hier stehen deine Reisen und Termine. Zurzeit ist nichts geplant.",
+    "past": "Vorbei"
   }
 }

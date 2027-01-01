@@ -8,6 +8,8 @@ const config: NextConfig = {
   outputFileTracingExcludes: { "*": [".data/**", "demo/**", "tests/**", "reports/**", ".env*"] },
   // Photos never pass a shared optimizer or cache; the media route serves ready-made sizes.
   images: { unoptimized: true },
+  // The list of trips had its own address in 0.15.0.
+  redirects: async () => [{ source: "/reisen", destination: "/spaeter", permanent: false }],
   headers: async () => [
     {
       source: "/:path*",

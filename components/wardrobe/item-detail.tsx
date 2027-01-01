@@ -151,7 +151,7 @@ export function ItemDetail({ item, items, reserved, hasAi, canSearch, canEdit, o
               })}
               {facts.map(([name, value]) => <div key={name} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-2.5"><dt className="meta pt-0.5 text-muted">{t(`wardrobe.detail.facts.${name}`)}</dt><dd className="text-right text-small">{value}</dd></div>)}
             </dl>
-            {reserved && <p><Link href="/termine" className="link inline-flex min-h-11 items-center gap-2"><CalendarHeart aria-hidden className="size-4 shrink-0" />{reserved}</Link></p>}
+            {reserved && <p><Link href="/spaeter" className="link inline-flex min-h-11 items-center gap-2"><CalendarHeart aria-hidden className="size-4 shrink-0" />{reserved}</Link></p>}
             <Choice<Availability> legend={t("wardrobe.detail.place")} options={PLACES.map((p) => ({ value: p, label: t(`wardrobe.places.${p}`) }))} value={availability} onChange={(v) => { setLocal(v); attempt(() => setAvailabilityAction(item.id, v)); }} hint={t("wardrobe.detail.placeText")} />
             <section>
               <h3>{t("wardrobe.detail.worn")}</h3>

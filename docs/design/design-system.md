@@ -236,6 +236,10 @@ Use clamp() for fluid typography.
 
 Headlines must never run out of the viewport uncontrolled.
 
+**Today**, **Tomorrow**, **Week** and **Later** share one line as four titles. On a phone
+they use the smaller size `text-days`, so that the line holds in every theme and language.
+With larger text they grow and wrap between the words.
+
 Consider long German terms and dynamic content.
 
 Use uppercase through CSS text-transform.

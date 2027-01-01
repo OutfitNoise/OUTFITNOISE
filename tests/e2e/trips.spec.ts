@@ -48,12 +48,14 @@ async function fill(first: number, last: number, bag: "backpack" | "cabin" | "su
 }
 const opened = async () => { await page.waitForURL(/\/reisen\/[0-9a-f-]{36}$/, { timeout: 20_000 }); await settled(page); };
 
-test("a trip begins on the page of the week and gets a look for every day", async () => {
+test("a trip begins on the page for later and gets a look for every day", async () => {
   await page.goto("/woche");
   await settled(page);
-  await page.getByRole("link", { name: t("navigation.trips"), exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("navigation.trips"));
+  await page.getByRole("link", { name: t("today.ahead"), exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("today.ahead"));
   await settled(page);
+  await page.getByRole("main").getByRole("link", { name: t("navigation.addSheet.trip") }).click();
+  await expect(page.getByRole("dialog", { name: t("trips.form.title") })).toBeVisible();
   await button(t("trips.form.submit")).click();
   await expect(page.getByText(t("trips.form.needsPlace"))).toBeVisible();
   await fill(3, 6, "cabin");
@@ -106,7 +108,9 @@ test("other days and another bag pack again, and two trips never overlap", async
   await expect(page.getByRole("main").locator("header")).toContainText(t("trips.bags.backpack", { litres: 10 }));
   await show("looks");
   await expect(planned()).toHaveCount(3);
+  // The address of the list in 0.15.0.
   await page.goto("/reisen");
+  await expect(page).toHaveURL(/\/spaeter$/);
   await settled(page);
   await button(t("trips.new")).click();
   await fill(5, 8, "suitcase");
@@ -121,7 +125,7 @@ test("other days and another bag pack again, and two trips never overlap", async
 });
 
 test("on the way, today and the week show the weather there and the clothes from the bag", async () => {
-  await page.goto("/reisen");
+  await page.goto("/spaeter");
   await settled(page);
   await button(t("trips.new")).click();
   await fill(0, 1, "cabin");
@@ -141,6 +145,17 @@ test("on the way, today and the week show the weather there and the clothes from
   await card.getByRole("link", { name: place!, exact: true }).click();
   await opened();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(place!);
+});
+
+test("trips and events share one list, the next first and the latest of the past first", async () => {
+  sql(`INSERT INTO app.day_plans (user_id, day, occasion, event) VALUES ('${userId}', '${inDays(20)}', 'celebration', 'Ahead'), ('${userId}', '${inDays(-3)}', 'dinner', 'Over')`);
+  sql(`INSERT INTO app.trips (user_id, place, latitude, longitude, first_day, last_day, bag, occasion) VALUES ('${userId}', 'Long ago', 52.5, 13.4, '${inDays(-9)}', '${inDays(-8)}', 'cabin', 'casual')`);
+  await page.goto("/spaeter");
+  await settled(page);
+  const names = await page.getByRole("main").getByRole("heading", { level: 3 }).allTextContents();
+  // Under way now, in three days, the event, in forty days. Then what is over.
+  expect(names.map((name) => name.replace(/^Berlin.*/, "Berlin"))).toEqual(["Berlin", "Berlin", "Ahead", "Berlin", "Over", "Long ago"]);
+  sql(`DELETE FROM app.day_plans WHERE user_id = '${userId}' AND event IS NOT NULL; DELETE FROM app.trips WHERE user_id = '${userId}' AND place = 'Long ago'`);
 });
 
 test("the AI packs without learning where the trip goes or when it is", async () => {
@@ -168,7 +183,7 @@ test("the AI packs without learning where the trip goes or when it is", async ()
 test("everything stays usable on a small phone with large text", async () => {
   const before = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/reisen", page.url()]) {
+  for (const path of ["/spaeter", page.url()]) {
     await page.goto(path);
     await settled(page);
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
@@ -189,7 +204,7 @@ test("deleting asks first, frees the days that are left and keeps the diary", as
   await expect(sheet).toBeHidden();
   await button(t("common.delete")).click();
   await sheet.getByRole("button", { name: t("trips.form.deleteFinal") }).click();
-  await page.waitForURL(/\/reisen$/);
+  await page.waitForURL(/\/spaeter$/);
   await settled(page);
   expect(sql(`SELECT count(*) FROM app.trips WHERE id = '${id}'`)).toBe("0");
   expect(sql(`SELECT count(*) FROM app.wear_log WHERE user_id = '${userId}'`)).toBe("1");

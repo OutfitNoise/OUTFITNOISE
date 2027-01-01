@@ -150,9 +150,9 @@ test("the AI plans the days the person has not decided, one after the other", as
   expect(plans("string_agg(planned_look::text, '|' ORDER BY day)")).toBe(before);
 });
 
-test("the three words of the title stay whole on a small phone with large text", async () => {
+test("the four words of the title stay whole on a small phone with large text", async () => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/", "/?tag=morgen", "/woche"]) {
+  for (const path of ["/", "/?tag=morgen", "/woche", "/spaeter"]) {
     await page.goto(path);
     await settled(page);
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
@@ -162,6 +162,6 @@ test("the three words of the title stay whole on a small phone with large text",
       text.selectNodeContents(word);
       return text.getClientRects().length;
     }));
-    expect(lines, path).toEqual([1, 1, 1]);
+    expect(lines, path).toEqual([1, 1, 1, 1]);
   }
 });

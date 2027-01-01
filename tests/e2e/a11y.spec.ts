@@ -40,7 +40,7 @@ test("pages without an account, with an error", async () => {
 
 test("every screen of an account", async () => {
   await signIn(page, who);
-  for (const route of ["/", "/woche", "/reisen", "/termine", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
+  for (const route of ["/", "/woche", "/spaeter", "/spaeter?neu=termin", "/spaeter?neu=reise", "/schrank", "/schrank/statistik", "/outfits", "/outfits/neu", "/outfits/kritik", "/noise", "/stil", "/stil/inspiration", "/einstellungen", "/einstellungen#alltag", "/einstellungen#ki", "/einstellungen#konto", "/einstellungen/erscheinungsbild", "/einstellungen/memory", "/stil/fragen", "/gibt-es-nicht"]) {
     await page.goto(route);
     await axe(route);
   }
@@ -70,8 +70,8 @@ test("every screen of an account", async () => {
 
 test("a trip with its looks, the packing list and every dialog", async () => {
   const [trip] = sql(`INSERT INTO app.trips (user_id, place, latitude, longitude, first_day, last_day, bag, occasion, weather_at) SELECT id, 'Lissabon', 38.72, -9.14, current_date + 8, current_date + 10, 'cabin', 'casual', now() FROM auth.\\"user\\" WHERE email = '${who.email}' RETURNING id`).split("\n");
-  await page.goto("/reisen");
-  await axe("a list of trips");
+  await page.goto("/spaeter");
+  await axe("a list with a trip");
   await page.goto(`/reisen/${trip}`);
   await page.getByRole("button", { name: t("trips.fill"), exact: true }).click();
   await expect(page.getByText(t("week.state.planned"), { exact: true })).toHaveCount(3);
@@ -94,8 +94,8 @@ test("an event soon with a piece in the laundry: the reminder, the list, its dia
   await page.goto("/");
   await expect(page.getByRole("link", { name: t("today.event.open") })).toBeVisible();
   await axe("a reminder of an event");
-  await page.goto("/termine");
-  await axe("a list of events");
+  await page.goto("/spaeter");
+  await axe("a list with a trip and an event");
   for (const [button, where] of [["common.change", "changing an event"], ["common.delete", "deleting an event"]] as const) {
     await page.getByRole("button", { name: `${t(button)} Hochzeit`, exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();

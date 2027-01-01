@@ -35,9 +35,13 @@ There are two ways to choose the looks:
 
 **Plan week with AI** appears if the AI chooses your looks. It is one request for all days that you did not decide yourself, rarely two, and it never starts by itself. The server checks every look by the same rules as the own plan. A day for which the AI finds nothing gets a look from the app. On a planned day, **Today** and **Tomorrow** do not ask the AI again. **New suggestions** still does.
 
+## Later: trips and events
+
+**Later** is beside **Today**, **Tomorrow** and **Week**. It shows all trips and events in one list: the next one first, and below it what is over. An event or a trip in the next seven days is also named at its day on **Week**.
+
 ## Pack for a trip
 
-**Week → Trips** plans the looks of a trip and the bag for it. This costs nothing and sends nothing to an AI provider.
+**Later → New trip** plans the looks of a trip and the bag for it. **Add → Plan a trip** does the same from every page. This costs nothing and sends nothing to an AI provider.
 
 ![A planned trip with its packing list](../assets/screenshots/en/trip-desktop.webp)
 
@@ -69,9 +73,9 @@ The app chooses few pieces for many looks. Every day gets one look for the weath
 
 ## A look for a date
 
-**Week → Events** plans a look for a day far ahead, for example for a wedding. This costs nothing. If the AI chooses your looks, it suggests the ones for the event too, with one request.
+**Later → New event** plans a look for a day far ahead, for example for a wedding. **Add → Add an event** does the same from every page. This costs nothing. If the AI chooses your looks, it suggests the ones for the event too, with one request.
 
-![The list of events](../assets/screenshots/en/events-desktop.webp)
+![The page Later with a trip and events](../assets/screenshots/en/events-desktop.webp)
 
 You enter:
 

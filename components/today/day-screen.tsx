@@ -67,7 +67,7 @@ export function DayScreen({ day, initial, name, children }: { day: DayChoice; in
   const weekday = format.weekday(view.day);
   /** An event can lie months ahead, and then a weekday says nothing. */
   const dayName = view.event ? format.shortMonthDay(view.day) : weekday;
-  const back = view.event ? { href: "/termine", name: t("navigation.events") } : view.trip ? { href: `/reisen/${view.trip.id}`, name: view.trip.place } : { href: "/woche", name: t("today.week") };
+  const back = view.event ? { href: "/spaeter", name: t("today.ahead") } : view.trip ? { href: `/reisen/${view.trip.id}`, name: view.trip.place } : { href: "/woche", name: t("today.week") };
 
   function show(next: DayView) {
     latest.current++;
@@ -241,7 +241,7 @@ export function DayScreen({ day, initial, name, children }: { day: DayChoice; in
       <header className="lg:col-span-2">
         <p className="meta truncate text-muted">{format.shortDay(view.day)} · {t("today.hello", { name })}</p>
         <DayNav current={near} later={{ title: view.event ?? weekday, back }} />
-        {near && view.event && <p><Link href="/termine" className="link inline-flex min-h-11 items-center gap-2"><CalendarHeart aria-hidden className="size-4 shrink-0" />{view.event}</Link></p>}
+        {near && view.event && <p><Link href="/spaeter" className="link inline-flex min-h-11 items-center gap-2"><CalendarHeart aria-hidden className="size-4 shrink-0" />{view.event}</Link></p>}
         {(near || view.event) && view.trip && <p><Link href={`/reisen/${view.trip.id}`} className="link inline-flex min-h-11 items-center gap-2"><Luggage aria-hidden className="size-4 shrink-0" />{t("today.trip", { place: view.trip.place })}</Link></p>}
         {view.weatherLine
           ? <p className="text-secondary">{view.weatherLine}</p>

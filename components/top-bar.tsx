@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@/components/use-query";
 import { useT } from "@/i18n/client";
 
-type Parent = [href: string, label: "closet" | "outfits" | "noise" | "today" | "settings" | "styleDna" | "week" | "trips"];
+type Parent = [href: string, label: "closet" | "outfits" | "noise" | "today" | "settings" | "styleDna" | "later"];
 const PARENT: Record<string, Parent> = {
   "/schrank/statistik": ["/schrank", "closet"],
   "/outfits/neu": ["/outfits", "outfits"],
@@ -16,8 +16,8 @@ const PARENT: Record<string, Parent> = {
   "/einstellungen/memory": ["/einstellungen", "settings"],
   "/stil/inspiration": ["/stil", "styleDna"],
   "/stil": ["/einstellungen", "settings"],
-  "/reisen": ["/woche", "week"],
-  "/termine": ["/woche", "week"],
+  // Somebody brings a look and chooses the event for it.
+  "/termine": ["/outfits", "outfits"],
 };
 const icon = "grid size-[48px] shrink-0 place-items-center rounded-button hover:bg-hover active:bg-active";
 
@@ -28,9 +28,7 @@ export function TopBar() {
   const query = useQuery();
   // Who builds an outfit with a piece from the closet goes back to that piece.
   const piece = query.get("teil");
-  const parent: Parent | undefined = path === "/outfits/neu" && piece ? [`/schrank?teil=${encodeURIComponent(piece)}`, "closet"] : path.startsWith("/reisen/") ? ["/reisen", "trips"]
-    // Somebody brings a look and chooses the event for it.
-    : path === "/termine" && query.get("teile") ? ["/outfits", "outfits"] : PARENT[path];
+  const parent: Parent | undefined = path === "/outfits/neu" && piece ? [`/schrank?teil=${encodeURIComponent(piece)}`, "closet"] : path.startsWith("/reisen/") ? ["/spaeter", "later"] : PARENT[path];
   return (
     <header data-shell className="sticky top-0 z-30 border-b border-line bg-background pt-safe lg:hidden">
       <div className="flex h-14 items-center justify-between pl-[16px] pr-[4px] md:pl-6 md:pr-3">

@@ -460,7 +460,8 @@
     "start": "Setup",
     "week": "Week",
     "trips": "Trips",
-    "events": "Events"
+    "events": "Events",
+    "later": "Later"
   },
   "navigation": {
     "label": "Main areas",
@@ -493,11 +494,13 @@
       "rate": "Rate an outfit",
       "rateText": "Noise AI looks at your photo",
       "tomorrow": "Look for tomorrow",
-      "tomorrowText": "Decide this evening"
+      "tomorrowText": "Decide this evening",
+      "event": "Add an event",
+      "eventText": "Reserve a look, for example for a wedding",
+      "trip": "Plan a trip",
+      "tripText": "Pack a bag, with a look for every day"
     },
-    "week": "Week",
-    "trips": "Trips",
-    "events": "Events"
+    "later": "Later"
   },
   "noise": {
     "aborted": "Cancelled. Your provider can still count what it has already computed.",
@@ -2098,6 +2101,7 @@
       "not": "Not on {day}"
     },
     "week": "Week",
+    "ahead": "Later",
     "trip": "Trip: {place}",
     "event": {
       "keep": "Reserve this look",
@@ -2579,7 +2583,6 @@
   "trips": {
     "intro": "Say where you are going and how much your bag holds. The app packs few pieces that make many looks, and writes you a packing list.",
     "new": "New trip",
-    "past": "Over",
     "dates": "{first} – {last}",
     "length": "{count, plural, one {# day} other {# days}}",
     "when": {
@@ -2680,7 +2683,6 @@
   "events": {
     "intro": "Enter what is coming up, for example a wedding. Then you reserve a look for it, and the app reminds you when a piece is in the laundry or lent out.",
     "new": "New event",
-    "past": "Over",
     "when": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
     "then": "then {occasion}",
     "state": {
@@ -2718,5 +2720,10 @@
       "hasLook": "You have already chosen a look of your own for {date}. Clear the day first.",
       "tooMany": "You already have very many events. Delete one first."
     }
+  },
+  "later": {
+    "about": "Trips and events",
+    "empty": "Your trips and events will be here. Nothing is planned at the moment.",
+    "past": "Over"
   }
 }

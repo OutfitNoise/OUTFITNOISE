@@ -1,5 +1,5 @@
 "use client";
-import { Check, CircleDashed, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { Check, CircleDashed, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -12,53 +12,23 @@ import { addressOf, daysBetween, occasionLabel } from "@/lib/domain/day";
 import type { PieceView } from "@/lib/server/day-view";
 import type { EventSummary } from "@/lib/server/events";
 
-type Events = { upcoming: EventSummary[]; past: EventSummary[]; today: string };
+export type Events = { upcoming: EventSummary[]; past: EventSummary[]; today: string };
 
-/** All events. Without one, the page is the form for the first. */
-export function EventList({ upcoming, past, today }: Events) {
+/** An event in the list of what is ahead, with the dialogs to change and to delete it. */
+export function EventRow({ event, today }: { event: EventSummary; today: string }) {
   const t = useT();
+  const format = useFormat();
   const router = useRouter();
-  const [sheet, setSheet] = useState<{ what: "edit" | "delete"; event: EventSummary } | "new" | null>(null);
+  const [sheet, setSheet] = useState<"edit" | "delete" | null>(null);
   const [leaving, leave] = useTransition();
   const [failed, setFailed] = useState(false);
   const close = () => { setSheet(null); setFailed(false); };
-  const open = (day: string) => router.push(addressOf(day, daysBetween(today, day))!);
-  const remove = (day: string) => leave(async () => {
-    const ok = await deleteEventAction(day).then(() => true, () => false);
+  const remove = () => leave(async () => {
+    const ok = await deleteEventAction(event.day).then(() => true, () => false);
     if (!ok) return setFailed(true);
     close();
     router.refresh();
   });
-  if (upcoming.length + past.length === 0) return <><p className="mt-3 max-w-prose text-secondary">{t("events.intro")}</p><div className="mt-8"><EventForm today={today} onSaved={open} /></div></>;
-  const row = (event: EventSummary) => <EventRow key={event.day} event={event} onEdit={() => setSheet({ what: "edit", event })} onDelete={() => setSheet({ what: "delete", event })} />;
-  return (
-    <>
-      <Button look="primary" size="tall" className="mt-4" onClick={() => setSheet("new")}><Plus aria-hidden className="size-5" />{t("events.new")}</Button>
-      {upcoming.length > 0 && <ul className="mt-6 max-w-3xl border-t border-line">{upcoming.map(row)}</ul>}
-      {past.length > 0 && <section className="mt-8"><h2>{t("events.past")}</h2><ul className="mt-2 max-w-3xl border-t border-line">{past.map(row)}</ul></section>}
-      <Sheet open={sheet === "new"} onOpenChange={close} title={t("events.form.title")} description={t("events.intro")}><EventForm today={today} onSaved={open} /></Sheet>
-      {sheet && sheet !== "new" && (sheet.what === "edit" ? (
-        <Sheet open onOpenChange={close} title={t("events.form.edit")}>
-          <EventForm today={today} from={sheet.event.day} onSaved={() => { close(); router.refresh(); }}
-            initial={{ event: sheet.event.event, day: sheet.event.day, occasion: sheet.event.occasion, eveningOccasion: sheet.event.eveningOccasion, note: sheet.event.note }} />
-        </Sheet>
-      ) : (
-        <Sheet open onOpenChange={close} title={t("events.form.delete")}>
-          <p>{t("events.form.deleteText", { event: sheet.event.event })}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button onClick={close}>{t("common.keep")}</Button>
-            <Button look="danger" busy={leaving} disabled={leaving} onClick={() => remove(sheet.event.day)}>{t("events.form.deleteFinal")}</Button>
-          </div>
-          <div aria-live="polite">{failed && <Message tone="error" className="mt-3">{t("common.offline.deleted")}</Message>}</div>
-        </Sheet>
-      ))}
-    </>
-  );
-}
-
-function EventRow({ event, onEdit, onDelete }: { event: EventSummary; onEdit: () => void; onDelete: () => void }) {
-  const t = useT();
-  const format = useFormat();
   const href = addressOf(event.day, event.ahead);
   const isChosen = event.pieces.length > 0;
   const Sign = isChosen ? Check : CircleDashed;
@@ -74,10 +44,22 @@ function EventRow({ event, onEdit, onDelete }: { event: EventSummary; onEdit: ()
         {isChosen && <p className="sr-only">{event.pieces.map((p) => p.label).join(", ")}</p>}
         {event.missing.length > 0 && <p className="mt-1 text-small text-warn"><TriangleAlert aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />{event.missing.join(" ")}</p>}
         <div className="-ml-3 flex flex-wrap">
-          {href && <Button look="plain" size="small" onClick={onEdit}><Pencil aria-hidden className="size-4" />{t("common.change")}<span className="sr-only"> {event.event}</span></Button>}
-          <Button look="plain" size="small" onClick={onDelete}><Trash2 aria-hidden className="size-4" />{t("common.delete")}<span className="sr-only"> {event.event}</span></Button>
+          {href && <Button look="plain" size="small" onClick={() => setSheet("edit")}><Pencil aria-hidden className="size-4" />{t("common.change")}<span className="sr-only"> {event.event}</span></Button>}
+          <Button look="plain" size="small" onClick={() => setSheet("delete")}><Trash2 aria-hidden className="size-4" />{t("common.delete")}<span className="sr-only"> {event.event}</span></Button>
         </div>
       </div>
+      <Sheet open={sheet === "edit"} onOpenChange={close} title={t("events.form.edit")}>
+        <EventForm today={today} from={event.day} onSaved={() => { close(); router.refresh(); }}
+          initial={{ event: event.event, day: event.day, occasion: event.occasion, eveningOccasion: event.eveningOccasion, note: event.note }} />
+      </Sheet>
+      <Sheet open={sheet === "delete"} onOpenChange={close} title={t("events.form.delete")}>
+        <p>{t("events.form.deleteText", { event: event.event })}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button onClick={close}>{t("common.keep")}</Button>
+          <Button look="danger" busy={leaving} disabled={leaving} onClick={remove}>{t("events.form.deleteFinal")}</Button>
+        </div>
+        <div aria-live="polite">{failed && <Message tone="error" className="mt-3">{t("common.offline.deleted")}</Message>}</div>
+      </Sheet>
     </li>
   );
 }

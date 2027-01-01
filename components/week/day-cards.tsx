@@ -74,7 +74,7 @@ function DayCard({ day, busy, working, onTrip, onPurpose, onSwap, onClear }: {
           <span className="text-small text-muted">{format.shortMonthDay(day.day)}</span>
         </div>
         {day.weatherLine && <p className="text-small text-secondary">{day.weatherLine}{day.mayChange && <span className="text-muted"> · {t("week.mayChange")}</span>}</p>}
-        {day.event && <p className="text-small"><Link href="/termine" className="link inline-flex max-w-full items-center gap-1.5 py-1"><CalendarHeart aria-hidden className="size-4 shrink-0" /><span className="min-w-0 break-words hyphens-auto">{day.event}</span></Link></p>}
+        {day.event && <p className="text-small"><Link href="/spaeter" className="link inline-flex max-w-full items-center gap-1.5 py-1"><CalendarHeart aria-hidden className="size-4 shrink-0" /><span className="min-w-0 break-words hyphens-auto">{day.event}</span></Link></p>}
         {day.trip && !onTrip && <p className="text-small"><Link href={`/reisen/${day.trip.id}`} className="link inline-flex items-center gap-1.5 py-1"><Luggage aria-hidden className="size-4 shrink-0" />{day.trip.place}</Link></p>}
         {/* Not "disabled": the focus comes back here when the sheet closes, and the change is still on its way then. */}
         {isOver ? <p className="text-small">{occasionLabel(t, day.occasion)}</p> : <button type="button" aria-haspopup="dialog" aria-label={t("week.occasion", { day: weekday, occasion: occasionLabel(t, day.occasion) })} aria-disabled={busy || undefined} onClick={() => { if (!busy) onPurpose(); }} className={cn("-ml-1 flex min-h-11 items-center gap-1 px-1 text-left type-label text-action active:opacity-60", busy && "opacity-60")}>

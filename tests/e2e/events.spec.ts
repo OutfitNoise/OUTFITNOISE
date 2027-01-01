@@ -29,11 +29,13 @@ async function fill(name: string, ahead: number) {
   await page.getByLabel(t("events.form.day"), { exact: true }).fill(inDays(ahead));
 }
 
-test("an event begins on the page of the week and gets a look weeks ahead", async () => {
-  await open("/woche");
-  await page.getByRole("link", { name: t("navigation.events"), exact: true }).click();
-  await expect(title()).toHaveText(t("navigation.events"));
-  await settled(page);
+test("an event begins in the add menu and gets a look weeks ahead", async () => {
+  await open("/");
+  await page.getByRole("navigation").getByRole("button", { name: t("navigation.add") }).click();
+  await page.getByRole("dialog").getByRole("link", { name: t("navigation.addSheet.event") }).click();
+  await expect(page).toHaveURL(/\/spaeter\?neu=termin$/);
+  const form = page.getByRole("dialog", { name: t("events.form.title") });
+  await expect(form).toBeVisible();
   await fill(wedding, 40);
   await noOverflow(page, "the first event");
   await button(t("events.form.submit")).click();
@@ -45,7 +47,11 @@ test("an event begins on the page of the week and gets a look weeks ahead", asyn
   await button(t("today.event.keep")).click();
   await expect(reserved()).toBeVisible();
   expect(lookOf(wedding).length).toBeGreaterThanOrEqual(3);
-  await page.getByRole("link", { name: t("navigation.events") }).click();
+  // The form gave its place to the day, so the way back leads to the page before, not to the form.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await settled(page);
+  await page.getByRole("link", { name: t("today.ahead"), exact: true }).click();
   await expect(page.getByText(t("events.when", { days: 40 }))).toBeVisible();
   await expect(page.getByText(t("events.state.chosen"), { exact: true })).toBeVisible();
 });
@@ -56,7 +62,7 @@ test("a piece in the laundry does not cost the event its look, and the app remin
   sql(`UPDATE app.items SET availability = 'laundry' WHERE id = '${top}'`);
   await open("/");
   await expect(page.getByRole("link", { name: t("today.event.open") })).toHaveCount(0);
-  await open("/termine");
+  await open("/spaeter");
   await button(`${t("common.change")} ${wedding}`).click();
   const sheet = page.getByRole("dialog", { name: t("events.form.edit") });
   await sheet.getByLabel(t("events.form.day"), { exact: true }).fill(inDays(4));
@@ -106,13 +112,15 @@ test("a look from the outfits is reserved for a new event, and the closet knows 
 });
 
 test("a deleted event leaves the look of a day in this week", async () => {
+  // Without a look there is nothing to choose an event for.
   await open("/termine");
+  await expect(page).toHaveURL(/\/spaeter$/);
   for (const name of [gala, wedding]) {
     await button(`${t("common.delete")} ${name}`).click();
     await button(t("events.form.deleteFinal")).click();
     await expect(page.getByRole("heading", { name })).toHaveCount(0);
   }
-  await expect(button(t("events.form.submit"))).toBeVisible();
+  await expect(page.getByText(t("later.empty"))).toBeVisible();
   // Today was worn. The day in twelve days is out of reach without its event.
   expect(sql(`SELECT day FROM app.day_plans WHERE user_id = '${userId}' AND current_look IS NOT NULL ORDER BY 1`).split("\n")).toEqual([inDays(0), inDays(4)]);
 });

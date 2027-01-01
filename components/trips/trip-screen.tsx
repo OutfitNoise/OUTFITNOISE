@@ -38,13 +38,13 @@ export function TripScreen({ initial, today }: { initial: WeekView & { trip: Tri
   const remove = () => leave(async () => {
     const ok = await deleteTripAction(trip.id).then(() => true, () => false);
     setFailed(!ok);
-    if (ok) router.replace("/reisen");
+    if (ok) router.replace("/spaeter");
   });
 
   return (
     <div data-ready={ready || undefined} className="page max-w-7xl lg:pt-10">
       <header>
-        <Link href="/reisen" className="-ml-1 mb-2 hidden min-h-11 items-center gap-2 pr-2 type-navigation text-action text-secondary hover:text-ink lg:inline-flex"><ArrowLeft aria-hidden className="size-5" />{t("navigation.trips")}</Link>
+        <Link href="/spaeter" className="-ml-1 mb-2 hidden min-h-11 items-center gap-2 pr-2 type-navigation text-action text-secondary hover:text-ink lg:inline-flex"><ArrowLeft aria-hidden className="size-5" />{t("navigation.later")}</Link>
         <p className="meta text-muted">{t("trips.dates", { first: format.shortDay(trip.firstDay), last: format.shortDay(trip.lastDay) })} · {t(`trips.when.${trip.phase}`, { days: days[0].ahead })}</p>
         <h1 className="break-words hyphens-auto">{trip.place}</h1>
         <p className="text-secondary">{t(`trips.bags.${trip.bag}`, { litres: format.number(trip.room) })} · {occasionLabel(t, trip.occasion)}{trip.washes && <> · {t("trips.form.washes")}</>}</p>
