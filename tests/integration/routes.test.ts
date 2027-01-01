@@ -710,9 +710,9 @@ describe("shops", () => {
 
   it("are read on public addresses only", async () => {
     for (const url of ["https://127.0.0.1/", "https://169.254.169.254/latest/meta-data/", "https://10.0.0.1/"]) {
-      expect(await answer(await shop({ url })), url).toMatchObject({ status: 502, body: { error: expect.stringContaining("nicht erreichbar") } });
+      for (const anyPage of [false, true]) expect(await answer(await shop({ url, anyPage })), url).toMatchObject({ status: 502, body: { error: expect.stringContaining("nicht erreichbar") } });
     }
-    for (const url of ["file:///etc/passwd", "https://user:pass@shop.example/", "https://shop.example:8443/", "https://localhost/", "https://[::1]/", ""]) expect((await shop({ url })).status, url).toBe(400);
+    for (const url of ["file:///etc/passwd", "https://user:pass@shop.example/", "https://shop.example:8443/", "https://localhost/", "https://[::1]/", ""]) for (const anyPage of [false, true]) expect((await shop({ url, anyPage })).status, url).toBe(400);
     expect((await shop({ url: `https://shop.example/${"x".repeat(11_000)}` })).status).toBe(413);
     expect((await shop("{")).status).toBe(400);
   });
