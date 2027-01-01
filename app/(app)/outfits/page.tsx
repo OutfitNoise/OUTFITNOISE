@@ -30,6 +30,7 @@ export default async function Outfits() {
       <p className="meta mt-1 text-muted">{t("outfits.looks", { count: cards.length })}</p>
       <div className="mt-5 grid grid-cols-1 gap-3 hyphens-auto wrap-anywhere sm:flex">
         <Link href="/outfits/neu" className={buttonStyle({ look: "primary", size: "tall" })}>{t("metadata.builder")}</Link>
+        <Link href="/outfits/nachbauen" className={buttonStyle({ size: "tall" })}>{t("metadata.recreate")}</Link>
         <Link href="/outfits/kritik" className={buttonStyle({ size: "tall" })}>{t("metadata.critique")}</Link>
       </div>
       <Localized use={["outfits"]}><OutfitList cards={cards} /></Localized>

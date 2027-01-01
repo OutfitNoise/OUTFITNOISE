@@ -122,6 +122,23 @@ export function answerFor(body: any, hasImage: boolean, mode: MockMode): string 
     if (mode === "invented_ids") return JSON.stringify({ looks: [{ itemIds: [INVENTED_ID], title: "Erfunden", reason: "Gibt es nicht." }] });
     return JSON.stringify({ looks });
   }
+  if (data.task === "recreate") {
+    type Piece = { id: string; category: string; layer?: string };
+    const garment = (name: string, category: string, color: [string, string], more: object = {}) => ({ name, category, layer: null, subcategory: null, color: { name: color[0], hex: color[1] }, pattern: null, ...more });
+    const garments = [
+      garment("Heller Strickpullover", "top", ["offwhite", "#EEE8DA"], { layer: "mid", subcategory: "Strickpullover" }), garment("Dunkelblaue Hose", "pants", ["dunkelblau", "#1F2C4C"]),
+      garment("Rote Sneaker", "shoes", ["rot", "#B5302C"], { subcategory: "Sneaker" }), garment("Silberne Kette", "accessory", ["silber", "#C0C0C0"], { subcategory: "Kette" }),
+    ];
+    const of = (category: string) => (data.pieces as Piece[]).filter((p) => p.category === category);
+    const [tops, bottoms, shoes] = [of("top"), of("pants"), of("shoes")];
+    const looks = [0, 1].map((n) => ({
+      idea: "Hell über dunkel, rote Schuhe.",
+      parts: [tops, bottoms, shoes].flatMap((list, i) => (list.length ? [{ garment: i + 1, itemId: list[n % list.length].id, match: n ? "similar" : "close", note: n ? "Etwas anderer Ton" : "" }] : [])),
+      weakness: "", title: ["Nah am Bild", "Etwas freier"][n], reason: "Helles Oberteil und dunkle Hose wie im Bild.",
+    }));
+    if (mode === "invented_ids") return JSON.stringify({ garments, looks: [{ ...looks[0], parts: [{ garment: 1, itemId: INVENTED_ID, match: "close", note: "" }] }] });
+    return JSON.stringify({ garments, looks });
+  }
   if (data.task === "week") {
     type Piece = { id: string; category: string; layer?: string };
     const of = (category: string) => (data.pieces as Piece[]).filter((p) => p.category === category && p.layer !== "mid").map((p) => p.id);

@@ -1,5 +1,5 @@
 "use client";
-import { AudioLines, Link2, Plus, ScanLine } from "lucide-react";
+import { AudioLines, Images, Link2, Plus, ScanLine } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { claimShared } from "@/components/shared-content";
 import { Button, Message } from "@/components/ui";
@@ -10,9 +10,9 @@ import { Upload } from "./upload";
 type Arrived = { photos: File[]; urls: string[]; link: string | null };
 
 /** What another app sent through the share menu. Nothing is saved and nothing goes to an AI provider before the person chooses. */
-export function SharedContent({ canRead, scanOpen, onLink, onScan, onRate, onDone }: {
+export function SharedContent({ canRead, scanOpen, onLink, onScan, onRecreate, onRate, onDone }: {
   /** An AI provider that understands pictures is set up. */ canRead: boolean; /** Pieces of an earlier outfit photo still wait for a decision. A new photo would replace them. */ scanOpen: boolean;
-  onLink: (link: string) => void; onScan: (photo: File) => void; onRate: (photo: File) => void; onDone: () => void;
+  onLink: (link: string) => void; onScan: (photo: File) => void; onRecreate: (photo: File) => void; onRate: (photo: File) => void; onDone: () => void;
 }) {
   const t = useT();
   const [arrived, setArrived] = useState<Arrived | null>(null);
@@ -44,6 +44,7 @@ export function SharedContent({ canRead, scanOpen, onLink, onScan, onRate, onDon
       <div className="grid gap-3">
         <Button look="primary" size="tall" onClick={() => setAsPieces(true)}><Plus aria-hidden className="size-5" />{t("wardrobe.shared.pieces", { count: photos.length })}</Button>
         {only && canRead && !scanOpen && <Button size="tall" onClick={() => onScan(only)}><ScanLine aria-hidden className="size-5" />{t("navigation.addSheet.scan")}</Button>}
+        {only && canRead && <Button size="tall" onClick={() => onRecreate(only)}><Images aria-hidden className="size-5" />{t("navigation.addSheet.recreate")}</Button>}
         {only && canRead && <Button size="tall" onClick={() => onRate(only)}><AudioLines aria-hidden className="size-5" />{t("navigation.addSheet.rate")}</Button>}
         {link && <Button size="tall" onClick={() => onLink(link)}><Link2 aria-hidden className="size-5" />{t("navigation.addSheet.link")}</Button>}
       </div>

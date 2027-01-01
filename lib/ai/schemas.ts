@@ -2,6 +2,7 @@ import { CRITERIA, type CriterionId } from "@/lib/domain/rating";
 import { z } from "zod";
 import { MATCHES } from "@/lib/domain/product-search";
 import { MAX_TRIP_DAYS } from "@/lib/domain/trip";
+import type { Part, PicturedGarment } from "@/lib/domain/recreate";
 import { canonical } from "@/lib/domain/vocabulary";
 import type { VocabularyKind } from "@/lib/domain/words";
 import { ITEM_CATEGORIES, knownFit, MAX_COLORS, MIN_CROP, SEASONS, type Crop } from "@/lib/domain/types";
@@ -172,6 +173,29 @@ export const looksAnswerSchema = z.object({ looks: z.array(proposedLookSchema).t
 export const weekLookSchema = proposedLookSchema.omit({ score: true }).extend({ day: z.number() });
 export type ProposedWeekLook = z.output<typeof weekLookSchema>;
 export const weekAnswerSchema = z.object({ looks: z.array(weekLookSchema).transform((list) => list.slice(0, 2 * MAX_TRIP_DAYS)) });
+
+/** One garment of a look in a picture: what is needed to find its counterpart in the closet. */
+export const picturedSchema = z.object({
+  name: text(60), category: z.enum(ITEM_CATEGORIES), layer: z.enum(["base", "mid"]).nullable().catch(null), subcategory: orUnknown(60),
+  color: color.nullable().catch(null), pattern: term("patterns", 40).nullable().catch(null),
+}).transform(({ name, category, layer, subcategory, color, pattern }): PicturedGarment => ({
+  name, facts: { category, layer: category === "top" ? layer : null, subcategory, colorName: color?.name ?? null, colorHex: color?.hex ?? null, secondary: [], pattern: pattern || null, brand: null, length: null },
+}));
+const part = z.object({ garment: z.number().nullable().default(null), itemId: text(64).nullable().default(null), match: z.enum(["close", "similar"]).catch("similar"), note: text(160).default("") });
+export const recreatedLookSchema = z.object({
+  idea: text(400).default(""),
+  // A garment without an own piece is missing. One piece cannot be worn twice.
+  parts: z.array(part).transform((list): Part[] => list.flatMap(({ itemId, ...rest }, i) => (itemId && list.findIndex((other) => other.itemId === itemId) === i ? [{ itemId, ...rest }] : [])).slice(0, 12)),
+  weakness: text(400).default(""), title: text(60), reason: text(600),
+});
+export type ProposedRecreation = z.output<typeof recreatedLookSchema>;
+export const MAX_PICTURED = 12;
+export const MOST_RECREATED = 4;
+/** `garments` stands first: the looks refer to it while the answer is still being written. */
+export const recreationSchema = z.object({
+  garments: z.array(picturedSchema).transform((list) => list.slice(0, MAX_PICTURED)),
+  looks: z.array(recreatedLookSchema).transform((list) => list.slice(0, MOST_RECREATED)),
+});
 
 const ids = z.array(text(64)).transform((list) => [...new Set(list.filter(Boolean))].slice(0, 12));
 export const chatAnswerSchema = z.object({

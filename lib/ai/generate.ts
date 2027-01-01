@@ -147,13 +147,12 @@ export function itemReader(name: string): (piece: string) => unknown[] {
   };
 }
 
-/** The first `most` items of one list in the answer, told one by one while the model still writes. A repeated question starts from the front again. */
-type Each = { of: string; most: number; tell: (item: unknown) => void };
-async function readWhileWritten(options: Parameters<typeof streamText>[0], { of, most, tell }: Each): Promise<Answer> {
+/** The first `most` items of one list in the answer, told one by one while the model still writes. A repeated question starts from the front again, with `index` 0. */
+type Each = { of: string; most: number; tell: (item: unknown, index: number) => void };
+async function readWhileWritten(options: Parameters<typeof streamText>[0], lists: Each[]): Promise<Answer> {
   const started = performance.now();
   const answer: Answer = { text: "", usage: {} };
-  const finished = itemReader(of);
-  let told = 0;
+  const readers = lists.map((list) => ({ ...list, finished: itemReader(list.of), told: 0 }));
   // Without this handler the SDK prints the error, and with it the question.
   for await (const part of streamText({ ...options, onError: () => {} }).stream) {
     if (part.type === "error") throw part.error;
@@ -162,8 +161,10 @@ async function readWhileWritten(options: Parameters<typeof streamText>[0], { of,
     if (part.type !== "text-delta") continue;
     answer.firstTextMs ??= Math.round(performance.now() - started);
     answer.text += part.text;
-    if (told >= most) continue;
-    for (const item of finished(part.text)) if (told++ < most) tell(item);
+    for (const reader of readers) {
+      if (reader.told >= reader.most) continue;
+      for (const item of reader.finished(part.text)) if (reader.told < reader.most) reader.tell(item, reader.told++);
+    }
   }
   return answer;
 }
@@ -172,7 +173,7 @@ async function readWhileWritten(options: Parameters<typeof streamText>[0], { of,
  * JSON-schema mode first, plain JSON when the server refuses it, and at most one correction overall. With `each` the answer is
  * read while it is written; a server that refuses this is asked again without.
  */
-export async function generateStructured<T>(request: ModelRequest & { schema: z.ZodType<T>; each?: Each }): Promise<T> {
+export async function generateStructured<T>(request: ModelRequest & { schema: z.ZodType<T>; each?: Each | Each[] }): Promise<T> {
   const schema = wireSchema(request.schema);
   const schemaText = JSON.stringify(schema);
   const messages = [firstMessage(request)];
@@ -193,7 +194,7 @@ export async function generateStructured<T>(request: ModelRequest & { schema: z.
           ? { ...Output.text(), responseFormat: Promise.resolve({ type: "json" as const, schema }) }
           : Output.text(),
       };
-      text = await measured(request, () => (each ? readWhileWritten({ ...options, model: request.client.streaming(request.kind) }, each) : generateText(options)));
+      text = await measured(request, () => (each ? readWhileWritten({ ...options, model: request.client.streaming(request.kind) }, [each].flat()) : generateText(options)));
     } catch (error) {
       // Some servers do not say what they refuse. The stream is the last suspect, so everything else gets a new chance without it.
       if (each && (rejectsStream(error) || (!schemaMode && rejectsResponseFormat(error, !!request.image)))) {

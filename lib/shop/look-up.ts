@@ -38,13 +38,16 @@ async function load(target: string, accept: string, maxBytes: number, policy: Ad
   }
 }
 
-/** One page, without its pictures. Callers count the request against a limit of the person. */
-export async function readShop(url: string, color: string | null, policy: AddressPolicy): Promise<ShopPage> {
+const ONLY_A_PICTURE: Omit<ShopPage, "imageUrls"> = { name: null, brand: null, material: null, priceCents: null, color: null, sku: null, gtin: null, variants: [] };
+
+/** One page, without its pictures. Callers count the request against a limit of the person. `anyPage`: a page that sells nothing, or a picture itself, will do. */
+export async function readShop(url: string, color: string | null, policy: AddressPolicy, anyPage = false): Promise<ShopPage> {
   const page = await load(url, "text/html,application/xhtml+xml", 5 * 1024 * 1024, policy);
   if (page.status === 404 || page.status === 410) throw new ShopError("missing");
   if (page.status >= 500 && page.status !== 503) throw new ShopError("unreachable");
   if (!page.ok) throw new ShopError("blocked");
-  const product = readShopPage(decode(await page.arrayBuffer(), page.headers.get("content-type")), page.url, color);
+  if (anyPage && page.headers.get("content-type")?.startsWith("image/")) return { ...ONLY_A_PICTURE, imageUrls: [page.url] };
+  const product = readShopPage(decode(await page.arrayBuffer(), page.headers.get("content-type")), page.url, color, anyPage);
   if (!product) throw new ShopError("empty");
   return product;
 }
@@ -53,11 +56,11 @@ export async function readShop(url: string, color: string | null, policy: Addres
  * Reads one product page. `url` comes from `shopUrl`. Unlike an AI provider, a shop is always public: targets that the
  * operator released for AI stay out of reach here. `color` picks one of the variants an earlier answer named.
  */
-export async function lookUpShop(userId: string, url: string, color: string | null = null, policy: AddressPolicy = addressPolicy([])): Promise<ShopFinding> {
+export async function lookUpShop(userId: string, url: string, { color = null, anyPage = false }: { color?: string | null; anyPage?: boolean } = {}, policy: AddressPolicy = addressPolicy([])): Promise<ShopFinding> {
   await consumeAiLimit(userId, "shop").catch((error) => {
     throw error instanceof AiError ? new ShopError("limit") : error;
   });
-  const product = await readShop(url, color, policy);
+  const product = await readShop(url, color, policy, anyPage);
   const { imageUrls, ...facts } = product;
   const found: Picture[] = [];
   const deadline = Date.now() + PICTURES_MS;

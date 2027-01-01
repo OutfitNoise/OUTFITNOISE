@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { openAddSheet } from "@/components/add-sheet";
 import { GarmentCard } from "@/components/garment-card";
+import { recreation } from "@/components/outfits/recreation";
 import { photoForRating } from "@/components/shared-content";
 import { Button, Choice, cn, Input, Sheet } from "@/components/ui";
 import { setAddress, useQuery } from "@/components/use-query";
@@ -72,6 +73,10 @@ export function WardrobeScreen({ owner, items, reserved, receiver, canSearch, ca
     return `${window.location.pathname}${next.size ? `?${next}` : ""}`;
   }, []);
   const filter = (change: Record<string, string>) => setAddress("replace", href(change));
+  const recreate = (look: Blob | string) => {
+    void (typeof look === "string" ? recreation.fromLink(owner, look) : recreation.choose(owner, look));
+    router.replace("/outfits/nachbauen");
+  };
   const openItem = useCallback((id: string) => {
     if (new URLSearchParams(window.location.search).has("teil")) setAddress("replace", href({ teil: id }));
     else { pushed.current = true; setAddress("push", href({ teil: id })); }
@@ -188,12 +193,13 @@ export function WardrobeScreen({ owner, items, reserved, receiver, canSearch, ca
         </div>
       </Sheet>
       <Sheet open={adding === "link"} onOpenChange={(o) => !o && endLink()} title={t("wardrobe.list.link")} description={t("wardrobe.list.linkText")}>
-        <LinkImport items={items} start={chosen} link={sharedUrl} onDone={() => endLink()} onOpen={(id) => endLink({ teil: id })} />
+        <LinkImport items={items} start={chosen} link={sharedUrl} onDone={() => endLink()} onOpen={(id) => endLink({ teil: id })} onRecreate={receiver ? recreate : undefined} />
       </Sheet>
       <Sheet open={adding === "geteilt"} onOpenChange={(o) => !o && filter({ neu: "" })} title={t("wardrobe.shared.title")} description={t("wardrobe.shared.text")}>
         <SharedContent canRead={!!receiver} scanOpen={isPending(outfit)} onDone={() => filter({ neu: "" })}
           onLink={(link) => { setSharedUrl(link); filter({ neu: "link" }); }}
           onScan={(photo) => { void reviewPhoto(owner, photo); filter({ neu: "outfit" }); }}
+          onRecreate={recreate}
           onRate={(photo) => { photoForRating.hand(photo); router.replace("/outfits/kritik"); }} />
       </Sheet>
       {canSearch && (

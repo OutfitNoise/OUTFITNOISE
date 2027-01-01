@@ -5,7 +5,7 @@ import { MAX_QUERY } from "@/lib/domain/product-search";
 import { aiProblem, isSameOrigin, problem } from "@/lib/server/guard";
 import { searchProducts } from "@/lib/server/product-search";
 
-const body = z.object({ query: z.string().trim().min(2).max(MAX_QUERY), itemId: z.uuid().nullable().default(null) });
+const body = z.object({ query: z.string().trim().min(2).max(MAX_QUERY), itemId: z.uuid().nullable().default(null), wanted: z.boolean().default(false) });
 
 /** The search goes on when the person leaves: it is paid for, and asking the same again returns the stored result. */
 export async function POST(request: Request) {

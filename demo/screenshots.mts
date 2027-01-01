@@ -14,7 +14,7 @@ import { startMockProvider } from "../tests/support/mock-provider";
 import { startMockWeather } from "../tests/support/mock-weather";
 import { settled } from "../tests/support/settled";
 import { THEME_IDS } from "../themes/registry";
-import { renderPhoto } from "./render";
+import { renderCutout, renderPhoto } from "./render";
 import { createWardrobe } from "./wardrobe";
 
 const SIZES = { desktop: { width: 1440, height: 1000 }, mobile: { width: 390, height: 844 } } as const;
@@ -57,6 +57,9 @@ const WORDS = {
     strengths: ["Clear contrast between top and trousers", "Shoes and trousers belong together"],
     detail: "Pleats · belt loops", first: "Roll up the sleeves once. The look becomes lighter.", second: "Add a coat with a clean line for the way there.", shoes: "leather shoes", top: "sweater", pants: "wool trousers",
     events: ["Team dinner", "Anna and Ben's wedding", "Concert"], outdoors: "Ceremony in the garden",
+    seen: ["Long grey coat", "Off-white sweater", "Navy chinos", "Dark brown Chelsea boots", "Grey briefcase"],
+    near: { title: "Almost like in the picture", reason: "Your grey coat and the light sweater carry the look. The trousers are wool instead of cotton, which suits the coat." },
+    free: { title: "With a blazer instead of the coat", reason: "The same calm colours, a little lighter and for indoors." },
   },
   de: {
     ask: "Was ziehe ich heute Abend zur Ausstellung an?",
@@ -66,6 +69,9 @@ const WORDS = {
     strengths: ["Klarer Kontrast zwischen Oberteil und Hose", "Schuhe und Hose gehören zusammen"],
     detail: "Bundfalte · Gürtelschlaufen", first: "Krempel die Ärmel einmal um. Das macht den Look leichter.", second: "Nimm für den Weg einen Mantel mit klarer Linie dazu.", shoes: "Lederschuhe", top: "Pullover", pants: "Wollhose",
     events: ["Essen mit dem Team", "Hochzeit von Anna und Ben", "Konzert"], outdoors: "Trauung im Garten",
+    seen: ["Langer grauer Mantel", "Off-white Pullover", "Dunkelblaue Chinohose", "Dunkelbraune Chelsea-Boots", "Graue Aktentasche"],
+    near: { title: "Fast wie im Bild", reason: "Dein grauer Mantel und der helle Pullover tragen den Look. Die Hose ist aus Wolle statt aus Baumwolle, das passt gut zum Mantel." },
+    free: { title: "Mit Blazer statt Mantel", reason: "Dieselben ruhigen Farben, etwas leichter und für drinnen." },
   },
 };
 type Language = keyof typeof WORDS;
@@ -90,9 +96,21 @@ async function outfitPhoto() {
     .jpeg({ quality: 90 }).toFile(`${work}/outfit.jpg`);
 }
 
+/** The picture of a look by somebody else: drawn clothes laid out on a table. One of them, the briefcase, is not in the demo closet. */
+async function strangersLook() {
+  const wardrobe = createWardrobe(60, 3);
+  const place = async (key: string, left: number, top: number, width: number, height: number) => ({
+    input: await sharp(await renderCutout(wardrobe.find((g) => g.key === key)!)).resize(width, height, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).toBuffer(), left, top,
+  });
+  await sharp({ create: { width: 1000, height: 1400, channels: 3, background: "#cfc8bd" } })
+    .composite([await place("mantel-grau", 40, 60, 520, 860), await place("d-0044-rundhals", 560, 70, 400, 400), await place("d-0057-hose", 600, 490, 320, 560), await place("stiefel-chelsea", 110, 1000, 340, 330), await place("d-0038-tasche", 580, 1090, 340, 240)])
+    .jpeg({ quality: 90 }).toFile(`${work}/look.jpg`);
+}
+
 const provider = await startMockProvider({ port: 4010, host: "0.0.0.0" });
 const weather = await startMockWeather(4011);
 await outfitPhoto();
+await strangersLook();
 startWithDevData(s, `${work}/backup`);
 const user = quoted(sql(`SELECT id FROM auth."user" WHERE email = ${quoted(email)}`));
 const style = {
@@ -126,6 +144,17 @@ function speak(language: Language) {
     if (data.task === "chat") {
       const itemIds = ["Feinstrickpullover in Off-White", "Dunkelblaue Wollhose", "Dunkelbraune Chelsea-Boots"].map((german) => data.pieces.find((p: { name?: string }) => p.name === name(german))?.id).filter(Boolean);
       return { reply: words.reply, looks: [{ itemIds, title: words.title, reason: words.reason }], keep: [], release: [], remember: null, brand: null };
+    }
+    if (data.task === "recreate") {
+      const kinds: [string, string, string, string][] = [["outerwear", "Mantel", "grey", "#7C7C7C"], ["top", "Pullover", "off-white", "#EEE8DA"], ["pants", "Chino", "navy", "#1F2C4C"], ["shoes", "Stiefelette", "dark brown", "#4A3222"], ["accessory", "Aktentasche", "grey", "#77797C"]];
+      const built = (texts: object, ...german: string[]) => ({
+        idea: "", weakness: "", ...texts,
+        parts: german.map((n, i) => ({ garment: i + 1, itemId: data.pieces.find((p: { name?: string }) => p.name === name(n))?.id ?? "", match: "close", note: "" })),
+      });
+      return {
+        garments: words.seen.map((seen, i) => ({ name: seen, category: kinds[i][0], layer: kinds[i][0] === "top" ? "mid" : null, subcategory: (language === "en" && TYPES[kinds[i][1]]) || kinds[i][1], color: { name: kinds[i][2], hex: kinds[i][3] }, pattern: null })),
+        looks: [built(words.near, "Langer grauer Wollmantel", "Feinstrickpullover in Off-White", "Dunkelblaue Wollhose", "Dunkelbraune Chelsea-Boots"), built(words.free, "Marineblauer Blazer", "Off-white Wollpullover", "Dunkle Jeans", "Braune Chelsea-Boots")],
+      };
     }
     const garments = [
       piece("top", words.top, "off-white", "#EEE8DA", [60, 40, 940, 453]), piece("pants", words.pants, "navy", "#1F2C4C", [60, 467, 580, 960]), piece("shoes", words.shoes, "brown", "#5A3A26", [600, 467, 940, 960]),
@@ -263,6 +292,12 @@ for (const language of LANGUAGES) {
       await settled(page);
       await summary.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 220 }));
       await screen("rating");
+      await go("/outfits/nachbauen");
+      await page.getByTestId("look-picture").setInputFiles(`${work}/look.jpg`);
+      await page.getByRole("button", { name: t("outfits.recreate.send") }).click();
+      await page.getByRole("heading", { name: words.near.title }).waitFor();
+      await page.getByText(t("outfits.recreate.more")).waitFor({ state: "detached" });
+      await screen("recreate");
     }
     if (wanted("themes")) for (const theme of THEME_IDS) for (const mode of ["light", "dark"]) {
       appearance(theme, mode);

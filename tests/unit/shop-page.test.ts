@@ -63,6 +63,12 @@ describe("readShopPage", () => {
     expect(readShopPage('<meta property="og:type" content="product"><meta property="og:title" content="Runner">', PAGE)).toMatchObject({ name: "Runner" });
   });
 
+  it("gives the preview of any page when asked to, but not the other pictures on it", () => {
+    const pin = '<meta property="og:type" content="website"><meta property="og:title" content="Herbstlook"><meta property="og:image" content="https://cdn.example/pin.jpg"><img src="https://cdn.example/other.jpg" width="800" height="1000" alt="Herbstlook">';
+    expect(readShopPage(pin, PAGE)).toBeNull();
+    expect(readShopPage(pin, PAGE, null, true)).toMatchObject({ name: "Herbstlook", imageUrls: ["https://cdn.example/pin.jpg"], variants: [] });
+  });
+
   it("finds every picture of the gallery once, in its best size, and leaves other products out", () => {
     const html = data({ "@type": "Product", name: "Cord Jacke Oslo", sku: "OS-77120", image: ["/img/4711001_front.jpg?w=800"] })
       + '<meta property="og:image" content="/img/4711001_front.jpg?w=300"><meta property="og:image" content="/img/4711001_seite.jpg">'

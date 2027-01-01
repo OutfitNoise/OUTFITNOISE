@@ -28,7 +28,7 @@ Providers change their models and prices often. So this page names no model. Loo
 
 | Field in the settings | The model must | Used for |
 | --- | --- | --- |
-| Model for pictures | Understand pictures | Recognise a piece, read an outfit photo, rate an outfit, Wardrobe Check, learn from pictures, looks for today, tomorrow, the week, a trip and an event if the AI may see your pieces |
+| Model for pictures | Understand pictures | Recognise a piece, read an outfit photo, rate an outfit, recreate a look, Wardrobe Check, learn from pictures, looks for today, tomorrow, the week, a trip and an event if the AI may see your pieces |
 | Model for text | Answer in JSON by a schema, or at least follow the instruction to do so | Looks for today, tomorrow, the week, a trip and an event without pictures, Noise AI, online search (there it also needs tools) |
 | Model for background removal | Edit pictures and return them with a transparent background | Remove a background that the server cannot remove itself |
 
@@ -156,7 +156,7 @@ The app counts per person, so that a mistake does not become expensive:
 | Rate an outfit | 20 | 60 |
 | Read an outfit photo | 20 | 60 |
 | Compare unclear pieces | 20 | 60 |
-| Looks for today, tomorrow and an event, a planned week or trip (counts once each) | 60 | 300 |
+| Looks for today, tomorrow and an event, a look recreated from a picture, a planned week or trip (counts once each) | 60 | 300 |
 | Message to Noise AI | 60 | 250 |
 | Learn from pictures | 10 | 30 |
 | Online search | 20 | 60 |

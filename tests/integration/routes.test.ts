@@ -75,6 +75,7 @@ const rate = (more: Fields = {}, who = a) => sendForm("ratings/route.ts", "ratin
 const rateAgain = (id: string, who = a, file = picture) => sendForm("ratings/[id]/compare/route.ts", `ratings/${id}/compare`, { photo: file }, who);
 const scan = (more: Fields = {}, who = a) => sendForm("outfit-scan/route.ts", "outfit-scan", { photo: picture, ...more }, who);
 const inspire = (more: Fields = {}, who = a) => sendForm("inspiration/route.ts", "inspiration", { photo: picture, kind: "worn", count: "2", ...more }, who);
+const rebuild = (more: Fields = {}, who = a) => sendForm("recreate/route.ts", "recreate", { photo: picture, ...more }, who);
 const asked = (itemId: string) => JSON.stringify([{ index: 0, crop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }, candidateIds: [itemId] }]);
 const compare = (more: Fields = {}, who = a) => sendForm("outfit-scan/compare/route.ts", "outfit-scan/compare", { photo: picture, questions: asked(itemA), ...more }, who);
 const search = (body: object | string, who = a) => sendJson("products/search/route.ts", "products/search", body, who);
@@ -114,6 +115,7 @@ afterAll(() => mock.close());
 /** Every route that always asks the provider, with a valid request. */
 const asking: [string, (who?: Person) => Promise<Response>][] = [
   ["chat", (who) => chat(question(), who)], ["ratings", (who) => rate({}, who)], ["outfit-scan", (who) => scan({}, who)], ["inspiration", (who) => inspire({}, who)],
+  ["recreate", (who) => rebuild({}, who)],
 ];
 
 describe("AI routes", () => {
@@ -123,7 +125,7 @@ describe("AI routes", () => {
       const response = await ask();
       const text = await response.text();
       expect(response.status, `${name}: ${text}`).toBe(200);
-      expect(response.headers.get("cache-control"), name).toBe("no-store");
+      expect(response.headers.get("cache-control"), name).toMatch(/^no-store/);
       expect(text, name).not.toContain(KEY);
       expect(mock.requests[0].headers.authorization, name).toBe(`Bearer ${KEY}`);
       expect(JSON.stringify(mock.requests.map((r) => r.body)), name).not.toContain(a.email);
@@ -163,6 +165,8 @@ describe("AI routes", () => {
       ["inspiration of an unknown kind", await inspire({ kind: "other" }), 400],
       ["inspiration with too many pictures", await inspire({ count: "99" }), 400],
       ["inspiration without a photo", await inspire({ photo: "text" }), 400],
+      ["recreation of no picture", await rebuild({ photo: Buffer.from("no picture") }), 422],
+      ["recreation without a photo", await rebuild({ photo: "text" }), 400],
       ["comparison without questions", await compare({ questions: "[]" }), 400],
       ["comparison with broken JSON", await compare({ questions: "[" }), 400],
       ["comparison of no picture", await compare({ photo: Buffer.from("no picture") }), 422],
@@ -310,6 +314,106 @@ describe("looks of the day by the AI", () => {
     expect(asks()).toHaveLength(before);
     expect((await looks({ day: "yesterday" })).status).toBe(400);
     expect((await looks({}, { ...c, cookie: "" })).status).toBe(401);
+  });
+});
+
+describe("a look rebuilt from a picture", () => {
+  type Shown = { title: string; closeness: string; whole: boolean; lines: { name: string | null; verdict: string; piece: { id: string } | null; away: string | null }[] };
+  const recreate = async (who = r, fields: Fields = {}) => {
+    const response = await rebuild(fields, who);
+    if (response.status !== 200) return { ...(await answer(response)), told: [] as Shown[] };
+    const lines = (await response.text()).trimEnd().split("\n").map((line) => JSON.parse(line) as { look: Shown; done: { seen: number; looks: Shown[] } });
+    return { status: 200, body: lines.at(-1)!.done, told: lines.slice(0, -1).map(({ look }) => look) };
+  };
+  const settings = (rerankEnabled: boolean, looksPhotos: boolean) => runAsUser(r.id, (tx) => saveAiSettings(tx, r.id, { baseUrl: mock.baseUrl, visionModel: "mock-vision", textModel: "mock-text", imageModel: "", rerankEnabled, looksPhotos, apiKey: KEY, productSearch: false, searchUsed: false, searchCountry: "DE" }));
+  const images = (request: { body: { messages: { content: unknown }[] } }) => JSON.stringify(request.body.messages).split('"image_url":').length - 1;
+  const used = (look: Shown) => look.lines.flatMap(({ piece }) => piece?.id ?? []);
+  let r: Person;
+  const own: Record<"top" | "pants" | "shoes", string[]> = { top: [], pants: [], shoes: [] };
+  beforeAll(async () => {
+    r = await member("r");
+    await runAsUser(r.id, (tx) => getProfile(tx, r.id, "de"));
+    for (let i = 0; i < 2; i++) for (const category of ["top", "pants", "shoes"] as const) own[category].push(await createTestItem(r.id, { category, layer: category === "top" ? "base" : null, name: `${category} ${i}` }));
+    await settings(true, true);
+    await upload(r.cookie, picture);
+  });
+
+  it("tells each look on its own line, names what is missing and sends only own pieces", async () => {
+    const { status, body, told } = await recreate();
+    expect(status).toBe(200);
+    expect(told).toEqual(body.looks);
+    expect(body.seen).toBe(4);
+    expect(body.looks.map((l: Shown) => [l.title, l.closeness, l.whole])).toEqual([["Nah am Bild", "direction", true], ["Etwas freier", "direction", true]]);
+    expect(body.looks[0].lines.map((l: Shown["lines"][number]) => [l.name, l.verdict])).toEqual([["Heller Strickpullover", "similar"], ["Dunkelblaue Hose", "similar"], ["Rote Sneaker", "similar"], ["Silberne Kette", "missing"]]);
+    expect(mock.requests).toHaveLength(1);
+    const sent = JSON.stringify(mock.requests[0].body);
+    for (const id of Object.values(own).flat()) expect(sent).toContain(id);
+    for (const id of [itemA, itemB]) expect(sent).not.toContain(id);
+  });
+  it("asks for the picture and the sheets of the own pieces only with permission, and otherwise for the picture alone", async () => {
+    await recreate();
+    expect(images(mock.requests[0])).toBe(2);
+    for (const [byAi, photos] of [[true, false], [false, true]] as const) {
+      mock.setMode("ok"); // forgets the requests
+      await settings(byAi, photos);
+      expect((await recreate()).status).toBe(200);
+      expect(images(mock.requests[0]), `${byAi} ${photos}`).toBe(1);
+    }
+    await settings(true, true);
+  });
+  it("uses a piece from the laundry, but says that it cannot be worn today", async () => {
+    await runAsUser(r.id, async (tx) => { for (const id of own.pants) await setAvailability(tx, id, "laundry"); });
+    const { body } = await recreate();
+    const [, pants] = body.looks[0].lines;
+    expect(pants).toMatchObject({ piece: { id: expect.any(String) }, away: expect.stringContaining("Wäsche") });
+    expect(body.looks[0].lines[0].away).toBeNull();
+    await runAsUser(r.id, async (tx) => { for (const id of own.pants) await setAvailability(tx, id, "available"); });
+  });
+  it("shows what is there when a main part is missing in the closet", async () => {
+    const ask = async () => (await recreate()).body.looks[0] as Shown;
+    await asAdmin((c) => c.query("UPDATE app.items SET category = 'accessory' WHERE id = ANY($1)", [own.shoes]));
+    const look = await ask();
+    expect(look).toMatchObject({ whole: false });
+    expect(look.lines[2]).toMatchObject({ name: "Rote Sneaker", verdict: "missing", piece: null });
+    await asAdmin((c) => c.query("UPDATE app.items SET category = 'shoes' WHERE id = ANY($1)", [own.shoes]));
+    expect(await ask()).toMatchObject({ whole: true });
+  });
+  it("never shows a piece of somebody else, also when the provider names one", async () => {
+    mock.setAnswer((data) => {
+      if (data.task !== "recreate") return null;
+      const part = (garment: number, itemId: string) => ({ garment, itemId, match: "close", note: "" });
+      const garments = ["top", "pants", "shoes"].map((category) => ({ name: category, category, layer: null, subcategory: null, color: null, pattern: null }));
+      return { garments, looks: [{ idea: "", parts: [part(1, itemA), part(2, own.pants[0]), part(3, own.shoes[0])], weakness: "", title: "Fremd", reason: "x" }] };
+    });
+    const { body } = await recreate();
+    expect(mock.requests).toHaveLength(2);
+    expect(body.looks.flatMap(used)).not.toContain(itemA);
+    mock.setAnswer(null);
+  });
+  it("stores nothing of the picture or the answer", async () => {
+    const tables = ["media", "media_variants", "outfits", "outfit_items", "outfit_ratings", "product_searches", "chat_messages", "day_plans", "analysis_jobs"];
+    const count = () => asAdmin(async (c) => (await c.query(`SELECT ${tables.map((t) => `(SELECT count(*) FROM app.${t}) AS ${t}`).join(", ")}`)).rows[0]);
+    const before = await count();
+    expect((await recreate()).status).toBe(200);
+    expect(await count()).toEqual(before);
+  });
+  it("counts to the limit for looks and says so", async () => {
+    await asAdmin((c) => c.query("INSERT INTO app.ai_usage (user_id, bucket, window_start, count) VALUES ($1, 'looks:hour', date_trunc('hour', now()), $2)", [r.id, AI_LIMITS.looks.hour]));
+    expect(await recreate()).toMatchObject({ status: 429, body: { code: "limit_reached", error: expect.stringContaining("Limit") } });
+    expect(mock.requests).toEqual([]);
+  });
+  it("keeps the answer and the picture out of the log when something breaks", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    await recreate();
+    expect(log.mock.calls.length).toBeGreaterThan(0);
+    for (const word of ["Strickpullover", "Nah am Bild", own.top[0], r.id]) expect(JSON.stringify(log.mock.calls)).not.toContain(word);
+    log.mockRestore();
+  });
+  it("needs a sign-in and a question from the app itself", async () => {
+    expect((await recreate({ ...r, cookie: "" })).status).toBe(401);
+    const foreign = await call(route("recreate/route.ts", "POST"), `${BASE}/api/recreate`, { method: "POST", cookie: r.cookie, body: form({ photo: picture }), origin: "https://evil.example" });
+    expect(foreign.status).toBe(403);
+    expect(mock.requests).toEqual([]);
   });
 });
 
@@ -606,9 +710,9 @@ describe("shops", () => {
 
   it("are read on public addresses only", async () => {
     for (const url of ["https://127.0.0.1/", "https://169.254.169.254/latest/meta-data/", "https://10.0.0.1/"]) {
-      expect(await answer(await shop({ url })), url).toMatchObject({ status: 502, body: { error: expect.stringContaining("nicht erreichbar") } });
+      for (const anyPage of [false, true]) expect(await answer(await shop({ url, anyPage })), url).toMatchObject({ status: 502, body: { error: expect.stringContaining("nicht erreichbar") } });
     }
-    for (const url of ["file:///etc/passwd", "https://user:pass@shop.example/", "https://shop.example:8443/", "https://localhost/", "https://[::1]/", ""]) expect((await shop({ url })).status, url).toBe(400);
+    for (const url of ["file:///etc/passwd", "https://user:pass@shop.example/", "https://shop.example:8443/", "https://localhost/", "https://[::1]/", ""]) for (const anyPage of [false, true]) expect((await shop({ url, anyPage })).status, url).toBe(400);
     expect((await shop({ url: `https://shop.example/${"x".repeat(11_000)}` })).status).toBe(413);
     expect((await shop("{")).status).toBe(400);
   });
@@ -617,7 +721,7 @@ describe("shops", () => {
     const finding = { name: "Hoodie", pictures: [], variants: [] };
     vi.mocked(lookUpShop).mockResolvedValueOnce(finding as never);
     expect(await answer(await shop({ url: "shop.example/p" }))).toEqual({ status: 200, body: finding });
-    expect(vi.mocked(lookUpShop).mock.lastCall?.slice(0, 2)).toEqual([a.id, "https://shop.example/p"]);
+    expect(vi.mocked(lookUpShop).mock.lastCall).toEqual([a.id, "https://shop.example/p", { color: null, anyPage: false }]);
     vi.mocked(lookUpShop).mockRejectedValueOnce(new ShopError("limit"));
     expect((await shop({ url: "https://shop.example/p" })).status).toBe(429);
   });
