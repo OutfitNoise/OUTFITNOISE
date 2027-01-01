@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 This version contains the migration `0021_events`. A way back to 0.15.0 needs the backup.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:2fe7950bf8a64b260e719daca45c27c114bb2be47bb31365175a1853891111c4`
+
 ### Added
 
 - **Later:** Beside **Today**, **Tomorrow** and **Week**, a new page shows your trips and events in one list, the next one first
