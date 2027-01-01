@@ -10,6 +10,8 @@ Every stable version from 0.7.0 on has a release page on GitHub. The images of a
 
 No migration. The database of 0.16.0 stays as it is.
 
+Image: `ghcr.io/outfitnoise/outfitnoise@sha256:c05a05120c4a6d3332f20470a490ba269662add644a3d072208d18706bca6386`
+
 ### Added
 
 - **Recreate a look:** Give the app a picture of a look, from your photos, the share menu or a link, for example to a pin on Pinterest. The AI rebuilds it from your own pieces in up to three ways and says piece by piece what matches, what is similar and what is missing. Use the look today, save it, open it in the builder or reserve it for an event
