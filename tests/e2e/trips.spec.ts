@@ -51,7 +51,7 @@ const opened = async () => { await page.waitForURL(/\/reisen\/[0-9a-f-]{36}$/, {
 test("a trip begins on the page of the week and gets a look for every day", async () => {
   await page.goto("/woche");
   await settled(page);
-  await page.getByRole("link", { name: t("trips.form.title") }).click();
+  await page.getByRole("link", { name: t("navigation.trips"), exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("navigation.trips"));
   await settled(page);
   await button(t("trips.form.submit")).click();
